@@ -34,5 +34,21 @@ services:
     command: migrate
     restart: "no"
 
+  initialize:
+    image: ${LANTERN_INITIALIZER_IMAGE:-lantern-initializer:0.1}
+    build:
+      context: .
+      dockerfile: Dockerfile.initializer
+    environment:
+      LANTERN_DB_HOST: db
+      LANTERN_DB_NAME: ${LANTERN_DB_NAME:-lantern}
+      LANTERN_DB_USER: ${LANTERN_DB_USER:-lantern}
+      LANTERN_DB_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
+      LANTERN_ADMIN_PASSWORD: ${LANTERN_ADMIN_PASSWORD:-}
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+    restart: "no"
+
 volumes:
   postgres_data:
