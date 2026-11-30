@@ -37,11 +37,11 @@ function run(dir, script) {
   }
 }
 
-test('Gültige Modulgrenzen bestehen. Verbotene Abhängigkeiten und Zyklen schlagen fehl.', (t) => {
+test('Architecture checks allow valid imports and catch forbidden dependencies and cycles.', (t) => {
   const dir = project(t);
   source(dir, 'domain/access.ts', 'export const read = true;');
   source(dir, 'server/access.ts', 'export { read } from "@/domain/access";');
-  source(dir, 'ui/label.ts', 'export const label = "Lesen";');
+  source(dir, 'ui/label.ts', 'export const label = "Read";');
   source(dir, 'app/page.ts', 'export { label } from "@/ui/label"; export { read } from "@/server/access";');
 
   const valid = run(dir, 'check:architecture');
@@ -58,14 +58,14 @@ test('Gültige Modulgrenzen bestehen. Verbotene Abhängigkeiten und Zyklen schla
   const invalid = run(dir, 'check:architecture');
   assert.ok(invalid.status > 0, invalid.output);
   for (const rule of [
-    'ui-ohne-serverzugriff', 'fachregeln-bleiben-unabhaengig',
-    'server-ohne-oberflaeche', 'node-module-bleiben-serverseitig', 'keine-importzyklen',
+    'no-server-access-from-ui', 'domain-stays-independent',
+    'no-ui-access-from-server', 'node-builtins-stay-server-side', 'no-import-cycles',
   ]) {
-    assert.ok(invalid.output.includes(rule), `Fehlende Meldung ${rule}\n${invalid.output}`);
+    assert.ok(invalid.output.includes(rule), `Missing report for ${rule}\n${invalid.output}`);
   }
 });
 
-test('Die Projekt-Typprüfung entdeckt einen unbehandelten optionalen Wert.', (t) => {
+test('Type checking catches an unhandled optional value.', (t) => {
   const dir = project(t);
   source(dir, 'domain/name.ts', 'export const display = (name?: string) => name?.trim();');
   const valid = run(dir, 'typecheck');
@@ -77,7 +77,7 @@ test('Die Projekt-Typprüfung entdeckt einen unbehandelten optionalen Wert.', (t
   assert.match(invalid.output, /name\.ts.*TS18048/);
 });
 
-test('Die Frontend-Konfiguration meldet bedingt aufgerufene React-Hooks.', async () => {
+test('Frontend linting catches conditional React hook calls.', async () => {
   const eslint = new ESLint({ cwd: root });
   const [result] = await eslint.lintText(
     'import { useState } from "react"; export function Form({ show }: { show: boolean }) { if (show) useState(0); return null; }',

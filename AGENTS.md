@@ -13,6 +13,8 @@ Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Absc
 
 Lege Verzeichnisse mit ihrem ersten echten Anwendungsfall an. Halte zusammengehöriges Verhalten innerhalb des jeweiligen Bereichs beim Feature. Extrahiere eine Funktion, wenn sie eine benennbare Entscheidung enthält oder bereits benötigtes Verhalten teilt. Ein lesbarer Aufruf vom Einstieg bis zum Ergebnis ist das Ziel. Prüfe vor einer neuen Basisklasse, einem Repository-Interface oder einem globalen Store, welche konkrete Kopplung sich dadurch löst.
 
+Verwende Englisch für technische Bezeichner, Dateinamen, Routen, Kommentare und Programmausgaben. Die Texte in der Weboberfläche sind Deutsch.
+
 ### Frontend
 
 - Halte Zustand beim Feature, das ihn verändert. Leite Filter, Zähler und Sichtbarkeit aus den vorhandenen Daten ab. Kapsle Socket-Abonnements und deren Aufräumen an einer Stelle. Nach erneutem Öffnen darf eine Nachricht nur einmal erscheinen.
@@ -24,6 +26,14 @@ Lege Verzeichnisse mit ihrem ersten echten Anwendungsfall an. Halte zusammengeh�
 - HTTP-Handler und Socket.IO-Ereignisse übersetzen Eingaben in denselben Anwendungsfall, wenn sie dieselbe Aktion auslösen. Validiere fremde Daten am Einstieg und bestimme das handelnde Konto aus der Sitzung. Prüfe Gruppenrechte an der betroffenen Ressource auch dann, wenn die UI bereits einen Knopf ausgeblendet hat.
 - Halte Persistenz und Transport aus reinen Regeln heraus. Übergebe dem Browser nur die Felder, die er braucht. Markiere Servermodule mit Zugangsdaten oder Datenbankzugriff in Next.js als serverseitig.
 - Sichere Eindeutigkeit und zusammengehörige Schreibvorgänge in PostgreSQL ab. Betrachte Wiederholungen und Abbrüche dort, wo sie Zustände verändern. Beispiel: Der Socket-Versand folgt auf den erfolgreichen Commit. Scheitert er danach, bleibt der Verlauf aus der Datenbank wiederherstellbar.
+
+### PostgreSQL-Schema und Migrationen
+
+- Entwirf das Datenmodell vom Anwendungsfall aus. Halte für jede neue Beziehung fest, wie viele Datensätze miteinander verbunden sein dürfen, was eindeutig sein muss und was bei Deaktivierung oder Löschung erhalten bleibt. Beispiel: Ein deaktiviertes Konto bleibt als Autor seiner Beiträge referenzierbar.
+- Verwende stabile Konto- und Gruppen-IDs als Fremdschlüssel. Eine Mitgliedschaft wird durch das Paar aus Konto und Gruppe eindeutig. PostgreSQL sichert solche Regeln mit Primär- und Fremdschlüsseln, `UNIQUE`, `NOT NULL` oder `CHECK`. Leite zusätzliche Indizes aus tatsächlichen Abfragen ab, etwa für die letzten 20 Nachrichten eines Gesprächs. [PostgreSQL-Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- Gib einem Feature seine Tabellen und Beziehungen, sobald es umgesetzt wird. Globale Gruppenrechte haben stabile Aktionsschlüssel. Raum- und Kategorie-Freigaben referenzieren in der jeweiligen Version ihren konkreten Raum bzw. ihre Kategorie. So erkennt PostgreSQL verwaiste Freigaben. Ein weiteres Feature kann mit eigenen Tabellen und denselben Konto- und Gruppen-IDs beginnen.
+- Halte Schemaänderungen als versioniertes PostgreSQL-SQL in `db/migrations/` fest, etwa `V004__site_settings.sql`. Flyway ist der einzige Schreiber für Schemaänderungen. Eine bereits ausgelieferte Migration erhält bei einer Korrektur eine neue Folgemigration. Das über Compose gesetzte Admin-Passwort verarbeitet die Erstinitialisierung der Anwendung. [Flyway-Migrationshistorie](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/flyway-schema-history-table)
+- Prüfe Schemaänderungen gegen echtes PostgreSQL sowohl auf einer leeren Datenbank als auch ab einem befüllten Vorgängerstand. Kommt ein Pflichtfeld hinzu, lege fest, welchen fachlich richtigen Wert vorhandene Datensätze erhalten, befülle sie und setze erst dann die neue Bedingung durch. Der Test prüft anschließend Daten und Beziehungen.
 
 ## Tests und Übergabe
 
