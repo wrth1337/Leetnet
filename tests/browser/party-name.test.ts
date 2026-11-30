@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { startInstalledWebApp } from '../fixtures/web-app';
+
+test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.', async (t) => {
+  const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const firstBrowser = await chromium.launch({ executablePath });
+  t.after(() => firstBrowser.close());
+  const page = await firstBrowser.newPage();
+
+  await page.goto(origin);
+  await page.waitForFunction(() => document.title === 'LANtern');
+  assert.equal(await page.getByRole('link', { name: 'LANtern – zur Startseite' }).count(), 1);
+  assert.match(await page.locator('main').innerText(), /LANtern bringt alles zusammen/);
+  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered bei LANtern');
+
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin'), page.getByRole('link', { name: 'Verwaltung' }).press('Enter')]);
+
+  const input = page.getByLabel('LAN-Name');
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    if (await input.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press('Tab');
+  }
+  assert.equal(await input.evaluate((element) => element === document.activeElement), true);
+  assert.equal(await input.evaluate((element) => element.matches(':focus-visible') && getComputedStyle(element).outlineStyle !== 'none'), true);
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('   ');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.getByRole('button', { name: 'Speichern' }).evaluate((element) => element === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  await page.getByRole('alert').waitFor();
+  assert.match(await page.getByRole('alert').innerText(), /nur Leerzeichen reichen nicht/);
+  assert.equal(await page.getByLabel('LAN-Name').inputValue(), 'LANtern');
+
+  await page.getByLabel('LAN-Name').focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Northcon');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.getByRole('status').waitFor();
+  assert.match(await page.getByRole('status').innerText(), /gespeichert/);
+  await page.waitForFunction(() => document.title === 'Northcon');
+  assert.equal(await page.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+
+  await Promise.all([page.waitForURL('**/account'), page.getByRole('link', { name: 'Mein Konto' }).press('Enter')]);
+  await page.waitForFunction(() => document.title === 'Northcon');
+  assert.equal(await page.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+
+  await page.goto(origin);
+  await page.waitForFunction(() => document.title === 'Northcon');
+  assert.match(await page.locator('main').innerText(), /Northcon bringt alles zusammen/);
+  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered bei LANtern');
+
+  const secondBrowser = await chromium.launch({ executablePath });
+  t.after(() => secondBrowser.close());
+  const secondPage = await secondBrowser.newPage();
+  await secondPage.goto(origin);
+  await secondPage.waitForFunction(() => document.title === 'Northcon');
+  assert.equal(await secondPage.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+  assert.match(await secondPage.locator('main').innerText(), /Northcon bringt alles zusammen/);
+  assert.equal((await secondPage.locator('footer').innerText()).trim(), 'Powered bei LANtern');
+  assert.equal(await secondPage.getByLabel('Nickname').count(), 1);
+});
