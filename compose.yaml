@@ -50,5 +50,24 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
+  web:
+    image: ${LANTERN_WEB_IMAGE:-lantern-web:0.1}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      LANTERN_DB_HOST: db
+      LANTERN_DB_PORT: "5432"
+      LANTERN_DB_NAME: ${LANTERN_DB_NAME:-lantern}
+      LANTERN_DB_USER: ${LANTERN_DB_USER:-lantern}
+      LANTERN_DB_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
+    ports:
+      - "${LANTERN_WEB_BIND_ADDRESS:-0.0.0.0}:${LANTERN_WEB_PORT:-3000}:3000"
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+      initialize:
+        condition: service_completed_successfully
+
 volumes:
   postgres_data:
