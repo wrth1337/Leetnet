@@ -6,15 +6,34 @@
     "typecheck": "tsc --noEmit",
     "check:architecture": "depcruise --config .dependency-cruiser.cjs src",
     "check:harness": "npm run lint && node --test --test-isolation=none tests/harness.test.mjs",
+    "test:unit": "node scripts/run-tests.mjs unit",
+    "test:integration": "node scripts/run-tests.mjs integration",
+    "test:browser": "node scripts/run-tests.mjs browser",
     "check": "npm run check:harness && npm run typecheck && npm run check:architecture && npm run test:unit",
-    "check:full": "npm run check && npm run test:integration && npm run build"
+    "check:full": "npm run check && npm run test:integration && npm run test:browser && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@testing-library/dom": "10.4.2",
+    "@types/jsdom": "28.0.3",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "dependency-cruiser": "18.9.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "28.1.0",
+    "playwright": "1.57.0",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
   }
 }
