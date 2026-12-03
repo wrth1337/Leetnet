@@ -1,0 +1,63 @@
+// The chat list of one account: readable rooms and own 1:1 conversations with their last message.
+import 'server-only';
+import { sortChats, type ChatListEntry, type ChatPreview } from '@/domain/chat-list';
+import { getDatabasePool } from '../database';
+import { listReadableChats } from './access';
+import { personColumns, toPerson, type PersonRow } from './direct';
+
+// The list shows one line, so the rest of a long message stays on the server.
+const previewLength = 200;
+
+const utc = (column: string) => `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+// The newest message of one chat, as JSON; `condition` ties it to the outer row.
+const latestMessage = (condition: string) => `
+  SELECT json_build_object(
+    'id', m.id::text, 'senderId', m.sender_id::text, 'senderNickname', s.nickname,
+    'body', left(m.body, ${previewLength}), 'createdAt', ${utc('m.created_at')}
+  ) AS "lastMessage"
+  FROM chat_messages m JOIN accounts s ON s.id = m.sender_id
+  WHERE ${condition}
+  ORDER BY m.created_at DESC, m.id DESC LIMIT 1`;
+
+type RoomRow = {
+  id: string; name: string; isSystem: boolean; createdAt: string; lastMessage: ChatPreview | null; favorite: boolean;
+};
+type ConversationRow = PersonRow & { lastMessage: ChatPreview; favorite: boolean };
+
+// Whether the account $2 marked the chat of the outer row. A favorite of a room that is no longer readable
+// stays stored but is not listed, because only readable chats are.
+const isFavorite = (condition: string) =>
+  `EXISTS (SELECT 1 FROM chat_favorites f WHERE f.account_id = $2 AND ${condition}) AS favorite`;
+
+export async function listChats(actor: Parameters<typeof listReadableChats>[0]): Promise<ChatListEntry[]> {
+  // Which chats appear is decided by the chat permissions alone.
+  const readable = await listReadableChats(actor);
+  const idsOf = (kind: 'room' | 'direct') => readable.filter((chat) => chat.kind === kind).map((chat) => chat.id);
+  const roomAccess = new Map(readable.filter((chat) => chat.kind === 'room').map((chat) => [chat.id, chat.access]));
+  const pool = getDatabasePool();
+  const [rooms, conversations] = await Promise.all([
+    pool.query<RoomRow>(
+      `SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${utc('r.created_at')} AS "createdAt",
+              latest."lastMessage", ${isFavorite('f.room_id = r.id')}
+       FROM chat_rooms r
+       LEFT JOIN LATERAL (${latestMessage('m.room_id = r.id')}) latest ON true
+       WHERE r.id = ANY($1::bigint[])`,
+      [idsOf('room'), actor.id],
+    ),
+    pool.query<ConversationRow>(
+      `SELECT ${personColumns}, latest."lastMessage", ${isFavorite('f.conversation_id = c.id')}
+       FROM direct_conversations c
+       JOIN accounts a ON a.id = CASE WHEN c.first_account_id = $2 THEN c.second_account_id ELSE c.first_account_id END
+       CROSS JOIN LATERAL (${latestMessage('m.conversation_id = c.id')}) latest
+       WHERE c.id = ANY($1::bigint[])`,
+      [idsOf('direct'), actor.id],
+    ),
+  ]);
+  return sortChats([
+    ...rooms.rows.map((room): ChatListEntry => ({ kind: 'room', ...room, access: roomAccess.get(room.id)! })),
+    ...conversations.rows.map((row): ChatListEntry => ({
+      kind: 'direct', partner: toPerson(row), lastMessage: row.lastMessage, favorite: row.favorite,
+    })),
+  ]);
+}

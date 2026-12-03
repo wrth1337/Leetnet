@@ -1,0 +1,500 @@
+/*
+ * Chat: two columns that fill the window below the header and scroll on their own.
+ * The shell gets a fixed height on chat pages, so the page itself does not scroll.
+ */
+/* Keeps the shell's top margin inside the body, which is already 100vh high; otherwise the page scrolls by that margin. */
+body:has(> .site-shell-fill) {
+  display: flow-root;
+}
+
+.site-shell-fill {
+  height: calc(100dvh - 48px);
+  min-height: 24rem; /* on very short windows the page scrolls instead of squeezing the chat */
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.chat-sidebar,
+.chat-conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-sidebar {
+  border-right: var(--border-width) solid var(--color-line);
+}
+
+.chat-sidebar-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 8px;
+}
+
+.chat-sidebar-head h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: var(--weight-heading);
+  line-height: 1.2;
+}
+
+.chat-connection {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chat-connection:not([data-status="connected"]) {
+  color: var(--color-accent);
+}
+
+.chat-search {
+  flex: none;
+  padding: 0 16px;
+}
+
+.chat-search .form-field {
+  margin-bottom: 12px;
+}
+
+.chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+
+.chat-conversation {
+  background: var(--color-inset);
+}
+
+.chat-conversation-empty {
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.chat-entries,
+.chat-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.chat-entry:hover {
+  background: var(--nav-hover-background);
+}
+
+.chat-entry[aria-current='page'] {
+  background: var(--nav-current-background);
+  color: var(--nav-current-color);
+}
+
+.chat-entry-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Name and time in the first line, the last message in the second; both are cut off. */
+.chat-entry-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-entry-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-entry-time,
+.chat-entry-preview {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chat-entry-time {
+  flex-shrink: 0;
+}
+
+.chat-entry-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-entry-removed {
+  font-style: italic;
+}
+
+.chat-entry[aria-current='page'] .chat-entry-time,
+.chat-entry[aria-current='page'] .chat-entry-preview {
+  color: inherit;
+}
+
+/* Section headings, and the star next to each entry: shown on hover, with keyboard focus in the entry,
+   on a favorite and on devices without hover. It stays focusable while it is not shown. */
+.chat-section-title {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: var(--weight-heading);
+}
+
+.chat-list-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-list-item .chat-entry {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-list-item .chat-star {
+  opacity: 0;
+}
+
+.chat-list-item:hover .chat-star,
+.chat-list-item:focus-within .chat-star,
+.chat-list-item .chat-star:has([aria-pressed='true']) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .chat-list-item .chat-star {
+    opacity: 1;
+  }
+}
+
+.chat-star [aria-pressed='true'] .icon {
+  fill: currentColor;
+}
+
+/* The person search: "Zurück" before the heading, and the keyboard position highlighted. */
+.chat-search-head {
+  justify-content: flex-start;
+}
+
+.chat-person {
+  cursor: pointer;
+}
+
+.chat-person[aria-selected='true'] {
+  background: var(--nav-current-background);
+  color: var(--nav-current-color);
+}
+
+.chat-person-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-person-full {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-conversation-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.chat-conversation-title {
+  min-width: 0;
+}
+
+.chat-conversation-title p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-conversation-head h2 {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: var(--weight-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-back {
+  display: none;
+}
+
+.chat-badge {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chat-notice {
+  margin: 16px;
+}
+
+.chat-history {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The reading position is kept by the component when older messages arrive. */
+  overflow-anchor: none;
+  padding: 0 16px 12px;
+}
+
+.chat-history-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.chat-day {
+  align-self: center;
+  margin: 8px 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.chat-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 2px;
+}
+
+.chat-message-first {
+  margin-top: 12px;
+}
+
+.chat-message-own {
+  align-items: flex-end;
+}
+
+.chat-sender {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chat-message-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* The full line, so the width limit of the bubble stays relative to the history. */
+  width: 100%;
+}
+
+.chat-message-own .chat-message-row {
+  flex-direction: row-reverse;
+}
+
+/* The delete button of moderators shows on hover and keyboard focus; it stays reachable with Tab. */
+.chat-moderation {
+  flex: none;
+  opacity: 0;
+}
+
+.chat-message:hover .chat-moderation,
+.chat-message:focus-within .chat-moderation {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .chat-moderation {
+    opacity: 1;
+  }
+}
+
+.chat-bubble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  max-width: min(75%, 40rem);
+  padding: 6px 10px;
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-surface);
+  background: var(--color-panel);
+}
+
+.chat-message-own .chat-bubble {
+  border-color: var(--chat-own-edge);
+  background: var(--chat-own-background);
+  color: var(--chat-own-text);
+}
+
+.chat-message-body,
+.chat-message-removed {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-message-removed {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.chat-message-time {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.chat-message-sending .chat-bubble {
+  opacity: 0.6;
+}
+
+.chat-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chat-delivery-failed [role='alert'] {
+  color: var(--color-danger);
+}
+
+.chat-new-messages {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.chat-composer {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.chat-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-composer-field {
+  font: inherit;
+  line-height: 1.4;
+  /* Six lines, then the field scrolls. */
+  max-height: calc(6 * 1.4em + 14px);
+  resize: none;
+}
+
+.chat-composer-hint {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.chat-composer p.chat-composer-hint {
+  margin: 0 0 8px;
+}
+
+.chat-counter {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.chat-counter-over {
+  color: var(--color-warning);
+}
+
+@media (max-width: 800px) {
+  .chat-back {
+    display: inline-flex;
+  }
+
+  .chat-bubble {
+    max-width: 90%;
+  }
+
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-sidebar {
+    border-right: 0;
+  }
+
+  /* One view at a time: the list at /chat, the conversation at its own address. */
+  .chat:has([data-narrow-view='list']) .chat-conversation,
+  .chat:not(:has([data-narrow-view='list'])) .chat-sidebar {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-shell-fill {
+    height: calc(100dvh - 24px);
+  }
+}

@@ -1,0 +1,86 @@
+/*
+ * Catppuccin Mocha: the default skin. Colours come from the Catppuccin Mocha palette
+ * (https://catppuccin.com/palette/, MIT licence, see README). Shape is soft and flat: rounded
+ * corners, thin borders, light shadows. The font is Inter (OFL), bundled in /public/fonts.
+ */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+[data-skin='catppuccin-mocha'] {
+  color-scheme: dark;
+
+  /* Page: Base. Header and inset areas: Mantle. Cards and controls: Surface 0 (controls are set off by their border). */
+  --color-page: #1e1e2e;
+  --color-shell: #1e1e2e;
+  --color-header: #181825;
+  --color-panel: #313244;
+  --color-control: #313244;
+  --color-inset: #181825;
+  --color-text: #cdd6f4;
+  --color-muted: #a6adc8;
+  --color-accent: #cba6f7; /* Mauve */
+  --color-primary: #cba6f7;
+  --color-primary-text: #11111b; /* Crust */
+  --color-link: #89b4fa; /* Blue */
+  --color-success: #a6e3a1; /* Green */
+  --color-warning: #f9e2af; /* Yellow */
+  --color-danger: #f38ba8; /* Red */
+  --color-focus: #b4befe; /* Lavender */
+  --color-disabled: #7f849c; /* Overlay 1 */
+  --color-line: #6c7086; /* Overlay 0 */
+  --color-line-strong: #11111b; /* Crust */
+  --color-code: #11111b;
+  --color-backdrop: rgb(17 17 27 / 0.7);
+
+  --border-width: 1px;
+  --edge-raised: #585b70; /* Surface 2 */
+  --edge-sunken: #7f849c; /* Overlay 1: boundary of input fields */
+
+  --radius-control: 8px;
+  --radius-surface: 14px;
+  --shadow-surface: 0 1px 3px rgb(17 17 27 / 0.45);
+  --shadow-dialog: 0 18px 48px rgb(17 17 27 / 0.65);
+
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --weight-heading: 600;
+
+  --icon-size: 20px;
+  --icon-stroke: 2;
+
+  --scrollbar-color: #6c7086 #181825;
+  --scrollbar-width: thin;
+  --control-accent: #cba6f7;
+
+  /* Chat: own messages are a faint Mauve tint without an edge. */
+  --chat-own-background: rgb(203 166 247 / 0.2);
+  --chat-own-text: #cdd6f4;
+  --chat-own-edge: transparent;
+
+  /* Navigation: pills. */
+  --nav-item-radius: 999px;
+  --nav-item-edge: transparent;
+  --nav-hover-background: rgb(205 214 244 / 0.08); /* Text, faint: visible on header and drop-down */
+  --nav-current-background: #313244; /* Surface 0 */
+  --nav-current-color: #cba6f7;
+  --nav-current-marker: inset 0 -2px 0 #cba6f7; /* underline: also marks the entry inside a drop-down */
+}
+
+/* Several stacked entries read better with the control radius inside a drop-down. */
+[data-skin='catppuccin-mocha'] .disclosure-list a,
+[data-skin='catppuccin-mocha'] .disclosure-list button {
+  border-radius: var(--radius-control);
+}
+
+[data-skin='catppuccin-mocha'] ::selection {
+  background: rgb(203 166 247 / 0.35);
+}
+
+[data-skin='catppuccin-mocha'] .button:not(:disabled):hover {
+  border-color: #7f849c;
+}

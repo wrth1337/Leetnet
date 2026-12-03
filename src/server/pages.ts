@@ -1,0 +1,240 @@
+import 'server-only';
+import { normalizeContentInput } from '@/domain/content-input';
+import { arrangePages, checkParent, menuEntries, type MenuEntry, type PageNode, type ParentCheck } from '@/domain/page-hierarchy';
+import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
+import { isEntityId } from '@/domain/entity-id';
+import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult, type ContentSummary } from './content';
+import { getDatabasePool } from './database';
+
+type Actor = Parameters<typeof canEditPage>[0] & { id: number | string };
+
+export type ParentProblem = Exclude<ParentCheck, 'ok'> | 'conflict';
+export type PageSaveResult = ContentResult | ParentProblem;
+
+// parentId comes from the form: undefined leaves the assignment unchanged, '' removes it, otherwise it names the parent.
+// Only admins may send it, because a subpage of a menu entry appears in the menu right away.
+async function resolveParent(account: Actor, pageId: string | null, parentId: unknown):
+Promise<{ change: boolean; parentId: string | null } | 'forbidden' | 'invalid' | ParentProblem> {
+  if (parentId === undefined || parentId === null) return { change: false, parentId: null };
+  if (!canManageAllPages(account)) return 'forbidden';
+  if (typeof parentId !== 'string') return 'invalid';
+  if (parentId === '') return { change: true, parentId: null };
+  if (!isEntityId(parentId)) return 'missing';
+  const { rows: [state] } = await getDatabasePool().query<{ id: string | null; parentId: string | null; current: string | null; hasSubpages: boolean }>(
+    `SELECT parent.id::text AS id, parent.parent_id::text AS "parentId",
+            (SELECT parent_id::text FROM pages WHERE id = $2) AS current,
+            EXISTS (SELECT 1 FROM pages WHERE parent_id = $2) AS "hasSubpages"
+     FROM (SELECT 1) AS one LEFT JOIN pages parent ON parent.id = $1`, [parentId, pageId],
+  );
+  // Saving a page again with the parent it already has is not a new assignment.
+  if (state!.current === parentId) return { change: false, parentId: null };
+  const parent = state!.id === null ? null : { id: state!.id, parentId: state!.parentId };
+  const check = checkParent({ pageId, parent, hasSubpages: state!.hasSubpages });
+  return check === 'ok' ? { change: true, parentId } : check;
+}
+
+// The database enforces the one-level rule; a violation here means the hierarchy changed after the check above.
+// Two pages assigned to each other at the same time can also end in a deadlock (40P01), with the same meaning.
+function isHierarchyViolation(error: unknown) {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  return code === '40P01'
+    || (code === '23503' && constraint === 'pages_parent_fkey')
+    || (code === '23514' && constraint === 'pages_not_own_parent');
+}
+
+export async function createPage(account: Actor, title: unknown, body: unknown, parentId?: unknown): Promise<PageSaveResult> {
+  if (!canCreatePage(account)) return 'forbidden';
+  const input = normalizeContentInput(title, body);
+  if (!input) return 'invalid';
+  const parent = await resolveParent(account, null, parentId);
+  if (typeof parent === 'string') return parent;
+  try {
+    const { rows: [page] } = await getDatabasePool().query<{ id: string }>(
+      'INSERT INTO pages (author_id, title, body, parent_id) VALUES ($1, $2, $3, $4) RETURNING id::text AS id',
+      [account.id, input.title, input.body, parent.parentId],
+    );
+    return { id: page!.id };
+  } catch (error) {
+    if (isHierarchyViolation(error)) return 'conflict';
+    throw error;
+  }
+}
+
+export async function updatePage(account: Actor, pageId: string, title: unknown, body: unknown, parentId?: unknown): Promise<PageSaveResult> {
+  const page = await readPageForEditor(pageId);
+  if (!page) return 'not-found';
+  if (!canEditPage(account, page)) return 'forbidden';
+  const input = normalizeContentInput(title, body);
+  if (!input) return 'invalid';
+  const parent = await resolveParent(account, pageId, parentId);
+  if (typeof parent === 'string') return parent;
+  try {
+    // Authorship (or admin status) is checked in SQL as well, so a concurrent change cannot slip past the decision above.
+    // A new parent appends the page to its siblings and drops its own menu entry.
+    const result = await getDatabasePool().query(
+      `UPDATE pages SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP,
+         parent_id = CASE WHEN $6::boolean THEN $7::bigint ELSE parent_id END,
+         position = CASE WHEN $6::boolean AND $7::bigint IS DISTINCT FROM parent_id AND $7::bigint IS NOT NULL
+                    THEN nextval('page_positions') ELSE position END,
+         navigation_added_at = CASE WHEN $6::boolean AND $7::bigint IS NOT NULL THEN NULL ELSE navigation_added_at END
+       WHERE id = $3 AND ($5::boolean OR author_id = $4)`,
+      [input.title, input.body, pageId, account.id, canManageAllPages(account), parent.change, parent.parentId],
+    );
+    return result.rowCount === 1 ? { id: pageId } : 'forbidden';
+  } catch (error) {
+    if (isHierarchyViolation(error)) return 'conflict';
+    throw error;
+  }
+}
+
+export type PageForEditor = ContentForEditor & { authorId: string; parentId: string | null; hasSubpages: boolean; inNavigation: boolean };
+
+export async function readPageForEditor(pageId: string): Promise<PageForEditor | null> {
+  if (!isEntityId(pageId)) return null;
+  const { rows: [page] } = await getDatabasePool().query<PageForEditor>(
+    `SELECT p.id::text AS id, p.author_id::text AS "authorId", p.title, p.body, p.parent_id::text AS "parentId",
+            EXISTS (SELECT 1 FROM pages c WHERE c.parent_id = p.id) AS "hasSubpages",
+            p.navigation_added_at IS NOT NULL AS "inNavigation"
+     FROM pages p WHERE p.id = $1`, [pageId],
+  );
+  return page ?? null;
+}
+
+// The pages another page can be assigned to: top-level pages other than itself.
+export async function listParentOptions(pageId?: string): Promise<{ id: string; title: string }[]> {
+  const { rows } = await getDatabasePool().query<{ id: string; title: string }>(
+    'SELECT id::text AS id, title FROM pages WHERE parent_id IS NULL AND id IS DISTINCT FROM $1 ORDER BY lower(title), id',
+    [pageId ?? null],
+  );
+  return rows;
+}
+
+export type PageDetail = ContentDetail & { authorId: string; updatedAt: Date; parent: { id: string; title: string } | null };
+
+export async function listRecentPages(limit = 10): Promise<ContentSummary[]> {
+  const { rows } = await getDatabasePool().query<ContentDetail>(
+    `SELECT p.id::text AS id, p.title, p.body, a.nickname AS "authorName", p.created_at AS "createdAt"
+     FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at DESC, p.id DESC LIMIT $1`, [limit],
+  );
+  return withExcerpts(rows);
+}
+
+export type PageListRow = { id: string; title: string; authorName: string; updatedAt: Date; own: boolean };
+
+// Every page, whether or not the menu or the home page shows it. Every signed-in account may read every page.
+export async function listAllPages(accountId: number | string): Promise<PageListRow[]> {
+  const { rows } = await getDatabasePool().query<PageListRow>(
+    `SELECT p.id::text AS id, p.title, a.nickname AS "authorName", p.updated_at AS "updatedAt", p.author_id = $1 AS own
+     FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY lower(p.title), p.id`, [accountId],
+  );
+  return rows;
+}
+
+export async function readPage(pageId: string): Promise<PageDetail | null> {
+  if (!isEntityId(pageId)) return null;
+  const { rows: [page] } = await getDatabasePool().query<PageDetail>(
+    `SELECT p.id::text AS id, p.title, p.body, p.author_id::text AS "authorId",
+            a.nickname AS "authorName", p.created_at AS "createdAt", p.updated_at AS "updatedAt",
+            CASE WHEN parent.id IS NOT NULL THEN json_build_object('id', parent.id::text, 'title', parent.title) END AS parent
+     FROM pages p JOIN accounts a ON a.id = p.author_id LEFT JOIN pages parent ON parent.id = p.parent_id
+     WHERE p.id = $1`, [pageId],
+  );
+  return page ?? null;
+}
+
+const hierarchyColumns = `p.id::text AS id, p.title, p.parent_id::text AS "parentId", p.position::float8 AS position,
+  p.navigation_added_at IS NOT NULL AS "inNavigation"`;
+
+type HierarchyRow = { id: string; title: string; parentId: string | null; position: number; inNavigation: boolean };
+
+export async function listNavigationPages(): Promise<MenuEntry[]> {
+  try {
+    const { rows } = await getDatabasePool().query<HierarchyRow>(
+      `SELECT ${hierarchyColumns} FROM pages p
+       WHERE p.navigation_added_at IS NOT NULL
+          OR p.parent_id IN (SELECT id FROM pages WHERE navigation_added_at IS NOT NULL)`,
+    );
+    return menuEntries(rows);
+  } catch (error) {
+    console.error('Could not load the navigation entries:', error);
+    return [];
+  }
+}
+
+export type AdminPageRow = HierarchyRow & { authorName: string; updatedAt: Date };
+
+export async function listPagesForAdmin(): Promise<PageNode<AdminPageRow>[]> {
+  const { rows } = await getDatabasePool().query<AdminPageRow>(
+    `SELECT ${hierarchyColumns}, a.nickname AS "authorName", p.updated_at AS "updatedAt"
+     FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at DESC, p.id DESC`,
+  );
+  return arrangePages(rows);
+}
+
+// The menu entry is a column of the page, so it disappears with it. Subpages become pages of their own (foreign key).
+export async function deletePage(account: Actor, pageId: string): Promise<'forbidden' | 'not-found' | 'deleted'> {
+  if (!canManageAllPages(account)) return 'forbidden';
+  if (!isEntityId(pageId)) return 'not-found';
+  const result = await getDatabasePool().query('DELETE FROM pages WHERE id = $1', [pageId]);
+  return result.rowCount === 1 ? 'deleted' : 'not-found';
+}
+
+export async function setPageNavigation(account: Actor, pageId: string, inNavigation: boolean):
+Promise<'forbidden' | 'not-found' | 'subpage' | 'saved'> {
+  if (!canManageAllPages(account)) return 'forbidden';
+  if (!isEntityId(pageId)) return 'not-found';
+  // A repeated "add" keeps timestamp and position; a new entry goes to the end of the menu.
+  const result = await getDatabasePool().query(
+    `UPDATE pages SET
+       navigation_added_at = CASE WHEN $2::boolean THEN COALESCE(navigation_added_at, CURRENT_TIMESTAMP) END,
+       position = CASE WHEN $2::boolean AND navigation_added_at IS NULL THEN nextval('page_positions') ELSE position END
+     WHERE id = $1 AND (NOT $2::boolean OR parent_id IS NULL)`,
+    [pageId, inNavigation],
+  );
+  if (result.rowCount === 1) return 'saved';
+  const { rowCount } = await getDatabasePool().query('SELECT 1 FROM pages WHERE id = $1', [pageId]);
+  return rowCount === 1 ? 'subpage' : 'not-found';
+}
+
+// Swaps a menu entry or subpage with its neighbour. At either end nothing changes.
+export async function movePage(account: Actor, pageId: string, direction: 'up' | 'down'):
+Promise<'forbidden' | 'not-found' | 'not-sortable' | 'saved'> {
+  if (!canManageAllPages(account)) return 'forbidden';
+  if (!isEntityId(pageId)) return 'not-found';
+  const client = await getDatabasePool().connect();
+  try {
+    await client.query('BEGIN');
+    // One move at a time, so two swaps never work from the same order.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('lantern.page-order'))");
+    const { rows: [page] } = await client.query<{ parentId: string | null; position: string; inNavigation: boolean }>(
+      `SELECT parent_id::text AS "parentId", position::text AS position, navigation_added_at IS NOT NULL AS "inNavigation"
+       FROM pages WHERE id = $1 FOR UPDATE`, [pageId],
+    );
+    let result: 'not-found' | 'not-sortable' | 'saved' = 'saved';
+    if (!page) result = 'not-found';
+    else if (page.parentId === null && !page.inNavigation) result = 'not-sortable';
+    else {
+      const up = direction === 'up';
+      const { rows: [neighbour] } = await client.query<{ id: string; position: string }>(
+        `SELECT id::text AS id, position::text AS position FROM pages
+         WHERE parent_id IS NOT DISTINCT FROM $1::bigint AND ($1::bigint IS NOT NULL OR navigation_added_at IS NOT NULL)
+           AND (position, id) ${up ? '<' : '>'} ($2::bigint, $3::bigint)
+         ORDER BY position ${up ? 'DESC' : 'ASC'}, id ${up ? 'DESC' : 'ASC'} LIMIT 1 FOR UPDATE`,
+        [page.parentId, page.position, pageId],
+      );
+      if (neighbour) {
+        await client.query(
+          'UPDATE pages SET position = CASE WHEN id = $1 THEN $4::bigint ELSE $3::bigint END WHERE id IN ($1, $2)',
+          [pageId, neighbour.id, page.position, neighbour.position],
+        );
+      }
+    }
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}

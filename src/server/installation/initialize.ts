@@ -19,26 +19,37 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
     }
 
     const passwordHash = await hashPassword(initialPassword);
-    const groups = await client.query<{ id: string }>(
-      'SELECT id FROM groups WHERE name = $1 ORDER BY id LIMIT 1', ['Teilnehmer'],
-    );
-    const group = groups.rows[0] ?? (await client.query<{ id: string }>(
-      'INSERT INTO groups (name) VALUES ($1) RETURNING id', ['Teilnehmer'],
-    )).rows[0];
-    if (!group) throw new Error('Could not set up the default group.');
+    // Existing groups of the same name are taken over, like the migration does.
+    const defaultGroup = async (name: string) => {
+      const existing = await client.query<{ id: string }>(
+        'SELECT id FROM groups WHERE lower(name) = lower($1) ORDER BY id LIMIT 1', [name],
+      );
+      const group = existing.rows[0] ?? (await client.query<{ id: string }>(
+        'INSERT INTO groups (name) VALUES ($1) RETURNING id', [name],
+      )).rows[0];
+      if (!group) throw new Error(`Could not set up the default group "${name}".`);
+      return group;
+    };
+    const group = await defaultGroup('Teilnehmer');
+    const adminGroup = await defaultGroup('Admin');
 
     const occupiedNickname = await client.query('SELECT 1 FROM accounts WHERE nickname = $1', ['Admin']);
     if (occupiedNickname.rowCount) {
       throw new Error('Nickname "Admin" is already in use.');
     }
     const accounts = await client.query<{ id: string }>(
-      'INSERT INTO accounts (nickname, first_name, last_name, password_hash, is_admin) VALUES ($1, $2, $3, $4, true) RETURNING id',
+      'INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ($1, $2, $3, $4) RETURNING id',
       ['Admin', 'LANtern', 'Admin', passwordHash],
     );
     const account = accounts.rows[0];
     if (!account) throw new Error('Could not set up the admin account.');
-    await client.query('INSERT INTO group_memberships (account_id, group_id) VALUES ($1, $2)', [account.id, group.id]);
-    await client.query('INSERT INTO installation (initial_admin_id, participant_group_id) VALUES ($1, $2)', [account.id, group.id]);
+    await client.query(
+      'INSERT INTO group_memberships (account_id, group_id) VALUES ($1, $2), ($1, $3)', [account.id, group.id, adminGroup.id],
+    );
+    await client.query(
+      'INSERT INTO installation (initial_admin_id, participant_group_id, admin_group_id) VALUES ($1, $2, $3)',
+      [account.id, group.id, adminGroup.id],
+    );
     await client.query('COMMIT');
     return true;
   } catch (error) {

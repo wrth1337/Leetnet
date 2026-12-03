@@ -1,0 +1,219 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { applyFormat, type FormatKind } from '@/domain/markdown-format';
+import { characterCount, normalizeLineBreaks } from '@/domain/text';
+import { maximumBodyLength, maximumTitleLength, type ContentKind } from '@/domain/content-input';
+import { Dialog } from '@/ui/components/dialog';
+import { Button, FormField } from '@/ui/components/form';
+import { Markdown } from '@/ui/markdown';
+import { Notice } from '@/ui/components/notice';
+
+type Message = { kind: 'ok' | 'error'; text: string };
+
+const formatButtons: { kind: FormatKind; label: string }[] = [
+  { kind: 'bold', label: 'Fett' },
+  { kind: 'italic', label: 'Kursiv' },
+  { kind: 'heading', label: 'Überschrift' },
+  { kind: 'list', label: 'Liste' },
+  { kind: 'link', label: 'Link' },
+  { kind: 'code', label: 'Code' },
+];
+
+// Each kind has its own save entries and detail address; the editor itself is shared.
+const kinds = {
+  page: {
+    noun: 'Die Seite', collection: '/pages',
+    newTitle: 'Seite verfassen', editTitle: 'Seite bearbeiten', newDocumentTitle: 'Neue Seite',
+  },
+  announcement: {
+    noun: 'Die Ankündigung', collection: '/announcements',
+    newTitle: 'Ankündigung verfassen', editTitle: 'Ankündigung bearbeiten', newDocumentTitle: 'Neue Ankündigung',
+  },
+} as const;
+
+const formatExamples: { input: string; result: ReactNode }[] = [
+  { input: '## Überschrift', result: 'Zwischenüberschrift' },
+  { input: '- Eintrag', result: 'Aufzählung' },
+  { input: '1. Eintrag', result: 'Nummerierte Liste' },
+  { input: '**fett**', result: <strong>fett</strong> },
+  { input: '*kursiv*', result: <em>kursiv</em> },
+  { input: '[Text](https://…)', result: 'Link' },
+  { input: '`Code`', result: <code>Code</code> },
+  { input: '```', result: 'Beginnt und beendet einen Codeblock' },
+];
+
+// Only the admin editor of a page passes this; without it the assignment to a parent page stays unchanged.
+type Hierarchy = { options: { id: string; title: string }[]; parentId: string | null; hasSubpages: boolean; inNavigation: boolean };
+
+export function ContentEditor({ content, kind, cancelHref, hierarchy }: {
+  content?: { id: string; title: string; body: string };
+  kind: ContentKind;
+  // Where "Abbrechen" leads; without it the editor returns to the saved page or announcement, or to the home page.
+  cancelHref?: string;
+  hierarchy?: Hierarchy;
+}) {
+  const { noun, collection, newTitle, editTitle, newDocumentTitle } = kinds[kind];
+  const [contentId, setContentId] = useState(content?.id);
+  const [title, setTitle] = useState(content?.title ?? '');
+  const [body, setBody] = useState(content?.body ?? '');
+  const [parentId, setParentId] = useState(hierarchy?.parentId ?? '');
+  // Saving a page as a subpage removes its menu entry, so the hint below must not outlive that.
+  const [inNavigation, setInNavigation] = useState(hierarchy?.inNavigation ?? false);
+  // What the server holds; any difference to the fields is an unsaved change.
+  const [saved, setSaved] = useState({ title: content?.title ?? '', body: content?.body ?? '', parentId: hierarchy?.parentId ?? '' });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  // A "saved" message is stale as soon as the text changes again.
+  const edit = (change: () => void) => { change(); setMessage((current) => (current?.kind === 'ok' ? null : current)); };
+  // A textarea counts a line break as one character; stored texts may still carry CRLF.
+  const bodyLength = characterCount(normalizeLineBreaks(body));
+  const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId;
+  const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const sent = { title, body, parentId };
+    setBusy(true);
+    setMessage(null);
+    try {
+      const form = new FormData(event.currentTarget);
+      // An untouched assignment is not sent, so saving text never undoes a change made elsewhere in the meantime.
+      if (sent.parentId === saved.parentId) form.delete('parentId');
+      const response = await fetch(contentId ? `${collection}/${contentId}/update` : collection, { method: 'POST', body: form });
+      const data = await response.json() as { id?: string; error?: string };
+      if (response.ok && data.id) {
+        setContentId(data.id);
+        if (!contentId) showSavedAddress(data.id);
+        setSaved(sent);
+        if (sent.parentId !== '') setInNavigation(false);
+        setMessage({ kind: 'ok', text: `${noun} ist gespeichert.` });
+      } else {
+        setMessage({ kind: 'error', text: data.error ?? `${noun} konnte nicht gespeichert werden.` });
+      }
+    } catch {
+      setMessage({ kind: 'error', text: 'Der Server ist nicht erreichbar. Versuche es erneut.' });
+    }
+    setBusy(false);
+  }
+
+  // A reload or bookmark now leads to the saved entry, in the admin area as outside it. Replacing the address
+  // keeps the editor as it is; navigating would load it anew and drop what was typed in the meantime.
+  function showSavedAddress(id: string) {
+    window.history.replaceState(null, '', window.location.pathname.replace(/new$/, `${id}/edit`));
+    document.title = document.title.replace(newDocumentTitle, editTitle);
+  }
+
+  const changeText = (text: string) => edit(() => setBody(text));
+
+  function format(formatKind: FormatKind) {
+    const field = textarea.current;
+    if (!field) return;
+    const result = applyFormat(body, field.selectionStart, field.selectionEnd, formatKind);
+    changeText(result.text);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(result.selectionStart, result.selectionEnd);
+    });
+  }
+
+  function cancel() {
+    if (dirty) setConfirmingCancel(true);
+    else window.location.assign(leaveTarget);
+  }
+
+  return (
+    <section className="panel content-editor" aria-labelledby="editor-title">
+      <div className="panel-heading">
+        <h2 id="editor-title">{contentId ? editTitle : newTitle}</h2>
+      </div>
+      <div className="panel-content">
+        <form onSubmit={save}>
+          <FormField id="content-title" name="title" label="Titel" type="text" value={title} onChange={(event) => edit(() => setTitle(event.target.value))}
+            maxLength={maximumTitleLength} required />
+          {hierarchy && (hierarchy.hasSubpages ? (
+            <p className="content-meta">Diese Seite hat Unterseiten und kann deshalb keiner anderen Seite untergeordnet werden.</p>
+          ) : (
+            <div className="form-field">
+              <label htmlFor="content-parent">Übergeordnete Seite</label>
+              <select className="form-input" id="content-parent" name="parentId" value={parentId} aria-describedby="content-parent-hint"
+                onChange={(event) => edit(() => setParentId(event.target.value))}>
+                <option value="">Keine (eigenständige Seite)</option>
+                {hierarchy.options.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
+              </select>
+              <p id="content-parent-hint" className="content-meta">
+                Unterseiten erscheinen im Menü unter ihrer übergeordneten Seite.
+                {inNavigation && parentId !== '' && ' Der eigene Menüeintrag dieser Seite wird beim Speichern entfernt.'}
+              </p>
+            </div>
+          ))}
+          <div className="editor-modes" role="group" aria-label="Ansicht">
+            <Button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Schreiben</Button>
+            <Button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>Vorschau</Button>
+          </div>
+          {/* The field stays mounted while hidden, so the text is submitted from either view. */}
+          <div hidden={preview}>
+            <div className="editor-toolbar" role="toolbar" aria-label="Formatierung">
+              {formatButtons.map(({ kind: formatKind, label }) => (
+                <Button key={formatKind} type="button" onClick={() => format(formatKind)}>{label}</Button>
+              ))}
+            </div>
+            <div className="form-field">
+              <label htmlFor="content-body">Text</label>
+              <textarea ref={textarea} className="form-input" id="content-body" name="body" rows={16} value={body}
+                onChange={(event) => edit(() => setBody(event.target.value))} maxLength={maximumBodyLength} aria-describedby="content-body-count" />
+              <p id="content-body-count" className="content-meta editor-count">
+                {bodyLength.toLocaleString('de-DE')} / {maximumBodyLength.toLocaleString('de-DE')} Zeichen
+              </p>
+            </div>
+            <details className="editor-help">
+              <summary>Formatierungshilfe</summary>
+              <table className="data-table">
+                <thead>
+                  <tr><th scope="col">Du schreibst</th><th scope="col">Du erhältst</th></tr>
+                </thead>
+                <tbody>
+                  {formatExamples.map(({ input, result }) => (
+                    <tr key={input}><td><code>{input}</code></td><td>{result}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>Eine Leerzeile beginnt einen neuen Absatz.</p>
+            </details>
+          </div>
+          {preview && (
+            <div className="editor-preview" aria-label="Vorschau" role="region">
+              <h3>{title || 'Ohne Titel'}</h3>
+              {body.trim() ? <Markdown source={body} /> : <p>Noch kein Text.</p>}
+            </div>
+          )}
+          <div className="editor-status">
+            {dirty && !message && <Notice kind="info">Es gibt ungespeicherte Änderungen.</Notice>}
+            {message && <Notice kind={message.kind === 'error' ? 'error' : 'success'}>{message.text}</Notice>}
+          </div>
+          <div className="editor-actions">
+            <Button type="button" onClick={cancel}>Abbrechen</Button>
+            <Button type="submit" primary disabled={busy}>Speichern</Button>
+          </div>
+        </form>
+      </div>
+      <Dialog open={confirmingCancel} title="Änderungen verwerfen?" onClose={() => setConfirmingCancel(false)}>
+        <p>Es gibt ungespeicherte Änderungen. Wenn du abbrichst, gehen sie verloren.</p>
+        <div className="dialog-actions">
+          <Button type="button" onClick={() => { setSaved({ title, body, parentId }); window.location.assign(leaveTarget); }}>Verwerfen</Button>
+          <Button type="button" onClick={() => setConfirmingCancel(false)}>Weiter bearbeiten</Button>
+        </div>
+      </Dialog>
+    </section>
+  );
+}

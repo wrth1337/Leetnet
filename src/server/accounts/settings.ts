@@ -1,0 +1,90 @@
+import 'server-only';
+import type { PoolClient } from 'pg';
+import { isSkinId, type SkinId } from '@/domain/skins';
+import { isAcceptablePassword, normalizeNickname } from '@/domain/credentials';
+import { getDatabasePool } from '../database';
+import { hashPassword, verifyPassword } from './password';
+import { closeOtherSessions } from '../realtime/hub';
+import { readTokenHash } from './sessions';
+
+// The account created at installation keeps the nickname "Admin", its admin status and its active state for good.
+// This is the only place that identifies it.
+export async function isBuiltInAdmin(accountId: string, client: Pick<PoolClient, 'query'> = getDatabasePool()): Promise<boolean> {
+  const { rowCount } = await client.query(
+    'SELECT 1 FROM installation WHERE initial_admin_id = $1',
+    [accountId],
+  );
+  return rowCount === 1;
+}
+
+export async function changeNickname(
+  accountId: string,
+  nicknameInput: unknown,
+): Promise<'invalid' | 'taken' | 'locked' | { nickname: string }> {
+  if (await isBuiltInAdmin(accountId)) return 'locked';
+  const nickname = normalizeNickname(nicknameInput);
+  if (nickname === null) return 'invalid';
+  try {
+    // The UNIQUE constraint decides concurrent claims; sessions and memberships follow the account id.
+    const { rowCount } = await getDatabasePool().query(
+      "UPDATE accounts SET nickname = $2 WHERE id = $1 AND status = 'active'",
+      [accountId, nickname],
+    );
+    return rowCount === 1 ? { nickname } : 'invalid';
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') return 'taken';
+    throw error;
+  }
+}
+
+export async function changeSkin(accountId: string, skinInput: unknown): Promise<'invalid' | { skin: SkinId }> {
+  if (!isSkinId(skinInput)) return 'invalid';
+  const { rowCount } = await getDatabasePool().query(
+    "UPDATE accounts SET skin = $2 WHERE id = $1 AND status = 'active'",
+    [accountId, skinInput],
+  );
+  return rowCount === 1 ? { skin: skinInput } : 'invalid';
+}
+
+export async function changePassword(
+  accountId: string,
+  sessionToken: string | undefined,
+  currentPassword: unknown,
+  newPassword: unknown,
+): Promise<'invalid' | 'wrong-password' | 'changed'> {
+  if (typeof currentPassword !== 'string' || !isAcceptablePassword(newPassword)) return 'invalid';
+  const keepHash = readTokenHash(sessionToken);
+  if (!keepHash) return 'invalid';
+
+  const { rows: [account] } = await getDatabasePool().query<{ password_hash: string }>(
+    "SELECT password_hash FROM accounts WHERE id = $1 AND status = 'active'",
+    [accountId],
+  );
+  const valid = account && await verifyPassword(currentPassword, account.password_hash);
+  if (!account || !valid) return 'wrong-password';
+
+  const newHash = await hashPassword(newPassword);
+  const client = await getDatabasePool().connect();
+  try {
+    await client.query('BEGIN');
+    // Matching the old hash makes a concurrent change lose instead of overwriting silently.
+    const { rowCount } = await client.query(
+      'UPDATE accounts SET password_hash = $2 WHERE id = $1 AND password_hash = $3',
+      [accountId, newHash, account.password_hash],
+    );
+    if (rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return 'wrong-password';
+    }
+    // Other sessions may belong to someone who knew the old password; this one stays signed in.
+    await client.query('DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2', [accountId, keepHash]);
+    await client.query('COMMIT');
+    closeOtherSessions(accountId, keepHash);
+    return 'changed';
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}

@@ -1,0 +1,132 @@
+// The Socket.IO entry: who may connect, and which channels a connection receives.
+import 'server-only';
+import type { IncomingMessage, Server as HttpServer } from 'node:http';
+import { Server, type Socket } from 'socket.io';
+import { canAccessChat } from '@/domain/chat-permissions';
+import type { ChatTargetRef } from '@/domain/chat-targets';
+import { isSameOrigin } from '@/domain/same-origin';
+import { readSession, readTokenHash, sessionCookieName } from '../accounts/sessions';
+import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
+import { sendMessage } from '../chat/messages';
+import { accountChannel, roomChannel, sessionChannel } from './channels';
+import { registerRealtime } from './hub';
+
+// refreshRun: see refresh.ts.
+type SocketData = { token: string; channels: string[]; refreshRun?: number };
+type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable' };
+type Events = Record<string, (...values: unknown[]) => void>;
+type ChatSocket = Socket<Events, Events, Events, SocketData>;
+
+function sessionToken(request: IncomingMessage): string | undefined {
+  const prefix = `${sessionCookieName}=`;
+  return request.headers.cookie?.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))?.slice(prefix.length);
+}
+
+// Browsers always send Origin when they open a WebSocket, so other sites cannot use the session cookie.
+function fromThisApp(request: IncomingMessage) {
+  const forwarded = request.headers['x-forwarded-proto'];
+  const protocol = (typeof forwarded === 'string' ? forwarded.split(',')[0] : undefined) ?? 'http';
+  return isSameOrigin(request.headers.origin, `${protocol}:`, request.headers.host);
+}
+
+async function authenticate(socket: ChatSocket) {
+  const token = sessionToken(socket.request);
+  const account = await readSession(token);
+  const tokenHash = readTokenHash(token);
+  if (!account || !token || !tokenHash) return false;
+  const rooms = (await loadReadableRooms())(chatActor(account));
+  socket.data.token = token;
+  socket.data.channels = [accountChannel(account.id), sessionChannel(tokenHash), ...rooms.map(({ id }) => roomChannel(id))];
+  return true;
+}
+
+// Only rooms can be joined; direct messages reach their participants through the account channels.
+function readRoomId(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { kind, id } = value as Record<string, unknown>;
+  return kind === 'room' && typeof id === 'string' ? id : null;
+}
+
+// The chat a message is sent to. Direct conversations are named by the partner, who may not have one yet.
+function readTargetRef(value: unknown): ChatTargetRef | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { kind, id, accountId } = value as Record<string, unknown>;
+  if (kind === 'room' && typeof id === 'string') return { kind, id };
+  return kind === 'direct' && typeof accountId === 'string' ? { kind, accountId } : null;
+}
+
+// Joins one room later on, for example one that appeared after connecting.
+async function join(socket: ChatSocket, value: unknown): Promise<JoinResult> {
+  const account = await readSession(socket.data.token);
+  if (!account) {
+    socket.disconnect(true);
+    return { ok: false, error: 'not-found' };
+  }
+  const roomId = readRoomId(value);
+  const target = roomId === null ? null : await loadChatTarget({ kind: 'room', id: roomId });
+  // Unknown and forbidden rooms look the same.
+  if (roomId === null || !target || !canAccessChat(chatActor(account), target, 'read')) return { ok: false, error: 'not-found' };
+  await socket.join(roomChannel(roomId));
+  return { ok: true };
+}
+
+// Stores a message of this connection's account; the use case distributes it after the commit.
+async function send(socket: ChatSocket, value: unknown) {
+  const account = await readSession(socket.data.token);
+  if (!account) {
+    socket.disconnect(true);
+    return { ok: false, error: 'not-found' };
+  }
+  const { chat: chatValue, clientMessageId, body } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const target = readTargetRef(chatValue);
+  if (!target) return { ok: false, error: 'not-found' };
+  const result = await sendMessage(chatActor(account), target, clientMessageId, body);
+  return typeof result === 'string' ? { ok: false, error: result } : { ok: true, message: result.message };
+}
+
+// Answers an event that expects an acknowledgement; failures reach the client as "unavailable".
+function answer(socket: ChatSocket, event: string, work: (value: unknown) => Promise<unknown>) {
+  socket.on(event, (value: unknown, reply: unknown) => {
+    if (typeof reply !== 'function') return;
+    work(value).then(
+      (result) => reply(result),
+      (error: unknown) => {
+        console.error(`Could not handle ${event}:`, error);
+        reply({ ok: false, error: 'unavailable' });
+      },
+    );
+  });
+}
+
+export function attachRealtime(httpServer: HttpServer) {
+  const io = new Server<Events, Events, Events, SocketData>(httpServer, {
+    // The client is part of the app bundle. WebSocket only: it always carries an Origin header.
+    serveClient: false,
+    transports: ['websocket'],
+    // Upgrades on other paths belong to Next.js.
+    destroyUpgrade: false,
+    maxHttpBufferSize: 64 * 1024,
+    allowRequest: (request, decide) => decide(null, fromThisApp(request)),
+  });
+
+  io.use((socket, next) => {
+    authenticate(socket).then(
+      (accepted) => next(accepted ? undefined : new Error('unauthorized')),
+      (error: unknown) => {
+        console.error('Could not authenticate a connection:', error);
+        next(new Error('unavailable'));
+      },
+    );
+  });
+
+  io.on('connection', (socket) => {
+    // Synchronous with the in-memory adapter: nothing published after "connect" is missed.
+    void socket.join(socket.data.channels);
+    answer(socket, 'chat:join', (value) => join(socket, value));
+    answer(socket, 'chat:send', (value) => send(socket, value));
+  });
+
+  registerRealtime(io);
+  return io;
+}

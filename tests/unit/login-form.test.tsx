@@ -31,3 +31,14 @@ test('The login form posts labeled fields and associates them with the error mes
   assert.equal(form.getAttribute('method'), 'post');
   assert.equal(form.getAttribute('aria-describedby'), message.id);
 });
+
+test('The login form passes a return path on, and only if there is one.', (t) => {
+  const field = (returnPath?: string) => {
+    const dom = new JSDOM(renderToStaticMarkup(<LoginForm returnPath={returnPath} />));
+    t.after(() => dom.window.close());
+    return dom.window.document.querySelector<HTMLInputElement>('input[name="next"]');
+  };
+  assert.equal(field(), null);
+  assert.equal(field('/chat')?.value, '/chat');
+  assert.equal(field('/chat')?.type, 'hidden');
+});

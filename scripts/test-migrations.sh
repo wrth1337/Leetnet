@@ -97,8 +97,77 @@ application_flyway=("${compose[@]}" run --rm -e "FLYWAY_URL=jdbc:postgresql://db
 "${application_flyway[@]}" -target=3 migrate
 "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
   -d "$application_db" -c "INSERT INTO sessions (token_hash, account_id, expires_at) SELECT decode(repeat('ab', 32), 'hex'), id, CURRENT_TIMESTAMP + INTERVAL '1 hour' FROM accounts WHERE nickname = 'BÉNNY'"
-"${application_flyway[@]}" migrate
-"${application_flyway[@]}" validate
+"${application_flyway[@]}" -target=7 migrate
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -c "INSERT INTO posts (author_id, title, body) SELECT id, 'Netzwerk und Strom', 'Text' FROM accounts WHERE nickname = 'BÉNNY'"
+"${application_flyway[@]}" -target=8 migrate
+# State after 0.1-19: a second admin by flag, and a group named like the new admin group with a grant and a non-admin member.
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -c "INSERT INTO accounts (nickname, first_name, last_name, password_hash, is_admin) VALUES ('Orga', 'Olga', 'Orga', 'test-hash-5', true); INSERT INTO groups (name) VALUES ('admin'); INSERT INTO group_grants (group_id, action_key) SELECT id, 'posts.publish' FROM groups WHERE name = 'admin'; INSERT INTO group_memberships (account_id, group_id) SELECT a.id, g.id FROM accounts a CROSS JOIN groups g WHERE a.nickname = 'BWirth2' AND g.name = 'admin'"
+"${application_flyway[@]}" -target=10 migrate
+app_sql() {
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$application_db" -Atqc "$1"
+}
+# State after 0.1-19n: the post is a menu entry, one announcement is active, one withdrawn, and two groups hold the old page right.
+app_sql "UPDATE posts SET navigation_added_at = '2026-11-01 10:00:00+00';
+  INSERT INTO posts (author_id, title, body, is_announcement) SELECT id, 'Pizza bis 19 Uhr', 'Küche', true FROM accounts WHERE nickname = 'BÉNNY';
+  INSERT INTO posts (author_id, title, body, is_announcement, withdrawn_at) SELECT id, 'Frühstück', 'Brötchen', true, '2026-11-02 08:00:00+00' FROM accounts WHERE nickname = 'Orga';
+  INSERT INTO group_grants (group_id, action_key) SELECT id, 'posts.publish' FROM groups WHERE name IN ('Redaktion', 'Teilnehmer')"
+content_before=$(app_sql "SELECT string_agg(id || ':' || author_id || ':' || title || ':' || is_announcement || ':' || coalesce(navigation_added_at::text, '-') || ':' || coalesce(withdrawn_at::text, '-'), ',' ORDER BY id) FROM posts")
+"${application_flyway[@]}" -target=11 migrate
+content_after=$(app_sql "SELECT string_agg(entry, ',' ORDER BY id) FROM (
+  SELECT id, id || ':' || author_id || ':' || title || ':false:' || coalesce(navigation_added_at::text, '-') || ':-' AS entry FROM pages
+  UNION ALL SELECT id, id || ':' || author_id || ':' || title || ':true:-:' || coalesce(withdrawn_at::text, '-') FROM announcements) content")
+if [[ "$content_after" != "$content_before" || "$(app_sql 'SELECT count(*) FROM pages')/$(app_sql 'SELECT count(*) FROM announcements')" != '1/2' ]]; then
+  echo "The split failed to keep pages, announcements, ids, menu entries and withdrawals: $content_before -> $content_after" >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT to_regclass('public.posts') IS NULL")" != 't' ]]; then
+  echo 'The upgrade left the shared posts table behind.' >&2
+  exit 1
+fi
+page_grants=$(app_sql "SELECT (SELECT string_agg(key, '+' ORDER BY key) FROM actions) || ',' || string_agg(g.name || ':' || grants, ',' ORDER BY g.name) FROM groups g
+  JOIN LATERAL (SELECT string_agg(action_key, '+' ORDER BY action_key) AS grants FROM group_grants WHERE group_id = g.id) gg ON grants IS NOT NULL")
+if [[ "$page_grants" != 'announcements.publish+pages.publish,Redaktion:announcements.publish+pages.publish,Teilnehmer:pages.publish' ]]; then
+  echo "The upgrade failed to rename posts.publish to pages.publish with every grant: $page_grants" >&2
+  exit 1
+fi
+# Both kinds draw new ids from one sequence above every existing id, so an old /posts/<id> address stays unambiguous.
+migrated_max_id=$(app_sql "SELECT max(id) FROM (SELECT id FROM pages UNION ALL SELECT id FROM announcements) content")
+new_ids=$(app_sql "WITH page AS (INSERT INTO pages (author_id, title, body) SELECT initial_admin_id, 'Neu', 'Text' FROM installation RETURNING id),
+  announcement AS (INSERT INTO announcements (author_id, title, body) SELECT initial_admin_id, 'Neu', 'Text' FROM installation RETURNING id)
+  SELECT (SELECT id FROM page) > $migrated_max_id AND (SELECT id FROM announcement) > $migrated_max_id AND (SELECT id FROM page) <> (SELECT id FROM announcement)")
+if [[ "$new_ids" != 't' ]]; then
+  echo 'New pages and announcements must get ids above all migrated ones and never share one.' >&2
+  exit 1
+fi
+# State after 0.1-19p: two menu entries whose order differs from their ids, and one page outside the menu.
+app_sql "INSERT INTO pages (author_id, title, body, navigation_added_at) SELECT initial_admin_id, title, 'Text', added::timestamptz FROM installation,
+  (VALUES ('Anreise', '2026-10-01 10:00:00+00'), ('Regeln', NULL)) AS extra(title, added)"
+pages_before=$(app_sql "SELECT string_agg(id || ':' || title || ':' || coalesce(navigation_added_at::text, '-'), ',' ORDER BY id) FROM pages")
+menu_before=$(app_sql "SELECT string_agg(title, ',' ORDER BY navigation_added_at, id) FROM pages WHERE navigation_added_at IS NOT NULL")
+"${application_flyway[@]}" -target=12 migrate
+pages_after=$(app_sql "SELECT string_agg(id || ':' || title || ':' || coalesce(navigation_added_at::text, '-'), ',' ORDER BY id) FROM pages WHERE parent_id IS NULL")
+menu_after=$(app_sql "SELECT string_agg(title, ',' ORDER BY position, id) FROM pages WHERE navigation_added_at IS NOT NULL")
+if [[ "$pages_after" != "$pages_before" || "$menu_after" != "$menu_before" || "$menu_after" != Anreise,* ]]; then
+  echo "The page hierarchy upgrade failed to keep pages or the menu order: $menu_before -> $menu_after, $pages_before -> $pages_after" >&2
+  exit 1
+fi
+if [[ "$(app_sql "WITH page AS (INSERT INTO pages (author_id, title, body) SELECT initial_admin_id, 'Zuletzt', 'Text' FROM installation RETURNING position)
+  SELECT position > (SELECT max(position) FROM pages) FROM page")" != 't' ]]; then
+  echo 'New pages must be appended behind all migrated positions.' >&2
+  exit 1
+fi
+app_sql "UPDATE pages SET parent_id = (SELECT id FROM pages WHERE title = 'Regeln') WHERE title = 'Neu'"
+if app_sql "UPDATE pages SET parent_id = (SELECT id FROM pages WHERE title = 'Neu') WHERE title = 'Zuletzt'" >"$test_dir/second-level.log" 2>&1; then
+  echo 'PostgreSQL should reject a second page level.' >&2
+  exit 1
+fi
+if app_sql "UPDATE pages SET parent_id = (SELECT id FROM pages WHERE title = 'Zuletzt') WHERE title = 'Regeln'" >"$test_dir/parent-with-subpages.log" 2>&1; then
+  echo 'PostgreSQL should keep a page with subpages at the top level.' >&2
+  exit 1
+fi
+
 preserved=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
   -d "$application_db" -Atqc "SELECT a.nickname || ':' || a.status || ':' || count(m.group_id) FROM accounts a JOIN group_memberships m ON m.account_id = a.id JOIN groups g ON g.id = m.group_id WHERE a.nickname = 'BÉNNY' AND g.name IN ('Teilnehmer', 'Redaktion') GROUP BY a.id")
 if [[ "$preserved" != 'Bénny:disabled:2' ]]; then
@@ -117,9 +186,93 @@ if [[ "$settings" != 'LANtern:1' ]]; then
   echo "The upgrade failed to preserve the session or set the default LAN name: $settings" >&2
   exit 1
 fi
+admin_members=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -Atqc "SELECT g.name || ':' || count(gg.action_key) || ':' || (SELECT string_agg(a.nickname, ',' ORDER BY a.nickname) FROM group_memberships m JOIN accounts a ON a.id = m.account_id WHERE m.group_id = g.id) FROM installation i JOIN groups g ON g.id = i.admin_group_id LEFT JOIN group_grants gg ON gg.group_id = g.id GROUP BY g.id")
+if [[ "$admin_members" != 'admin:0:Bénny,Orga' ]]; then
+  echo "The upgrade failed to take over the admin group with exactly the former admins and no single grants: $admin_members" >&2
+  exit 1
+fi
+admin_column=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -Atqc "SELECT count(*) FROM information_schema.columns WHERE table_name = 'accounts' AND column_name = 'is_admin'")
+if [[ "$admin_column" != '0' ]]; then
+  echo 'The upgrade left accounts.is_admin as a second source of admin status.' >&2
+  exit 1
+fi
+if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -c "DELETE FROM group_memberships m USING installation i WHERE m.account_id = i.initial_admin_id AND m.group_id = i.admin_group_id" >"$test_dir/built-in-admin.log" 2>&1; then
+  echo 'PostgreSQL should keep the built-in admin in the admin group.' >&2
+  exit 1
+fi
 if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
   -d "$application_db" -c "UPDATE installation SET party_name = '   '" >"$test_dir/invalid-name.log" 2>&1; then
   echo 'A blank LAN name should be rejected by PostgreSQL.' >&2
+  exit 1
+fi
+
+skins=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -Atqc "SELECT count(skin) FROM accounts")
+if [[ "$skins" != '0' ]]; then
+  echo "The upgrade failed to leave existing accounts without a skin choice: $skins" >&2
+  exit 1
+fi
+if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+  -d "$application_db" -c "UPDATE accounts SET skin = 'Not A Skin'" >"$test_dir/invalid-skin.log" 2>&1; then
+  echo 'PostgreSQL should reject a malformed skin id.' >&2
+  exit 1
+fi
+
+# State after 0.1-19t: accounts, pages and announcements exist; comments start empty and leave them untouched.
+announcements_before=$(app_sql "SELECT string_agg(id || ':' || author_id || ':' || title || ':' || coalesce(withdrawn_at::text, '-'), ',' ORDER BY id) FROM announcements")
+"${application_flyway[@]}" -target=13 migrate
+announcements_after=$(app_sql "SELECT string_agg(id || ':' || author_id || ':' || title || ':' || coalesce(withdrawn_at::text, '-'), ',' ORDER BY id) FROM announcements")
+if [[ "$announcements_after" != "$announcements_before" || "$(app_sql 'SELECT count(*) FROM announcement_comments')" != '0' ]]; then
+  echo "The comment upgrade failed to keep the announcements: $announcements_before -> $announcements_after" >&2
+  exit 1
+fi
+app_sql "INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Kommentator', 'Kim', 'Beispiel', 'test-hash-6');
+  INSERT INTO announcement_comments (announcement_id, author_id, body) SELECT n.id, a.id, 'Dabei' FROM announcements n, accounts a WHERE n.title = 'Neu' AND a.nickname = 'Kommentator'"
+if app_sql "INSERT INTO announcement_comments (announcement_id, author_id, body) SELECT n.id, n.author_id, repeat('a', 1001) FROM announcements n WHERE n.title = 'Neu'" >"$test_dir/long-comment.log" 2>&1; then
+  echo 'PostgreSQL should reject a comment longer than 1000 characters.' >&2
+  exit 1
+fi
+if app_sql "DELETE FROM accounts WHERE nickname = 'Kommentator'" >"$test_dir/commenting-account.log" 2>&1; then
+  echo 'PostgreSQL should keep an account that wrote a comment.' >&2
+  exit 1
+fi
+app_sql "DELETE FROM announcements WHERE title = 'Neu'"
+if [[ "$(app_sql 'SELECT count(*) FROM announcement_comments')" != '0' ]]; then
+  echo 'Deleting an announcement must remove its comments.' >&2
+  exit 1
+fi
+
+# State after v0.1: the chat upgrade leaves accounts, groups, rights, pages, announcements and comments untouched
+# and adds the system room "Allgemein" on a populated database.
+portal_state() {
+  app_sql "SELECT concat_ws(' | ',
+    (SELECT string_agg(id || ':' || nickname || ':' || status || ':' || password_hash || ':' || coalesce(skin, '-'), ',' ORDER BY id) FROM accounts),
+    (SELECT string_agg(id || ':' || name, ',' ORDER BY id) FROM groups),
+    (SELECT string_agg(account_id || ':' || group_id, ',' ORDER BY account_id, group_id) FROM group_memberships),
+    (SELECT string_agg(group_id || ':' || action_key, ',' ORDER BY group_id, action_key) FROM group_grants),
+    (SELECT string_agg(id || ':' || author_id || ':' || title || ':' || position || ':' || coalesce(parent_id::text, '-'), ',' ORDER BY id) FROM pages),
+    (SELECT string_agg(id || ':' || author_id || ':' || title || ':' || coalesce(withdrawn_at::text, '-'), ',' ORDER BY id) FROM announcements),
+    (SELECT string_agg(id || ':' || announcement_id || ':' || author_id, ',' ORDER BY id) FROM announcement_comments),
+    (SELECT row(i.*)::text FROM installation i))"
+}
+app_sql "INSERT INTO announcement_comments (announcement_id, author_id, body) SELECT n.id, a.id, 'Bin dabei' FROM announcements n, accounts a WHERE n.title = 'Pizza bis 19 Uhr' AND a.nickname = 'Kommentator'"
+portal_before=$(portal_state)
+"${application_flyway[@]}" migrate
+"${application_flyway[@]}" validate
+portal_after=$(portal_state)
+if [[ "$portal_after" != "$portal_before" ]]; then
+  echo "The chat upgrade changed portal data: $portal_before -> $portal_after" >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT string_agg(name || ':' || is_system, ',') FROM chat_rooms")" != 'Allgemein:true' ]]; then
+  echo 'The chat upgrade must create exactly the system room "Allgemein".' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT (SELECT count(*) FROM chat_room_grants) + (SELECT count(*) FROM direct_conversations) + (SELECT count(*) FROM chat_messages) + (SELECT count(*) FROM chat_favorites)")" != '0' ]]; then
+  echo 'The chat upgrade must start without grants, conversations, messages or favorites.' >&2
   exit 1
 fi
 

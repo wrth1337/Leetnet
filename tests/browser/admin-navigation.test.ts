@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { startInstalledWebApp } from '../fixtures/web-app';
+import { openUserMenuEntry } from '../fixtures/user-menu';
+
+const views = [
+  { label: 'Einstellungen', path: '/admin/settings' },
+  { label: 'Teilnehmer', path: '/admin/participants' },
+  { label: 'Rechte', path: '/admin/permissions' },
+  { label: 'Chaträume', path: '/admin/chat-rooms' },
+  { label: 'Seiten', path: '/admin/pages' },
+  { label: 'Ankündigungen', path: '/admin/announcements' },
+];
+
+test('Die Verwaltung wechselt per Tastatur zwischen allen Ansichten und behält die Ansicht nach dem Neuladen.', async (t) => {
+  const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await chromium.launch({ executablePath });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+
+  await page.goto(origin);
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+
+  const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
+  assert.equal(await navigation.getByRole('link').count(), views.length);
+  assert.equal(await navigation.locator('svg').count(), views.length);
+
+  for (const [index, view] of views.entries()) {
+    if (index > 0) {
+      // From the previous link, one Tab reaches the next navigation entry; Enter opens it.
+      await page.keyboard.press('Tab');
+      const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
+      assert.equal(focused, view.label, `Tab erreicht nicht ${view.label}`);
+      assert.equal(await page.evaluate(() => document.activeElement?.matches(':focus-visible')), true, `Kein sichtbarer Fokus auf ${view.label}`);
+      await Promise.all([page.waitForURL(`**${view.path}`), page.keyboard.press('Enter')]);
+    }
+    assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), view.label);
+    assert.equal(await navigation.getByRole('link', { name: view.label }).getAttribute('aria-current'), 'page');
+    assert.equal(await navigation.locator('[aria-current="page"]').count(), 1);
+    // After loading a view the focus restarts at the top; return to the current entry for the next Tab.
+    await navigation.getByRole('link', { name: view.label }).focus();
+  }
+
+  // Reload keeps the last view and its marker.
+  await page.reload();
+  assert.ok(page.url().endsWith('/admin/announcements'));
+  assert.equal(await navigation.getByRole('link', { name: 'Ankündigungen' }).getAttribute('aria-current'), 'page');
+
+  // /admin leads to the settings.
+  await page.goto(`${origin}/admin`);
+  assert.ok(page.url().endsWith('/admin/settings'));
+
+  // Narrow screens: the navigation sits above the content and the page does not scroll sideways.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`${origin}/admin/participants`);
+  const navBox = await navigation.boundingBox();
+  const mainBox = await page.locator('main').boundingBox();
+  assert.ok(navBox && mainBox && navBox.y + navBox.height <= mainBox.y + 1, 'Die Navigation liegt nicht über dem Inhalt.');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(overflow <= 0, `Die Seite scrollt horizontal (${overflow} px)`);
+});

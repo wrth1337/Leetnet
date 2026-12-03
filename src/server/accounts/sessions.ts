@@ -2,17 +2,24 @@ import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { getDatabasePool } from '../database';
 import { selectGroupsWithGrants, type GroupWithGrants } from '../groups';
+import { maximumPasswordLength } from '@/domain/credentials';
+import { failedLoginLimit } from '@/domain/rate-limit';
+import { resolveSkin, type SkinId } from '@/domain/skins';
+import { resetSlots, takeSlot } from '../rate-limiter';
+import { closeSession } from '../realtime/hub';
 import { verifyPassword } from './password';
 
 export const sessionCookieName = 'lantern_session';
-export const sessionMaxAge = 24 * 60 * 60;
+// Sliding expiry: a session ends this long after its last use. Uses renew it at most once per interval.
+const sessionMaxAge = 24 * 60 * 60;
+const sessionRenewInterval = 60 * 60;
 
 type SessionAccount = {
   id: string;
   nickname: string;
   firstName: string;
   lastName: string;
-  isAdmin: boolean;
+  skin: SkinId;
   groups: GroupWithGrants[];
 };
 
@@ -20,20 +27,30 @@ function hashToken(token: string): Buffer {
   return createHash('sha256').update(token).digest();
 }
 
-function readTokenHash(token: string | undefined): Buffer | null {
+export function readTokenHash(token: string | undefined): Buffer | null {
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? hashToken(token) : null;
 }
 
 // Unknown nicknames go through the same password derivation.
 const dummyHash = `scrypt-v1$${'0'.repeat(32)}$${'0'.repeat(64)}`;
 
-export async function signIn(nickname: string, password: string): Promise<string | null> {
+export type SignIn = 'invalid' | 'throttled' | { token: string };
+
+export async function signIn(nickname: string, password: string, address: string): Promise<SignIn> {
+  // No account has a longer password, and scrypt would still work through all of it.
+  if (password.length > maximumPasswordLength) return 'invalid';
   const { rows: [account] } = await getDatabasePool().query<{ id: string; password_hash: string }>(
     "SELECT id, password_hash FROM accounts WHERE nickname = $1 AND status = 'active'",
     [nickname],
   );
+  // The account's id, because PostgreSQL accepts many spellings of one nickname. Unknown names are limited
+  // too, so that a block does not tell whether the account exists.
+  const attempts = `login:${address}:${account ? account.id : `name:${nickname.slice(0, 64).toLowerCase()}`}`;
+  // Counted before the password is checked, so parallel attempts cannot get past the limit.
+  if (!takeSlot(attempts, failedLoginLimit)) return 'throttled';
   const validPassword = await verifyPassword(password, account?.password_hash ?? dummyHash);
-  if (!account || !validPassword) return null;
+  if (!account || !validPassword) return 'invalid';
+  resetSlots(attempts);
 
   const token = randomBytes(32).toString('base64url');
   const { rowCount } = await getDatabasePool().query(
@@ -43,31 +60,74 @@ export async function signIn(nickname: string, password: string): Promise<string
      WHERE id = $3 AND nickname = $4 AND password_hash = $5 AND status = 'active'`,
     [hashToken(token), sessionMaxAge, account.id, nickname, account.password_hash],
   );
-  return rowCount === 1 ? token : null;
+  return rowCount === 1 ? { token } : 'invalid';
 }
+
+// When a session `s` of the account `a` is still usable.
+const usableSession = "s.expires_at > CURRENT_TIMESTAMP AND a.status = 'active'";
+
+// The current groups and grants of the account `a`.
+const accountGroups = `
+  to_json(ARRAY(
+    SELECT member_group
+    FROM (
+      ${selectGroupsWithGrants}
+      JOIN group_memberships m ON m.group_id = g.id
+      WHERE m.account_id = a.id ORDER BY g.name, g.id
+    ) AS member_group
+  )) AS groups`;
 
 export async function readSession(token: string | undefined): Promise<SessionAccount | null> {
   const tokenHash = readTokenHash(token);
   if (!tokenHash) return null;
 
-  const { rows: [account] } = await getDatabasePool().query<SessionAccount>(
-    `SELECT a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.is_admin AS "isAdmin",
-            to_json(ARRAY(
-              SELECT member_group
-              FROM (
-                ${selectGroupsWithGrants}
-                JOIN group_memberships m ON m.group_id = g.id
-                WHERE m.account_id = a.id ORDER BY g.name, g.id
-              ) AS member_group
-            )) AS groups
+  const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
+    `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
+            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
-     WHERE s.token_hash = $1 AND s.expires_at > CURRENT_TIMESTAMP AND a.status = 'active'`,
-    [tokenHash],
+     WHERE s.token_hash = $1 AND ${usableSession}`,
+    [tokenHash, sessionMaxAge - sessionRenewInterval],
   );
-  return account ?? null;
+  if (!row) return null;
+  const { renewDue, ...account } = row;
+  if (renewDue) {
+    // A session that expired or was revoked in the meantime stays gone.
+    await getDatabasePool().query(
+      `UPDATE sessions SET expires_at = CURRENT_TIMESTAMP + make_interval(secs => $2)
+       WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP`,
+      [tokenHash, sessionMaxAge],
+    );
+  }
+  return { ...account, skin: resolveSkin(account.skin) };
+}
+
+// The accounts behind many sessions in one query, keyed by token; a token without a usable session is missing.
+// Never renews: updating open connections is not the account using the app.
+export async function readSessionAccounts(tokens: readonly string[]) {
+  const tokensByHash = new Map(tokens.flatMap((token) => {
+    const hash = readTokenHash(token);
+    return hash ? [[hash.toString('hex'), token] as const] : [];
+  }));
+  const { rows } = await getDatabasePool().query<Pick<SessionAccount, 'id' | 'groups'> & { tokenHash: Buffer }>(
+    `SELECT s.token_hash AS "tokenHash", a.id, ${accountGroups}
+     FROM sessions s JOIN accounts a ON a.id = s.account_id
+     WHERE s.token_hash = ANY($1::bytea[]) AND ${usableSession}`,
+    [[...tokensByHash.keys()].map((hash) => Buffer.from(hash, 'hex'))],
+  );
+  return new Map(rows.map(({ tokenHash, ...account }) => [tokensByHash.get(tokenHash.toString('hex'))!, account]));
+}
+
+// Removes expired sessions and ends the connections that were opened with them.
+export async function sweepExpiredSessions(): Promise<void> {
+  const { rows } = await getDatabasePool().query<{ token_hash: Buffer }>(
+    'DELETE FROM sessions WHERE expires_at <= CURRENT_TIMESTAMP RETURNING token_hash',
+  );
+  for (const row of rows) closeSession(row.token_hash);
 }
 
 export async function revokeSession(token: string | undefined): Promise<void> {
   const tokenHash = readTokenHash(token);
-  if (tokenHash) await getDatabasePool().query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
+  if (!tokenHash) return;
+  await getDatabasePool().query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
+  closeSession(tokenHash);
 }

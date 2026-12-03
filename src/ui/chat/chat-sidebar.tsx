@@ -1,0 +1,146 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { entryName, entryTarget, filterChats, findEntry, previewText, type ChatListEntry } from '@/domain/chat-list';
+import { chatAddress, type ChatPerson, type ChatTargetRef } from '@/domain/chat-targets';
+import { FormField, IconButton } from '@/ui/components/form';
+import { Notice } from '@/ui/components/notice';
+import { NewChatIcon, RoomIcon } from '@/ui/icons';
+import { ChatConnectionStatus } from './chat-connection';
+import { ChatEntry } from './chat-entry';
+import { useChats } from './chat-list-context';
+import { FavoriteButton, favoriteFailed } from './favorite-button';
+import { PersonSearch } from './person-search';
+import { useNow } from './use-now';
+
+// The left column: the chat list, or the person search while a new chat is being started.
+export function ChatSidebar({ ownId }: { ownId: string }) {
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const { chats, setFavorite } = useChats();
+  const [failed, setFailed] = useState(false);
+  // The star that has to get the focus back once its entry has moved to the other section.
+  const movingStar = useRef<{ target: ChatTargetRef; favorite: boolean } | null>(null);
+  const now = useNow();
+  const matches = filterChats(chats, query);
+  const favorites = matches.filter((entry) => entry.favorite);
+  const others = matches.filter((entry) => !entry.favorite);
+  const router = useRouter();
+  const pathname = usePathname();
+  const sidebar = useRef<HTMLElement>(null);
+  const returnFocus = useRef(false);
+
+  // Strg/Cmd+K starts a new chat, as long as the list column is visible.
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (!sidebar.current?.getClientRects().length) return;
+      event.preventDefault();
+      setSearching(true);
+      document.getElementById('chat-people-search')?.focus();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
+  useEffect(() => {
+    if (searching || !returnFocus.current) return;
+    returnFocus.current = false;
+    sidebar.current?.querySelector<HTMLButtonElement>('button[aria-label="Neuer Chat"]')?.focus();
+  }, [searching]);
+
+  useLayoutEffect(() => {
+    const moving = movingStar.current;
+    if (!moving || findEntry(chats, moving.target)?.favorite !== moving.favorite) return;
+    movingStar.current = null;
+    const star = sidebar.current?.querySelector<HTMLButtonElement>(`[data-favorite="${chatAddress(moving.target)}"]`);
+    // Not if the user has moved on meanwhile.
+    if (!document.activeElement || document.activeElement === document.body) star?.focus();
+  }, [chats]);
+
+  const toggleFavorite = async (entry: ChatListEntry) => {
+    const target = entryTarget(entry);
+    movingStar.current = { target, favorite: !entry.favorite };
+    setFailed(false);
+    if (await setFavorite(target, !entry.favorite)) return;
+    movingStar.current = null;
+    setFailed(true);
+  };
+
+  const entries = (list: ChatListEntry[], labelledBy: string) => (
+    <ul className="chat-entries" aria-labelledby={labelledBy}>
+      {list.map((entry) => (
+        <ChatEntry
+          key={chatAddress(entryTarget(entry))}
+          address={chatAddress(entryTarget(entry))}
+          name={entryName(entry)}
+          avatar={entry.kind === 'room' ? <RoomIcon /> : entry.partner.initials}
+          preview={previewText(entry, ownId)}
+          removed={entry.lastMessage?.body === null}
+          time={entry.lastMessage?.createdAt}
+          now={now}
+          isDefault={entry.kind === 'room' && entry.isSystem}
+          star={(
+            <FavoriteButton target={entryTarget(entry)} favorite={entry.favorite} onToggle={() => void toggleFavorite(entry)} />
+          )}
+        />
+      ))}
+    </ul>
+  );
+
+  const back = () => {
+    returnFocus.current = true;
+    setSearching(false);
+  };
+
+  const select = (person: ChatPerson) => {
+    setSearching(false);
+    const address = chatAddress({ kind: 'direct', accountId: person.id });
+    // A newly opened conversation takes the focus itself; the open one has to get it back.
+    if (pathname === address) document.getElementById('chat-message')?.focus();
+    else router.push(address);
+  };
+
+  return (
+    <section ref={sidebar} className="chat-sidebar" aria-labelledby="chat-list-title">
+      {searching ? <PersonSearch onSelect={select} onBack={back} /> : (
+        <>
+          <div className="chat-sidebar-head">
+            <div>
+              <h2 id="chat-list-title">Chats</h2>
+              <ChatConnectionStatus />
+            </div>
+            <IconButton label="Neuer Chat" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
+              <NewChatIcon />
+            </IconButton>
+          </div>
+          <div className="chat-search">
+            <FormField
+              id="chat-search" label="Chats durchsuchen" hideLabel type="search" placeholder="Chats durchsuchen" autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                setQuery('');
+              }}
+            />
+          </div>
+          <div className="chat-list">
+            {failed && <Notice kind="error">{favoriteFailed}</Notice>}
+            {favorites.length > 0 && (
+              <>
+                <h3 id="chat-favorites-title" className="chat-section-title">Favoriten</h3>
+                {entries(favorites, 'chat-favorites-title')}
+                {others.length > 0 && <h3 id="chat-others-title" className="chat-section-title">Alle Chats</h3>}
+              </>
+            )}
+            {others.length > 0 && entries(others, favorites.length > 0 ? 'chat-others-title' : 'chat-list-title')}
+            {matches.length === 0 && <p className="chat-empty" role="status">Keine Chats zu „{query.trim()}“ gefunden.</p>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

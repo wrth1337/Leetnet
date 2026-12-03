@@ -1,0 +1,212 @@
+'use client';
+
+// State of the opened chat: history from HTTP, live messages and own messages that are being sent.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  applyRemovals, mergeMessages, restartHistory, stillPending, type ChatMessage, type SendRejection, type SyncPage,
+} from '@/domain/chat-messages';
+import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
+import { useChatConnection } from './chat-connection';
+
+// `rejection` is why the server refused the last attempt; unset if it did not answer.
+export type PendingMessage = {
+  clientMessageId: string; body: string; createdAt: string; status: 'sending' | 'failed'; rejection?: SendRejection;
+};
+
+type History = { messages: ChatMessage[]; complete: boolean };
+
+const confirmationTimeout = 10_000;
+
+// A version 4 UUID; crypto.randomUUID() is missing in browsers on a LAN served over http.
+function createClientMessageId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+// A live message as the server distributes it; direct ones name both participants.
+export type LiveMessage = { chat: { kind: string; id: string }; message: ChatMessage; participantIds?: string[] };
+
+export type LiveRemoval = { chat: { kind: string; id: string }; messageId: string };
+
+async function fetchMessages<Page>(address: string, query = ''): Promise<Page> {
+  const response = await fetch(`${address}/messages${query}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`History request failed with ${response.status}.`);
+  return await response.json() as Page;
+}
+
+const fetchHistory = (address: string, before?: string) =>
+  fetchMessages<History>(address, before ? `?before=${before}` : '');
+
+export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: string) {
+  // `id` names the room, or the partner of a direct conversation.
+  const address = chatAddress(kind === 'room' ? { kind, id } : { kind, accountId: id });
+  const { socket } = useChatConnection();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pending, setPending] = useState<PendingMessage[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [complete, setComplete] = useState(false);
+  const [older, setOlder] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [attempt, setAttempt] = useState(0);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const loadingOlder = useRef(false);
+
+  // Subscribed before the history is requested, so nothing falls between the two.
+  useEffect(() => {
+    if (!socket) return;
+    const receive = ({ chat, message, participantIds }: LiveMessage) => {
+      const here = chat.kind === kind && (kind === 'room' ? chat.id === id : participantIds?.includes(id));
+      if (here) setMessages((current) => mergeMessages(current, [message]));
+    };
+    socket.on('chat:message', receive);
+    return () => { socket.off('chat:message', receive); };
+  }, [socket, kind, id]);
+
+  // Also runs once the first connection is up: messages sent before it was are only in the history.
+  useEffect(() => {
+    let cancelled = false;
+    fetchHistory(address).then(
+      (page) => {
+        if (cancelled) return;
+        setMessages((current) => mergeMessages(current, page.messages));
+        setComplete((known) => known || page.complete);
+        setStatus('ready');
+      },
+      () => {
+        if (!cancelled) setStatus((current) => current === 'ready' ? current : 'error');
+      },
+    );
+    return () => { cancelled = true; };
+  }, [address, socket, attempt]);
+
+  // The oldest loaded message, for catching up after a lost connection.
+  const oldestLoaded = useRef<string | undefined>(undefined);
+  // Counts restarts with the newest page; an older page requested before one no longer fits.
+  const restarts = useRef(0);
+  const oldestId = messages[0]?.id;
+  useEffect(() => { oldestLoaded.current = oldestId; }, [oldestId]);
+
+  // The hook receives the socket once it first connected, so "connect" here means it connected again.
+  // The server checked session and rights anew; messages and removals of the gap are only in the database.
+  useEffect(() => {
+    if (!socket) return;
+    let latest = 0;
+    let cancelled = false;
+    const catchUp = async () => {
+      const request = ++latest;
+      const current = () => !cancelled && request === latest;
+      try {
+        const since = oldestLoaded.current;
+        const page = since ? await fetchMessages<SyncPage>(address, `?since=${since}`) : null;
+        // Removals replace the content, missed messages are added, each once.
+        if (page?.upToDate) {
+          if (current()) setMessages((shown) => mergeMessages(shown, page.messages));
+          return;
+        }
+        // Nothing loaded yet, or more was missed than one request returns.
+        const newest = await fetchHistory(address);
+        if (!current()) return;
+        restarts.current++;
+        setMessages((shown) => restartHistory(shown, newest.messages));
+        setComplete(newest.complete);
+        setStatus('ready');
+      } catch (error) {
+        // The shown history stays; a chat that is no longer readable leaves the list.
+        console.error('Could not catch up with the chat:', error);
+      }
+    };
+    socket.on('connect', catchUp);
+    return () => {
+      cancelled = true;
+      socket.off('connect', catchUp);
+    };
+  }, [socket, address]);
+
+  const retryLoading = () => {
+    setStatus('loading');
+    setAttempt((value) => value + 1);
+  };
+
+  const markRemoved = useCallback((messageId: string) => {
+    setRemoved((current) => new Set(current).add(messageId));
+  }, []);
+
+  // Only rooms are moderated.
+  useEffect(() => {
+    if (!socket || kind !== 'room') return;
+    const receive = ({ chat, messageId }: LiveRemoval) => {
+      if (chat.id === id) markRemoved(messageId);
+    };
+    socket.on('chat:removed', receive);
+    return () => { socket.off('chat:removed', receive); };
+  }, [socket, kind, id, markRemoved]);
+
+  // Moderation of a room message; false: not removed.
+  const remove = async (messageId: string) => {
+    try {
+      const response = await fetch(`${address}/messages/${messageId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error(`Removal request failed with ${response.status}.`);
+    } catch (error) {
+      console.error('Could not remove the message:', error);
+      return false;
+    }
+    // Shown without waiting for the live connection.
+    markRemoved(messageId);
+    return true;
+  };
+
+  const loadOlder = useCallback(() => {
+    if (!oldestId || loadingOlder.current) return;
+    loadingOlder.current = true;
+    setOlder('loading');
+    const restart = restarts.current;
+    fetchHistory(address, oldestId).then(
+      (page) => {
+        if (restart !== restarts.current) return setOlder('idle');
+        setMessages((current) => mergeMessages(current, page.messages));
+        setComplete(page.complete);
+        setOlder('idle');
+      },
+      () => setOlder('error'),
+    ).finally(() => { loadingOlder.current = false; });
+  }, [address, oldestId]);
+
+  const deliver = async ({ clientMessageId, body }: { clientMessageId: string; body: string }) => {
+    const mark = (next: PendingMessage['status'], rejection?: SendRejection) => setPending((current) =>
+      current.map((entry) => entry.clientMessageId === clientMessageId ? { ...entry, status: next, rejection } : entry));
+    mark('sending');
+    if (!socket?.connected) return mark('failed');
+    try {
+      const reply = await socket.timeout(confirmationTimeout)
+        .emitWithAck('chat:send', {
+          chat: kind === 'room' ? { kind, id } : { kind, accountId: id }, clientMessageId, body,
+        }) as
+        { ok: true; message: ChatMessage } | { ok: false; error: SendRejection };
+      if (!reply.ok) return mark('failed', reply.error);
+      setMessages((current) => mergeMessages(current, [reply.message]));
+    } catch {
+      mark('failed');
+    }
+  };
+
+  const send = (body: string) => {
+    const entry: PendingMessage = {
+      clientMessageId: createClientMessageId(), body, createdAt: new Date().toISOString(), status: 'sending',
+    };
+    setPending((current) => [...current, entry]);
+    void deliver(entry);
+  };
+
+  const shown = useMemo(() => applyRemovals(messages, removed), [messages, removed]);
+
+  return {
+    status, complete, older, loadOlder, retryLoading, send, remove,
+    messages: shown,
+    // A repeated send keeps its id, so a message that did arrive is not stored twice.
+    resend: (entry: PendingMessage) => void deliver(entry),
+    // Confirmed messages drop out, no matter whether the confirmation or the live delivery came first.
+    pending: stillPending(pending, messages, ownId),
+  };
+}

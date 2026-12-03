@@ -1,0 +1,457 @@
+/* Admin area: side navigation, tables, groups and permissions. */
+
+.admin-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  padding: 56px 40px 100px;
+}
+
+.admin-navigation ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-navigation a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.admin-navigation a:hover,
+.admin-navigation a[aria-current='page'] {
+  border-color: var(--edge-raised);
+  background: var(--color-inset);
+  color: var(--color-text);
+}
+
+.admin-navigation a[aria-current='page'] .icon {
+  color: var(--color-accent);
+}
+
+@media (max-width: 720px) {
+  .admin-layout {
+    padding: 28px 20px 60px;
+  }
+}
+
+@media (max-width: 800px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .admin-navigation ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.admin-toolbar .form-field {
+  margin-bottom: 0;
+}
+
+.admin-toolbar-spacer {
+  flex: 1 1 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table caption {
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: var(--border-width) solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.data-table .subpage-title {
+  padding-left: 32px;
+}
+
+/* "Rechte": two views with their own addresses, shown as tabs above the content. */
+.admin-tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-tabs a {
+  display: block;
+  padding: 8px 18px;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.admin-tabs a:hover,
+.admin-tabs a[aria-current='page'] {
+  border-color: var(--edge-raised);
+  background: var(--color-inset);
+  color: var(--color-text);
+}
+
+/* "Gruppen" has a fixed height: switching the group never changes the page height or the scroll position.
+   The group list and the member list scroll inside their own areas. */
+.groups-panel {
+  display: flex;
+  flex-direction: column;
+  height: max(30rem, calc(100dvh - 26rem));
+}
+
+.groups-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 28px;
+  padding: 20px;
+}
+
+.groups-sidebar,
+.group-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.groups-sidebar .group-list,
+.group-detail .member-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.group-detail-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.group-detail-head p {
+  margin: 0;
+}
+
+.group-detail-head .dialog-actions {
+  margin-top: 0;
+}
+
+.member-empty {
+  flex: 1;
+}
+
+.group-detail-footer {
+  flex: none;
+}
+
+.group-detail-message {
+  min-height: 1.6em;
+}
+
+/* The message slot is part of a pane with fixed height: keep the notice one line high. */
+.group-detail-message p {
+  margin: 0;
+  padding-block: 0;
+}
+
+.group-back {
+  display: none;
+  align-self: start;
+  margin-bottom: 12px;
+}
+
+.group-list,
+.member-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-list-item {
+  display: grid;
+  box-sizing: border-box;
+  text-decoration: none;
+  width: 100%;
+  gap: 2px;
+  padding: 8px 12px;
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-control);
+  background: var(--color-control);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-list-item[aria-current='true'] {
+  border-color: var(--edge-sunken);
+  background: var(--color-inset);
+  color: var(--color-accent);
+}
+
+.group-list-meta {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.group-detail h3,
+.group-detail h4 {
+  margin-top: 0;
+}
+
+.group-detail h4 {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.member-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.group-detail .member-head h4 {
+  margin: 0;
+}
+
+.dialog-wide {
+  width: min(50rem, calc(100% - 24px));
+}
+
+.member-table-scroll {
+  max-height: min(26rem, 55dvh);
+  overflow: auto;
+}
+
+.member-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-panel);
+}
+
+.sort-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.permission-matrix td {
+  text-align: center;
+}
+
+.permission-matrix td[colspan] {
+  color: var(--color-muted);
+}
+
+.permission-matrix input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+
+.resource-grants ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-grants-none,
+.resource-grants td[colspan] {
+  color: var(--color-muted);
+}
+
+.action-descriptions {
+  margin: 16px 0;
+}
+
+.action-descriptions dt {
+  font-weight: bold;
+}
+
+.action-descriptions dd {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+}
+
+@media (max-width: 800px) {
+  .groups-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One of the two replaces the other; the address decides which. */
+  .groups-workspace[data-view='list'] .group-detail,
+  .groups-workspace[data-view='detail'] .groups-sidebar {
+    display: none;
+  }
+
+  .group-back {
+    display: inline-block;
+  }
+}
+
+/* Below 800 px every row of an admin table is a card; data-label names the value a column heading named. */
+@media (max-width: 800px) {
+  .data-table-cards,
+  .data-table-cards tbody,
+  .data-table-cards tr,
+  .data-table-cards th,
+  .data-table-cards td {
+    display: block;
+  }
+
+  .data-table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .data-table-cards tbody tr {
+    margin-bottom: 12px;
+    padding: 6px 0;
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-control);
+  }
+
+  .data-table.data-table-cards tbody th,
+  .data-table.data-table-cards tbody td {
+    padding: 4px 12px;
+    border-bottom: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .data-table.data-table-cards td:empty {
+    display: none;
+  }
+
+  .data-table-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+  }
+
+  .data-table-cards tr:has(.subpage-title) {
+    margin-left: 20px;
+  }
+
+  /* A switch stands next to its name. */
+  .data-table.permission-matrix td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+  }
+
+  .permission-matrix td[data-label]::before {
+    color: var(--color-text);
+    font-size: inherit;
+  }
+
+  /* A long action name wraps instead of squeezing its switch. */
+  .permission-matrix td[data-label] input {
+    flex: none;
+  }
+
+  /* The member table keeps its headings as sort buttons above the cards. */
+  .member-table.data-table-cards thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .member-table.data-table-cards thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-bottom: 10px;
+  }
+
+  .member-table.data-table-cards thead th {
+    position: static;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  /* "Aktion" has nothing to sort. */
+  .member-table.data-table-cards thead th:last-child {
+    display: none;
+  }
+}
+
+.credentials code {
+  overflow-wrap: anywhere;
+}
+
+.room-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}

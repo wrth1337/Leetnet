@@ -1,0 +1,10 @@
+import type { NextRequest } from 'next/server';
+import { answer, withSignedInAccount } from '@/app/route-http';
+import { chatActor } from '@/server/chat/access';
+import { listChats } from '@/server/chat/list';
+
+// The readable rooms and own 1:1 conversations, for the chat list.
+export async function GET(request: NextRequest) {
+  return withSignedInAccount(request, { log: 'Could not load the chat list:', failed: 'Die Anfrage ist fehlgeschlagen.' },
+    async (account) => answer({ chats: await listChats(chatActor(account)) }));
+}

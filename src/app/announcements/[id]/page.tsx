@@ -1,0 +1,99 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { headerUserOf } from '@/app/header-user';
+import { notFound } from 'next/navigation';
+import { currentAccount, requireAccount } from '@/app/auth-http';
+import { notFoundTitle } from '@/app/status-titles';
+import { canEditAnnouncement } from '@/domain/announcements';
+import { acceptsComments, canDeleteComment } from '@/domain/comments';
+import { parseFormFailure } from '@/domain/form-failure';
+import { initialsOf } from '@/domain/initials';
+import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
+import { readAnnouncement } from '@/server/announcements';
+import { listComments } from '@/server/comments';
+import { readPartyName } from '@/server/party-name';
+import { listNavigationPages } from '@/server/pages';
+import { formatDay, formatExactTime } from '@/domain/time-format';
+import { CommentSection } from '@/ui/comments/comment-section';
+import { IconButton, IconLink } from '@/ui/components/form';
+import { EditIcon, HideIcon, ShowIcon } from '@/ui/icons';
+import { Markdown } from '@/ui/markdown';
+import { SiteShell } from '@/ui/components/site-shell';
+import { FormFailureNotice } from '@/ui/components/form-failure-notice';
+import { Notice } from '@/ui/components/notice';
+
+const loadAnnouncement = cache(readAnnouncement);
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  if (!await currentAccount()) return {};
+  return { title: (await loadAnnouncement((await params).id))?.title ?? notFoundTitle };
+}
+
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ withdrawal?: string | string[]; error?: string | string[] }> }) {
+  const account = await requireAccount();
+  const { withdrawal, error } = await searchParams;
+  const announcement = await loadAnnouncement((await params).id);
+  if (!announcement) notFound();
+  const showAdmin = canPerformGlobalAction(account, adminDashboardAction);
+  const canEdit = canEditAnnouncement(account);
+  const partyName = await readPartyName();
+  const comments = await listComments(announcement.id).catch((error: unknown) => {
+    console.error('Could not load the comments:', error);
+    return null;
+  });
+  return (
+    <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages()}>
+      <main className="page-view" id="start" tabIndex={-1}>
+        <div className="page-view-column">
+          <article aria-labelledby="content-title">
+            <header className="page-view-header">
+              <div className="page-view-title">
+                <h1 id="content-title">{announcement.title}</h1>
+                <span className={announcement.withdrawn ? 'badge badge-warning' : 'badge'}>
+                  {announcement.withdrawn ? 'Zurückgenommen' : 'Aktiv'}
+                </span>
+              </div>
+              <div className="byline">
+                <span className="avatar avatar-small" aria-hidden="true">
+                  {initialsOf(announcement.authorFirstName, announcement.authorLastName, announcement.authorName)}
+                </span>
+                <p className="content-meta">
+                  {announcement.authorName} · Veröffentlicht am{' '}
+                  <time dateTime={announcement.createdAt.toISOString()}>{formatExactTime(announcement.createdAt)}</time>
+                </p>
+              </div>
+              {canEdit && (
+                <div className="content-toolbar">
+                  <div className="content-toolbar-actions" role="group" aria-label="Werkzeugleiste">
+                    <IconLink href={showAdmin ? `/admin/announcements/${announcement.id}/edit` : `/announcements/${announcement.id}/edit`}
+                      label="Bearbeiten"><EditIcon /></IconLink>
+                    <form method="post" action={`/announcements/${announcement.id}/withdraw`}>
+                      <input type="hidden" name="state" value={announcement.withdrawn ? 'restore' : 'withdraw'} />
+                      <IconButton type="submit" label={announcement.withdrawn ? 'Wieder veröffentlichen' : 'Von der Startseite nehmen'}>
+                        {announcement.withdrawn ? <ShowIcon /> : <HideIcon />}
+                      </IconButton>
+                    </form>
+                  </div>
+                  {withdrawal === 'saved' && <Notice kind="success">Die Änderung wurde gespeichert.</Notice>}
+                </div>
+              )}
+              <FormFailureNotice code={parseFormFailure(error)} />
+            </header>
+            <div className="content-body"><Markdown source={announcement.body} /></div>
+          </article>
+          <CommentSection announcementId={announcement.id} open={acceptsComments(announcement)} now={new Date().toISOString()}
+            comments={comments && comments.map((comment) => ({
+              id: comment.id,
+              authorName: comment.authorName,
+              initials: initialsOf(comment.authorFirstName, comment.authorLastName, comment.authorName),
+              body: comment.body,
+              createdAt: comment.createdAt.toISOString(),
+              exactTime: formatExactTime(comment.createdAt),
+              day: formatDay(comment.createdAt),
+              canDelete: canDeleteComment(account, comment),
+            }))} />
+        </div>
+      </main>
+    </SiteShell>
+  );
+}

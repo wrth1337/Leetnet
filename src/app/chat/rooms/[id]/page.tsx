@@ -1,0 +1,21 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { currentAccount, requireAccount } from '@/app/auth-http';
+import { notFoundTitle } from '@/app/status-titles';
+import { chatActor } from '@/server/chat/access';
+import { loadRoom } from '@/server/chat/messages';
+import { Conversation } from '@/ui/chat/conversation';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const account = await currentAccount();
+  if (!account) return {};
+  const room = await loadRoom(chatActor(account), (await params).id);
+  return { title: room?.name ?? notFoundTitle };
+}
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const account = await requireAccount();
+  const room = await loadRoom(chatActor(account), (await params).id);
+  if (!room) notFound();
+  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} ownId={account.id} />;
+}

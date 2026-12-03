@@ -1,0 +1,58 @@
+// Server entry for development and production: Next.js and Socket.IO share one process and one port.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { parseArgs } from 'node:util';
+import next from 'next';
+import { sweepExpiredSessions } from './accounts/sessions';
+import { clientAddressHeader } from './client-address';
+import { attachRealtime } from './realtime/socket-server';
+
+const { values } = parseArgs({
+  options: {
+    hostname: { type: 'string', short: 'H', default: '0.0.0.0' },
+    port: { type: 'string', short: 'p', default: process.env.PORT || '3000' },
+  },
+});
+const hostname = values.hostname;
+const port = Number(values.port);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invalid port: ${values.port}`);
+
+// Requests arrive only after listen() below, when `handle` is set.
+const server = createServer((request, response) => {
+  request.headers[clientAddressHeader] = request.socket.remoteAddress ?? '';
+  handle(request, response).catch((error: unknown) => {
+    console.error('Request failed:', error);
+    response.destroy();
+  });
+});
+// Next.js attaches its own upgrade handler (hot reloading) to the same server.
+const app = next({ dev: process.env.NODE_ENV !== 'production', hostname, port, httpServer: server });
+await app.prepare();
+const handle = app.getRequestHandler();
+const realtime = attachRealtime(server);
+
+// How often expired sessions are removed; tests shorten it.
+const sweepSeconds = Number(process.env.LANTERN_SESSION_SWEEP_SECONDS || 60);
+if (!(sweepSeconds > 0)) throw new Error(`Invalid LANTERN_SESSION_SWEEP_SECONDS: ${process.env.LANTERN_SESSION_SWEEP_SECONDS}`);
+const sweep = setInterval(() => {
+  sweepExpiredSessions().catch((error: unknown) => console.error('Could not remove expired sessions:', error));
+}, sweepSeconds * 1000);
+
+server.once('error', (error) => {
+  console.error('Could not start the server:', error);
+  process.exit(1);
+});
+server.listen(port, hostname, () => {
+  console.log(`Ready on http://${hostname}:${(server.address() as AddressInfo).port}`);
+});
+
+function shutDown() {
+  clearInterval(sweep);
+  // Open connections must not delay the stop of the container.
+  setTimeout(() => process.exit(0), 5_000).unref();
+  // Disconnects all sockets and closes the HTTP server.
+  realtime.close(() => void app.close().finally(() => process.exit(0)));
+  server.closeIdleConnections();
+}
+process.once('SIGTERM', shutDown);
+process.once('SIGINT', shutDown);

@@ -3,12 +3,17 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+FROM node:24.14.0-alpine AS production-dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 FROM node:24.14.0-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN npm run build && rm -rf .next/cache
 
 FROM node:24.14.0-alpine AS runtime
 WORKDIR /app
@@ -16,10 +21,12 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-COPY --from=build --chown=node:node /app/.next/standalone ./
-COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY --from=build --chown=node:node /app/public ./public
+COPY --from=production-dependencies /app/node_modules ./node_modules
+COPY --from=build /app/package.json /app/next.config.mjs ./
+COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build /app/build ./build
+COPY --from=build /app/public ./public
 RUN mkdir -p .next/cache && chown -R node:node .next
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "build/server.mjs"]

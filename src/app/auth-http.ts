@@ -1,17 +1,18 @@
-import { cookies } from 'next/headers';
+import { cache } from 'react';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
-import { readSession, sessionCookieName, sessionMaxAge } from '@/server/accounts/sessions';
+import { returnPathHeader } from '@/app/return-path-header';
+import { loginLocation } from '@/domain/return-path';
+import { isSameOrigin as matchesOrigin } from '@/domain/same-origin';
+import { readSession, sessionCookieName } from '@/server/accounts/sessions';
 
-type LoginStatus = 'invalid-credentials' | 'required' | 'unavailable';
-
-export function loginLocation(status: LoginStatus) {
-  return `/?login=${status}#login`;
-}
+// The cookie only carries the token, PostgreSQL decides when the session ends. It outlives every sliding
+// expiry, because server components cannot set a cookie anew. 400 days is the most browsers keep.
+const sessionCookieMaxAge = 400 * 24 * 60 * 60;
 
 export function isSameOrigin(request: NextRequest) {
-  const host = request.headers.get('host');
-  return host !== null && request.headers.get('origin') === `${request.nextUrl.protocol}//${host}`;
+  return matchesOrigin(request.headers.get('origin'), request.nextUrl.protocol, request.headers.get('host'));
 }
 
 export function redirectAfterPost(location: string) {
@@ -27,21 +28,21 @@ export function setSessionCookie(response: NextResponse, request: NextRequest, t
     sameSite: 'lax',
     secure: request.nextUrl.protocol === 'https:',
     path: '/',
-    maxAge: token === null ? 0 : sessionMaxAge,
+    maxAge: token === null ? 0 : sessionCookieMaxAge,
   });
 }
 
-export async function currentAccount() {
+export const currentAccount = cache(async () => {
   const token = (await cookies()).get(sessionCookieName)?.value;
   return readSession(token).catch((error: unknown) => {
     console.error('Could not load the session:', error);
     return undefined;
   });
-}
+});
 
 export async function requireAccount() {
   const account = await currentAccount();
-  if (account === undefined) redirect(loginLocation('unavailable'));
-  if (account === null) redirect(loginLocation('required'));
-  return account;
+  if (account) return account;
+  const path = (await headers()).get(returnPathHeader);
+  redirect(loginLocation(account === undefined ? 'unavailable' : 'required', path));
 }

@@ -1,23 +1,21 @@
 import 'server-only';
-import { getDatabasePool } from './database';
 
 export type GroupWithGrants = {
   id: string;
   name: string;
   grantedActions: string[];
+  isAdminGroup: boolean;
 };
+
+// The only SQL that identifies the admin group; `group_id` is the column naming the group.
+export const isAdminGroupSql = (groupId: string) =>
+  `EXISTS (SELECT 1 FROM installation i WHERE i.admin_group_id = ${groupId})`;
 
 export const selectGroupsWithGrants = `
   SELECT g.id::text AS id, g.name,
          ARRAY(
            SELECT action_key FROM group_grants
            WHERE group_id = g.id ORDER BY action_key
-         ) AS "grantedActions"
+         ) AS "grantedActions",
+         ${isAdminGroupSql('g.id')} AS "isAdminGroup"
   FROM groups AS g`;
-
-export async function listGroupsWithGrants(): Promise<GroupWithGrants[]> {
-  const { rows } = await getDatabasePool().query<GroupWithGrants>(
-    `${selectGroupsWithGrants} ORDER BY g.name, g.id`,
-  );
-  return rows;
-}

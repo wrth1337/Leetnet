@@ -1,0 +1,169 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { findEntry } from '@/domain/chat-list';
+import type { ChatMessage } from '@/domain/chat-messages';
+import type { ChatAccess } from '@/domain/chat-permissions';
+import { fullName, type ChatPerson, type ChatTargetRef } from '@/domain/chat-targets';
+import { Button } from '@/ui/components/form';
+import { Notice } from '@/ui/components/notice';
+import { RoomIcon } from '@/ui/icons';
+import { ChatBackLink } from './chat-back-link';
+import { useChats } from './chat-list-context';
+import { ChatUnavailable } from './chat-unavailable';
+import { FavoriteButton, favoriteFailed } from './favorite-button';
+import { MessageComposer } from './message-composer';
+import { MessageList } from './message-list';
+import { RemoveMessageDialog } from './remove-message-dialog';
+import { useChatMessages, type PendingMessage } from './use-chat-messages';
+
+// Distance from the end up to which new messages scroll along.
+const bottomTolerance = 80;
+// Distance from the start from which older messages are loaded.
+const loadDistance = 100;
+
+export type OpenChat =
+  | { kind: 'room'; id: string; name: string; access: Exclude<ChatAccess, 'none'> }
+  | { kind: 'direct'; partner: ChatPerson; access: 'read' | 'write' };
+
+export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownId: string; narrowView?: 'list' }) {
+  const direct = chat.kind === 'direct' ? chat.partner : null;
+  const { status, messages, complete, older, loadOlder, retryLoading, pending, send, resend, remove } =
+    useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId);
+  const [removing, setRemoving] = useState<ChatMessage | null>(null);
+  const { chats, setFavorite } = useChats();
+  const target: ChatTargetRef = chat.kind === 'direct'
+    ? { kind: 'direct', accountId: chat.partner.id } : { kind: 'room', id: chat.id };
+  // Only a listed chat can be a favorite; a new conversation is listed with its first message.
+  const entry = findEntry(chats, target);
+  // The list is reloaded when rights change, so an open room follows them without reloading the page.
+  const access = entry?.kind === 'room' ? entry.access : chat.access;
+  const readOnly = access === 'read';
+  // The server checks the right again; direct conversations are never moderated.
+  const canModerate = chat.kind === 'room' && access === 'moderate';
+  // The list knows about a rename before the page is loaded again.
+  const name = chat.kind === 'direct' ? chat.partner.nickname : entry?.kind === 'room' ? entry.name : chat.name;
+  // A room that leaves the list while open was deleted or is no longer readable.
+  const [wasListed, setWasListed] = useState(false);
+  if (entry && !wasListed) setWasListed(true);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const toggleFavorite = async () => {
+    setFavoriteError(false);
+    if (!await setFavorite(target, !entry?.favorite)) setFavoriteError(true);
+  };
+  const log = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const atBottom = useRef(true);
+  // The list as it was last laid out, to tell older messages from new ones.
+  const shown = useRef<{ first?: string; last?: string; height: number; pending: number }>({ height: 0, pending: 0 });
+  const [hasNew, setHasNew] = useState(false);
+
+  const scrollToBottom = () => {
+    const element = log.current;
+    if (element) element.scrollTop = element.scrollHeight;
+    atBottom.current = true;
+    setHasNew(false);
+  };
+
+  useEffect(() => {
+    if (readOnly) heading.current?.focus();
+  }, [readOnly]);
+
+  const first = messages[0]?.id;
+  const last = messages.at(-1)?.id;
+  useLayoutEffect(() => {
+    const element = log.current;
+    if (!element || status !== 'ready') return;
+    const before = shown.current;
+    const ownSent = pending.length > before.pending;
+    if (before.height === 0 || ownSent || atBottom.current) {
+      element.scrollTop = element.scrollHeight;
+      atBottom.current = true;
+    } else {
+      // Older messages above: keep the reading position.
+      if (before.first !== first) element.scrollTop += element.scrollHeight - before.height;
+      if (before.last !== last && messages.at(-1)?.sender.id !== ownId) setHasNew(true);
+    }
+    shown.current = { first, last, height: element.scrollHeight, pending: pending.length };
+  }, [status, messages, pending.length, first, last, ownId]);
+
+  // A first page that does not fill the window cannot be scrolled up, so the older one is loaded right away.
+  useEffect(() => {
+    const element = log.current;
+    if (!element || status !== 'ready' || complete || older !== 'idle' || element.clientHeight === 0) return;
+    if (element.scrollHeight <= element.clientHeight) loadOlder();
+  }, [status, complete, older, loadOlder]);
+
+  const onScroll = () => {
+    const element = log.current!;
+    atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight <= bottomTolerance;
+    if (atBottom.current) setHasNew(false);
+    shown.current.height = element.scrollHeight;
+    if (element.scrollTop <= loadDistance && status === 'ready' && !complete && older === 'idle') loadOlder();
+  };
+
+  const onResend = (entry: PendingMessage) => {
+    resend(entry);
+    scrollToBottom();
+  };
+
+  if (chat.kind === 'room' && wasListed && !entry) {
+    return <ChatUnavailable message="Du hast keinen Zugriff mehr auf diesen Raum." />;
+  }
+
+  return (
+    <section className="chat-conversation" aria-label="Gespräch" data-narrow-view={narrowView}>
+      <div className="chat-conversation-head">
+        <ChatBackLink />
+        <span className="avatar avatar-small" aria-hidden="true">{direct ? direct.initials : <RoomIcon />}</span>
+        <div className="chat-conversation-title">
+          <h2 ref={heading} tabIndex={-1}>{name}</h2>
+          {direct && <p>{fullName(direct)}</p>}
+        </div>
+        {entry && <FavoriteButton target={target} favorite={entry.favorite} onToggle={() => void toggleFavorite()} />}
+        {readOnly && <span className="chat-badge">Nur lesen</span>}
+      </div>
+      {favoriteError && <div className="chat-notice"><Notice kind="error">{favoriteFailed}</Notice></div>}
+      <div className="chat-history">
+        <div ref={log} className="chat-log" role="log" aria-label={`Nachrichten in ${name}`} tabIndex={0} onScroll={onScroll}>
+          {status === 'loading' && <p className="chat-empty" role="status">Nachrichten werden geladen …</p>}
+          {status === 'error' && (
+            <div className="chat-notice">
+              <Notice kind="error">Die Nachrichten konnten nicht geladen werden.</Notice>
+              <Button onClick={retryLoading}>Erneut versuchen</Button>
+            </div>
+          )}
+          {status === 'ready' && messages.length === 0 && pending.length === 0 && (
+            <p className="chat-empty" role="status">
+              {readOnly ? 'Noch keine Nachrichten.'
+                : direct ? `Schreib ${name} die erste Nachricht.` : 'Noch keine Nachrichten. Schreib die erste!'}
+            </p>
+          )}
+          {status === 'ready' && (messages.length > 0 || pending.length > 0) && (
+            <>
+              {/* Keeps its height, so loading does not move the messages. */}
+              <div className="chat-history-start">
+                {complete && <p>Beginn des Verlaufs</p>}
+                {!complete && older === 'loading' && <p role="status">Ältere Nachrichten werden geladen …</p>}
+                {!complete && older === 'error' && (
+                  <p role="alert">Ältere Nachrichten konnten nicht geladen werden. <Button onClick={loadOlder}>Erneut versuchen</Button></p>
+                )}
+              </div>
+              <MessageList messages={messages} pending={pending} ownId={ownId} showSenders={!direct} onResend={onResend}
+                onRemove={canModerate ? setRemoving : undefined} />
+            </>
+          )}
+        </div>
+        {hasNew && <button type="button" className="button button-primary chat-new-messages" onClick={scrollToBottom}>Neue Nachrichten</button>}
+      </div>
+      {readOnly
+        ? (
+          <p className="chat-composer chat-composer-hint">
+            {direct ? `${name} ist deaktiviert. Neue Nachrichten sind nicht möglich.` : 'Du kannst in diesem Raum nur lesen.'}
+          </p>
+        )
+        : <MessageComposer chatName={name} onSend={send} />}
+      {canModerate && <RemoveMessageDialog message={removing} onRemove={remove} onClose={() => setRemoving(null)} />}
+    </section>
+  );
+}

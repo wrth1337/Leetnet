@@ -1,0 +1,21 @@
+import { Notice } from '@/ui/components/notice';
+
+type Entry = { id: string; title: string; authorName: string; own: boolean; updatedAt: string; updatedDay: string };
+
+export function PageList({ pages }: { pages: Entry[] | null }) {
+  if (pages === null) return <Notice kind="error">Die Seiten konnten nicht geladen werden. Lade die Seite erneut.</Notice>;
+  if (pages.length === 0) return <p>Noch keine Seiten.</p>;
+  return (
+    <ul className="content-list">
+      {pages.map((page) => (
+        <li key={page.id}>
+          <a href={`/pages/${page.id}`}>{page.title}</a>
+          {page.own && <span className="badge">Eigene Seite</span>}
+          <p className="content-meta">
+            von {page.authorName} · Zuletzt geändert am <time dateTime={page.updatedAt}>{page.updatedDay}</time>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}

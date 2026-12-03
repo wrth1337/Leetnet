@@ -1,9 +1,11 @@
 import type { NextRequest } from 'next/server';
-import { isSameOrigin, redirectAfterPost, setSessionCookie } from '@/app/auth-http';
+import { redirectAfterPost, setSessionCookie } from '@/app/auth-http';
+import { rejectForeignOrigin } from '@/app/route-http';
 import { revokeSession, sessionCookieName } from '@/server/accounts/sessions';
 
 export async function POST(request: NextRequest) {
-  if (!isSameOrigin(request)) return new Response(null, { status: 403 });
+  const foreign = rejectForeignOrigin(request);
+  if (foreign) return foreign;
 
   try {
     await revokeSession(request.cookies.get(sessionCookieName)?.value);

@@ -1,0 +1,461 @@
+/* Content: home page, pages, announcements, comments, Markdown and the editor. */
+
+.welcome {
+  max-width: 540px;
+}
+
+.welcome-copy {
+  max-width: 440px;
+  margin-bottom: 0;
+  font-size: 21px;
+}
+
+/* Signed in: pages follow the welcome text directly, next to the announcements. Both columns start at the top.
+   The markup keeps announcements before pages, which is the order of the single narrow column. */
+.home-overview {
+  grid-template-areas:
+    'welcome announcements'
+    'pages announcements';
+  grid-template-rows: auto 1fr;
+  row-gap: 48px;
+}
+
+.home-overview > .welcome {
+  grid-area: welcome;
+}
+
+.home-overview > .announcements {
+  grid-area: announcements;
+}
+
+.home-overview > .recent-pages {
+  grid-area: pages;
+}
+
+.excerpt {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 720px) {
+  .home-overview {
+    grid-template-areas:
+      'welcome'
+      'announcements'
+      'pages';
+    grid-template-rows: none;
+    row-gap: 36px; /* the gap of the narrow page column, see shell.css */
+  }
+}
+
+/* A page stands directly on the shell, without a panel, in one readable column. */
+.page-view {
+  flex: 1;
+  min-width: 0;
+  padding: 56px 40px 100px;
+}
+
+.page-view-column {
+  max-width: 75ch;
+  margin: 0 auto;
+}
+
+.page-view-header {
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.page-view-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-view-title h1 {
+  min-width: 0;
+  margin-bottom: 8px;
+  font-size: clamp(30px, 3.5vw, 42px);
+  overflow-wrap: anywhere;
+}
+
+.page-view-header .content-meta {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 15px;
+  opacity: 1;
+}
+
+.page-view-title .badge {
+  flex: none;
+}
+
+.badge-warning {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.content-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.content-toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.content-toolbar p {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .page-view {
+    padding: 32px 20px 60px;
+  }
+}
+
+.comments {
+  max-width: 75ch;
+  margin-top: 48px;
+  padding-top: 8px;
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.comment-list {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.comment-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.comment-meta time {
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.comment-body {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comment-form {
+  display: grid;
+  gap: 6px;
+}
+
+.comment-form textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.comment-form p {
+  margin: 0;
+}
+
+.comment-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.content-body {
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+}
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown > * {
+  max-width: 75ch;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  margin: 1.6em 0 0.6em;
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  line-height: 1.25;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown h2 {
+  padding-bottom: 6px;
+  border-bottom: var(--border-width) solid var(--color-line);
+  font-size: 1.55em;
+}
+
+.markdown h3 {
+  font-size: 1.3em;
+}
+
+.markdown h4 {
+  font-size: 1.12em;
+}
+
+.markdown h5,
+.markdown h6 {
+  font-size: 1em;
+}
+
+.markdown h6 {
+  color: var(--color-muted);
+}
+
+.markdown p {
+  margin-bottom: 1em;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 1em;
+  padding-left: 1.6em;
+}
+
+.markdown li {
+  margin-bottom: 0.35em;
+}
+
+.markdown li::marker {
+  color: var(--color-accent);
+}
+
+.markdown a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.markdown a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.markdown code {
+  padding: 1px 5px;
+  border-radius: var(--radius-control);
+  background: var(--color-code);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  font-size: 0.9em;
+}
+
+.markdown pre {
+  max-width: 100%;
+  margin: 0 0 1.25em;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: var(--border-width) solid;
+  border-color: var(--edge-sunken);
+  border-radius: var(--radius-control);
+  background: var(--color-code);
+  line-height: 1.45;
+  overflow-wrap: normal;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.editor-modes,
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.editor-preview {
+  min-height: 12em;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.content-editor textarea {
+  width: 100%;
+  font-family: inherit;
+}
+
+.content-meta {
+  opacity: 0.8;
+}
+
+.editor-count {
+  margin: 4px 0 0;
+  text-align: right;
+}
+
+.editor-help {
+  margin-bottom: 16px;
+}
+
+.editor-help summary {
+  cursor: pointer;
+}
+
+.editor-help table {
+  width: auto;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+.editor-help td {
+  overflow-wrap: anywhere;
+}
+
+/* Keeps its height while empty, so the actions do not jump when a message appears. */
+.editor-status {
+  min-height: 3em;
+}
+
+.editor-status p {
+  margin: 8px 0;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb li + li::before {
+  content: '›' / '';
+  margin-right: 8px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.content-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.content-list li {
+  padding: 12px 0;
+  border-bottom: var(--border-width) solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.content-list .badge {
+  margin-left: 10px;
+}
+
+.content-list p {
+  margin: 4px 0 0;
+}
+
+.page-preview p {
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+}
+
+.announcement {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border: var(--border-width) solid var(--color-line);
+  border-left-width: 6px;
+  border-left-color: var(--color-warning);
+  border-radius: var(--radius-control);
+}
+
+.announcement p {
+  overflow-wrap: anywhere;
+}
+
+/* Outside the admin area the editor is as wide as inside it: half of the admin navigation (220px) and of
+   its gap (32px) is added to each side. */
+.editor-page {
+  flex: 1;
+  min-width: 0;
+  padding: 56px calc(40px + (220px + 32px) / 2) 100px;
+}
+
+@media (max-width: 800px) {
+  .editor-page {
+    padding-inline: 40px;
+  }
+}
+
+@media (max-width: 720px) {
+  .editor-page {
+    padding: 28px 20px 60px;
+  }
+}
+
+/* Content links use the semantic colours of the skin. */
+.panel a:not(.button),
+.markdown a,
+.welcome a {
+  color: var(--color-link);
+}

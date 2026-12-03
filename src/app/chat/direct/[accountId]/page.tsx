@@ -1,0 +1,28 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { currentAccount, requireAccount } from '@/app/auth-http';
+import { notFoundTitle } from '@/app/status-titles';
+import { chatActor } from '@/server/chat/access';
+import { loadDirectChat } from '@/server/chat/direct';
+import { ChatUnavailable } from '@/ui/chat/chat-unavailable';
+import { Conversation } from '@/ui/chat/conversation';
+
+// The title names the conversation partner, as the chat header does.
+export async function generateMetadata({ params }: { params: Promise<{ accountId: string }> }): Promise<Metadata> {
+  const account = await currentAccount();
+  if (!account) return {};
+  const direct = await loadDirectChat(chatActor(account), (await params).accountId);
+  if (!direct) return { title: notFoundTitle };
+  return { title: direct === 'self' ? 'Chat' : direct.partner.nickname };
+}
+
+export default async function Page({ params }: { params: Promise<{ accountId: string }> }) {
+  const account = await requireAccount();
+  const direct = await loadDirectChat(chatActor(account), (await params).accountId);
+  if (direct === 'self') return <ChatUnavailable message="Ein Gespräch mit dir selbst gibt es nicht." />;
+  if (!direct) notFound();
+  return (
+    <Conversation key={direct.partner.id} ownId={account.id}
+      chat={{ kind: 'direct', partner: direct.partner, access: direct.access }} />
+  );
+}

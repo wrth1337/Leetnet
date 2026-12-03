@@ -1,0 +1,19 @@
+import type { Metadata } from 'next';
+import { currentAccount, requireAccount } from '@/app/auth-http';
+import { chatActor } from '@/server/chat/access';
+import { loadRoom, readSystemRoom } from '@/server/chat/messages';
+import { Conversation } from '@/ui/chat/conversation';
+
+export async function generateMetadata(): Promise<Metadata> {
+  if (!await currentAccount()) return {};
+  return { title: (await readSystemRoom()).name };
+}
+
+export default async function Page() {
+  // A layout does not guard its pages on its own: every page checks the session itself.
+  const account = await requireAccount();
+  const room = await loadRoom(chatActor(account), (await readSystemRoom()).id);
+  if (!room) throw new Error('Every active account can read the system room.');
+  // On narrow screens /chat shows only the list.
+  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} ownId={account.id} narrowView="list" />;
+}

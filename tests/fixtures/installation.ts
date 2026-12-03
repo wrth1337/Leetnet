@@ -17,7 +17,9 @@ export function isolatedInstallation(
     webBindAddress = '127.0.0.1',
   } = {},
 ) {
-  const project = `lantern-init-test-${randomBytes(8).toString('hex')}`;
+  // The run prefix lets the test runner remove whatever an aborted test left behind.
+  const runId = process.env.LANTERN_TEST_RUN ?? `lantern-test-run-${process.pid}-adhoc`;
+  const project = `${runId}-${randomBytes(8).toString('hex')}`;
   const image = `${project}:test`;
   const webImage = `${project}-web:test`;
   let imageBuilt = false;

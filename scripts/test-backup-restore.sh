@@ -60,17 +60,16 @@ sql "$LANTERN_DB_NAME" "
   INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, g.id FROM accounts a CROSS JOIN groups g
     WHERE a.nickname = 'Gast' AND g.name IN ('Teilnehmer', 'Redaktion');
-  INSERT INTO actions (key) VALUES ('posts.publish');
   INSERT INTO group_grants (group_id, action_key)
-    SELECT id, 'posts.publish' FROM groups WHERE name = 'Redaktion';
+    SELECT id, 'pages.publish' FROM groups WHERE name = 'Redaktion';
   UPDATE installation SET party_name = 'Northcon';
 "
 
 memberships_query="SELECT a.nickname || ':' || g.name || ':' || a.status FROM group_memberships m JOIN accounts a ON a.id = m.account_id JOIN groups g ON g.id = m.group_id ORDER BY a.id, g.id"
-accounts_query="SELECT id || ':' || nickname || ':' || password_hash || ':' || status || ':' || is_admin FROM accounts ORDER BY id"
+accounts_query="SELECT id || ':' || nickname || ':' || password_hash || ':' || status FROM accounts ORDER BY id"
 groups_query="SELECT g.id || ':' || g.name || ':' || coalesce(gg.action_key, '') FROM groups g LEFT JOIN group_grants gg ON gg.group_id = g.id ORDER BY g.id, gg.action_key"
-installation_query="SELECT initial_admin_id || ':' || participant_group_id || ':' || party_name FROM installation"
-expected_memberships=$'Admin:Teilnehmer:active\nGast:Teilnehmer:disabled\nGast:Redaktion:disabled'
+installation_query="SELECT initial_admin_id || ':' || participant_group_id || ':' || admin_group_id || ':' || party_name FROM installation"
+expected_memberships=$'Admin:Teilnehmer:active\nAdmin:Admin:active\nGast:Teilnehmer:disabled\nGast:Redaktion:disabled'
 source_memberships=$(sql "$LANTERN_DB_NAME" "$memberships_query")
 source_accounts=$(sql "$LANTERN_DB_NAME" "$accounts_query")
 source_groups=$(sql "$LANTERN_DB_NAME" "$groups_query")
