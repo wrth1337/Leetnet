@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { open } from 'node:fs/promises';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -50,6 +51,31 @@ export function isolatedInstallation(
       maxBuffer: 16 * 1024 * 1024,
     });
   };
+  // Like `compose`, with a file as binary input or output, as backup and restore need it.
+  const composeWithFile = async (args: string[], { input, output }: { input?: string; output?: string }) => {
+    const file = await open((input ?? output)!, input ? 'r' : 'wx');
+    try {
+      const child = spawn('docker', [...base, ...args], {
+        cwd: root,
+        env: environment,
+        stdio: [input ? file.fd : 'ignore', output ? file.fd : 'ignore', 'pipe'],
+      });
+      let errors = '';
+      child.stderr!.on('data', (data: Buffer) => { errors += data.toString(); });
+      const code = await new Promise<number | null>((resolve, reject) => {
+        child.once('error', reject);
+        child.once('close', resolve);
+      });
+      if (code !== 0) throw new Error(`docker compose ${args.join(' ')} failed with ${code}: ${errors}`);
+    } finally {
+      await file.close();
+    }
+  };
+  // Points the services and `sql` at another database of the same server, such as a restored one.
+  const useDatabase = (name: string) => {
+    database.LANTERN_DB_NAME = name;
+    environment.LANTERN_DB_NAME = name;
+  };
   t.after(async () => {
     await compose(['down', '--volumes', '--remove-orphans']);
     if (imageBuilt) await run('docker', ['image', 'rm', image]);
@@ -94,5 +120,5 @@ export function isolatedInstallation(
     const services = isolatedNetwork ? ['web', service] : ['web'];
     throw new Error(`Webapp did not start at ${origin}: ${(await compose(['logs', '--no-color', ...services])).stdout}`);
   };
-  return { compose, sql, build, buildWeb, migrate, startWeb, database, project };
+  return { compose, composeWithFile, useDatabase, sql, build, buildWeb, migrate, startWeb, database, project };
 }

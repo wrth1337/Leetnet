@@ -1,0 +1,6 @@
+# The one database server that all test files of a run share. Every app under test may hold up to 20
+# connections (one pool of 10 in the server bundle, one in the Next.js build), so several files running
+# at once exceed PostgreSQL's default of 100.
+services:
+  db:
+    command: ["postgres", "-c", "max_connections=500"]

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import pg from 'pg';
 import { hashPassword } from '../../src/server/accounts/password';
@@ -78,56 +81,85 @@ async function ownContainerDatabase(t: TestContext, initialPassword: string) {
 
 async function startWebApp(t: TestContext, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string>) {
   const buildDir = fromRunner('LANTERN_TEST_BUILD_DIR');
-  const server = spawn(process.execPath, ['build/server.mjs', '--hostname', '127.0.0.1', '--port', '0'], {
-    cwd: buildDir,
-    env: { ...process.env, ...database, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  // Each server stores its files in a directory of its own, which outlives a restart.
+  const filesDir = await mkdtemp(join(tmpdir(), 'lantern-files-'));
+  let output = '';
+  let server: ChildProcessWithoutNullStreams;
+
+  const spawnServer = () => {
+    server = spawn(process.execPath, ['build/server.mjs', '--hostname', '127.0.0.1', '--port', '0'], {
+      cwd: buildDir,
+      env: {
+        ...process.env, ...database, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
+        LANTERN_FILES_DIR: filesDir, LANTERN_FILES_RESERVE_MB: '0', ...env,
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const started = server;
+    const from = output.length;
+    return new Promise<string>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error(`The web server did not start in time:\n${output}`)), 30_000);
+      let ready = false;
+      started.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+        output += chunk;
+        const address = !ready && output.slice(from).match(/Ready on (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
+        if (address) {
+          ready = true;
+          clearTimeout(timeout);
+          resolve(address);
+        }
+      });
+      started.stderr.setEncoding('utf8').on('data', (chunk: string) => { output += chunk; });
+      started.once('error', (error) => {
+        clearTimeout(timeout);
+        reject(error);
+      });
+      started.once('close', (code) => {
+        clearTimeout(timeout);
+        reject(new Error(`The web server exited (${code}):\n${output}`));
+      });
+    });
+  };
+
+  const stop = async (signal: NodeJS.Signals) => {
+    if (!server.pid || server.exitCode !== null || server.signalCode !== null) return;
+    const closed = once(server, 'close');
+    server.kill(signal);
+    // Open browser connections can delay a graceful shutdown.
+    const forced = setTimeout(() => server.kill('SIGKILL'), 5_000);
+    await closed;
+    clearTimeout(forced);
+  };
+
   t.after(async () => {
     try {
-      if (server.pid && server.exitCode === null && server.signalCode === null) {
-        const closed = once(server, 'close');
-        server.kill();
-        // Open browser connections can delay a graceful shutdown.
-        const forced = setTimeout(() => server.kill('SIGKILL'), 5_000);
-        await closed;
-        clearTimeout(forced);
-      }
+      await stop('SIGTERM');
     } finally {
+      await rm(filesDir, { recursive: true, force: true });
       await dispose?.();
     }
   });
 
-  let output = '';
-  const origin = await new Promise<string>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error(`The web server did not start in time:\n${output}`)), 30_000);
-    server.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-      output += chunk;
-      const address = output.match(/Ready on (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
-      if (address) {
-        clearTimeout(timeout);
-        resolve(address);
-      }
-    });
-    server.stderr.setEncoding('utf8').on('data', (chunk: string) => { output += chunk; });
-    server.once('error', (error) => {
-      clearTimeout(timeout);
-      reject(error);
-    });
-    server.once('close', (code) => {
-      clearTimeout(timeout);
-      reject(new Error(`The web server exited (${code}):\n${output}`));
-    });
-  });
-  return { origin, output: () => output };
+  const app = {
+    origin: await spawnServer(),
+    filesDir: env?.LANTERN_FILES_DIR ?? filesDir,
+    output: () => output,
+    pid: () => server.pid!,
+    // Kills the server without a chance to clean up, as a crash or power cut would, and starts it again with the
+    // same database and storage. The new server listens on another port.
+    async restart() {
+      await stop('SIGKILL');
+      app.origin = await spawnServer();
+    },
+  };
+  return app;
 }
 
 async function webApp<Setup extends { sql: Installation['sql'] }>(
   t: TestContext, installation: Setup, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string>,
 ) {
   const app = await startWebApp(t, database, dispose, env);
-  const { origin } = app;
-  const request = (path: string, init?: RequestInit) => fetch(new URL(path, origin), {
+  const request = (path: string, init?: RequestInit) => fetch(new URL(path, app.origin), {
     ...init,
     redirect: 'manual',
     signal: AbortSignal.timeout(30_000),
@@ -136,10 +168,14 @@ async function webApp<Setup extends { sql: Installation['sql'] }>(
   });
   const login = (nickname: string, password: string) => request('/login', {
     method: 'POST',
-    headers: { Origin: origin },
+    headers: { Origin: app.origin },
     body: new URLSearchParams({ nickname, password }),
   });
-  return { origin, installation, request, login, output: app.output };
+  return {
+    // After restart() the server has another origin; read it again.
+    get origin() { return app.origin; },
+    installation, request, login, filesDir: app.filesDir, output: app.output, pid: app.pid, restart: app.restart,
+  };
 }
 
 export function startInstalledWebApp(
@@ -157,4 +193,23 @@ export async function startInstalledWebApp(
   }
   const { installation, database, drop } = await copiedDatabase(initialPassword);
   return webApp(t, installation, database, drop, options?.env);
+}
+
+// Starts a server that is expected to refuse to run, and returns what it printed.
+export async function webAppStartFailure(t: TestContext, env: Record<string, string>) {
+  const { database, drop } = await copiedDatabase(fromRunner('LANTERN_TEST_ADMIN_PASSWORD'));
+  const server = spawn(process.execPath, ['build/server.mjs', '--hostname', '127.0.0.1', '--port', '0'], {
+    cwd: fromRunner('LANTERN_TEST_BUILD_DIR'),
+    env: { ...process.env, ...database, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(async () => {
+    server.kill('SIGKILL');
+    await drop();
+  });
+  let output = '';
+  server.stdout.setEncoding('utf8').on('data', (chunk: string) => { output += chunk; });
+  server.stderr.setEncoding('utf8').on('data', (chunk: string) => { output += chunk; });
+  const [code] = await once(server, 'close', { signal: AbortSignal.timeout(30_000) });
+  return { code: code as number | null, output };
 }
