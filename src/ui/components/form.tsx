@@ -1,47 +1,25 @@
-import type { ComponentProps } from 'react';
-import { Tooltip } from '@/ui/components/tooltip';
+import type { ComponentProps, ReactNode } from 'react';
+import { ErrorIcon } from '@/ui/icons';
 
 type FormFieldProps = ComponentProps<'input'> & {
   id: string;
   label: string;
   // For fields whose placeholder repeats the label, e.g. a search field; screen readers still get the label.
   hideLabel?: boolean;
+  help?: ReactNode;
+  // A message about this field; it marks the field invalid and is announced with it.
+  error?: ReactNode;
 };
 
-export function FormField({ id, label, hideLabel, ...inputProps }: FormFieldProps) {
+export function FormField({ id, label, hideLabel, help, error, ...inputProps }: FormFieldProps) {
+  const described = [help ? `${id}-help` : undefined, error ? `${id}-error` : undefined, inputProps['aria-describedby']]
+    .filter(Boolean).join(' ') || undefined;
   return (
     <div className="form-field">
       <label htmlFor={id} className={hideLabel ? 'visually-hidden' : undefined}>{label}</label>
-      <input className="form-input" id={id} {...inputProps} />
+      <input className="form-input" id={id} {...inputProps} aria-invalid={error ? true : inputProps['aria-invalid']} aria-describedby={described} />
+      {help && <p id={`${id}-help`} className="form-help">{help}</p>}
+      {error && <p id={`${id}-error`} className="form-error"><ErrorIcon /><span>{error}</span></p>}
     </div>
   );
-}
-
-// Small square button with an SVG icon; the accessible name comes from `label`
-// and the tooltip shows the same text on hover and keyboard focus.
-export function IconButton({ label, danger, children, ...buttonProps }: ComponentProps<'button'> & { label: string; danger?: boolean }) {
-  return (
-    <Tooltip label={label}>
-      <button className={`button icon-button${danger ? ' button-danger' : ''}`} type="button" aria-label={label} {...buttonProps}>
-        {children}
-      </button>
-    </Tooltip>
-  );
-}
-
-// The same for a link, e.g. to an editor page.
-export function IconLink({ label, children, ...linkProps }: ComponentProps<'a'> & { label: string }) {
-  return (
-    <Tooltip label={label}>
-      <a className="button icon-button" aria-label={label} {...linkProps}>
-        {children}
-      </a>
-    </Tooltip>
-  );
-}
-
-// `primary` marks the main action of a form, `danger` destructive actions such as deleting; the skin colours them.
-export function Button({ primary, danger, children, ...buttonProps }: ComponentProps<'button'> & { primary?: boolean; danger?: boolean }) {
-  const className = `button${primary ? ' button-primary' : ''}${danger ? ' button-danger' : ''}`;
-  return <button className={className} {...buttonProps}>{children}</button>;
 }
