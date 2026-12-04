@@ -5,6 +5,7 @@
 Die Regeln oben gelten unverändert; AGENTS.md bleibt die einzige Quelle. Dieser Abschnitt ergänzt nur, wie du in diesem Repository mit Claude Code arbeitest.
 
 - Ein Auftrag ist eine offene ID aus [LANtern-Arbeitsplan.md](LANtern-Arbeitsplan.md). `/schritt <ID>` startet ihn mit dem festen Ablauf aus `.claude/skills/schritt/SKILL.md`. Bearbeite keine weiteren IDs ungefragt.
+- [docs/design-system.md](docs/design-system.md) ist die verbindliche Grundlage für jede neue Oberfläche: Tokens, Bausteine aus `src/ui/components/` und die Regeln unter „Muster“. Abweichungen werden nicht im Code beschlossen, sondern mit dem Nutzer geklärt und dann im Dokument festgehalten.
 - Antworte dem Nutzer auf Deutsch. Technische Bezeichner, Dateinamen, Kommentare und Programmausgaben bleiben Englisch (siehe oben).
 - Plane vor größeren Schritten (Schema, Rechte, Sitzungen) kurz im Plan-Modus und lies die Referenz für Login und Gruppenrechte: `src/app/login/route.ts`, `src/app/auth-http.ts`, `src/server/accounts/sessions.ts`, `src/domain/permissions.ts`, `src/app/route-http.ts` (Rahmen aller Route-Handler: Herkunft, Sitzung, Fehlerantworten), `src/app/admin/api/party-name/route.ts` und `tests/integration/admin-dashboard.test.ts`.
 
@@ -26,6 +27,7 @@ Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und
 - Lies nur die Dateien, die der Schritt berührt. `package-lock.json`, `tsconfig.tsbuildinfo`, `node_modules/` und `.next/` sind gesperrt.
 - Volle Testsuiten nur am Ende des Schritts, nicht nach jeder Änderung.
 - Der Agent `architektur-review` läuft nur bei Schritten mit „Plan mit Opus“ oder Opus.
+- Der Agent `ui-review` läuft einmal je Schritt mit Oberfläche, nachdem `npm run ui:screenshots -- <Ansicht>...` die betroffenen Ansichten aufgenommen hat (Syntax in `tests/ui-review/capture.ts`).
 
 ### Grenzen
 
