@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-// The current time, renewed every minute, so "today" and "Gestern" stay right in an open chat.
+// The current time, renewed every minute, so "today" and "Gestern" stay right in an open view.
 export function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

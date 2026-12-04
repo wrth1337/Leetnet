@@ -16,10 +16,11 @@ export function useDialogBusy(busy: boolean) {
 // Modal dialog on the native <dialog>: the heading names it, Escape closes it and the focus
 // returns to the control that opened it. Children are only mounted while open, so their state
 // (for example a shown password) is gone after closing.
-export function Dialog({ open, title, wide, onClose, children }: {
+export function Dialog({ open, title, size = 'md', onClose, children }: {
   open: boolean;
   title: string;
-  wide?: boolean;
+  // 'sm' for confirmations, 'md' for forms, 'wide' for a table.
+  size?: 'sm' | 'md' | 'wide';
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -40,7 +41,10 @@ export function Dialog({ open, title, wide, onClose, children }: {
   }, [open]);
 
   return (
-    <dialog ref={ref} className={wide ? 'dialog dialog-wide' : 'dialog'} aria-labelledby={titleId} onClose={onClose}
+    <dialog ref={ref} className={size === 'md' ? 'dialog' : `dialog dialog-${size}`} aria-labelledby={titleId}
+      // The close event of a dialog the page already closed can arrive late; it must not close the next one,
+      // which may already be open again.
+      onClose={(event) => { if (open && !event.currentTarget.open) onClose(); }}
       onCancel={(event) => { if (busy.current) event.preventDefault(); }}>
       {open && (
         <BusyContext.Provider value={busy}>
