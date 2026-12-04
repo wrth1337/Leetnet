@@ -1,208 +1,124 @@
-/* Forms and shared controls: fields, buttons, tooltips, dialogs, notices, badges and "Mein Konto". */
+/* "Mein Konto" and the skin choice; the shared controls are in components.css. */
 
-.form-field {
-  display: grid;
-  gap: 5px;
-  margin-bottom: 17px;
-}
-
-.form-input {
-  width: 100%;
-  min-height: 38px;
-  padding: 6px 8px;
-  border: var(--border-width) solid;
-  border-color: var(--edge-sunken);
-  border-radius: var(--radius-control);
-  background: var(--color-inset);
-  color: var(--color-text);
-}
-
-.button {
-  min-height: 38px;
-  padding: 6px 19px;
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-  border-radius: var(--radius-control);
-  background: var(--color-control);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-a.button {
-  text-decoration: none;
-}
-
-a.button:not(.icon-button) {
-  display: inline-flex;
-  align-items: center;
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--edge-sunken);
-  color: var(--color-accent);
-}
-
-.button:not(:disabled):hover {
-  color: var(--color-accent);
-}
-
-.button:not(:disabled):active {
-  border-color: var(--edge-sunken);
-}
-
-.button:disabled {
-  color: var(--color-disabled);
-  cursor: not-allowed;
-}
-
-/* A disabled primary button looks like any other disabled button. */
-.button.button-primary:not(:disabled) {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
-.button.button-primary:not(:disabled):hover {
-  filter: brightness(1.08);
-}
-
-/* "Mein Konto": profile card on top, then two columns of separate cards (one column when narrow). */
-.account-page {
-  flex: 1;
-  display: grid;
-  align-content: start;
-  gap: 24px;
-  min-width: 0;
-  padding: 56px 40px 100px;
-}
-
-.account-page h1 {
-  margin-bottom: 0;
-}
-
-.account-page p {
-  margin-bottom: 0;
-}
-
+/* "Mein Konto": the profile card on top, then two columns of cards (one column where they no longer fit). */
 .account-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(5 * var(--space-16))), 1fr));
   align-items: start;
-  gap: 24px;
+  gap: var(--space-4);
 }
 
 .account-column {
   display: grid;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   min-width: 0;
 }
 
-.profile-card-content {
+.profile-card {
   display: flex;
   align-items: flex-start;
-  gap: 24px;
+  gap: var(--space-4);
 }
 
 .profile-card-body {
   display: grid;
   justify-items: start;
-  gap: 12px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
-.avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-  border-radius: var(--radius-surface);
-  background: var(--color-accent);
-  color: var(--color-page);
-  font-family: var(--font-heading);
-  font-size: 32px;
-  font-weight: var(--weight-heading);
-  line-height: 1;
+.profile-card-body p {
+  margin: 0;
 }
 
-.avatar-small {
-  width: 28px;
-  height: 28px;
-  font-size: 13px;
+/* The action stands apart from what describes the person. */
+.profile-action {
+  margin-top: var(--space-2);
 }
 
 .profile-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .profile-name {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 28px;
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--font-size-column-title);
   font-weight: var(--weight-heading);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
 .profile-fullname {
-  font-size: 18px;
+  color: var(--text-secondary);
 }
 
 .profile-id {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  color: var(--color-muted);
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .profile-id code {
-  color: var(--color-text);
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
-.badge {
-  padding: 2px 10px;
-  border: var(--border-width) solid var(--color-accent);
-  border-radius: var(--radius-control);
-  background: var(--color-inset);
-  color: var(--color-accent);
-  font-size: 14px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: 3px 12px;
-  border: var(--border-width) solid var(--edge-raised);
-  border-radius: var(--radius-control);
-  background: var(--color-inset);
-  font-size: 15px;
-}
-
 .card-hint {
-  color: var(--color-muted);
+  margin-bottom: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .card-message {
-  margin-top: 12px;
+  margin-top: var(--space-3);
+}
+
+/* One setting of an account: what it is on the left, its controls on the right, below where it gets narrow. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.setting-text {
+  flex: 1 1 calc(3 * var(--space-16));
+  min-width: 0;
+}
+
+.setting-label {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.setting-description {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.setting-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .skin-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(calc(2 * var(--space-16)), 1fr));
+  gap: var(--space-3);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -210,213 +126,85 @@ a.button:not(.icon-button) {
 }
 
 .skin-options legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 
 .skin-option {
   display: grid;
-  gap: 8px;
-  padding: 8px;
-  border: var(--border-width) solid var(--edge-raised);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .skin-option:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-inset);
+  border-color: var(--accent);
+  background: var(--state-selected);
 }
 
 .skin-option:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: var(--focus-ring-offset);
 }
 
-/* A small page in the colours and shape of its skin: the tokens come from its own data-skin. */
+/* A small app in the colours and shape of its skin: the tokens come from its own data-skin. */
 .skin-preview {
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 6px;
-  padding: 6px;
-  border: var(--border-width) solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-page);
-  color: var(--color-text);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-ground);
+  color: var(--text-primary);
   font-family: var(--font-body);
 }
 
 .skin-preview-header {
   display: flex;
   align-items: center;
-  padding: 4px 6px;
-  background: var(--color-header);
+  padding: var(--space-1);
 }
 
 .skin-preview-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-control);
-  background: var(--color-accent);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
 }
 
 .skin-preview-panel {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px;
+  padding: var(--space-2);
   border: var(--border-width) solid;
   border-color: var(--edge-raised);
-  border-radius: var(--radius-surface);
-  background: var(--color-panel);
+  border-radius: var(--radius-md);
+  background: var(--surface-content);
 }
 
 .skin-preview-title {
   font-family: var(--font-heading);
-  font-size: 18px;
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--text-xl);
 }
 
 .skin-preview-button {
-  width: 28px;
-  height: 14px;
-  border-radius: var(--radius-control);
-  background: var(--color-accent);
+  width: var(--space-7);
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--button-primary-background);
 }
 
 .skin-option-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-@media (max-width: 900px) {
-  .account-page {
-    padding: 28px 20px 60px;
-  }
-
-  .account-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .profile-card-content {
-    flex-direction: column;
-  }
-}
-
-.button-small {
-  flex: none;
-  min-height: 32px;
-  padding: 3px 12px;
-  font-size: 15px;
-}
-
-.icon-button {
-  display: inline-grid;
-  place-items: center;
-  min-width: 38px;
-  padding: 6px;
-}
-
-.tooltip-anchor {
-  display: inline-flex;
-}
-
-.tooltip {
-  position: fixed;
-  z-index: 100;
-  box-sizing: border-box;
-  max-width: 256px;
-  padding: 4px 8px;
-  transform: translate(-50%, calc(-100% - 6px));
-  border: var(--border-width) solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-header);
-  box-shadow: var(--shadow-surface);
-  color: var(--color-text);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
-.tooltip-below {
-  transform: translate(-50%, 6px);
-}
-
-.dialog {
-  width: min(32rem, calc(100% - 24px));
-  padding: 0 20px 20px;
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--shadow-dialog);
-  background: var(--color-panel);
-  color: var(--color-text);
-}
-
-.dialog::backdrop {
-  background: var(--color-backdrop);
-}
-
-.dialog-title {
-  margin: 0 -20px 20px;
-  font-family: var(--font-heading);
-  padding: 12px 20px;
-  font-size: 19px;
-  font-weight: var(--weight-heading);
-}
-
-.dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-/* Feedback messages (ui/components/notice.tsx): one look for success, error and hint. */
-.notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 12px 0;
-  padding: 4px 12px;
-  border: var(--border-width) solid var(--color-line);
-  border-left-width: 4px;
-  border-radius: var(--radius-control);
-  background: var(--color-inset);
-  color: var(--color-text);
-  overflow-wrap: anywhere;
-}
-
-.notice .icon {
-  flex: none;
-  margin-top: calc((1lh - var(--icon-size)) / 2);
-}
-
-.notice > span {
-  min-width: 0;
-}
-
-.notice-success {
-  border-color: var(--color-success);
-  color: var(--color-success);
-}
-
-.notice-error {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.notice-inline {
-  display: inline-flex;
-  margin: 0;
-}
-
-.content-toolbar .notice {
-  margin: 0;
-}
-
-.button-danger:not(:disabled) {
-  color: var(--color-danger);
+  gap: var(--space-1);
 }
