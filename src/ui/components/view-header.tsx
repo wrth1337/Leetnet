@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { AppLink } from './app-link';
+
+// The last crumb is the current view; it has no `href`.
+export type Crumb = { label: string; href?: string };
+
+// The head of a view (docs/design-system.md, "Inhaltsfläche"): breadcrumbs, the title with an optional count or
+// badge and at most one primary action, before it at most one secondary one. `children` follow below the title, e.g. who wrote the content and when.
+export function ViewHeader({ crumbs, title, titleId, level = 1, count, badge, action, children }: {
+  crumbs?: Crumb[];
+  title: string;
+  titleId?: string;
+  // Only the component gallery, which has a first heading of its own, uses another level.
+  level?: 1 | 2;
+  count?: number;
+  badge?: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  const Heading = level === 1 ? 'h1' : 'h2';
+  return (
+    <header className="view-header">
+      {crumbs && (
+        <nav className="view-breadcrumb" aria-label="Brotkrumenpfad">
+          <ol>
+            {crumbs.map((crumb, index) => (
+              <li key={index} aria-current={index === crumbs.length - 1 ? 'page' : undefined}>
+                {crumb.href ? <AppLink href={crumb.href}>{crumb.label}</AppLink> : crumb.label}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <div className="view-title">
+        <Heading id={titleId}>{title}</Heading>
+        {count !== undefined && <span className="view-count">{count}</span>}
+        {badge}
+        {action && <div className="view-title-action">{action}</div>}
+      </div>
+      {children}
+    </header>
+  );
+}
