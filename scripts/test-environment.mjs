@@ -113,7 +113,8 @@ async function startTemplateDatabase(root, runId) {
   const env = { ...process.env, ...database, LANTERN_DB_PORT: '0', LANTERN_MIGRATIONS_DIR: join(root, 'db/migrations') };
   const compose = (args) => run('docker', [
     'compose', '--env-file', '/dev/null', '-p', runId,
-    '-f', join(root, 'compose.yaml'), '-f', join(root, 'compose.local.yaml'), ...args,
+    '-f', join(root, 'compose.yaml'), '-f', join(root, 'compose.local.yaml'),
+    '-f', join(root, 'tests/fixtures/compose.test-database.yaml'), ...args,
   ], { cwd: root, env, capture: true });
   await compose(['up', '-d', '--wait', 'db']);
   await compose(['run', '--rm', 'flyway']);
