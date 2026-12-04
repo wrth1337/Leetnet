@@ -1,0 +1,74 @@
+/*
+ * Scales shared by every skin (docs/design-system.md, "Skalen für alle Skins"). This file and the token block
+ * [data-skin='<id>'] of each skin are the only places with literal colour and pixel values
+ * (npm run check:styles). Skins do not override these tokens.
+ */
+:root {
+  /* Spacing and small sizes on the 4 px grid: the index is the multiple of 4 px. */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Type scale: 14 px is the body size. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Print: black on white in every skin. */
+  --print-ink: #000;
+  --print-paper: #fff;
+
+  /* Lines, focus ring and icons. */
+  --hairline: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+
+  /* Layout widths. */
+  --width-sidebar: 240px;
+  --width-list: 320px;
+  --width-detail-panel: 360px;
+  --width-dialog-sm: 440px;
+  --width-dialog-md: 560px;
+  --width-prose: 720px;
+  --width-editor: 960px;
+
+  /* Breakpoints: media queries cannot read custom properties and repeat these numbers (max-width: 800px,
+     min-width: 801px). scripts/check-styles.mjs reads them from here. */
+  --breakpoint-compact: 520px;
+  --breakpoint-narrow: 800px;
+  --hover-brightness: 1.25;
+}
+
+/* Higher specificity than a skin's token block, so reduced motion wins in every skin and skin preview. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin],
+  :root [data-skin] {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}
