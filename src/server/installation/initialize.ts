@@ -20,18 +20,20 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
 
     const passwordHash = await hashPassword(initialPassword);
     // Existing groups of the same name are taken over, like the migration does.
-    const defaultGroup = async (name: string) => {
+    // The initializer image holds only src/server, so the colours are not taken from src/domain/group-colors.ts;
+    // the database checks them.
+    const defaultGroup = async (name: string, color = 'neutral') => {
       const existing = await client.query<{ id: string }>(
         'SELECT id FROM groups WHERE lower(name) = lower($1) ORDER BY id LIMIT 1', [name],
       );
       const group = existing.rows[0] ?? (await client.query<{ id: string }>(
-        'INSERT INTO groups (name) VALUES ($1) RETURNING id', [name],
+        'INSERT INTO groups (name, color) VALUES ($1, $2) RETURNING id', [name, color],
       )).rows[0];
       if (!group) throw new Error(`Could not set up the default group "${name}".`);
       return group;
     };
     const group = await defaultGroup('Teilnehmer');
-    const adminGroup = await defaultGroup('Admin');
+    const adminGroup = await defaultGroup('Admin', 'red');
 
     const occupiedNickname = await client.query('SELECT 1 FROM accounts WHERE nickname = $1', ['Admin']);
     if (occupiedNickname.rowCount) {
