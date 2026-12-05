@@ -260,8 +260,7 @@ portal_state() {
 }
 app_sql "INSERT INTO announcement_comments (announcement_id, author_id, body) SELECT n.id, a.id, 'Bin dabei' FROM announcements n, accounts a WHERE n.title = 'Pizza bis 19 Uhr' AND a.nickname = 'Kommentator'"
 portal_before=$(portal_state)
-"${application_flyway[@]}" migrate
-"${application_flyway[@]}" validate
+"${application_flyway[@]}" -target=15 migrate
 portal_after=$(portal_state)
 if [[ "$portal_after" != "$portal_before" ]]; then
   echo "The chat upgrade changed portal data: $portal_before -> $portal_after" >&2
@@ -275,5 +274,166 @@ if [[ "$(app_sql "SELECT (SELECT count(*) FROM chat_room_grants) + (SELECT count
   echo 'The chat upgrade must start without grants, conversations, messages or favorites.' >&2
   exit 1
 fi
+
+# State after v0.2: a room with grants, a moderated and a regular room message, a direct conversation and favorites.
+# The file storage upgrade leaves portal and chat data untouched and starts without categories, files or uploads.
+app_sql "INSERT INTO chat_rooms (name) VALUES ('Orga-Infos');
+  INSERT INTO chat_room_grants (room_id, group_id, access) SELECT r.id, g.id, CASE g.name WHEN 'Redaktion' THEN 'write' ELSE 'read' END
+    FROM chat_rooms r, groups g WHERE r.name = 'Orga-Infos' AND g.name IN ('Redaktion', 'Teilnehmer');
+  INSERT INTO chat_messages (sender_id, room_id, client_message_id, body)
+    SELECT a.id, r.id, '00000000-0000-4000-8000-000000000001', 'Hallo' FROM accounts a, chat_rooms r WHERE a.nickname = 'Orga' AND r.is_system;
+  INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, removed_at)
+    SELECT a.id, r.id, '00000000-0000-4000-8000-000000000002', NULL, '2026-11-20 20:00:00+00' FROM accounts a, chat_rooms r WHERE a.nickname = 'Kommentator' AND r.name = 'Orga-Infos';
+  BEGIN;
+  INSERT INTO direct_conversations (first_account_id, second_account_id)
+    SELECT LEAST(a.id, b.id), GREATEST(a.id, b.id) FROM accounts a, accounts b WHERE a.nickname = 'Orga' AND b.nickname = 'Kommentator';
+  INSERT INTO chat_messages (sender_id, conversation_id, client_message_id, body)
+    SELECT a.id, c.id, '00000000-0000-4000-8000-000000000003', 'Hi' FROM accounts a, direct_conversations c WHERE a.nickname = 'Kommentator';
+  COMMIT;
+  INSERT INTO chat_favorites (account_id, room_id) SELECT a.id, r.id FROM accounts a, chat_rooms r WHERE a.nickname = 'Orga' AND r.name = 'Orga-Infos';
+  INSERT INTO chat_favorites (account_id, conversation_id) SELECT a.id, c.id FROM accounts a, direct_conversations c WHERE a.nickname = 'Kommentator'"
+chat_state() {
+  app_sql "SELECT concat_ws(' | ',
+    (SELECT string_agg(id || ':' || name || ':' || is_system || ':' || created_at, ',' ORDER BY id) FROM chat_rooms),
+    (SELECT string_agg(room_id || ':' || group_id || ':' || access, ',' ORDER BY room_id, group_id) FROM chat_room_grants),
+    (SELECT string_agg(id || ':' || first_account_id || ':' || second_account_id, ',' ORDER BY id) FROM direct_conversations),
+    (SELECT string_agg(id || ':' || sender_id || ':' || coalesce(room_id::text, '-') || ':' || coalesce(conversation_id::text, '-')
+      || ':' || client_message_id || ':' || coalesce(body, '-') || ':' || coalesce(removed_at::text, '-'), ',' ORDER BY id) FROM chat_messages),
+    (SELECT string_agg(account_id || ':' || coalesce(room_id::text, '-') || ':' || coalesce(conversation_id::text, '-'), ',' ORDER BY id) FROM chat_favorites))"
+}
+portal_before=$(portal_state)
+chat_before=$(chat_state)
+if [[ "$(app_sql "SELECT (SELECT count(*) FROM chat_room_grants) || '/' || (SELECT count(*) FROM chat_messages) || '/' || (SELECT count(*) FROM chat_favorites)")" != '2/3/2' ]]; then
+  echo 'The v0.2 test state was not fully inserted.' >&2
+  exit 1
+fi
+"${application_flyway[@]}" -target=16 migrate
+portal_after=$(portal_state)
+chat_after=$(chat_state)
+if [[ "$portal_after" != "$portal_before" || "$chat_after" != "$chat_before" ]]; then
+  echo "The file storage upgrade changed portal or chat data: $portal_before | $chat_before -> $portal_after | $chat_after" >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT (SELECT count(*) FROM file_categories) + (SELECT count(*) FROM file_category_grants) + (SELECT count(*) FROM files) + (SELECT count(*) FROM upload_sessions)")" != '0' ]]; then
+  echo 'The file storage upgrade must start without categories, grants, files or upload sessions.' >&2
+  exit 1
+fi
+
+# State after V016: a finished file. Files from before the upload id keep NULL and stay unchanged.
+app_sql "INSERT INTO file_categories (name) VALUES ('Patches');
+  INSERT INTO files (category_id, name, storage_key, size_bytes, mime_type, sha256, uploader_id)
+    SELECT c.id, 'patch.zip', '00000000-0000-4000-8000-000000000016', 1024, 'application/zip', decode(repeat('16', 32), 'hex'), a.id
+    FROM file_categories c, accounts a WHERE a.nickname = 'Orga'"
+files_before=$(app_sql "SELECT string_agg(id || ':' || name || ':' || storage_key || ':' || size_bytes || ':' || encode(sha256, 'hex'), ',') FROM files")
+"${application_flyway[@]}" -target=17 migrate
+if [[ "$(app_sql "SELECT string_agg(id || ':' || name || ':' || storage_key || ':' || size_bytes || ':' || encode(sha256, 'hex'), ',') FROM files")" != "$files_before" \
+  || "$(app_sql "SELECT count(*) FROM files WHERE upload_id IS NULL")" != '1' ]]; then
+  echo 'The upload id upgrade changed existing files or gave them an upload id.' >&2
+  exit 1
+fi
+
+# State after v0.3: accounts, an active and a withdrawn announcement, room and direct messages and a file exist.
+# The read state upgrade leaves all of them untouched; every existing account starts without a backlog, so its
+# baseline lies after all existing messages and announcements, and no read state or read mark exists yet.
+app_sql "INSERT INTO announcements (author_id, title, body, withdrawn_at) SELECT initial_admin_id, 'Turnier', 'Start 20 Uhr', '2026-11-30 18:00:00+00' FROM installation"
+file_state() {
+  app_sql "SELECT string_agg(id || ':' || category_id || ':' || name || ':' || storage_key || ':' || coalesce(upload_id::text, '-'), ',' ORDER BY id) FROM files"
+}
+portal_before=$(portal_state)
+chat_before=$(chat_state)
+files_before=$(file_state)
+"${application_flyway[@]}" -target=20 migrate
+if [[ "$(portal_state)" != "$portal_before" || "$(chat_state)" != "$chat_before" || "$(file_state)" != "$files_before" ]]; then
+  echo 'The read state upgrade changed portal, chat or file data.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT count(DISTINCT read_baseline_at) || ':' || count(*) FILTER (WHERE read_baseline_at IS NULL)
+    || ':' || bool_and(read_baseline_at >= (SELECT max(created_at) FROM chat_messages))
+    || ':' || bool_and(read_baseline_at >= (SELECT max(created_at) FROM announcements)) FROM accounts")" != '1:0:true:true' ]]; then
+  echo 'Every existing account must get one baseline after all existing messages and announcements.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT (SELECT count(*) FROM chat_read_states) + (SELECT count(*) FROM announcement_reads)")" != '0' ]]; then
+  echo 'The read state upgrade must start without read states or read marks.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "WITH created AS (INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('Neuling', 'Nele', 'Neu', 'test-hash-7') RETURNING read_baseline_at)
+  SELECT read_baseline_at > (SELECT max(read_baseline_at) FROM accounts) FROM created")" != 't' ]]; then
+  echo 'A new account must get a baseline of its own, later than the upgrade.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT bool_and(notification_sound) || ':' || (count(*) > 1) FROM accounts")" != 'true:true' ]]; then
+  echo 'Existing and new accounts must hear notifications.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT (SELECT count(*) > 0 AND bool_and(m.joined_at = a.read_baseline_at)
+      FROM group_memberships m JOIN accounts a ON a.id = m.account_id) || ':' || (SELECT count(*) > 0 AND bool_and(g.granted_at = r.created_at)
+      FROM chat_room_grants g JOIN chat_rooms r ON r.id = g.room_id)")" != 'true:true' ]]; then
+  echo 'Existing memberships and room grants must be dated so that no unread counter changes.' >&2
+  exit 1
+fi
+
+# The download limits upgrade keeps accounts, files and the party name and gives the existing installation the
+# default limits. Values outside the allowed ranges are rejected.
+party_before=$(app_sql 'SELECT party_name FROM installation')
+files_before=$(file_state)
+"${application_flyway[@]}" -target=21 migrate
+if [[ "$(app_sql 'SELECT party_name FROM installation')" != "$party_before" || "$(file_state)" != "$files_before" ]]; then
+  echo 'The download limits upgrade changed existing data.' >&2
+  exit 1
+fi
+if [[ "$(app_sql "SELECT download_bandwidth_mb || ':' || download_max_per_account || ':' || download_free_below_mb FROM installation")" != '80:2:50' ]]; then
+  echo 'The existing installation must get the default download limits.' >&2
+  exit 1
+fi
+for invalid in 'download_bandwidth_mb = 0' 'download_max_per_account = 0' 'download_free_below_mb = -1'; do
+  if app_sql "UPDATE installation SET $invalid" >/dev/null 2>&1; then
+    echo "The database accepted: $invalid" >&2
+    exit 1
+  fi
+done
+
+# The seat upgrade keeps all accounts, which start without a seat. A seat has 1 to 20 characters without
+# surrounding spaces, and several accounts may name the same one.
+account_state() {
+  app_sql "SELECT string_agg(id || ':' || nickname || ':' || first_name || ':' || last_name || ':' || status, ',' ORDER BY id) FROM accounts"
+}
+accounts_before=$(account_state)
+"${application_flyway[@]}" -target=22 migrate
+if [[ "$(account_state)" != "$accounts_before" || "$(app_sql 'SELECT count(*) FROM accounts WHERE seat IS NOT NULL')" != '0' ]]; then
+  echo 'The seat upgrade changed existing accounts or gave them a seat.' >&2
+  exit 1
+fi
+for invalid in "''" "' '" "' B12'" "'B12 '" "repeat('x', 21)"; do
+  if app_sql "UPDATE accounts SET seat = $invalid" >/dev/null 2>&1; then
+    echo "The database accepted the seat: $invalid" >&2
+    exit 1
+  fi
+done
+app_sql "UPDATE accounts SET seat = repeat('x', 20)"
+
+# The group colour upgrade keeps all groups; they start neutral except the admin group, which starts red.
+group_state() {
+  app_sql "SELECT string_agg(id || ':' || name, ',' ORDER BY id) FROM groups"
+}
+groups_before=$(group_state)
+"${application_flyway[@]}" migrate
+"${application_flyway[@]}" validate
+if [[ "$(group_state)" != "$groups_before" ]]; then
+  echo 'The group colour upgrade changed existing groups.' >&2
+  exit 1
+fi
+wrong_colors=$(app_sql "SELECT count(*) FROM groups g CROSS JOIN installation i WHERE g.color <> CASE WHEN g.id = i.admin_group_id THEN 'red' ELSE 'neutral' END")
+if [[ "$wrong_colors" != '0' ]]; then
+  echo 'After the group colour upgrade the admin group must be red and every other group neutral.' >&2
+  exit 1
+fi
+for invalid in "'black'" "'Red'" "''" 'NULL'; do
+  if app_sql "UPDATE groups SET color = $invalid" >/dev/null 2>&1; then
+    echo "The database accepted the group colour: $invalid" >&2
+    exit 1
+  fi
+done
 
 echo 'All migration checks passed.'
