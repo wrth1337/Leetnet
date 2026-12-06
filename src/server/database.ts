@@ -25,6 +25,9 @@ export function getDatabasePool(): pg.Pool {
   return pool;
 }
 
+// A timestamptz column as ISO 8601 in UTC with microseconds, so the strings sort like the database sorts.
+export const utcTimestamp = (column: string) => `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
 // Runs `work` in one transaction; an error rolls everything back.
 export async function inTransaction<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   const client = await getDatabasePool().connect();
