@@ -4,7 +4,7 @@ import { isSkinId, type SkinId } from '@/domain/skins';
 import { isAcceptablePassword, normalizeNickname } from '@/domain/credentials';
 import { getDatabasePool } from '../database';
 import { hashPassword, verifyPassword } from './password';
-import { closeOtherSessions } from '../realtime/hub';
+import { endOtherSessions } from './connections';
 import { readTokenHash } from './sessions';
 
 // The account created at installation keeps the nickname "Admin", its admin status and its active state for good.
@@ -46,6 +46,17 @@ export async function changeSkin(accountId: string, skinInput: unknown): Promise
   return rowCount === 1 ? { skin: skinInput } : 'invalid';
 }
 
+// The choice of the account counts on all its devices; they learn it when they load their notifications.
+export async function changeNotificationSound(accountId: string, soundInput: unknown): Promise<'invalid' | { sound: boolean }> {
+  if (soundInput !== 'on' && soundInput !== 'off') return 'invalid';
+  const sound = soundInput === 'on';
+  const { rowCount } = await getDatabasePool().query(
+    "UPDATE accounts SET notification_sound = $2 WHERE id = $1 AND status = 'active'",
+    [accountId, sound],
+  );
+  return rowCount === 1 ? { sound } : 'invalid';
+}
+
 export async function changePassword(
   accountId: string,
   sessionToken: string | undefined,
@@ -79,7 +90,7 @@ export async function changePassword(
     // Other sessions may belong to someone who knew the old password; this one stays signed in.
     await client.query('DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2', [accountId, keepHash]);
     await client.query('COMMIT');
-    closeOtherSessions(accountId, keepHash);
+    endOtherSessions(accountId, keepHash);
     return 'changed';
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);

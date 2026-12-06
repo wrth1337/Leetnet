@@ -1,4 +1,5 @@
 import 'server-only';
+import type pg from 'pg';
 import { createHash, randomBytes } from 'node:crypto';
 import { getDatabasePool } from '../database';
 import { selectGroupsWithGrants, type GroupWithGrants } from '../groups';
@@ -6,7 +7,7 @@ import { maximumPasswordLength } from '@/domain/credentials';
 import { failedLoginLimit } from '@/domain/rate-limit';
 import { resolveSkin, type SkinId } from '@/domain/skins';
 import { resetSlots, takeSlot } from '../rate-limiter';
-import { closeSession } from '../realtime/hub';
+import { endSession } from './connections';
 import { verifyPassword } from './password';
 
 export const sessionCookieName = 'lantern_session';
@@ -20,8 +21,15 @@ type SessionAccount = {
   firstName: string;
   lastName: string;
   skin: SkinId;
+  notificationSound: boolean;
   groups: GroupWithGrants[];
 };
+
+// The session token from a raw Cookie header, for entries that run before Next.js.
+export function readSessionCookie(header: string | undefined): string | undefined {
+  const prefix = `${sessionCookieName}=`;
+  return header?.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))?.slice(prefix.length);
+}
 
 function hashToken(token: string): Buffer {
   return createHash('sha256').update(token).digest();
@@ -83,7 +91,8 @@ export async function readSession(token: string | undefined): Promise<SessionAcc
 
   const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
     `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
-            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, ${accountGroups}
+            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin,
+            a.notification_sound AS "notificationSound", ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND ${usableSession}`,
     [tokenHash, sessionMaxAge - sessionRenewInterval],
@@ -117,17 +126,28 @@ export async function readSessionAccounts(tokens: readonly string[]) {
   return new Map(rows.map(({ tokenHash, ...account }) => [tokensByHash.get(tokenHash.toString('hex'))!, account]));
 }
 
+// The current groups of accounts without a session, for work that runs on their behalf in the background, such as
+// ending uploads the account may no longer finish. Accounts that are gone are missing.
+// `db` lets a use case read them inside its own transaction.
+export async function readAccountGroups(ids: readonly string[], db: Pick<pg.Pool, 'query'> = getDatabasePool()) {
+  const { rows } = await db.query<Pick<SessionAccount, 'id' | 'groups'> & { active: boolean }>(
+    `SELECT a.id::text AS id, a.status = 'active' AS active, ${accountGroups} FROM accounts a WHERE a.id = ANY($1::bigint[])`,
+    [ids],
+  );
+  return new Map(rows.map((account) => [account.id, account]));
+}
+
 // Removes expired sessions and ends the connections that were opened with them.
 export async function sweepExpiredSessions(): Promise<void> {
   const { rows } = await getDatabasePool().query<{ token_hash: Buffer }>(
     'DELETE FROM sessions WHERE expires_at <= CURRENT_TIMESTAMP RETURNING token_hash',
   );
-  for (const row of rows) closeSession(row.token_hash);
+  for (const row of rows) endSession(row.token_hash);
 }
 
 export async function revokeSession(token: string | undefined): Promise<void> {
   const tokenHash = readTokenHash(token);
   if (!tokenHash) return;
   await getDatabasePool().query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
-  closeSession(tokenHash);
+  endSession(tokenHash);
 }

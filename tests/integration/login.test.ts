@@ -48,8 +48,8 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
   const accountHtml = await account.text();
   assert.match(accountHtml, /<h2 id="profile-card-title" class="profile-name">Organisator<\/h2>/);
   assert.match(accountHtml, /<p class="profile-fullname">LANtern Admin<\/p>/);
-  assert.match(accountHtml, /<li class="chip">Teilnehmer<\/li>/);
-  assert.match(accountHtml, /<li class="chip">Redaktion<\/li>/);
+  assert.match(accountHtml, /<li class="chip" data-color="neutral">Teilnehmer<\/li>/);
+  assert.match(accountHtml, /<li class="chip" data-color="neutral">Redaktion<\/li>/);
   assert.doesNotMatch(accountHtml, /scrypt-v1|Startpasswort-123/);
 
   const foreignLogout = await request('/logout', {
