@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   applyRemovals, groupMessages, isClientMessageId, isMessageTooLong, mergeMessages, normalizeMessage, restartHistory, stillPending,
-  type ChatMessage,
+  newestPageSize, type ChatMessage,
 } from '../../src/domain/chat-messages';
 import { formatDayHeading } from '../../src/domain/time-format';
 
@@ -97,3 +97,8 @@ test('Zu langer Text wird von sonst ungültigem unterschieden.', () => {
   assert.equal(isMessageTooLong('   '), false);
   assert.equal(isMessageTooLong(42), false);
 });
+
+for (const [fromHere, size] of [[1, 20], [15, 20], [16, 21], [60, 65], [199, 200]] as const) {
+  test(`newestPageSize: ${fromHere} Nachrichten ab der ersten ungelesenen ergeben eine Seite von ${size}.`, () =>
+    assert.equal(newestPageSize(fromHere), size));
+}

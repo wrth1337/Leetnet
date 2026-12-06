@@ -54,3 +54,11 @@ export function formatChatListTime(time: Date, now: Date): string {
   const [date, month, year] = formatCalendarDay(time).split('.');
   return year === formatCalendarDay(now).split('.')[2] ? `${date}.${month}.` : `${date}.${month}.${year!.slice(2)}`;
 }
+
+// How long something has been running: "42 s", "4 Min. 3 s", "1 Std. 5 Min.".
+export function formatDuration(totalSeconds: number): string {
+  const seconds = Math.floor(totalSeconds);
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} Min. ${seconds % 60} s`;
+  return `${Math.floor(seconds / 3600)} Std. ${Math.floor(seconds / 60) % 60} Min.`;
+}

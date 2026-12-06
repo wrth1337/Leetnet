@@ -10,6 +10,21 @@ export const messagePageSize = 20;
 // Messages of one sender that are at most this far apart are shown as one group.
 const groupGapMs = 5 * 60 * 1000;
 
+// The most messages one request returns. After a lost connection the client asks for everything from its oldest
+// loaded message on; if the reader paged far back, more than this may be due even after a short gap. The client
+// then starts over with the newest page, and the older pages have to be loaded again.
+// The newest page reaches back to the first unread message at most this far.
+export const messageSyncLimit = 200;
+
+// Read messages above the first unread one, when the newest page reaches back to it.
+const messagesBeforeUnread = 5;
+
+// How many messages the newest page holds: at least a page, and enough to reach the first unread message.
+// `fromHere` counts that message and all newer ones.
+export function newestPageSize(fromHere: number): number {
+  return Math.min(Math.max(messagePageSize, fromHere + messagesBeforeUnread), messageSyncLimit);
+}
+
 export type ChatMessage = {
   id: string;
   clientMessageId: string;
@@ -49,11 +64,6 @@ export function mergeMessages(current: readonly ChatMessage[], incoming: readonl
   for (const message of incoming) byId.set(message.id, message);
   return [...byId.values()].sort(compareMessages);
 }
-
-// After a lost connection the client asks for everything from its oldest loaded message on, at most this many.
-// If the reader paged far back, more than this may be due even after a short gap; the client then starts over
-// with the newest page, and the older pages have to be loaded again.
-export const messageSyncLimit = 200;
 
 // `upToDate`: the page reaches the newest message of the chat. If so, merging it closes the gap: removals
 // replace the content and missed messages are added, each once.
