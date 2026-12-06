@@ -1,0 +1,285 @@
+/*
+ * RTS: cold slate surfaces, riveted iron frames, golden headings, royal blue primary button and strong team
+ * colours, in the manner of classic real-time strategy games. Only own colours, gradients and edges; no game art.
+ * The heading font is Cinzel (OFL), bundled in /public/fonts, body text stays Inter.
+ */
+@font-face {
+  font-family: 'Cinzel';
+  src: url('/fonts/Cinzel-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  /* The latin subset without the digits: Cinzel draws "1" like a capital "I", so numbers come from Inter. */
+  unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F,
+    U+20AC, U+2122, U+2212;
+}
+
+[data-skin='rts'] {
+  color-scheme: dark;
+  /* Tokens as in docs/design-system.md, which is the source (tests/unit/skins.test.ts compares them). */
+
+  /* Surfaces, from the ground up */
+  --surface-ground: #0c0e11;
+  --surface-content: #1a1d22;
+  --surface-raised: #252a31;
+  --surface-strong: #3a414b;
+  --surface-sunken: #101317;
+  --surface-overlay: #20242a;
+  --backdrop: rgb(0 0 0 / 0.7);
+
+  /* Text and accent */
+  --text-primary: #ecebe4;
+  --text-secondary: #d4d6d8;
+  --text-muted: #a9b0b8;
+  --text-disabled: #6b727b;
+  --accent: #fcd312;
+  --on-accent: #14110a;
+  --accent-subtle: #3a3210;
+  --link: #7fb2ff;
+  --focus: #ffe066;
+
+  /* Status */
+  --success: #5fd35a;
+  --success-subtle: #10270f;
+  --warning: #ffa53a;
+  --warning-subtle: #2e1d08;
+  --danger: #ff7b6e;
+  --danger-subtle: #33100e;
+
+  /* Lines and states */
+  --line-subtle: rgb(150 160 175 / 0.22);
+  --line-input: #7c8794;
+  --state-hover: rgb(127 178 255 / 0.1);
+  --state-selected: #2c3440;
+  --selection: rgb(60 100 230 / 0.5);
+
+  /* Initial avatars: team colours */
+  --avatar-1: #b0211c;
+  --avatar-2: #1f45c4;
+  --avatar-3: #137a66;
+  --avatar-4: #5b2a8f;
+  --avatar-text: #ffffff;
+
+  /* Group colours */
+  --group-neutral-background: #3b4452;
+  --group-neutral-text: #ffffff;
+  --group-neutral-edge: #8b96a8;
+  --group-red-background: #a31a15;
+  --group-red-text: #ffffff;
+  --group-red-edge: #e8605a;
+  --group-orange-background: #9a4a00;
+  --group-orange-text: #ffffff;
+  --group-orange-edge: #f29a3c;
+  --group-yellow-background: #fcd312;
+  --group-yellow-text: #17130a;
+  --group-yellow-edge: #fff08a;
+  --group-green-background: #11651f;
+  --group-green-text: #ffffff;
+  --group-green-edge: #4cc261;
+  --group-teal-background: #0c6455;
+  --group-teal-text: #ffffff;
+  --group-teal-edge: #35c0a8;
+  --group-blue-background: #1f45c4;
+  --group-blue-text: #ffffff;
+  --group-blue-edge: #6d90ff;
+  --group-purple-background: #5b2a8f;
+  --group-purple-text: #ffffff;
+  --group-purple-edge: #a972e0;
+  --group-pink-background: #9c1f68;
+  --group-pink-text: #ffffff;
+  --group-pink-edge: #ec6cb4;
+
+  /* Shape: edges, radii, shadows */
+  --border-width: 2px;
+  --edge-raised: #8a939e #2b3036 #2b3036 #8a939e;
+  --edge-sunken: #4d5662 #7c8794 #7c8794 #4d5662;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-full: 999px;
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.6);
+  --shadow-overlay: 0 14px 36px rgb(0 0 0 / 0.8);
+
+  /* Type, icons, motion */
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Cinzel', 'Inter', Georgia, serif;
+  --weight-heading: 700;
+  --heading-color: var(--accent);
+  --heading-shadow: var(--hairline) var(--hairline) 0 var(--surface-ground);
+  --font-size-brand: var(--text-md);
+  --font-size-dialog-title: var(--text-lg);
+  --font-size-column-title: var(--text-xl);
+  --font-size-conversation-title: var(--text-lg);
+  --font-size-page-title: var(--text-2xl);
+  --font-size-section-title: var(--text-lg);
+  --icon-stroke: 2.25;
+  --duration-fast: 80ms;
+  --duration-normal: 140ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --scrollbar-color: #1f45c4 #101317;
+  --scrollbar-width: auto;
+  --control-accent: auto;
+  --control-appearance: none;
+  --control-size: var(--space-4);
+  --control-background: #05070a;
+  --control-label-checked: var(--accent);
+
+  /* Buttons */
+  --button-primary-background: #1b2f9e;
+  --button-primary-text: #ffd84a;
+  --button-primary-edge: #6f8cff #0b1650 #0b1650 #6f8cff;
+
+  /* Feature tokens (see the product plan of each feature) */
+  --chat-own-background: #14224f;
+  --chat-own-text: #ecebe4;
+  --chat-own-edge: #6f8cff #0b1650 #0b1650 #6f8cff;
+  --files-progress-track: #05070a;
+  --files-progress-fill: linear-gradient(180deg, #7fb2ff, #1b2f9e);
+  --files-progress-radius: 0;
+  --files-drop-background: #14224f;
+  --files-drop-edge: #fcd312;
+}
+
+/* RTS decoration: a heavy iron frame around cards, dialogs and menus. */
+[data-skin='rts'] :is(.card, .upload-panel) {
+  box-shadow:
+    inset 0 0 0 var(--space-0-5) var(--surface-ground),
+    var(--shadow-raised);
+}
+
+/* Floating layers keep their larger drop shadow below the frame. */
+[data-skin='rts'] :is(.dialog, .menu, .disclosure-list, .toast, .notification-panel) {
+  box-shadow:
+    inset 0 0 0 var(--space-0-5) var(--surface-ground),
+    0 0 0 var(--space-0-5) var(--surface-ground),
+    var(--shadow-overlay);
+}
+
+/* RTS decoration: iron rivets in the corners of cards and dialogs. */
+[data-skin='rts'] :is(.card, .dialog) {
+  background-image:
+    radial-gradient(circle at var(--space-2) var(--space-2),
+      var(--text-secondary) 0 var(--hairline), var(--line-input) 0 var(--space-1), transparent 0),
+    radial-gradient(circle at calc(100% - var(--space-2)) var(--space-2),
+      var(--text-secondary) 0 var(--hairline), var(--line-input) 0 var(--space-1), transparent 0),
+    radial-gradient(circle at var(--space-2) calc(100% - var(--space-2)),
+      var(--text-secondary) 0 var(--hairline), var(--line-input) 0 var(--space-1), transparent 0),
+    radial-gradient(circle at calc(100% - var(--space-2)) calc(100% - var(--space-2)),
+      var(--text-secondary) 0 var(--hairline), var(--line-input) 0 var(--space-1), transparent 0);
+}
+
+/*
+ * RTS buttons: primary and secondary are blue plates with golden letters in an iron socket. The primary one glows,
+ * the others while hovered. Only paint and shadows, so no button changes its size.
+ */
+[data-skin='rts'] .button:not(.button-ghost, .button-danger, :disabled),
+.skin-preview[data-skin='rts'] .skin-preview-button {
+  border-color: var(--button-primary-edge);
+  background-color: var(--button-primary-background);
+  background-image: radial-gradient(ellipse at center, transparent 25%, var(--surface-ground) 130%);
+  /* The socket: a dark gap, then iron that catches the light on top. It stays within half the gap of two buttons. */
+  box-shadow:
+    0 0 0 var(--space-0-5) var(--surface-ground),
+    0 0 0 var(--space-1) var(--surface-strong),
+    0 calc(-1 * var(--hairline)) 0 var(--space-1) var(--line-input),
+    0 var(--space-1) var(--space-2) var(--space-0-5) var(--surface-ground);
+  color: var(--button-primary-text);
+  text-shadow: var(--heading-shadow);
+}
+
+[data-skin='rts'] .button-primary:not(:disabled),
+[data-skin='rts'] .button:not(.button-ghost, .button-danger, :disabled):hover,
+.skin-preview[data-skin='rts'] .skin-preview-button {
+  background-image: radial-gradient(ellipse at center, var(--selection), transparent 75%);
+}
+
+/* Pressed down the plate goes dark; a switched-on toggle keeps a golden rim. */
+[data-skin='rts'] .button:not(.button-ghost, .button-danger, :disabled):active {
+  border-color: var(--edge-sunken);
+  background-image: linear-gradient(transparent, var(--surface-ground) 220%);
+}
+
+[data-skin='rts'] .button[aria-pressed='true']:not(.button-ghost, .button-danger, :disabled) {
+  border-color: var(--accent);
+  background-image: linear-gradient(transparent, var(--surface-ground) 220%);
+}
+
+/* Selection fields are plates of the same kind; an invalid one keeps its red rim, a disabled one stays a field. */
+[data-skin='rts'] :is(.select-button, select.form-input):not(:disabled) {
+  background-color: var(--button-primary-background);
+  background-image: radial-gradient(ellipse at center, transparent 25%, var(--surface-ground) 130%);
+  box-shadow:
+    0 0 0 var(--space-0-5) var(--surface-ground),
+    0 0 0 var(--space-1) var(--surface-strong),
+    0 calc(-1 * var(--hairline)) 0 var(--space-1) var(--line-input);
+  color: var(--button-primary-text);
+  cursor: pointer;
+}
+
+[data-skin='rts'] :is(.select-button, select.form-input):not(:disabled, [aria-invalid='true']) {
+  border-color: var(--button-primary-edge);
+}
+
+[data-skin='rts'] :is(.select-button, select.form-input):not(:disabled):hover {
+  background-image: radial-gradient(ellipse at center, var(--selection), transparent 75%);
+}
+
+/* The list a browser opens for a selection stays plain. */
+[data-skin='rts'] select.form-input option {
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+}
+
+/* Tabs are small plates; the current one is pressed in and has a golden rim. Their socket fits the narrow gap. */
+[data-skin='rts'] .tab {
+  background: radial-gradient(ellipse at center, transparent 25%, var(--surface-ground) 130%),
+    var(--button-primary-background);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--link),
+    0 0 0 var(--space-0-5) var(--surface-strong);
+  color: var(--button-primary-text);
+  font-weight: var(--weight-semibold);
+  text-shadow: var(--heading-shadow);
+}
+
+[data-skin='rts'] .tab:hover {
+  background: radial-gradient(ellipse at center, var(--selection), transparent 75%), var(--button-primary-background);
+}
+
+[data-skin='rts'] .tab:is([aria-selected='true'], [aria-current='page']) {
+  background: linear-gradient(transparent, var(--surface-ground) 160%), var(--button-primary-background);
+  box-shadow:
+    inset 0 0 0 var(--border-width) var(--accent),
+    0 0 0 var(--space-0-5) var(--surface-strong);
+}
+
+/* The content surface is set off by the iron edge. */
+@media (min-width: 801px) {
+  [data-skin='rts'] .app-content {
+    border-color: var(--edge-raised);
+  }
+}
+
+/* The current navigation entry is a raised blue plate with golden text, like a menu button. */
+[data-skin='rts'] .sidebar-link[aria-current='page'] {
+  background: radial-gradient(ellipse at center, var(--selection), transparent 75%), var(--button-primary-background);
+  color: var(--button-primary-text);
+}
+
+/* Checkboxes are square with a golden block; radios keep the round knob with its dot. */
+[data-skin='rts'] input[type='checkbox'] {
+  border-radius: var(--radius-sm);
+}
+
+[data-skin='rts'] input[type='checkbox']:checked:enabled {
+  background: linear-gradient(var(--accent), var(--accent)) center / 55% 55% no-repeat, var(--control-background);
+}
+
+[data-skin='rts'] ::selection {
+  background: var(--selection);
+}
+
+/* Loading placeholders stand out by their surface; the iron bevel would make them look like empty fields. */
+[data-skin='rts'] :is(.skeleton-circle, .skeleton-line) {
+  border-color: var(--line-subtle);
+}

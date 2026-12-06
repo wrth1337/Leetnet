@@ -2,6 +2,8 @@
 export const skins = [
   { id: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
   { id: 'cs16', label: 'CS 1.6' },
+  { id: 'mmo', label: 'MMO' },
+  { id: 'rts', label: 'RTS' },
 ] as const;
 
 export type SkinId = typeof skins[number]['id'];

@@ -12,72 +12,143 @@
 
 [data-skin='cs16'] {
   color-scheme: dark;
-  --color-page: #3e4637;
-  --color-shell: #4a5942;
-  --color-header: #4a5942;
-  --color-panel: #4a5942;
-  --color-control: #4a5942;
-  --color-inset: #3e4637;
-  --color-text: #dedfd6;
-  --color-muted: #d0d4c9;
-  --color-accent: #e9c987;
-  --color-primary: #e9c987;
-  --color-primary-text: #292c21;
-  --color-link: #dedfd6;
-  --color-success: #dedfd6;
-  --color-warning: #8c9284;
-  --color-danger: #dedfd6;
-  --color-focus: #e9c987;
-  --color-disabled: #aeb4a7;
-  --color-line: #8c9284;
-  --color-line-strong: #292c21;
-  --color-code: #292c21;
-  --color-backdrop: rgb(0 0 0 / 0.6);
+  /* Tokens as in docs/design-system.md, which is the source (tests/unit/skins.test.ts compares them). */
+
+  /* Surfaces, from the ground up */
+  --surface-ground: #2f3529;
+  --surface-content: #4c5844;
+  --surface-raised: #4c5844;
+  --surface-strong: #3e4637;
+  --surface-sunken: #3e4637;
+  --surface-overlay: #4c5844;
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  /* Text and accent */
+  --text-primary: #dedfd6;
+  --text-secondary: #d0d4c9;
+  --text-muted: #c8ccbf;
+  --text-disabled: #aeb4a7;
+  --accent: #e9c987;
+  --on-accent: #292c21;
+  --accent-subtle: #292c21;
+  --link: #e8de8a;
+  --focus: #e9c987;
+
+  /* Status */
+  --success: #b8d68a;
+  --success-subtle: #292c21;
+  --warning: #f0d890;
+  --warning-subtle: #292c21;
+  --danger: #ffc4b3;
+  --danger-subtle: #292c21;
+
+  /* Lines and states */
+  --line-subtle: #292c21;
+  --line-input: #aeb4a7;
+  --state-hover: rgb(222 223 214 / 0.06);
+  --state-selected: #3e4637;
+  --selection: rgb(233 201 135 / 0.35);
+
+  /* Initial avatars */
+  --avatar-1: #6b5c3a;
+  --avatar-2: #5e6b47;
+  --avatar-3: #475a66;
+  --avatar-4: #664652;
+  --avatar-text: #f0f0e6;
+
+  /* Group colours */
+  --group-neutral-background: #5a6a50;
+  --group-neutral-text: #f0f0e6;
+  --group-neutral-edge: #8c9a7c;
+  --group-red-background: #6e3128;
+  --group-red-text: #ffe3dc;
+  --group-red-edge: #b0675a;
+  --group-orange-background: #74461a;
+  --group-orange-text: #ffe9cc;
+  --group-orange-edge: #b9824a;
+  --group-yellow-background: #645a14;
+  --group-yellow-text: #fff3b0;
+  --group-yellow-edge: #ab9d46;
+  --group-green-background: #2f5a22;
+  --group-green-text: #dcf5cc;
+  --group-green-edge: #6c9a56;
+  --group-teal-background: #1f5750;
+  --group-teal-text: #d0f2ea;
+  --group-teal-edge: #57958a;
+  --group-blue-background: #2c4a66;
+  --group-blue-text: #dbeaf8;
+  --group-blue-edge: #6288ac;
+  --group-purple-background: #4c3a64;
+  --group-purple-text: #ebe0f8;
+  --group-purple-edge: #8a72a8;
+  --group-pink-background: #6a3456;
+  --group-pink-text: #fbe0f0;
+  --group-pink-edge: #a96a90;
+
+  /* Shape: edges, radii, shadows */
   --border-width: 1px;
   --edge-raised: #8c9284 #292c21 #292c21 #8c9284;
   --edge-sunken: #292c21 #8c9284 #8c9284 #292c21;
-  --radius-control: 0;
-  --radius-surface: 0;
-  --shadow-surface: none;
-  --shadow-dialog: none;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-full: 0;
+  --shadow-raised: none;
+  --shadow-overlay: none;
+
+  /* Type, icons, motion */
   --font-body: 'Inter', system-ui, sans-serif;
   --font-heading: 'Arial Pixel', 'Pixelify Sans', sans-serif;
   --weight-heading: normal;
+  --heading-color: currentColor;
+  --heading-shadow: none;
+  --font-size-brand: var(--text-xl);
+  --font-size-dialog-title: var(--text-2xl);
+  --font-size-column-title: var(--text-3xl);
+  --font-size-conversation-title: var(--text-2xl);
+  --font-size-page-title: var(--text-3xl);
+  --font-size-section-title: var(--text-2xl);
+  --icon-stroke: 2.5;
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+  --easing-standard: linear;
   --scrollbar-color: auto;
   --scrollbar-width: auto;
-  --icon-size: 20px;
-  --icon-stroke: 2.5;
   --control-accent: auto;
+  --control-appearance: none;
+  --control-size: var(--space-4);
+  --control-background: #292c21;
+  --control-label-checked: var(--accent);
+
+  /* Buttons */
+  --button-primary-background: var(--accent);
+  --button-primary-text: var(--on-accent);
+  --button-primary-edge: var(--accent);
+
+  /* Feature tokens (see the product plan of each feature) */
   --chat-own-background: #292c21;
   --chat-own-text: #dedfd6;
   --chat-own-edge: #292c21 #8c9284 #8c9284 #292c21;
-  --nav-item-radius: 0;
-  --nav-item-edge: #8c9284 #292c21 #292c21 #8c9284;
-  --nav-hover-background: #3e4637;
-  --nav-current-background: #3e4637;
-  --nav-current-color: #e9c987;
-  --nav-current-marker: none;
+  --files-progress-track: #3e4637;
+  --files-progress-fill: repeating-linear-gradient(90deg, #e9c987 0 10px, transparent 10px 13px);
+  --files-progress-radius: 0;
+  --files-drop-background: #292c21;
+  --files-drop-edge: #e9c987;
+
 }
 
-/* CS 1.6 decoration: the main navigation sits as tabs on the lower edge of the header. */
+/* CS 1.6 decoration: the content surface is set off by the raised edge instead of a shadow. */
 @media (min-width: 801px) {
-  [data-skin='cs16'] .site-navigation {
-    align-self: end;
-    margin-bottom: -12px;
-  }
-
-  [data-skin='cs16'] .site-navigation-list > li > a,
-  [data-skin='cs16'] .site-navigation-list > li > .disclosure > .disclosure-button {
-    border-color: var(--nav-item-edge);
-    border-bottom-color: transparent;
+  [data-skin='cs16'] .app-content {
+    border-color: var(--edge-raised);
   }
 }
 
-/* CS 1.6 decoration: the square marker in front of panel titles. */
-[data-skin='cs16'] .panel-heading::before {
+/* CS 1.6 decoration: the square marker in front of card titles. */
+[data-skin='cs16'] .card-title::before {
   content: '';
   flex: none;
-  width: 9px;
-  height: 9px;
-  background: var(--color-accent);
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--accent);
 }

@@ -1,0 +1,202 @@
+/*
+ * MMO: dark stone surfaces, golden bevelled frames, golden serif headings and a red primary button, in the
+ * manner of classic online role-playing games. Only own colours, gradients and edges; no game art. The heading
+ * font is Marcellus (OFL), bundled in /public/fonts, body text stays Inter.
+ */
+@font-face {
+  font-family: 'Marcellus';
+  src: url('/fonts/Marcellus-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* The latin subset without the digits: Marcellus draws "1" like a capital "I", so numbers come from Inter. */
+  unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F,
+    U+20AC, U+2122, U+2212;
+}
+
+[data-skin='mmo'] {
+  color-scheme: dark;
+  /* Tokens as in docs/design-system.md, which is the source (tests/unit/skins.test.ts compares them). */
+
+  /* Surfaces, from the ground up */
+  --surface-ground: #0b0a08;
+  --surface-content: #1a1611;
+  --surface-raised: #241f18;
+  --surface-strong: #3a3126;
+  --surface-sunken: #0f0d0a;
+  --surface-overlay: #1f1a14;
+  --backdrop: rgb(0 0 0 / 0.7);
+
+  /* Text and accent */
+  --text-primary: #f3ead7;
+  --text-secondary: #e2d6bc;
+  --text-muted: #c2b396;
+  --text-disabled: #7d7262;
+  --accent: #f2c94c;
+  --on-accent: #1a1206;
+  --accent-subtle: #3a2e12;
+  --link: #8cc4ff;
+  --focus: #ffe28a;
+
+  /* Status */
+  --success: #7ddf64;
+  --success-subtle: #16280f;
+  --warning: #ffb057;
+  --warning-subtle: #2e1f0a;
+  --danger: #ff8a7a;
+  --danger-subtle: #33120e;
+
+  /* Lines and states */
+  --line-subtle: rgb(212 172 82 / 0.22);
+  --line-input: #8f783f;
+  --state-hover: rgb(242 201 76 / 0.09);
+  --state-selected: #2e2619;
+  --selection: rgb(242 201 76 / 0.35);
+
+  /* Initial avatars */
+  --avatar-1: #7a3b1d;
+  --avatar-2: #4a2f6b;
+  --avatar-3: #2f5a2a;
+  --avatar-4: #1f4a73;
+  --avatar-text: #f3ead7;
+
+  /* Group colours */
+  --group-neutral-background: #3a342b;
+  --group-neutral-text: #f3ead7;
+  --group-neutral-edge: #8a7a56;
+  --group-red-background: #5c1512;
+  --group-red-text: #ffd9c9;
+  --group-red-edge: #b8553f;
+  --group-orange-background: #5e3008;
+  --group-orange-text: #ffd9a8;
+  --group-orange-edge: #c07f30;
+  --group-yellow-background: #4d3d05;
+  --group-yellow-text: #ffe58a;
+  --group-yellow-edge: #b59a2c;
+  --group-green-background: #143f17;
+  --group-green-text: #c4f0b4;
+  --group-green-edge: #4f9a45;
+  --group-teal-background: #0b3f3c;
+  --group-teal-text: #b2efe4;
+  --group-teal-edge: #37958a;
+  --group-blue-background: #132f5c;
+  --group-blue-text: #c3dcff;
+  --group-blue-edge: #4676bd;
+  --group-purple-background: #351a55;
+  --group-purple-text: #e4cdff;
+  --group-purple-edge: #8456b8;
+  --group-pink-background: #551439;
+  --group-pink-text: #ffcde8;
+  --group-pink-edge: #b4528a;
+
+  /* Shape: edges, radii, shadows */
+  --border-width: 2px;
+  --edge-raised: #c9a14a #5c4317 #5c4317 #c9a14a;
+  --edge-sunken: #4a3814 #a8884a #a8884a #4a3814;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-full: 999px;
+  --shadow-raised: 0 6px 20px rgb(0 0 0 / 0.55);
+  --shadow-overlay: 0 18px 48px rgb(0 0 0 / 0.75);
+
+  /* Type, icons, motion */
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Marcellus', 'Inter', Georgia, serif;
+  --weight-heading: normal;
+  --heading-color: var(--accent);
+  --heading-shadow: var(--hairline) var(--hairline) 0 var(--surface-ground);
+  --font-size-brand: var(--text-lg);
+  --font-size-dialog-title: var(--text-xl);
+  --font-size-column-title: var(--text-2xl);
+  --font-size-conversation-title: var(--text-xl);
+  --font-size-page-title: var(--text-3xl);
+  --font-size-section-title: var(--text-xl);
+  --icon-stroke: 2;
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --scrollbar-color: #8f783f #0f0d0a;
+  --scrollbar-width: thin;
+  --control-accent: auto;
+  --control-appearance: none;
+  --control-size: var(--space-4);
+  --control-background: #0f0d0a;
+  --control-label-checked: var(--accent);
+
+  /* Buttons */
+  --button-primary-background: #75150f;
+  --button-primary-text: #ffd75e;
+  --button-primary-edge: #e0bb62 #6e5020 #6e5020 #e0bb62;
+
+  /* Feature tokens (see the product plan of each feature) */
+  --chat-own-background: #3d1612;
+  --chat-own-text: #f3ead7;
+  --chat-own-edge: #a8884a #5c4317 #5c4317 #a8884a;
+  --files-progress-track: #0f0d0a;
+  --files-progress-fill: linear-gradient(180deg, #ffe28a, #b8860b);
+  --files-progress-radius: 2px;
+  --files-drop-background: #2a2210;
+  --files-drop-edge: #f2c94c;
+
+}
+
+/* Marcellus has one weight only; a synthetic bold would smear it. */
+[data-skin='mmo'] :is(.brand-name, .brand-mark) {
+  font-weight: var(--weight-heading);
+}
+
+/* MMO decoration: a double frame around cards, dialogs and menus. */
+[data-skin='mmo'] :is(.card, .upload-panel) {
+  box-shadow:
+    inset 0 0 0 var(--space-0-5) var(--surface-ground),
+    inset 0 0 0 calc(var(--space-0-5) + var(--hairline)) var(--line-input);
+}
+
+/* Floating layers keep their drop shadow below the frame. */
+[data-skin='mmo'] :is(.dialog, .menu, .disclosure-list, .toast, .notification-panel) {
+  box-shadow:
+    inset 0 0 0 var(--space-0-5) var(--surface-ground),
+    inset 0 0 0 calc(var(--space-0-5) + var(--hairline)) var(--line-input),
+    var(--shadow-overlay);
+}
+
+/* MMO decoration: golden studs in the corners of cards and dialogs. */
+[data-skin='mmo'] :is(.card, .dialog) {
+  background-image:
+    linear-gradient(135deg, var(--accent) 0 var(--space-2), transparent 0),
+    linear-gradient(225deg, var(--accent) 0 var(--space-2), transparent 0),
+    linear-gradient(45deg, var(--accent) 0 var(--space-2), transparent 0),
+    linear-gradient(315deg, var(--accent) 0 var(--space-2), transparent 0);
+}
+
+/* The content surface is set off by the golden edge. */
+@media (min-width: 801px) {
+  [data-skin='mmo'] .app-content {
+    border-color: var(--edge-raised);
+  }
+}
+
+/* The current navigation entry glows from the left. */
+[data-skin='mmo'] .sidebar-link[aria-current='page'] {
+  background-image: linear-gradient(90deg, var(--accent-subtle), transparent);
+  box-shadow: inset var(--space-0-5) 0 0 var(--accent);
+}
+
+/* Checkboxes are square with a golden block; radios keep the round knob with its dot. */
+[data-skin='mmo'] input[type='checkbox'] {
+  border-radius: var(--radius-sm);
+}
+
+[data-skin='mmo'] input[type='checkbox']:checked:enabled {
+  background: linear-gradient(var(--accent), var(--accent)) center / 55% 55% no-repeat, var(--control-background);
+}
+
+[data-skin='mmo'] ::selection {
+  background: var(--selection);
+}
+
+/* Loading placeholders stand out by their surface; the golden bevel would make them look like empty fields. */
+[data-skin='mmo'] :is(.skeleton-circle, .skeleton-line) {
+  border-color: var(--line-subtle);
+}

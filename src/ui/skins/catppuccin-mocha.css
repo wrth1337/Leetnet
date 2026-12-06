@@ -13,74 +13,142 @@
 
 [data-skin='catppuccin-mocha'] {
   color-scheme: dark;
+  /* Tokens as in docs/design-system.md, which is the source (tests/unit/skins.test.ts compares them). */
 
-  /* Page: Base. Header and inset areas: Mantle. Cards and controls: Surface 0 (controls are set off by their border). */
-  --color-page: #1e1e2e;
-  --color-shell: #1e1e2e;
-  --color-header: #181825;
-  --color-panel: #313244;
-  --color-control: #313244;
-  --color-inset: #181825;
-  --color-text: #cdd6f4;
-  --color-muted: #a6adc8;
-  --color-accent: #cba6f7; /* Mauve */
-  --color-primary: #cba6f7;
-  --color-primary-text: #11111b; /* Crust */
-  --color-link: #89b4fa; /* Blue */
-  --color-success: #a6e3a1; /* Green */
-  --color-warning: #f9e2af; /* Yellow */
-  --color-danger: #f38ba8; /* Red */
-  --color-focus: #b4befe; /* Lavender */
-  --color-disabled: #7f849c; /* Overlay 1 */
-  --color-line: #6c7086; /* Overlay 0 */
-  --color-line-strong: #11111b; /* Crust */
-  --color-code: #11111b;
-  --color-backdrop: rgb(17 17 27 / 0.7);
+  /* Surfaces, from the ground up */
+  --surface-ground: #11111b;
+  --surface-content: #1e1e2e;
+  --surface-raised: #313244;
+  --surface-strong: #45475a;
+  --surface-sunken: #11111b;
+  --surface-overlay: #313244;
+  --backdrop: rgb(17 17 27 / 0.7);
 
+  /* Text and accent */
+  --text-primary: #cdd6f4;
+  --text-secondary: #bac2de;
+  --text-muted: #a6adc8;
+  --text-disabled: #7f849c;
+  --accent: #cba6f7;
+  --on-accent: #11111b;
+  --accent-subtle: rgb(203 166 247 / 0.14);
+  --link: #89b4fa;
+  --focus: #b4befe;
+
+  /* Status */
+  --success: #a6e3a1;
+  --success-subtle: rgb(166 227 161 / 0.14);
+  --warning: #f9e2af;
+  --warning-subtle: rgb(249 226 175 / 0.14);
+  --danger: #f38ba8;
+  --danger-subtle: rgb(243 139 168 / 0.14);
+
+  /* Lines and states */
+  --line-subtle: rgb(205 214 244 / 0.08);
+  --line-input: #7f849c;
+  --state-hover: rgb(205 214 244 / 0.06);
+  --state-selected: #313244;
+  --selection: rgb(203 166 247 / 0.35);
+
+  /* Initial avatars */
+  --avatar-1: #fab387;
+  --avatar-2: #cba6f7;
+  --avatar-3: #a6e3a1;
+  --avatar-4: #89b4fa;
+  --avatar-text: #11111b;
+
+  /* Group colours */
+  --group-neutral-background: #45475a;
+  --group-neutral-text: #cdd6f4;
+  --group-neutral-edge: #585b70;
+  --group-red-background: #53303f;
+  --group-red-text: #f5b3c4;
+  --group-red-edge: #a45e74;
+  --group-orange-background: #533a2f;
+  --group-orange-text: #fcc7a6;
+  --group-orange-edge: #a9765a;
+  --group-yellow-background: #4c4433;
+  --group-yellow-text: #f9e2af;
+  --group-yellow-edge: #9d8c5e;
+  --group-green-background: #31473a;
+  --group-green-text: #bdeab9;
+  --group-green-edge: #66946a;
+  --group-teal-background: #264648;
+  --group-teal-text: #a8e8dd;
+  --group-teal-edge: #559590;
+  --group-blue-background: #2c3a5c;
+  --group-blue-text: #b5cefb;
+  --group-blue-edge: #5b7ab5;
+  --group-purple-background: #413357;
+  --group-purple-text: #dcc2fa;
+  --group-purple-edge: #8566ae;
+  --group-pink-background: #523352;
+  --group-pink-text: #f7ceea;
+  --group-pink-edge: #a46a95;
+
+  /* Shape: edges, radii, shadows */
   --border-width: 1px;
-  --edge-raised: #585b70; /* Surface 2 */
-  --edge-sunken: #7f849c; /* Overlay 1: boundary of input fields */
+  --edge-raised: #585b70;
+  --edge-sunken: #7f849c;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --shadow-raised: 0 4px 16px rgb(0 0 0 / 0.25);
+  --shadow-overlay: 0 18px 48px rgb(17 17 27 / 0.65);
 
-  --radius-control: 8px;
-  --radius-surface: 14px;
-  --shadow-surface: 0 1px 3px rgb(17 17 27 / 0.45);
-  --shadow-dialog: 0 18px 48px rgb(17 17 27 / 0.65);
-
+  /* Type, icons, motion */
   --font-body: 'Inter', system-ui, sans-serif;
   --font-heading: 'Inter', system-ui, sans-serif;
   --weight-heading: 600;
-
-  --icon-size: 20px;
+  --heading-color: currentColor;
+  --heading-shadow: none;
+  --font-size-brand: var(--text-md);
+  --font-size-dialog-title: var(--text-lg);
+  --font-size-column-title: var(--text-xl);
+  --font-size-conversation-title: var(--text-lg);
+  --font-size-page-title: var(--text-2xl);
+  --font-size-section-title: var(--text-lg);
   --icon-stroke: 2;
-
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --scrollbar-color: #6c7086 #181825;
   --scrollbar-width: thin;
   --control-accent: #cba6f7;
+  --control-appearance: auto;
+  --control-size: auto;
+  --control-background: transparent;
+  --control-label-checked: currentColor;
 
-  /* Chat: own messages are a faint Mauve tint without an edge. */
+  /* Buttons */
+  --button-primary-background: var(--accent);
+  --button-primary-text: var(--on-accent);
+  --button-primary-edge: var(--accent);
+
+  /* Feature tokens (see the product plan of each feature) */
   --chat-own-background: rgb(203 166 247 / 0.2);
   --chat-own-text: #cdd6f4;
   --chat-own-edge: transparent;
+  --files-progress-track: #181825;
+  --files-progress-fill: #cba6f7;
+  --files-progress-radius: 999px;
+  --files-drop-background: rgb(203 166 247 / 0.12);
+  --files-drop-edge: #cba6f7;
 
-  /* Navigation: pills. */
-  --nav-item-radius: 999px;
-  --nav-item-edge: transparent;
-  --nav-hover-background: rgb(205 214 244 / 0.08); /* Text, faint: visible on header and drop-down */
-  --nav-current-background: #313244; /* Surface 0 */
-  --nav-current-color: #cba6f7;
-  --nav-current-marker: inset 0 -2px 0 #cba6f7; /* underline: also marks the entry inside a drop-down */
 }
 
 /* Several stacked entries read better with the control radius inside a drop-down. */
 [data-skin='catppuccin-mocha'] .disclosure-list a,
 [data-skin='catppuccin-mocha'] .disclosure-list button {
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-md);
 }
 
 [data-skin='catppuccin-mocha'] ::selection {
-  background: rgb(203 166 247 / 0.35);
+  background: var(--selection);
 }
 
-[data-skin='catppuccin-mocha'] .button:not(:disabled):hover {
-  border-color: #7f849c;
+/* Only the secondary button: the others keep their own rim, or none. */
+[data-skin='catppuccin-mocha'] .button:not(.button-primary, .button-ghost, .button-danger, :disabled):hover {
+  border-color: var(--line-input);
 }
