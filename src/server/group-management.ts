@@ -1,29 +1,34 @@
 import 'server-only';
 import type { PoolClient } from 'pg';
 import { isGrantableAction } from '@/domain/group-actions';
+import { defaultGroupColor, isGroupColor, type GroupColor } from '@/domain/group-colors';
 import { normalizeGroupName } from '@/domain/group-name';
 import { canDeleteGroup, canLeaveGroup, canRenameGroup, hasSwitchableGrants, type GroupRole } from '@/domain/group-protection';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { isBuiltInAdmin } from './accounts/settings';
 import { getDatabasePool, inTransaction } from './database';
+import { recheckDownloads } from './files/download';
 import { isAdminGroupSql } from './groups';
 import { publishToAccount } from './realtime/hub';
 import { refreshRoomChannels } from './realtime/refresh';
 
 type Admin = Parameters<typeof canPerformGlobalAction>[0];
 
-// Group memberships decide which rooms an account reads, including every room through the admin group.
-// Open connections follow first; then the clients reload their chat list.
-async function chatRightsChanged(accountIds: string[]) {
+// Group memberships decide which rooms an account reads and which file categories it sees, including every one
+// through the admin group. Open connections and downloads follow first; then the clients reload their lists.
+async function groupRightsChanged(accountIds: string[]) {
   if (accountIds.length === 0) return;
   await refreshRoomChannels(accountIds);
+  await recheckDownloads();
   for (const accountId of accountIds) publishToAccount(accountId, 'chat:rooms', {});
+  for (const accountId of accountIds) publishToAccount(accountId, 'files:changed', {});
 }
 
 export type GroupMember = { id: string; nickname: string; firstName: string; lastName: string; isBuiltInAdmin: boolean };
 export type ManagedGroup = {
   id: string;
   name: string;
+  color: GroupColor;
   grantedActions: string[];
   members: GroupMember[];
   role: GroupRole;
@@ -36,7 +41,7 @@ const selectGroupRole = `
 
 export async function listManagedGroups(): Promise<ManagedGroup[]> {
   const { rows } = await getDatabasePool().query<ManagedGroup>(
-    `SELECT g.id::text AS id, g.name,
+    `SELECT g.id::text AS id, g.name, g.color,
             ARRAY(SELECT action_key FROM group_grants WHERE group_id = g.id ORDER BY action_key) AS "grantedActions",
             COALESCE((
               SELECT json_agg(json_build_object(
@@ -52,13 +57,17 @@ export async function listManagedGroups(): Promise<ManagedGroup[]> {
   return rows;
 }
 
-export async function createGroup(account: Admin, nameInput: unknown): Promise<'forbidden' | 'invalid' | 'duplicate' | { id: string }> {
+// Without a colour the group starts neutral.
+export async function createGroup(
+  account: Admin, nameInput: unknown, colorInput: unknown = defaultGroupColor,
+): Promise<'forbidden' | 'invalid' | 'invalid-color' | 'duplicate' | { id: string }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const name = normalizeGroupName(nameInput);
   if (name === null) return 'invalid';
+  if (!isGroupColor(colorInput)) return 'invalid-color';
   try {
     const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
-      'INSERT INTO groups (name) VALUES ($1) RETURNING id::text AS id', [name],
+      'INSERT INTO groups (name, color) VALUES ($1, $2) RETURNING id::text AS id', [name, colorInput],
     );
     return { id: created!.id };
   } catch (error) {
@@ -95,7 +104,7 @@ export async function addGroupMember(
     );
     return existing === 1 ? 'saved' as const : 'not-found' as const;
   });
-  if (result === 'added') await chatRightsChanged([accountId]);
+  if (result === 'added') await groupRightsChanged([accountId]);
   return result === 'added' ? 'saved' : result;
 }
 
@@ -115,7 +124,7 @@ export async function removeGroupMember(
     );
     return rowCount === 1 ? 'removed' as const : 'saved' as const;
   });
-  if (result === 'removed') await chatRightsChanged([accountId]);
+  if (result === 'removed') await groupRightsChanged([accountId]);
   return result === 'removed' ? 'saved' : result;
 }
 
@@ -138,6 +147,16 @@ export async function setGroupGrant(
     }
     return 'saved';
   });
+}
+
+// Every group may be recoloured, the default groups too: a colour grants nothing.
+export async function setGroupColor(
+  account: Admin, groupId: string, color: unknown,
+): Promise<'forbidden' | 'invalid-color' | 'not-found' | 'saved'> {
+  if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
+  if (!isGroupColor(color)) return 'invalid-color';
+  const { rowCount } = await getDatabasePool().query('UPDATE groups SET color = $2 WHERE id = $1', [groupId, color]);
+  return rowCount === 1 ? 'saved' : 'not-found';
 }
 
 export async function renameGroup(
@@ -179,6 +198,6 @@ export async function deleteGroup(
     return members.map(({ accountId }) => accountId);
   });
   if (typeof result === 'string') return result;
-  await chatRightsChanged(result);
+  await groupRightsChanged(result);
   return { removedMembers: result.length };
 }

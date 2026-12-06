@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canDeleteGroup, canLeaveGroup, canRemoveMember, canRenameGroup, hasSwitchableGrants } from '../../src/domain/group-protection';
+import { canAddMember, canDeleteGroup, canLeaveGroup, canRemoveMember, canRenameGroup, hasSwitchableGrants } from '../../src/domain/group-protection';
 import { grantableActions } from '../../src/domain/group-actions';
 
 test('Only custom groups can be deleted; the admin group cannot be renamed or switched', () => {
@@ -34,4 +34,9 @@ test('Das eingebaute Admin-Konto bleibt in der Admin-Gruppe, in anderen Gruppen 
   assert.equal(canRemoveMember('admin', { isBuiltInAdmin: false }), true);
   assert.equal(canRemoveMember('custom', { isBuiltInAdmin: true }), true);
   assert.equal(canRemoveMember('participants', { isBuiltInAdmin: false }), false);
+});
+
+test('Only active accounts can be added to a group', () => {
+  assert.equal(canAddMember({ status: 'active' }), true);
+  assert.equal(canAddMember({ status: 'disabled' }), false);
 });

@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http';
 import { isEntityId } from '@/domain/entity-id';
-import { addGroupMember, deleteGroup, removeGroupMember, renameGroup, setGroupGrant } from '@/server/group-management';
+import { addGroupMember, deleteGroup, removeGroupMember, renameGroup, setGroupColor, setGroupGrant } from '@/server/group-management';
 
-const intents = ['add-member', 'remove-member', 'grant', 'revoke', 'rename', 'delete'];
+const intents = ['add-member', 'remove-member', 'grant', 'revoke', 'rename', 'delete', 'color'];
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   return withSignedInAccount(request, { log: 'Could not manage the group:' }, async (account) => {
@@ -20,13 +20,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       : intent === 'remove-member' ? await removeGroupMember(account, id, accountId as string)
         : intent === 'rename' ? await renameGroup(account, id, form?.get('name'))
           : intent === 'delete' ? await deleteGroup(account, id)
-            : await setGroupGrant(account, id, form?.get('action'), intent === 'grant');
+            : intent === 'color' ? await setGroupColor(account, id, form?.get('color'))
+              : await setGroupGrant(account, id, form?.get('action'), intent === 'grant');
 
     if (result === 'forbidden') return failure(403, 'Du hast keinen Zugriff auf die Verwaltung.');
     if (result === 'not-found') return failure(404, 'Diese Gruppe oder dieses Konto gibt es nicht oder es ist nicht änderbar.');
     if (result === 'invalid') {
       return failure(422, intent === 'rename' ? 'Gib einen Gruppennamen mit 1 bis 80 Zeichen ein.' : 'Diese Freigabe gibt es nicht.');
     }
+    if (result === 'invalid-color') return failure(422, 'Diese Farbe gibt es nicht.');
     if (result === 'duplicate') return failure(409, 'Eine Gruppe mit diesem Namen gibt es bereits.');
     if (result === 'default-group') {
       return failure(409, intent === 'delete'

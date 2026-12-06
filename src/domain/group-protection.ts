@@ -16,3 +16,6 @@ export const hasSwitchableGrants = (role: GroupRole) => role !== 'admin';
 // The built-in admin account stays in the admin group for good; the server rejects removing it as well.
 export const canRemoveMember = (role: GroupRole, member: { isBuiltInAdmin: boolean }) =>
   canLeaveGroup(role) && !(role === 'admin' && member.isBuiltInAdmin);
+
+// Disabled accounts get no new groups until they are reactivated; the server rejects adding them as well.
+export const canAddMember = (account: { status: 'active' | 'disabled' }) => account.status === 'active';
