@@ -5,6 +5,9 @@ import { parseArgs } from 'node:util';
 import next from 'next';
 import { sweepExpiredSessions } from './accounts/sessions';
 import { clientAddressHeader } from './client-address';
+import { serveDownload } from './files/download';
+import { prepareFileStorage } from './files/storage';
+import { sweepUploads } from './files/uploads';
 import { attachRealtime } from './realtime/socket-server';
 
 const { values } = parseArgs({
@@ -20,10 +23,15 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invali
 // Requests arrive only after listen() below, when `handle` is set.
 const server = createServer((request, response) => {
   request.headers[clientAddressHeader] = request.socket.remoteAddress ?? '';
-  handle(request, response).catch((error: unknown) => {
+  serveDownload(request, response).then((served) => served ? undefined : handle(request, response)).catch((error: unknown) => {
     console.error('Request failed:', error);
     response.destroy();
   });
+});
+// A server that cannot store files does not start.
+await prepareFileStorage().catch((error: unknown) => {
+  console.error(`File storage is not usable (LANTERN_FILES_DIR): ${error instanceof Error ? error.message : error}`);
+  process.exit(1);
 });
 // Next.js attaches its own upgrade handler (hot reloading) to the same server.
 const app = next({ dev: process.env.NODE_ENV !== 'production', hostname, port, httpServer: server });
@@ -34,8 +42,12 @@ const realtime = attachRealtime(server);
 // How often expired sessions are removed; tests shorten it.
 const sweepSeconds = Number(process.env.LANTERN_SESSION_SWEEP_SECONDS || 60);
 if (!(sweepSeconds > 0)) throw new Error(`Invalid LANTERN_SESSION_SWEEP_SECONDS: ${process.env.LANTERN_SESSION_SWEEP_SECONDS}`);
+const sweepAbandonedUploads = () => sweepUploads().catch((error: unknown) => console.error('Could not free abandoned uploads:', error));
+// Uploads abandoned before a restart are freed right away.
+await sweepAbandonedUploads();
 const sweep = setInterval(() => {
   sweepExpiredSessions().catch((error: unknown) => console.error('Could not remove expired sessions:', error));
+  void sweepAbandonedUploads();
 }, sweepSeconds * 1000);
 
 server.once('error', (error) => {

@@ -5,7 +5,7 @@ import { Server, type Socket } from 'socket.io';
 import { canAccessChat } from '@/domain/chat-permissions';
 import type { ChatTargetRef } from '@/domain/chat-targets';
 import { isSameOrigin } from '@/domain/same-origin';
-import { readSession, readTokenHash, sessionCookieName } from '../accounts/sessions';
+import { readSession, readSessionCookie, readTokenHash } from '../accounts/sessions';
 import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
 import { sendMessage } from '../chat/messages';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
@@ -17,12 +17,6 @@ type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable'
 type Events = Record<string, (...values: unknown[]) => void>;
 type ChatSocket = Socket<Events, Events, Events, SocketData>;
 
-function sessionToken(request: IncomingMessage): string | undefined {
-  const prefix = `${sessionCookieName}=`;
-  return request.headers.cookie?.split(';').map((part) => part.trim())
-    .find((part) => part.startsWith(prefix))?.slice(prefix.length);
-}
-
 // Browsers always send Origin when they open a WebSocket, so other sites cannot use the session cookie.
 function fromThisApp(request: IncomingMessage) {
   const forwarded = request.headers['x-forwarded-proto'];
@@ -31,7 +25,7 @@ function fromThisApp(request: IncomingMessage) {
 }
 
 async function authenticate(socket: ChatSocket) {
-  const token = sessionToken(socket.request);
+  const token = readSessionCookie(socket.request.headers.cookie);
   const account = await readSession(token);
   const tokenHash = readTokenHash(token);
   if (!account || !token || !tokenHash) return false;
