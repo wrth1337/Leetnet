@@ -1,0 +1,593 @@
+/*
+ * Files: like the chat, two columns that fill the content surface and scroll on their own
+ * (the frame gets .app-frame-fill, see chat.css). The categories sit on --surface-content, the files on --surface-sunken.
+ * Upload progress and drop targets use the skin tokens --files-progress-* and --files-drop-*.
+ */
+.files {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(var(--width-sidebar), var(--width-list)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  font-size: var(--text-md);
+}
+
+.files-sidebar,
+.files-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.files-sidebar {
+  border-right: var(--hairline) solid var(--line-subtle);
+}
+
+/* As high as the head of the chat list with its button, so title and search stay put when changing between them. */
+.files-sidebar-head {
+  flex: none;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.files-sidebar-head h2 {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-8);
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--font-size-column-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-tight);
+}
+
+.files-sidebar-head .search-field {
+  margin-top: var(--space-3);
+}
+
+.files-categories {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.files-notice {
+  margin: var(--space-2);
+}
+
+.files-category-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-11);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.files-category:hover {
+  background: var(--state-hover);
+}
+
+.files-category[aria-current='page'] {
+  background: var(--state-selected);
+  font-weight: var(--weight-semibold);
+}
+
+.files-category .icon {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.files-category-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.files-category-count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.files-category[aria-current='page'] .files-category-count {
+  color: inherit;
+  font-weight: var(--weight-regular);
+}
+
+.files-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-7);
+  border-bottom: var(--hairline) solid var(--line-subtle);
+}
+
+.files-head-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.files-head-title h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.files-head-title p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.files-category[data-dropping] {
+  background: var(--files-drop-background);
+  outline: var(--focus-ring-width) dashed var(--files-drop-edge);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.files-category-drop {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+}
+
+/* Everything above the upload panel takes dropped files. */
+.files-drop-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.files-drop-area[hidden] {
+  display: none;
+}
+
+.files-loading {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.files-drop-hint {
+  position: absolute;
+  z-index: 2;
+  inset: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  border: var(--focus-ring-width) dashed var(--files-drop-edge);
+  border-radius: var(--radius-lg);
+  background: var(--files-drop-background);
+  pointer-events: none;
+}
+
+.files-drop-hint p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.files-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.files-table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--surface-sunken);
+}
+
+.files-table .files-name {
+  font-weight: var(--weight-regular);
+  overflow-wrap: anywhere;
+}
+
+.files-name-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.files-name-content > span {
+  min-width: 0;
+}
+
+/* Preview and icon take the same room, so the names line up. */
+.files-name .icon,
+.files-thumbnail {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+.files-name .icon {
+  padding: calc((var(--space-8) - var(--icon-md)) / 2);
+}
+
+.files-thumbnail {
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.files-table thead .sort-button {
+  font-weight: var(--weight-semibold);
+}
+
+.files-sort {
+  display: none;
+}
+
+.files-move-changes > ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.files-move-changes > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.files-move-changes .chips {
+  margin: 0;
+}
+
+.files-size,
+.files-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.files-table .files-actions {
+  text-align: right;
+}
+
+.upload-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 40%;
+  margin: var(--space-3);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.upload-panel-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Stays at the right, also when it wraps below the heading. */
+.upload-panel-head > :not(.upload-panel-toggle) {
+  margin-left: auto;
+}
+
+.upload-panel-toggle[aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+
+.upload-list {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.upload-row {
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--hairline) solid var(--line-subtle);
+}
+
+.upload-row p {
+  margin: 0;
+}
+
+.upload-row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.upload-row-head p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.upload-target,
+.upload-message {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-row .upload-error {
+  color: var(--danger);
+}
+
+/* Failures carry an icon, as everywhere else. */
+.upload-row .upload-error,
+.upload-row .upload-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.upload-row .upload-error .icon,
+.upload-row .upload-warning .icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: calc((1lh - var(--icon-sm)) / 2);
+}
+
+.upload-row .upload-warning {
+  color: var(--warning);
+}
+
+.upload-name {
+  overflow-wrap: anywhere;
+}
+
+.upload-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--space-2);
+  margin: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--files-progress-radius);
+  background: var(--files-progress-track);
+  overflow: hidden;
+}
+
+.upload-progress::-webkit-progress-bar {
+  border-radius: var(--files-progress-radius);
+  background: var(--files-progress-track);
+}
+
+.upload-progress::-webkit-progress-value {
+  border-radius: var(--files-progress-radius);
+  background: var(--files-progress-fill);
+}
+
+.upload-progress::-moz-progress-bar {
+  border-radius: var(--files-progress-radius);
+  background: var(--files-progress-fill);
+}
+
+.files-back {
+  display: none;
+}
+
+.files-content {
+  background: var(--surface-sunken);
+  /* Follow the rounded corners of the content surface. */
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+.files-empty {
+  flex: 1;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+/* Holds "Zurück" above an empty state; only narrow screens have it. */
+.files-empty-head {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  /* The chat list head grows with its button here. */
+  .files-sidebar-head h2 {
+    min-height: var(--space-11);
+  }
+
+  /* Touch targets. */
+  .files-in-category a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-11);
+  }
+
+  /* Name and target keep the full width; the buttons of a row follow below them. */
+  .upload-row-head {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .upload-row-head p {
+    flex-basis: 100%;
+  }
+
+  .files-back {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .files-empty-head {
+    display: flex;
+    flex: none;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .files-category[data-implicit][aria-current='page'] {
+    background: transparent;
+    font-weight: var(--weight-regular);
+  }
+
+  .files-category[data-implicit][aria-current='page'] .files-category-count {
+    color: var(--text-muted);
+  }
+
+  .files-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* A long name keeps its width; the upload button then moves below it. */
+  .files-head-title {
+    flex-basis: 12rem;
+  }
+
+  .files-head-title h2 {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  /* The upload button or the badge stays at the right. */
+  .files-head > .button:not(.files-back),
+  .files-head > .files-head-title ~ span {
+    margin-left: auto;
+  }
+
+  .files-sort {
+    display: block;
+    padding-top: var(--space-3);
+  }
+
+  /* The table becomes a list: name and menu, below them size, uploader and time in one line. */
+  .files-table,
+  .files-table tbody {
+    display: block;
+  }
+
+  /* The sort list above replaces the column heads. */
+  .files-table thead {
+    display: none;
+  }
+
+  .files-table tbody tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name name actions'
+      'size uploader time actions'
+      'category category category actions';
+    column-gap: var(--space-1);
+    align-items: center;
+    padding: var(--space-2) 0;
+    border-bottom: var(--hairline) solid var(--line-subtle);
+  }
+
+  .files-table.data-table tbody th,
+  .files-table.data-table tbody td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .files-name {
+    grid-area: name;
+  }
+
+  .files-size {
+    grid-area: size;
+  }
+
+  .files-uploader {
+    grid-area: uploader;
+    overflow-wrap: anywhere;
+  }
+
+  .files-time {
+    grid-area: time;
+  }
+
+  .files-actions {
+    grid-area: actions;
+  }
+
+  .files-in-category {
+    grid-area: category;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .files-table .files-size,
+  .files-table .files-uploader,
+  .files-table .files-time {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .files-uploader::before,
+  .files-time::before {
+    content: '· ';
+  }
+
+  .files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files-sidebar {
+    border-right: 0;
+  }
+
+  .files-content {
+    border-radius: 0;
+  }
+
+  /* One view at a time: the categories at /files, the files of a category at its own address. */
+  .files:has([data-narrow-view='list']) .files-content,
+  .files:not(:has([data-narrow-view])) .files-sidebar {
+    display: none;
+  }
+
+  /* While searching, the field stays above the results and the categories make room. */
+  .files:has([data-narrow-view='search']) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .files:has([data-narrow-view='search']) .files-categories {
+    display: none;
+  }
+}
