@@ -1,3 +1,4 @@
+import { componentGalleryEnabled } from '@/app/admin/component-gallery';
 import { initialsOf } from '@/domain/initials';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import type { readSession } from '@/server/accounts/sessions';
@@ -7,9 +8,13 @@ type SessionAccount = Awaited<ReturnType<typeof readSession>>;
 
 export function headerUserOf(account: SessionAccount | undefined): HeaderUser | null {
   if (!account) return null;
+  const isAdmin = canPerformGlobalAction(account, adminDashboardAction);
   return {
+    id: String(account.id),
     nickname: account.nickname,
+    fullName: `${account.firstName ?? ''} ${account.lastName ?? ''}`.trim(),
     initials: initialsOf(account.firstName, account.lastName, account.nickname),
-    isAdmin: canPerformGlobalAction(account, adminDashboardAction),
+    isAdmin,
+    componentGallery: isAdmin && componentGalleryEnabled(),
   };
 }

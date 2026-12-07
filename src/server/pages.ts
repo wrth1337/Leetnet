@@ -3,7 +3,7 @@ import { normalizeContentInput } from '@/domain/content-input';
 import { arrangePages, checkParent, menuEntries, type MenuEntry, type PageNode, type ParentCheck } from '@/domain/page-hierarchy';
 import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
 import { isEntityId } from '@/domain/entity-id';
-import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult, type ContentSummary } from './content';
+import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { getDatabasePool } from './database';
 
 type Actor = Parameters<typeof canEditPage>[0] & { id: number | string };
@@ -111,14 +111,6 @@ export async function listParentOptions(pageId?: string): Promise<{ id: string; 
 
 export type PageDetail = ContentDetail & { authorId: string; updatedAt: Date; parent: { id: string; title: string } | null };
 
-export async function listRecentPages(limit = 10): Promise<ContentSummary[]> {
-  const { rows } = await getDatabasePool().query<ContentDetail>(
-    `SELECT p.id::text AS id, p.title, p.body, a.nickname AS "authorName", p.created_at AS "createdAt"
-     FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at DESC, p.id DESC LIMIT $1`, [limit],
-  );
-  return withExcerpts(rows);
-}
-
 export type PageListRow = { id: string; title: string; authorName: string; updatedAt: Date; own: boolean };
 
 // Every page, whether or not the menu or the home page shows it. Every signed-in account may read every page.
@@ -147,14 +139,20 @@ const hierarchyColumns = `p.id::text AS id, p.title, p.parent_id::text AS "paren
 
 type HierarchyRow = { id: string; title: string; parentId: string | null; position: number; inNavigation: boolean };
 
+// For a view whose content the entries are, which has to tell a failure from an empty menu.
+export async function loadNavigationPages(): Promise<MenuEntry[]> {
+  const { rows } = await getDatabasePool().query<HierarchyRow>(
+    `SELECT ${hierarchyColumns} FROM pages p
+     WHERE p.navigation_added_at IS NOT NULL
+        OR p.parent_id IN (SELECT id FROM pages WHERE navigation_added_at IS NOT NULL)`,
+  );
+  return menuEntries(rows);
+}
+
+// For the sidebar, which stays usable without them.
 export async function listNavigationPages(): Promise<MenuEntry[]> {
   try {
-    const { rows } = await getDatabasePool().query<HierarchyRow>(
-      `SELECT ${hierarchyColumns} FROM pages p
-       WHERE p.navigation_added_at IS NOT NULL
-          OR p.parent_id IN (SELECT id FROM pages WHERE navigation_added_at IS NOT NULL)`,
-    );
-    return menuEntries(rows);
+    return await loadNavigationPages();
   } catch (error) {
     console.error('Could not load the navigation entries:', error);
     return [];

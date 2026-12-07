@@ -1,27 +1,35 @@
+import { AppLink } from './app-link';
+import { Avatar } from './avatar';
 import { DisclosureMenu } from './disclosure-menu';
 
-// Only what the header needs about the signed-in account.
+// Only what the sidebar needs about the signed-in account.
 export type HeaderUser = {
+  id: string;
   nickname: string;
+  fullName: string;
   initials: string;
   isAdmin: boolean;
+  componentGallery: boolean;
 };
 
-export function UserMenu({ user, current }: { user: HeaderUser; current?: 'account' | 'admin' }) {
+// Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
+export function UserMenu({ user, current }: { user: HeaderUser; current?: boolean }) {
   return (
     <DisclosureMenu
       className="user-menu"
       accessibleName={`Benutzermenü: ${user.nickname}`}
-      current={current !== undefined}
+      current={current}
       label={(
         <>
-          <span className="avatar avatar-small" aria-hidden="true">{user.initials}</span>
-          <span className="user-menu-name">{user.nickname}</span>
+          <Avatar id={user.id} size="sm">{user.initials}</Avatar>
+          <span className="user-menu-text">
+            <span className="user-menu-name">{user.nickname}</span>
+            {user.fullName && <span className="user-menu-full-name">{user.fullName}</span>}
+          </span>
         </>
       )}
     >
-      <li><a href="/account" aria-current={current === 'account' ? 'page' : undefined}>Mein Konto</a></li>
-      {user.isAdmin && <li><a href="/admin" aria-current={current === 'admin' ? 'page' : undefined}>Verwaltung</a></li>}
+      <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>Mein Konto</AppLink></li>
       <li>
         <form action="/logout" method="post">
           <button type="submit">Abmelden</button>
