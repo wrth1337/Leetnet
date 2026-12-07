@@ -3,6 +3,7 @@ import type { ChatMessage } from './chat-messages';
 import type { ChatPerson, ChatTargetRef } from './chat-targets';
 import { compareEntityIds } from './entity-id';
 import { matchesName } from './participant-search';
+import { unreadCountOf, type ChatUnread } from './unread';
 
 export type ChatPreview = {
   id: string;
@@ -66,6 +67,16 @@ export function filterChats(entries: readonly ChatListEntry[], query: string): C
   return entries.filter((entry) => matchesName(
     entry.kind === 'room' ? { nickname: entry.name, firstName: '', lastName: '' } : entry.partner, query,
   ));
+}
+
+// The chats with something unread for the home page, in the order of the list, at most `limit`.
+export function unreadEntries(
+  entries: readonly ChatListEntry[], unread: readonly ChatUnread[], limit: number,
+): { entry: ChatListEntry; count: number }[] {
+  return entries
+    .map((entry) => ({ entry, count: unreadCountOf(unread, entryTarget(entry)) }))
+    .filter(({ count }) => count > 0)
+    .slice(0, limit);
 }
 
 // The second line of an entry. Rooms name the sender; own messages say "Du" everywhere.

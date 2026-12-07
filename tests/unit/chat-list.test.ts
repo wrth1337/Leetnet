@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  applyMessage, entryName, filterChats, findEntry, mergeChatList, previewText, setFavoriteEntry, sortChats,
+  applyMessage, entryName, filterChats, findEntry, mergeChatList, previewText, setFavoriteEntry, sortChats, unreadEntries,
   type ChatListEntry, type ChatPreview,
 } from '../../src/domain/chat-list';
 import type { ChatMessage } from '../../src/domain/chat-messages';
@@ -82,4 +82,21 @@ test('Ein Favorit gilt für genau diesen Chat und bleibt bei neuen Nachrichten e
   // A loaded list decides, also about a favorite chosen in another window.
   assert.equal(findEntry(mergeChatList(next, entries), { kind: 'direct', accountId: '7' })?.favorite, false);
   assert.equal(findEntry(next, { kind: 'room', id: '8' }), undefined);
+});
+
+test('Die Startseite zeigt nur Chats mit Ungelesenem in Listenreihenfolge, höchstens so viele wie verlangt.', () => {
+  const entries = sortChats([
+    room('1', 'Alt', preview(1, 1)), room('2', 'Gelesen', preview(2, 8)), direct('7', 'Mia', preview(3, 9)),
+    room('3', 'Neu', preview(4, 5)),
+  ]);
+  // The room 7 and the person 1 share their numbers with the chats above, but are other chats.
+  const unread = [
+    { kind: 'room' as const, id: '1', count: 4 }, { kind: 'room' as const, id: '3', count: 2 },
+    { kind: 'direct' as const, accountId: '7', count: 1 }, { kind: 'room' as const, id: '7', count: 9 },
+    { kind: 'direct' as const, accountId: '1', count: 9 },
+  ];
+  const shown = (limit: number) => unreadEntries(entries, unread, limit).map(({ entry, count }) => `${entryName(entry)}=${count}`);
+  assert.deepEqual(shown(5), ['Mia=1', 'Neu=2', 'Alt=4']);
+  assert.deepEqual(shown(2), ['Mia=1', 'Neu=2']);
+  assert.deepEqual(unreadEntries(entries, [], 5), []);
 });
