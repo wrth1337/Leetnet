@@ -27,6 +27,8 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build /app/build ./build
 COPY --from=build /app/public ./public
 RUN mkdir -p .next/cache && chown -R node:node .next
+# A new named volume takes over the owner of this directory.
+RUN mkdir -p /var/lib/lantern/files && chown node:node /var/lib/lantern/files
 USER node
 EXPOSE 3000
 CMD ["node", "build/server.mjs"]

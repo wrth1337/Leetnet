@@ -17,5 +17,7 @@ address=$("${compose[@]}" port db 5432)
 export LANTERN_DB_PORT="${address##*:}"
 unset LANTERN_ADMIN_PASSWORD LANTERN_DEV_ADMIN_PASSWORD
 node scripts/build-server.mjs
+export LANTERN_FILES_DIR="${LANTERN_DEV_FILES_DIR:-$PWD/.lantern-dev/files}"
+mkdir -p "$LANTERN_FILES_DIR"
 export NODE_ENV=development
 exec node build/server.mjs "$@" --hostname 127.0.0.1

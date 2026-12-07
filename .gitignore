@@ -20,6 +20,9 @@
 # production
 /build
 
+# uploaded files of the development server
+/.lantern-dev/
+
 # misc
 .DS_Store
 *.pem
