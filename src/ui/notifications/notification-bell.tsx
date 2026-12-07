@@ -1,0 +1,180 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { badgeLabel, entryKey, notificationAddress, readEntryRefOf, type NotificationEntry } from '@/domain/notifications';
+import { unreadLabel } from '@/domain/unread';
+import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
+import { EmptyState } from '@/ui/components/empty-state';
+import { Notice } from '@/ui/components/notice';
+import { Skeleton } from '@/ui/components/skeleton';
+import { useDisclosure } from '@/ui/components/use-disclosure';
+import { useNow } from '@/ui/components/use-now';
+import { BellIcon, CheckAllIcon } from '@/ui/icons';
+import { EntryPicture, previewText } from './entry-parts';
+import { useTabSignals } from './tab-signals';
+import { useNotifications } from './use-notifications';
+import { AppLink } from '@/ui/components/app-link';
+
+function Entry({ entry, unread, now, onOpen }: {
+  entry: NotificationEntry;
+  unread: boolean;
+  now: Date;
+  onOpen: () => void;
+}) {
+  const time = new Date(entry.createdAt);
+  return (
+    <li>
+      <AppLink
+        className="notification-entry"
+        data-key={entryKey(entry)}
+        data-unread={unread || undefined}
+        href={notificationAddress(entry)}
+        onClick={onOpen}
+      >
+        <EntryPicture entry={entry} />
+        <span className="notification-text">
+          <span className="notification-title">
+            {entry.kind === 'announcement' ? `Ankündigung: ${entry.title}`
+              : entry.count > 1
+                ? <>{entry.partner.nickname}<span className="notification-count"> · {unreadLabel(entry.count)} neue Nachrichten</span></>
+                : `Neue Nachricht von ${entry.partner.nickname}`}
+          </span>
+          <span className="notification-preview">{previewText(entry)}</span>
+        </span>
+        <time className="notification-time" dateTime={entry.createdAt} title={formatExactTime(time)}>
+          {formatRelativeTime(time.getTime(), now.getTime()) ?? formatDay(time)}
+        </time>
+        {unread && <span className="notification-dot" aria-hidden="true" />}
+        {unread && <span className="visually-hidden">, ungelesen</span>}
+      </AppLink>
+    </li>
+  );
+}
+
+// The bell next to the LAN name and its panel (LANtern-Produktplan.md, "Benachrichtigungen im Einzelnen").
+// It opens and closes like the user menu. `onOpen` lets the sidebar close its narrow layer.
+export function NotificationBell({ onOpen }: { onOpen?: () => void }) {
+  const { open, setOpen, button, container, rootProps } = useDisclosure<HTMLElement>(onOpen);
+  const { notifications, failed, reload, markRead } = useNotifications();
+  const [readFailed, setReadFailed] = useState(false);
+  const [reading, setReading] = useState(false);
+  const panelId = useId();
+  const headingId = useId();
+  const newHeadingId = useId();
+  const earlierHeadingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusedKey = useRef<string | null>(null);
+  const now = useNow();
+  const pathname = usePathname();
+  const count = notifications?.fresh.length ?? 0;
+  useTabSignals(count);
+
+  // An entry that moves to another section is a new element; the focus follows it.
+  useLayoutEffect(() => {
+    const key = focusedKey.current;
+    if (!open || !key || document.activeElement !== document.body) return;
+    const moved = container.current?.querySelector<HTMLElement>(`[data-key="${key}"]`);
+    (moved ?? heading.current)?.focus();
+  }, [notifications, open, container]);
+
+  async function readAll() {
+    setReadFailed(false);
+    setReading(true);
+    const saved = await markRead(notifications!.fresh.map(readEntryRefOf));
+    setReading(false);
+    if (saved) heading.current?.focus();
+    else setReadFailed(true);
+  }
+
+  function section(id: string, title: string, entries: NotificationEntry[], unread: boolean) {
+    if (entries.length === 0) return null;
+    return (
+      <div className="notification-section">
+        <h3 id={id}>{title}</h3>
+        <ul aria-labelledby={id}>
+          {entries.map((entry) => (
+            <Entry
+              key={entryKey(entry)}
+              entry={entry}
+              unread={unread}
+              now={now}
+              onOpen={() => {
+                // The opened page reads it: an announcement at once, a conversation as far as it is scrolled to.
+                // Only what is already open does not open again.
+                if (unread && pathname === notificationAddress(entry)) {
+                  void markRead([readEntryRefOf(entry)]);
+                }
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  let content;
+  if (failed) {
+    content = (
+      <EmptyState
+        kind="error"
+        compact
+        action={<button type="button" className="button button-sm" onClick={() => void reload()}>Erneut versuchen</button>}
+      >
+        Benachrichtigungen konnten nicht geladen werden.
+      </EmptyState>
+    );
+  } else if (!notifications) {
+    content = <Skeleton />;
+  } else if (notifications.fresh.length === 0 && notifications.earlier.length === 0) {
+    content = <EmptyState kind="done" title="Alles gelesen">Neue Direktnachrichten und Ankündigungen erscheinen hier.</EmptyState>;
+  } else {
+    content = (
+      <>
+        {section(newHeadingId, 'Neu', notifications.fresh, true)}
+        {section(earlierHeadingId, 'Früher', notifications.earlier, false)}
+      </>
+    );
+  }
+
+  return (
+    <div className="notification-bell" {...rootProps}>
+      <button
+        ref={button}
+        type="button"
+        className="button button-ghost button-sm icon-button notification-bell-button"
+        aria-label={count > 0 ? `Benachrichtigungen, ${count} neu` : 'Benachrichtigungen'}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => {
+          setReadFailed(false);
+          setOpen(!open);
+        }}
+      >
+        <BellIcon />
+        {count > 0 && <span className="notification-badge" aria-hidden="true">{badgeLabel(count)}</span>}
+      </button>
+      <section
+        ref={container}
+        id={panelId}
+        className="notification-panel"
+        aria-labelledby={headingId}
+        hidden={!open}
+        onFocus={(event) => { focusedKey.current = (event.target as HTMLElement).dataset.key ?? null; }}
+      >
+        <header className="notification-panel-head">
+          <h2 id={headingId} ref={heading} tabIndex={-1}>Benachrichtigungen</h2>
+          {count > 0 && (
+            <button type="button" className="button button-ghost button-sm" aria-disabled={reading || undefined} onClick={() => { if (!reading) void readAll(); }}>
+              <CheckAllIcon />
+              Alle als gelesen
+            </button>
+          )}
+        </header>
+        {readFailed && <Notice kind="error">Die Benachrichtigungen konnten nicht als gelesen markiert werden. Versuche es erneut.</Notice>}
+        <div className="notification-list">{content}</div>
+      </section>
+    </div>
+  );
+}
