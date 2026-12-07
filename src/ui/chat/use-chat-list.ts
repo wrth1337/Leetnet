@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyMessage, entryTarget, findEntry, mergeChatList, setFavoriteEntry, type ChatListEntry } from '@/domain/chat-list';
 import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
-import { useChatConnection } from './chat-connection';
+import { useRealtime } from '@/ui/realtime/connection';
 import type { LiveMessage } from './use-chat-messages';
 
 // The entries of the chat list. A live message moves its chat up; a chat that is not listed yet,
 // like a new conversation, is loaded from the server, as is the list after a favorite or a room changed.
 export function useChatList(initial: ChatListEntry[], ownId: string) {
-  const { socket } = useChatConnection();
+  const { socket } = useRealtime();
   const [chats, setChats] = useState(initial);
   // Updated right away, so two messages in a row build on each other.
   const current = useRef(initial);

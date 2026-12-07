@@ -3,13 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { maximumMessageLength, messageCounterFrom } from '@/domain/chat-messages';
 import { characterCount, cleanText } from '@/domain/text';
-import { IconButton } from '@/ui/components/form';
+import { Button } from '@/ui/components/button';
 import { SendIcon } from '@/ui/icons';
-import { useChatConnection } from './chat-connection';
+import { useRealtime } from '@/ui/realtime/connection';
 
 // Enter sends, Shift+Enter breaks the line. The text stays while the connection is down.
 export function MessageComposer({ chatName, onSend }: { chatName: string; onSend: (body: string) => void }) {
-  const { status } = useChatConnection();
+  const { status } = useRealtime();
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   const length = characterCount(cleanText(text));
@@ -52,7 +52,7 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
             submit();
           }}
         />
-        <IconButton label="Senden" type="submit" disabled={!sendable}><SendIcon /></IconButton>
+        <Button variant="primary" size="lg" type="submit" disabled={!sendable}>Senden<SendIcon /></Button>
       </div>
       {length >= messageCounterFrom && (
         <p className={`chat-counter${length > maximumMessageLength ? ' chat-counter-over' : ''}`}>

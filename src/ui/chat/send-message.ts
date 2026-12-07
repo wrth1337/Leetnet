@@ -1,0 +1,30 @@
+// Sending a message over the live connection; used by the open chat and by "Im Chat teilen".
+import type { Socket } from 'socket.io-client';
+import { maximumMessageLength, type ChatMessage, type SendRejection } from '@/domain/chat-messages';
+import type { ChatTargetRef } from '@/domain/chat-targets';
+
+const confirmationTimeout = 10_000;
+
+// Why the server refused. Other failures have no reason the sender could act on.
+export const rejectionReasons: Partial<Record<SendRejection, string>> = {
+  forbidden: 'Du hast hier kein Schreibrecht.',
+  'not-found': 'Du hast keinen Zugriff auf diesen Chat.',
+  'too-long': `Der Text ist länger als ${maximumMessageLength} Zeichen.`,
+  'rate-limited': 'Sendelimit erreicht. Warte ein paar Sekunden.',
+};
+
+// A version 4 UUID; crypto.randomUUID() is missing in browsers on a LAN served over http.
+export function createClientMessageId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export type SendReply = { ok: true; message: ChatMessage } | { ok: false; error: SendRejection };
+
+// Rejects if the server does not answer in time; repeating it with the same id stores the message only once.
+export async function emitMessage(socket: Socket, chat: ChatTargetRef, clientMessageId: string, body: string): Promise<SendReply> {
+  return await socket.timeout(confirmationTimeout).emitWithAck('chat:send', { chat, clientMessageId, body }) as SendReply;
+}

@@ -6,25 +6,15 @@ import {
   applyRemovals, mergeMessages, restartHistory, stillPending, type ChatMessage, type SendRejection, type SyncPage,
 } from '@/domain/chat-messages';
 import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
-import { useChatConnection } from './chat-connection';
+import { useRealtime } from '@/ui/realtime/connection';
+import { createClientMessageId, emitMessage } from './send-message';
 
 // `rejection` is why the server refused the last attempt; unset if it did not answer.
 export type PendingMessage = {
   clientMessageId: string; body: string; createdAt: string; status: 'sending' | 'failed'; rejection?: SendRejection;
 };
 
-type History = { messages: ChatMessage[]; complete: boolean };
-
-const confirmationTimeout = 10_000;
-
-// A version 4 UUID; crypto.randomUUID() is missing in browsers on a LAN served over http.
-function createClientMessageId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
+type History = { messages: ChatMessage[]; complete: boolean; firstUnreadId?: string };
 
 // A live message as the server distributes it; direct ones name both participants.
 export type LiveMessage = { chat: { kind: string; id: string }; message: ChatMessage; participantIds?: string[] };
@@ -40,10 +30,11 @@ async function fetchMessages<Page>(address: string, query = ''): Promise<Page> {
 const fetchHistory = (address: string, before?: string) =>
   fetchMessages<History>(address, before ? `?before=${before}` : '');
 
-export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: string) {
+// `isFollowing` tells whether the reader sees what arrives: the tab is visible and the history is at its end.
+export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: string, isFollowing: () => boolean) {
   // `id` names the room, or the partner of a direct conversation.
   const address = chatAddress(kind === 'room' ? { kind, id } : { kind, accountId: id });
-  const { socket } = useChatConnection();
+  const { socket } = useRealtime();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -52,17 +43,23 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const [attempt, setAttempt] = useState(0);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const loadingOlder = useRef(false);
+  // Where the new messages start: as unread when the chat was opened, otherwise the first that arrived unseen.
+  // It stays until the conversation is left.
+  const [unreadOnOpen, setUnreadOnOpen] = useState<string | null>(null);
+  const [unreadSince, setUnreadSince] = useState<string | null>(null);
 
   // Subscribed before the history is requested, so nothing falls between the two.
   useEffect(() => {
     if (!socket) return;
     const receive = ({ chat, message, participantIds }: LiveMessage) => {
       const here = chat.kind === kind && (kind === 'room' ? chat.id === id : participantIds?.includes(id));
-      if (here) setMessages((current) => mergeMessages(current, [message]));
+      if (!here) return;
+      if (message.sender.id !== ownId && !isFollowing()) setUnreadSince((first) => first ?? message.id);
+      setMessages((current) => mergeMessages(current, [message]));
     };
     socket.on('chat:message', receive);
     return () => { socket.off('chat:message', receive); };
-  }, [socket, kind, id]);
+  }, [socket, kind, id, ownId, isFollowing]);
 
   // Also runs once the first connection is up: messages sent before it was are only in the history.
   useEffect(() => {
@@ -72,6 +69,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
         if (cancelled) return;
         setMessages((current) => mergeMessages(current, page.messages));
         setComplete((known) => known || page.complete);
+        setUnreadOnOpen((first) => first ?? page.firstUnreadId ?? null);
         setStatus('ready');
       },
       () => {
@@ -179,11 +177,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     mark('sending');
     if (!socket?.connected) return mark('failed');
     try {
-      const reply = await socket.timeout(confirmationTimeout)
-        .emitWithAck('chat:send', {
-          chat: kind === 'room' ? { kind, id } : { kind, accountId: id }, clientMessageId, body,
-        }) as
-        { ok: true; message: ChatMessage } | { ok: false; error: SendRejection };
+      const reply = await emitMessage(socket, kind === 'room' ? { kind, id } : { kind, accountId: id }, clientMessageId, body);
       if (!reply.ok) return mark('failed', reply.error);
       setMessages((current) => mergeMessages(current, [reply.message]));
     } catch {
@@ -204,6 +198,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   return {
     status, complete, older, loadOlder, retryLoading, send, remove,
     messages: shown,
+    firstNewId: unreadOnOpen ?? unreadSince,
     // A repeated send keeps its id, so a message that did arrive is not stored twice.
     resend: (entry: PendingMessage) => void deliver(entry),
     // Confirmed messages drop out, no matter whether the confirmation or the live delivery came first.
