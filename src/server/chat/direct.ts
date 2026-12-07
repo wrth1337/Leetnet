@@ -2,7 +2,7 @@
 import 'server-only';
 import type pg from 'pg';
 import { partnerChatAccess } from '@/domain/chat-permissions';
-import type { ChatPerson } from '@/domain/chat-targets';
+import type { ChatPerson, SearchedPerson } from '@/domain/chat-targets';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
 import { getDatabasePool } from '../database';
@@ -52,9 +52,10 @@ export async function loadDirectChat(
 const byNickname = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
 
 // Everyone a conversation can be started with, alphabetically by nickname.
-export async function listChatPeople(actorId: string): Promise<ChatPerson[]> {
-  const { rows } = await getDatabasePool().query<PersonRow>(
-    `SELECT ${personColumns} FROM accounts a WHERE a.status = 'active' AND a.id <> $1`, [actorId],
+export async function listChatPeople(actorId: string): Promise<SearchedPerson[]> {
+  const { rows } = await getDatabasePool().query<PersonRow & { seat: string | null }>(
+    `SELECT ${personColumns}, a.seat FROM accounts a WHERE a.status = 'active' AND a.id <> $1`, [actorId],
   );
-  return rows.map(toPerson).sort((a, b) => byNickname.compare(a.nickname, b.nickname));
+  return rows.map((row) => ({ ...toPerson(row), seat: row.seat }))
+    .sort((a, b) => byNickname.compare(a.nickname, b.nickname));
 }

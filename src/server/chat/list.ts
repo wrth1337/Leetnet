@@ -1,20 +1,18 @@
 // The chat list of one account: readable rooms and own 1:1 conversations with their last message.
 import 'server-only';
 import { sortChats, type ChatListEntry, type ChatPreview } from '@/domain/chat-list';
-import { getDatabasePool } from '../database';
+import { getDatabasePool, utcTimestamp } from '../database';
 import { listReadableChats } from './access';
 import { personColumns, toPerson, type PersonRow } from './direct';
 
 // The list shows one line, so the rest of a long message stays on the server.
 const previewLength = 200;
 
-const utc = (column: string) => `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
-
 // The newest message of one chat, as JSON; `condition` ties it to the outer row.
 const latestMessage = (condition: string) => `
   SELECT json_build_object(
     'id', m.id::text, 'senderId', m.sender_id::text, 'senderNickname', s.nickname,
-    'body', left(m.body, ${previewLength}), 'createdAt', ${utc('m.created_at')}
+    'body', left(m.body, ${previewLength}), 'createdAt', ${utcTimestamp('m.created_at')}
   ) AS "lastMessage"
   FROM chat_messages m JOIN accounts s ON s.id = m.sender_id
   WHERE ${condition}
@@ -38,7 +36,7 @@ export async function listChats(actor: Parameters<typeof listReadableChats>[0]):
   const pool = getDatabasePool();
   const [rooms, conversations] = await Promise.all([
     pool.query<RoomRow>(
-      `SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${utc('r.created_at')} AS "createdAt",
+      `SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${utcTimestamp('r.created_at')} AS "createdAt",
               latest."lastMessage", ${isFavorite('f.room_id = r.id')}
        FROM chat_rooms r
        LEFT JOIN LATERAL (${latestMessage('m.room_id = r.id')}) latest ON true

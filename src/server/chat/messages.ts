@@ -3,17 +3,18 @@ import 'server-only';
 import type pg from 'pg';
 import { canAccessChat, chatAccess, type ChatAccess } from '@/domain/chat-permissions';
 import {
-  isClientMessageId, isMessageTooLong, messagePageSize, messageSyncLimit, normalizeMessage,
+  isClientMessageId, isMessageTooLong, messagePageSize, messageSyncLimit, newestPageSize, normalizeMessage,
   type ChatMessage, type SendRejection, type SyncPage,
 } from '@/domain/chat-messages';
 import type { ChatTargetRef } from '@/domain/chat-targets';
 import { chatSendLimit } from '@/domain/rate-limit';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
-import { getDatabasePool, inTransaction } from '../database';
+import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
-import { loadChatTarget, type ChatRef } from './access';
+import { loadFirstUnread } from '../unread';
+import { loadChatTarget, loadReadableSince, type ChatRef } from './access';
 import { findConversationId, loadDirectChat } from './direct';
 
 type Actor = NonNullable<Parameters<typeof canAccessChat>[0]> & { id: string };
@@ -43,7 +44,7 @@ type MessageRow = {
 const selectMessages = `
   SELECT m.id::text AS id, m.client_message_id::text AS "clientMessageId", m.sender_id::text AS "senderId",
          a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", m.body,
-         to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt"
+         ${utcTimestamp('m.created_at')} AS "createdAt"
   FROM chat_messages m JOIN accounts a ON a.id = m.sender_id`;
 
 const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, body, createdAt }: MessageRow): ChatMessage => ({
@@ -57,16 +58,18 @@ const chatColumn = (chat: ChatRef) => chat.kind === 'room' ? 'room_id' : 'conver
 // connection everything from a message on.
 export type HistoryCursor = { before: string } | { since: string } | null;
 
-type History = { messages: ChatMessage[]; complete: boolean } | SyncPage;
+// `firstUnreadId`: only on the newest page, and only if something is unread.
+type History = { messages: ChatMessage[]; complete: boolean; firstUnreadId?: string } | SyncPage;
 
 // The newest messages of a chat, or those before the message `before`, oldest first; `complete` tells that
-// nothing older exists. With `since`: that message and all newer ones, up to the sync limit; `upToDate` tells
+// nothing older exists. The newest page reaches back to the first unread message and names it. With `since`: that message and all newer ones, up to the sync limit; `upToDate` tells
 // that nothing newer was left out.
 export async function listMessages(
   actor: Actor, chat: ChatRef, cursor: HistoryCursor,
 ): Promise<'not-found' | 'invalid-cursor' | History> {
   const target = await loadChatTarget(chat);
-  if (!target || !canAccessChat(actor, target, 'read')) return 'not-found';
+  const access = target ? chatAccess(actor, target) : 'none';
+  if (access === 'none') return 'not-found';
   const pool = getDatabasePool();
   const anchor = cursor && ('before' in cursor ? cursor.before : cursor.since);
   if (anchor !== null) {
@@ -86,14 +89,19 @@ export async function listMessages(
     return { messages: rows.slice(0, messageSyncLimit).map(toMessage), upToDate: rows.length <= messageSyncLimit };
   }
   const older = anchor === null ? '' : `AND (m.created_at, m.id) < ${position}`;
+  // Asked before the page is loaded; reading it moves the position only later.
+  const since = anchor === null ? await loadReadableSince(actor, target!) : undefined;
+  const unread = since === undefined ? null : await loadFirstUnread(actor, { ...chat, access, since }, messageSyncLimit);
+  const size = unread ? newestPageSize(unread.fromHere) : messagePageSize;
   const { rows } = await pool.query<MessageRow>(
     `${selectMessages} WHERE m.${chatColumn(chat)} = $1 ${older} ORDER BY m.created_at DESC, m.id DESC LIMIT $2`,
     // One more than a page shows whether older messages exist.
-    anchor === null ? [chat.id, messagePageSize + 1] : [chat.id, messagePageSize + 1, anchor],
+    anchor === null ? [chat.id, size + 1] : [chat.id, size + 1, anchor],
   );
   return {
-    messages: rows.slice(0, messagePageSize).reverse().map(toMessage),
-    complete: rows.length <= messagePageSize,
+    messages: rows.slice(0, size).reverse().map(toMessage),
+    complete: rows.length <= size,
+    ...(unread && { firstUnreadId: unread.id }),
   };
 }
 
