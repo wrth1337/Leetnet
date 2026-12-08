@@ -1,7 +1,7 @@
 'use client';
 
 import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
-import { IconButton } from '@/ui/components/form';
+import { IconButton } from '@/ui/components/button';
 import { StarIcon } from '@/ui/icons';
 
 export const favoriteFailed = 'Der Favorit konnte nicht gespeichert werden.';
@@ -13,7 +13,7 @@ export function FavoriteButton({ target, favorite, onToggle }: {
   return (
     <span className="chat-star">
       <IconButton
-        label={favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+        variant="ghost" size="sm" label={favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
         aria-pressed={favorite} data-favorite={chatAddress(target)} onClick={onToggle}
       >
         <StarIcon />

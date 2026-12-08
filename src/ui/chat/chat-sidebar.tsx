@@ -4,15 +4,20 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { entryName, entryTarget, filterChats, findEntry, previewText, type ChatListEntry } from '@/domain/chat-list';
 import { chatAddress, type ChatPerson, type ChatTargetRef } from '@/domain/chat-targets';
-import { FormField, IconButton } from '@/ui/components/form';
+import { unreadCountOf } from '@/domain/unread';
+import { IconButton } from '@/ui/components/button';
+import { SearchField } from '@/ui/components/search-field';
 import { Notice } from '@/ui/components/notice';
 import { NewChatIcon, RoomIcon } from '@/ui/icons';
-import { ChatConnectionStatus } from './chat-connection';
+import { useRealtime } from '@/ui/realtime/connection';
+import { ChatConnectionStatus } from './chat-connection-status';
 import { ChatEntry } from './chat-entry';
 import { useChats } from './chat-list-context';
 import { FavoriteButton, favoriteFailed } from './favorite-button';
 import { PersonSearch } from './person-search';
-import { useNow } from './use-now';
+import { useUnreadChats } from './unread-chats';
+import { useNow } from '@/ui/components/use-now';
+import { EmptyState } from '@/ui/components/empty-state';
 
 // The left column: the chat list, or the person search while a new chat is being started.
 export function ChatSidebar({ ownId }: { ownId: string }) {
@@ -23,6 +28,8 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
   // The star that has to get the focus back once its entry has moved to the other section.
   const movingStar = useRef<{ target: ChatTargetRef; favorite: boolean } | null>(null);
   const now = useNow();
+  const unread = useUnreadChats();
+  const { status } = useRealtime();
   const matches = filterChats(chats, query);
   const favorites = matches.filter((entry) => entry.favorite);
   const others = matches.filter((entry) => !entry.favorite);
@@ -76,10 +83,12 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
           address={chatAddress(entryTarget(entry))}
           name={entryName(entry)}
           avatar={entry.kind === 'room' ? <RoomIcon /> : entry.partner.initials}
+          avatarId={entry.kind === 'room' ? undefined : entry.partner.id}
           preview={previewText(entry, ownId)}
           removed={entry.lastMessage?.body === null}
           time={entry.lastMessage?.createdAt}
           now={now}
+          unread={unreadCountOf(unread, entryTarget(entry))}
           isDefault={entry.kind === 'room' && entry.isSystem}
           star={(
             <FavoriteButton target={entryTarget(entry)} favorite={entry.favorite} onToggle={() => void toggleFavorite(entry)} />
@@ -107,26 +116,22 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
       {searching ? <PersonSearch onSelect={select} onBack={back} /> : (
         <>
           <div className="chat-sidebar-head">
-            <div>
-              <h2 id="chat-list-title">Chats</h2>
-              <ChatConnectionStatus />
-            </div>
-            <IconButton label="Neuer Chat" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
+            <h2 id="chat-list-title">Chats</h2>
+            <IconButton variant="ghost" size="sm" label="Neuer Chat" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <NewChatIcon />
             </IconButton>
           </div>
-          <div className="chat-search">
-            <FormField
-              id="chat-search" label="Chats durchsuchen" hideLabel type="search" placeholder="Chats durchsuchen" autoComplete="off"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                setQuery('');
-              }}
-            />
-          </div>
+          {/* The conversation head shows the status; narrow screens hide it behind the list, but not a lost sign-in. */}
+          {status === 'signed-out' && <div className="chat-list-signed-out"><ChatConnectionStatus /></div>}
+          <SearchField
+            id="chat-search" label="Chats durchsuchen" value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              setQuery('');
+            }}
+          />
           <div className="chat-list">
             {failed && <Notice kind="error">{favoriteFailed}</Notice>}
             {favorites.length > 0 && (
@@ -137,7 +142,7 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
               </>
             )}
             {others.length > 0 && entries(others, favorites.length > 0 ? 'chat-others-title' : 'chat-list-title')}
-            {matches.length === 0 && <p className="chat-empty" role="status">Keine Chats zu „{query.trim()}“ gefunden.</p>}
+            {matches.length === 0 && <EmptyState compact role="status" className="chat-empty">Keine Chats zu „{query.trim()}“ gefunden.</EmptyState>}
           </div>
         </>
       )}

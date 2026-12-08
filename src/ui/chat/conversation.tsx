@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findEntry } from '@/domain/chat-list';
 import type { ChatMessage } from '@/domain/chat-messages';
 import type { ChatAccess } from '@/domain/chat-permissions';
 import { fullName, type ChatPerson, type ChatTargetRef } from '@/domain/chat-targets';
-import { Button } from '@/ui/components/form';
+import { Button } from '@/ui/components/button';
 import { Notice } from '@/ui/components/notice';
 import { RoomIcon } from '@/ui/icons';
 import { ChatBackLink } from './chat-back-link';
+import { ChatConnectionStatus } from './chat-connection-status';
 import { useChats } from './chat-list-context';
 import { ChatUnavailable } from './chat-unavailable';
 import { FavoriteButton, favoriteFailed } from './favorite-button';
@@ -16,11 +17,18 @@ import { MessageComposer } from './message-composer';
 import { MessageList } from './message-list';
 import { RemoveMessageDialog } from './remove-message-dialog';
 import { useChatMessages, type PendingMessage } from './use-chat-messages';
+import { useReadTracking } from './use-read-tracking';
+import { Avatar } from '@/ui/components/avatar';
+import { Badge } from '@/ui/components/badge';
+import { EmptyState } from '@/ui/components/empty-state';
+import { PersonLink } from '@/ui/components/person-link';
 
 // Distance from the end up to which new messages scroll along.
 const bottomTolerance = 80;
 // Distance from the start from which older messages are loaded.
 const loadDistance = 100;
+
+const isAtBottom = (log: HTMLElement) => log.scrollHeight - log.scrollTop - log.clientHeight <= bottomTolerance;
 
 export type OpenChat =
   | { kind: 'room'; id: string; name: string; access: Exclude<ChatAccess, 'none'> }
@@ -28,8 +36,10 @@ export type OpenChat =
 
 export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownId: string; narrowView?: 'list' }) {
   const direct = chat.kind === 'direct' ? chat.partner : null;
-  const { status, messages, complete, older, loadOlder, retryLoading, pending, send, resend, remove } =
-    useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId);
+  const atBottom = useRef(true);
+  const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
+  const { status, messages, firstNewId, complete, older, loadOlder, retryLoading, pending, send, resend, remove } =
+    useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId, isFollowing);
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const { chats, setFavorite } = useChats();
   const target: ChatTargetRef = chat.kind === 'direct'
@@ -53,7 +63,6 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   };
   const log = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const atBottom = useRef(true);
   // The list as it was last laid out, to tell older messages from new ones.
   const shown = useRef<{ first?: string; last?: string; height: number; pending: number }>({ height: 0, pending: 0 });
   const [hasNew, setHasNew] = useState(false);
@@ -76,7 +85,12 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
     if (!element || status !== 'ready') return;
     const before = shown.current;
     const ownSent = pending.length > before.pending;
-    if (before.height === 0 || ownSent || atBottom.current) {
+    // A conversation with new messages opens where they start.
+    const divider = before.height === 0 ? element.querySelector('.chat-unread-divider') : null;
+    if (divider) {
+      element.scrollTop += divider.getBoundingClientRect().top - element.getBoundingClientRect().top;
+      atBottom.current = isAtBottom(element);
+    } else if (before.height === 0 || ownSent || atBottom.current) {
       element.scrollTop = element.scrollHeight;
       atBottom.current = true;
     } else {
@@ -87,6 +101,8 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
     shown.current = { first, last, height: element.scrollHeight, pending: pending.length };
   }, [status, messages, pending.length, first, last, ownId]);
 
+  useReadTracking(log, messages, ownId);
+
   // A first page that does not fill the window cannot be scrolled up, so the older one is loaded right away.
   useEffect(() => {
     const element = log.current;
@@ -96,7 +112,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
 
   const onScroll = () => {
     const element = log.current!;
-    atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight <= bottomTolerance;
+    atBottom.current = isAtBottom(element);
     if (atBottom.current) setHasNew(false);
     shown.current.height = element.scrollHeight;
     if (element.scrollTop <= loadDistance && status === 'ready' && !complete && older === 'idle') loadOlder();
@@ -113,31 +129,33 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
 
   return (
     <section className="chat-conversation" aria-label="Gespräch" data-narrow-view={narrowView}>
-      <div className="chat-conversation-head">
+      <div className="chat-conversation-head" data-kind={chat.kind}>
         <ChatBackLink />
-        <span className="avatar avatar-small" aria-hidden="true">{direct ? direct.initials : <RoomIcon />}</span>
+        <Avatar id={direct?.id}>{direct ? direct.initials : <RoomIcon />}</Avatar>
         <div className="chat-conversation-title">
-          <h2 ref={heading} tabIndex={-1}>{name}</h2>
-          {direct && <p>{fullName(direct)}</p>}
+          <h2 ref={heading} tabIndex={-1}>{direct ? <PersonLink id={direct.id}>{name}</PersonLink> : name}</h2>
+          <div className="chat-conversation-meta">
+            <ChatConnectionStatus />
+            {direct && <span className="chat-partner-name">{fullName(direct)}</span>}
+          </div>
         </div>
         {entry && <FavoriteButton target={target} favorite={entry.favorite} onToggle={() => void toggleFavorite()} />}
-        {readOnly && <span className="chat-badge">Nur lesen</span>}
+        {readOnly && <Badge>Nur lesen</Badge>}
       </div>
       {favoriteError && <div className="chat-notice"><Notice kind="error">{favoriteFailed}</Notice></div>}
       <div className="chat-history">
         <div ref={log} className="chat-log" role="log" aria-label={`Nachrichten in ${name}`} tabIndex={0} onScroll={onScroll}>
           {status === 'loading' && <p className="chat-empty" role="status">Nachrichten werden geladen …</p>}
           {status === 'error' && (
-            <div className="chat-notice">
-              <Notice kind="error">Die Nachrichten konnten nicht geladen werden.</Notice>
-              <Button onClick={retryLoading}>Erneut versuchen</Button>
-            </div>
+            <EmptyState kind="error" className="chat-empty" action={<Button onClick={retryLoading}>Erneut versuchen</Button>}>
+              Die Nachrichten konnten nicht geladen werden.
+            </EmptyState>
           )}
           {status === 'ready' && messages.length === 0 && pending.length === 0 && (
-            <p className="chat-empty" role="status">
+            <EmptyState role="status" className="chat-empty">
               {readOnly ? 'Noch keine Nachrichten.'
                 : direct ? `Schreib ${name} die erste Nachricht.` : 'Noch keine Nachrichten. Schreib die erste!'}
-            </p>
+            </EmptyState>
           )}
           {status === 'ready' && (messages.length > 0 || pending.length > 0) && (
             <>
@@ -150,11 +168,11 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
                 )}
               </div>
               <MessageList messages={messages} pending={pending} ownId={ownId} showSenders={!direct} onResend={onResend}
-                onRemove={canModerate ? setRemoving : undefined} />
+                firstNewId={firstNewId} onRemove={canModerate ? setRemoving : undefined} />
             </>
           )}
         </div>
-        {hasNew && <button type="button" className="button button-primary chat-new-messages" onClick={scrollToBottom}>Neue Nachrichten</button>}
+        {hasNew && <Button type="button" className="chat-new-messages" onClick={scrollToBottom}>Neue Nachrichten</Button>}
       </div>
       {readOnly
         ? (

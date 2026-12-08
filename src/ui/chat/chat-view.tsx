@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { ChatListEntry } from '@/domain/chat-list';
-import { ChatConnectionProvider } from '@/ui/chat/chat-connection';
 import { ChatListProvider } from '@/ui/chat/chat-list-context';
 import { ChatSidebar } from '@/ui/chat/chat-sidebar';
 
@@ -15,12 +14,10 @@ export function ChatView({ chats, ownId, children }: {
     <main className="chat" id="start" tabIndex={-1} aria-labelledby="chat-title">
       {/* Every narrow view shows only one column, so the page heading sits above both. */}
       <h1 id="chat-title" className="visually-hidden">Chat</h1>
-      <ChatConnectionProvider>
-        <ChatListProvider chats={chats} ownId={ownId}>
-          <ChatSidebar ownId={ownId} />
-          {children}
-        </ChatListProvider>
-      </ChatConnectionProvider>
+      <ChatListProvider chats={chats} ownId={ownId}>
+        <ChatSidebar ownId={ownId} />
+        {children}
+      </ChatListProvider>
     </main>
   );
 }
