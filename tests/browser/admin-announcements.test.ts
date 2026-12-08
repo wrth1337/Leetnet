@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
+import { openRowMenu } from '../fixtures/row-menu';
 
 test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht sie erneut und löscht sie.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +16,7 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/announcements'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Ankündigungen' }).press('Enter'),
@@ -43,6 +44,7 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
 
   // Withdrawing moves the row to "Zurückgenommen" and removes it from the home page.
   await page.goto(`${origin}/admin/announcements`);
+  await openRowMenu(page, 'Pizza bis 19 Uhr bestellen');
   await Promise.all([
     page.waitForURL('**/admin/announcements?change=saved*'),
     page.getByRole('button', { name: /Zurücknehmen/ }).press('Enter'),
@@ -54,6 +56,7 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
 
   // Publishing again returns it to the active list and to the home page.
   await page.goto(`${origin}/admin/announcements`);
+  await openRowMenu(page, 'Pizza bis 19 Uhr bestellen');
   await Promise.all([
     page.waitForURL('**/admin/announcements?change=saved*'),
     page.getByRole('button', { name: /Erneut veröffentlichen/ }).press('Enter'),
@@ -63,8 +66,10 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
 
   // Edit from the list, then delete with confirmation.
   await page.goto(`${origin}/admin/announcements`);
+  await openRowMenu(page, 'Pizza bis 19 Uhr bestellen');
   await Promise.all([page.waitForURL('**/admin/announcements/*/edit'), page.getByRole('link', { name: 'Bearbeiten: Pizza bis 19 Uhr bestellen' }).press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/announcements'), page.getByRole('button', { name: 'Abbrechen' }).press('Enter')]);
+  await openRowMenu(page, 'Pizza bis 19 Uhr bestellen');
   await page.getByRole('button', { name: 'Löschen: Pizza bis 19 Uhr bestellen' }).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Ankündigung löschen' });
   await dialog.waitFor();

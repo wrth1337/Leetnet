@@ -2,12 +2,17 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button, IconButton, IconLink } from '@/ui/components/form';
-import { EditIcon, MoveDownIcon, MoveUpIcon, TrashIcon } from '@/ui/icons';
+import { ButtonLink } from '@/ui/components/button';
+import { RowMenu } from '@/ui/components/row-menu';
+import { StatusDot } from '@/ui/components/status-dot';
+import { EditIcon, MoveDownIcon, MoveUpIcon, PagesIcon, TrashIcon } from '@/ui/icons';
+import { AdminHeader } from './admin-header';
 import { DeletePageDialog, type DialogPage } from './page-dialogs';
 import type { FormFailureCode } from '@/domain/form-failure';
 import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
+import { EmptyState } from '@/ui/components/empty-state';
+import { AppLink } from '@/ui/components/app-link';
 
 type PageRow = DialogPage & {
   authorName: string; updatedAt: string; inNavigation: boolean;
@@ -32,22 +37,17 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
   const [deleting, setDeleting] = useState<DialogPage | null>(null);
 
   return (
-    <section className="panel" id="admin-pages" aria-labelledby="admin-pages-title">
-      <div className="panel-heading">
-        <h2 id="admin-pages-title">Seiten</h2>
-      </div>
-      <div className="panel-content">
-        <div className="admin-toolbar">
-          <span className="admin-toolbar-spacer" />
-          <a className="button" href="/admin/pages/new">Neue Seite</a>
-        </div>
+    <>
+      <AdminHeader view="pages" count={pages?.length}
+        action={<ButtonLink variant="primary" href="/admin/pages/new">Neue Seite</ButtonLink>} />
+      <section className="admin-section" id="admin-pages" aria-label="Seiten">
         {navigationStatus === 'saved' && <Notice kind="success">Die Navigation wurde gespeichert.</Notice>}
         {orderStatus === 'saved' && <Notice kind="success">Die Reihenfolge wurde gespeichert.</Notice>}
         <FormFailureNotice code={failure} />
         {pages === null ? (
           <Notice kind="error">Die Seiten konnten nicht geladen werden. Lade die Ansicht erneut.</Notice>
         ) : pages.length === 0 ? (
-          <p>Es gibt noch keine Seiten.</p>
+          <EmptyState compact>Es gibt noch keine Seiten.</EmptyState>
         ) : (
           <div className="table-scroll">
             <table className="data-table data-table-cards">
@@ -55,47 +55,52 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
               <thead>
                 <tr>
                   <th scope="col">Titel</th><th scope="col">Autor</th><th scope="col">Zuletzt geändert</th>
-                  <th scope="col">Navigation</th><th scope="col">Reihenfolge</th><th scope="col">Aktionen</th>
+                  <th scope="col">Navigation</th><th scope="col" className="data-actions">Aktionen</th>
                 </tr>
               </thead>
               <tbody>
                 {pages.map((page) => (
                   <tr key={page.id}>
                     <th scope="row" className={page.parentTitle === null ? undefined : 'subpage-title'}>
-                      <a href={`/pages/${page.id}`}>{page.title}</a>
+                      <AppLink href={`/pages/${page.id}`}>{page.title}</AppLink>
                       {page.parentTitle !== null && <span className="visually-hidden"> (Unterseite von {page.parentTitle})</span>}
                     </th>
                     <td data-label="Autor">{page.authorName}</td>
                     <td data-label="Zuletzt geändert">{page.updatedAt}</td>
                     <td data-label="Navigation">
-                      {page.parentTitle !== null ? <span>Unterseite von „{page.parentTitle}“</span> : (
-                        <form action={`/admin/api/pages/${page.id}`} method="post">
-                          <input type="hidden" name="navigation" value={page.inNavigation ? 'remove' : 'add'} />
-                          <span>{page.inNavigation ? 'In der Navigation' : 'Nicht in der Navigation'}</span>{' '}
-                          <Button type="submit">
-                            {page.inNavigation ? 'Aus Navigation entfernen' : 'In Navigation aufnehmen'}
-                            <span className="visually-hidden">: {page.title}</span>
-                          </Button>
-                        </form>
-                      )}
+                      {page.parentTitle !== null ? <span>Unterseite von „{page.parentTitle}“</span> : page.inNavigation
+                        ? <StatusDot tone="success">In der Navigation</StatusDot>
+                        : <StatusDot>Nicht in der Navigation</StatusDot>}
                     </td>
-                    <td data-label="Reihenfolge">
-                      {(page.parentTitle !== null || page.inNavigation) && (
-                        <div className="row-actions">
-                          {moves.map(({ direction, label, Icon, allowed }) => (
-                            <form key={direction} action={`/admin/api/pages/${page.id}`} method="post">
-                              <input type="hidden" name="move" value={direction} />
-                              <IconButton type="submit" disabled={!page[allowed]} label={`${label}: ${page.title}`}><Icon /></IconButton>
+                    <td className="data-actions">
+                      <RowMenu name={page.title}>
+                        <li>
+                          <AppLink href={`/admin/pages/${page.id}/edit`} aria-label={`Bearbeiten: ${page.title}`}><EditIcon />Bearbeiten</AppLink>
+                        </li>
+                        {page.parentTitle === null && (
+                          <li>
+                            <form action={`/admin/api/pages/${page.id}`} method="post">
+                              <input type="hidden" name="navigation" value={page.inNavigation ? 'remove' : 'add'} />
+                              <button type="submit" aria-label={`${page.inNavigation ? 'Aus Navigation entfernen' : 'In Navigation aufnehmen'}: ${page.title}`}>
+                                <PagesIcon />{page.inNavigation ? 'Aus Navigation entfernen' : 'In Navigation aufnehmen'}
+                              </button>
                             </form>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        <IconLink href={`/admin/pages/${page.id}/edit`} label={`Bearbeiten: ${page.title}`}><EditIcon /></IconLink>
-                        <IconButton danger label={`Löschen: ${page.title}`} onClick={() => setDeleting(page)}><TrashIcon /></IconButton>
-                      </div>
+                          </li>
+                        )}
+                        {(page.parentTitle !== null || page.inNavigation) && moves.map(({ direction, label, Icon, allowed }) => (
+                          <li key={direction}>
+                            <form action={`/admin/api/pages/${page.id}`} method="post">
+                              <input type="hidden" name="move" value={direction} />
+                              <button type="submit" disabled={!page[allowed]} aria-label={`${label}: ${page.title}`}><Icon />{label}</button>
+                            </form>
+                          </li>
+                        ))}
+                        <li>
+                          <button type="button" className="menu-danger" aria-label={`Löschen: ${page.title}`} onClick={() => setDeleting(page)}>
+                            <TrashIcon />Löschen
+                          </button>
+                        </li>
+                      </RowMenu>
                     </td>
                   </tr>
                 ))}
@@ -103,8 +108,8 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
             </table>
           </div>
         )}
-      </div>
+      </section>
       <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} onChanged={() => router.refresh()} />
-    </section>
+    </>
   );
 }

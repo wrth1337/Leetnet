@@ -32,6 +32,7 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
     { path: '/admin/settings', label: 'Einstellungen' },
     { path: '/admin/participants', label: 'Teilnehmer' },
     { path: '/admin/permissions', label: 'Rechte' },
+    { path: '/admin/files', label: 'Dateiablage' },
     { path: '/admin/pages', label: 'Seiten' },
     { path: '/admin/announcements', label: 'Ankündigungen' },
   ];
@@ -52,7 +53,8 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
   assert.equal(participantAccount.status, 200);
   const participantHtml = await participantAccount.text();
   assert.match(participantHtml, /<title>Mein Konto – LANtern<\/title>/);
-  assert.doesNotMatch(participantHtml, /href="\/admin"|Seiten veröffentlichen/);
+  // Neither the account page nor the sidebar leads a participant into the admin area.
+  assert.doesNotMatch(participantHtml, /href="\/admin[/"]|Seiten veröffentlichen/);
 
   for (const view of views) {
     const response = await request(view.path, { headers: participantHeaders });
@@ -79,14 +81,14 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
     assert.match(html, new RegExp(`<title>${view.label} – LANtern</title>`), view.path);
     // Only the admin navigation counts here; views with their own tabs (Rechte) mark their tab as well.
     const navigation = html.slice(html.indexOf('aria-label="Verwaltung"'), html.indexOf('</nav>', html.indexOf('aria-label="Verwaltung"')));
-    const current = [...navigation.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((match) => match[1]);
+    const current = [...navigation.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map(([link]) => /href="([^"]+)"/.exec(link)?.[1]);
     assert.deepEqual(current, [view.path], view.path);
   }
   const dashboard = await request('/admin/permissions', { headers: adminHeaders });
   assert.equal(dashboard.status, 200);
   const dashboardHtml = await dashboard.text();
-  assert.match(dashboardHtml, /<th scope="row">Teilnehmer<\/th>/);
-  assert.match(dashboardHtml, /<th scope="row">Redaktion<\/th>/);
+  assert.match(dashboardHtml, /<th scope="row"><span class="chip" data-color="neutral">Teilnehmer<\/span><\/th>/);
+  assert.match(dashboardHtml, /<th scope="row"><span class="chip" data-color="neutral">Redaktion<\/span><\/th>/);
   assert.match(dashboardHtml, /aria-label="Redaktion: Seiten veröffentlichen"/);
 
   // Admin status follows the membership in the admin group, checked again on every request of the same session.

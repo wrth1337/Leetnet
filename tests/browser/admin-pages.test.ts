@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
+import { openRowMenu } from '../fixtures/row-menu';
 
 test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in die Navigation auf und löscht sie wieder.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +16,7 @@ test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in 
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/pages'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Seiten' }).press('Enter'),
@@ -63,6 +64,7 @@ test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in 
   // Add to the navigation, open the page through the menu and check the rendered list.
   const menuEntry = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Netzwerk und Strom' });
   assert.equal(await menuEntry.count(), 0);
+  await openRowMenu(page, 'Netzwerk und Strom');
   await Promise.all([
     page.waitForURL('**/admin/pages?navigation=saved*'),
     page.getByRole('button', { name: /In Navigation aufnehmen/ }).press('Enter'),
@@ -75,6 +77,7 @@ test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in 
   // Edit from the detail page leads to the admin editor, then delete with confirmation.
   await Promise.all([page.waitForURL('**/admin/pages/*/edit'), page.getByRole('main').getByRole('link', { name: 'Bearbeiten', exact: true }).press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/pages'), page.getByRole('button', { name: 'Abbrechen' }).press('Enter')]);
+  await openRowMenu(page, 'Netzwerk und Strom');
   const remove = page.getByRole('button', { name: 'Löschen: Netzwerk und Strom' });
   await remove.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Seite löschen' });

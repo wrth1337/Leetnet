@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
 
 test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -20,10 +20,10 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 
   const input = page.getByLabel('LAN-Name');
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     if (await input.evaluate((element) => element === document.activeElement)) break;
     await page.keyboard.press('Tab');
   }
@@ -56,7 +56,7 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
 
   await page.goto(origin);
   await page.waitForFunction(() => document.title === 'Northcon');
-  assert.match(await page.locator('main').innerText(), /Northcon bringt alles zusammen/);
+  assert.equal(await page.getByRole('heading', { level: 1, name: 'Northcon' }).count(), 1);
   assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by LANtern');
 
   const secondBrowser = await chromium.launch({ executablePath });

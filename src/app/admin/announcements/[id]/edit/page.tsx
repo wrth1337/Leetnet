@@ -5,6 +5,7 @@ import { adminMetadata, requireAdmin } from '@/app/admin/require-admin';
 import { readAnnouncementForEditor } from '@/server/announcements';
 import { notFoundTitle } from '@/app/status-titles';
 import { ContentEditor } from '@/ui/content-editor';
+import { adminCrumbs } from '@/ui/admin/admin-header';
 
 const loadAnnouncement = cache(readAnnouncementForEditor);
 
@@ -18,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!announcement) notFound();
   return (
     <AdminFrame current="announcements">
-      <ContentEditor kind="announcement" content={announcement} cancelHref="/admin/announcements" />
+      <ContentEditor kind="announcement" content={announcement} crumbs={adminCrumbs('announcements')} cancelHref="/admin/announcements" />
     </AdminFrame>
   );
 }
