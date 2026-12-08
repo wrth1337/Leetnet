@@ -14,11 +14,11 @@ export default async function Page() {
     return null;
   });
   return (
-    <AdminFrame current="chat-rooms">
+    <AdminFrame current="chat-rooms" split>
       <RoomsView data={data && {
         rooms: data[0],
         // Only groups that can get a grant, and nothing about their members.
-        groups: data[1].filter((group) => hasSwitchableGrants(group.role)).map(({ id, name }) => ({ id, name })),
+        groups: data[1].filter((group) => hasSwitchableGrants(group.role)).map(({ id, name, color }) => ({ id, name, color })),
       }} />
     </AdminFrame>
   );

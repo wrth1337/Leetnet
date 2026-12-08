@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 async function signIn(page: Page, origin: string, nickname: string, password: string) {
@@ -33,15 +33,22 @@ test('Ein über die Verwaltung angelegter Raum erscheint live im Chat und lässt
   const tina = await open('Tina', 'Passwort-Chat-1');
   await tina.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
   const list = tina.getByRole('region', { name: 'Chats' });
-  await list.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  await tina.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
 
   const admin = await open('Admin', 'Admin-Test-123');
-  await openUserMenuEntry(admin, 'Verwaltung');
+  await openAdminArea(admin);
   await admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Chaträume' }).click();
   await admin.waitForURL('**/admin/chat-rooms');
-  const table = admin.getByRole('table', { name: 'Chaträume' });
-  const systemRow = table.getByRole('row').filter({ has: admin.getByRole('rowheader', { name: 'Allgemein' }) });
-  assert.equal(await systemRow.getByRole('button').count(), 0);
+  const rooms = admin.getByRole('list', { name: 'Chaträume' });
+  const details = (name: string) => admin.getByRole('complementary', { name: `Details: ${name}` });
+  const choose = async (name: string) => {
+    await (await interactive(rooms.getByRole('link', { name: new RegExp(`^${name}`) }))).press('Enter');
+    await details(name).waitFor();
+  };
+  // The system room offers nothing but closing its details.
+  await choose('Allgemein');
+  await details('Allgemein').getByText('Systemraum, nicht änderbar').waitFor();
+  assert.equal(await details('Allgemein').getByRole('button').count(), 1);
 
   await admin.getByRole('button', { name: 'Raum anlegen' }).press('Enter');
   const create = admin.getByRole('dialog', { name: 'Raum anlegen' });
@@ -50,12 +57,13 @@ test('Ein über die Verwaltung angelegter Raum erscheint live im Chat und lässt
   await create.getByText('Der Raum wurde angelegt.').waitFor();
   await create.getByRole('button', { name: 'Schließen' }).press('Enter');
 
-  await table.getByRole('button', { name: 'Freigaben: Turniere' }).press('Enter');
+  await choose('Turniere');
+  await details('Turniere').getByRole('button', { name: 'Freigaben ändern' }).press('Enter');
   const grants = admin.getByRole('dialog', { name: 'Freigaben' });
   await grants.getByLabel(participants).selectOption('write');
   await grants.getByText(`Die Freigabe für „${participants}“ wurde gespeichert.`).waitFor();
   await grants.getByRole('button', { name: 'Schließen' }).press('Enter');
-  await table.getByText(`${participants}: Schreiben`).waitFor();
+  await details('Turniere').getByText(`${participants}: Schreiben`).waitFor();
 
   // The released room appears in the open chat without reloading, and delivers messages.
   const entry = list.getByRole('link', { name: 'Turniere' });
@@ -70,9 +78,10 @@ test('Ein über die Verwaltung angelegter Raum erscheint live im Chat und lässt
   await field.press('Enter');
   await conversation.getByRole('log').getByText('Anmeldung ist offen').waitFor();
 
-  await openUserMenuEntry(admin, 'Verwaltung');
+  await openAdminArea(admin);
   await admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Chaträume' }).click();
-  await table.getByRole('button', { name: 'Löschen: Turniere' }).press('Enter');
+  await choose('Turniere');
+  await details('Turniere').getByRole('button', { name: 'Raum löschen' }).press('Enter');
   const remove = admin.getByRole('dialog', { name: 'Raum löschen' });
   await remove.getByText('mit 1 Nachricht endgültig löschen?').waitFor();
   await remove.getByRole('button', { name: 'Endgültig löschen' }).press('Enter');

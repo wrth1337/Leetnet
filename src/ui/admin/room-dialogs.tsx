@@ -4,10 +4,11 @@ import { useState, type FormEvent } from 'react';
 import { roomAccessLevels, type RoomAccess } from '@/domain/room-grants';
 import { maximumRoomNameLength } from '@/domain/room-name';
 import { Dialog, useDialogBusy } from '@/ui/components/dialog';
-import { Button, FormField } from '@/ui/components/form';
+import { Button } from '@/ui/components/button';
+import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
-import { Actions, intentForm, useAction } from './dialog-action';
-import { postForm } from './post-form';
+import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
+import { postForm } from '@/ui/components/post-form';
 import type { Room, RoomGroup } from './rooms-view';
 
 type RoomDialogProps = { room: Room | null; onClose: () => void; onChanged: () => void };
@@ -41,8 +42,8 @@ function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: ()
       <FormField id="create-room-name" name="name" label="Name des Raums" type="text" maxLength={maximumRoomNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="create-room-error">{state.message}</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
       </Actions>
     </form>
   );
@@ -78,8 +79,8 @@ function RenameBody({ room, onClose, onChanged }: { room: Room; onClose: () => v
         maxLength={maximumRoomNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="rename-room-error">{state.message}</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
       </Actions>
     </form>
   );
@@ -144,7 +145,7 @@ const messagesText = (count: number) => count === 1 ? '1 Nachricht' : `${count} 
 
 export function DeleteRoomDialog({ room, onClose, onChanged }: RoomDialogProps) {
   return (
-    <Dialog open={room !== null} title="Raum löschen" onClose={onClose}>
+    <Dialog open={room !== null} title="Raum löschen" size="sm" onClose={onClose}>
       {room && <DeleteBody room={room} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -166,8 +167,8 @@ function DeleteBody({ room, onClose, onChanged }: { room: Room; onClose: () => v
         rückgängig machen. Freigaben und Favoriten des Raums werden ebenfalls entfernt.</p>
       {state.kind === 'error' && <Notice kind="error" id="delete-room-error">{state.message}</Notice>}
       <Actions>
-        <Button danger type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>
       </Actions>
     </>
   );

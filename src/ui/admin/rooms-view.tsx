@@ -2,32 +2,58 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { GroupColor } from '@/domain/group-colors';
 import { roomAccessLabel } from '@/domain/room-grants';
-import { Button, IconButton } from '@/ui/components/form';
+import { Avatar } from '@/ui/components/avatar';
+import { Badge } from '@/ui/components/badge';
+import { Button } from '@/ui/components/button';
+import { Chips } from '@/ui/components/chip';
+import { GroupChip, GroupTag } from '@/ui/components/group-chip';
+import { DetailPanel } from '@/ui/components/detail-panel';
+import { ListRow } from '@/ui/components/list-row';
 import { Notice } from '@/ui/components/notice';
-import { EditIcon, LockIcon, PermissionsIcon, TrashIcon } from '@/ui/icons';
+import { useListSelection } from '@/ui/components/use-list-selection';
+import { ChatRoomsIcon, EditIcon, LockIcon, PermissionsIcon, TrashIcon } from '@/ui/icons';
+import { AdminHeader } from './admin-header';
 import { CreateRoomDialog, DeleteRoomDialog, RenameRoomDialog, RoomGrantsDialog } from './room-dialogs';
 
 export type Room = {
   id: string; name: string; isSystem: boolean; messageCount: number;
   grants: readonly { groupId: string; access: 'read' | 'write' }[];
 };
-export type RoomGroup = { id: string; name: string };
+export type RoomGroup = { id: string; name: string; color: GroupColor };
 
 type OpenDialog = { kind: 'create' } | { kind: 'rename' | 'grants' | 'delete'; room: Room } | null;
 
-function grantSummary(room: Room, groups: readonly RoomGroup[]) {
-  if (room.isSystem) return 'Alle Konten lesen und schreiben';
-  const parts = groups.flatMap((group) => {
+// One entry per group with access, as "Orga: Schreiben".
+function grantsOf(room: Room, groups: readonly RoomGroup[]) {
+  return groups.flatMap((group) => {
     const access = room.grants.find((grant) => grant.groupId === group.id)?.access;
-    return access ? [`${group.name}: ${roomAccessLabel(access)}`] : [];
+    return access ? [{ id: group.id, color: group.color, text: `${group.name}: ${roomAccessLabel(access)}` }] : [];
   });
-  return parts.length > 0 ? parts.join(', ') : 'Nur Admins';
+}
+
+// Who has access without any single grant.
+const withoutGrants = (room: Room) => room.isSystem ? 'Alle Konten lesen und schreiben' : 'Nur Admins';
+
+// In the list the grants stand below the name of the room.
+function GrantSummary({ room, groups }: { room: Room; groups: readonly RoomGroup[] }) {
+  const grants = room.isSystem ? [] : grantsOf(room, groups);
+  if (grants.length === 0) return withoutGrants(room);
+  return <span className="chips">{grants.map((grant) => <GroupTag key={grant.id} color={grant.color}>{grant.text}</GroupTag>)}</span>;
+}
+
+function GrantValues({ item, groups }: { item: Room; groups: readonly RoomGroup[] }) {
+  const grants = item.isSystem ? [] : grantsOf(item, groups);
+  if (grants.length === 0) return withoutGrants(item);
+  return <Chips label={`Freigaben von ${item.name}`}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
 }
 
 export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: readonly RoomGroup[] } | null }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  const selection = useListSelection(data?.rooms ?? [], '/admin/chat-rooms');
+  const selected = selection.selected;
   const refresh = () => router.refresh();
   const close = () => setDialog(null);
   // The dialog shows the room as it was last loaded; after a deletion it keeps the one it was opened with.
@@ -35,62 +61,56 @@ export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: re
     ? data?.rooms.find((room) => room.id === dialog.room.id) ?? dialog.room : null;
 
   return (
-    <section className="panel" aria-labelledby="admin-rooms-title">
-      <div className="panel-heading">
-        <h2 id="admin-rooms-title">Räume</h2>
-      </div>
-      <div className="panel-content">
+    <div className="admin-split" data-view={selected ? 'detail' : 'list'}>
+      <div className="admin-column">
+        <AdminHeader view="chat-rooms" count={data?.rooms.length}
+          action={data && <Button variant="primary" type="button" onClick={() => setDialog({ kind: 'create' })}>Raum anlegen</Button>} />
         {data === null ? (
           <Notice kind="error">Die Räume konnten nicht geladen werden. Lade die Seite erneut.</Notice>
         ) : (
           <>
-            <p>Admins dürfen in jedem Raum lesen, schreiben und moderieren.</p>
-            <div className="admin-toolbar">
-              <span className="admin-toolbar-spacer" />
-              <Button type="button" onClick={() => setDialog({ kind: 'create' })}>Raum anlegen</Button>
-            </div>
-            <div className="table-scroll">
-              <table className="data-table data-table-cards">
-                <caption className="visually-hidden">Chaträume</caption>
-                <thead>
-                  <tr><th scope="col">Raum</th><th scope="col">Freigaben</th><th scope="col">Aktionen</th></tr>
-                </thead>
-                <tbody>
-                  {data.rooms.map((room) => (
-                    <tr key={room.id}>
-                      <th scope="row">{room.name}</th>
-                      <td data-label="Freigaben">{grantSummary(room, data.groups)}</td>
-                      <td>
-                        {room.isSystem ? <span className="room-locked"><LockIcon /> Systemraum, nicht änderbar</span> : (
-                          <div className="row-actions">
-                            <IconButton label={`Freigaben: ${room.name}`} onClick={() => setDialog({ kind: 'grants', room })}>
-                              <PermissionsIcon />
-                            </IconButton>
-                            <IconButton label={`Umbenennen: ${room.name}`} onClick={() => setDialog({ kind: 'rename', room })}>
-                              <EditIcon />
-                            </IconButton>
-                            <IconButton danger label={`Löschen: ${room.name}`} onClick={() => {
-                              // The confirmation names the current number of messages.
-                              refresh();
-                              setDialog({ kind: 'delete', room });
-                            }}>
-                              <TrashIcon />
-                            </IconButton>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <p className="admin-hint">Admins dürfen in jedem Raum lesen, schreiben und moderieren.</p>
+            <ul className="list-rows" aria-label="Chaträume" ref={selection.listRef} tabIndex={-1}>
+              {data.rooms.map((room) => (
+                <ListRow key={room.id} {...selection.rowLink(room.id)} current={room.id === selected?.id}
+                  leading={<Avatar><ChatRoomsIcon /></Avatar>}
+                  title={room.name}
+                  meta={<GrantSummary room={room} groups={data.groups} />}
+                  trailing={room.isSystem && <Badge>Systemraum</Badge>} />
+              ))}
+            </ul>
           </>
         )}
       </div>
+      {data && selected && (
+        <DetailPanel key={selected.id} title={selected.name} headingRef={selection.headingRef}
+          back={selection.back} onClose={selection.close}
+          avatar={<Avatar size="lg"><ChatRoomsIcon /></Avatar>}
+          properties={[
+            { term: 'Nachrichten', value: selected.messageCount },
+            {
+              term: 'Freigaben',
+              value: <GrantValues item={selected} groups={data.groups} />,
+            },
+          ]}
+          actions={!selected.isSystem && (
+            <>
+              <Button type="button" onClick={() => setDialog({ kind: 'grants', room: selected })}><PermissionsIcon />Freigaben ändern</Button>
+              <Button type="button" onClick={() => setDialog({ kind: 'rename', room: selected })}><EditIcon />Umbenennen</Button>
+              <Button variant="danger" type="button" onClick={() => {
+                // The confirmation names the current number of messages.
+                refresh();
+                setDialog({ kind: 'delete', room: selected });
+              }}><TrashIcon />Raum löschen</Button>
+            </>
+          )}>
+          {selected.isSystem && <p className="detail-hint detail-locked"><LockIcon /> Systemraum, nicht änderbar</p>}
+        </DetailPanel>
+      )}
       <CreateRoomDialog open={dialog?.kind === 'create'} onClose={close} onChanged={refresh} />
       <RoomGrantsDialog room={chosen('grants')} groups={data?.groups ?? []} onClose={close} onChanged={refresh} />
       <RenameRoomDialog room={chosen('rename')} onClose={close} onChanged={refresh} />
       <DeleteRoomDialog room={chosen('delete')} onClose={close} onChanged={refresh} />
-    </section>
+    </div>
   );
 }
