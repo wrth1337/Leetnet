@@ -1,4 +1,5 @@
 import 'server-only';
+import type { PoolClient } from 'pg';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { generateDefaultNickname } from '@/domain/default-nickname';
 import { normalizePersonName } from '@/domain/participant-name';
@@ -8,7 +9,7 @@ import { isBuiltInAdmin } from './accounts/settings';
 import { hashPassword } from './accounts/password';
 import { getDatabasePool, inTransaction } from './database';
 import { isAdminGroupSql } from './groups';
-import { closeAccount } from './realtime/hub';
+import { endAccount } from './accounts/connections';
 
 export type CreatedParticipant = { nickname: string; password: string };
 
@@ -18,6 +19,25 @@ type Admin = Parameters<typeof canPerformGlobalAction>[0];
 
 async function isProtectedAccount(account: Admin & { id: string }, id: string): Promise<boolean> {
   return isProtectedParticipant({ id, isBuiltInAdmin: await isBuiltInAdmin(id) }, String(account.id));
+}
+
+// Every new account joins the group of the participants. Returns the new id.
+export async function insertParticipant(
+  client: PoolClient,
+  account: { nickname: string; firstName: string; lastName: string; passwordHash: string; seat: string | null },
+): Promise<string> {
+  const { rows: [created] } = await client.query<{ id: string }>(
+    `INSERT INTO accounts (nickname, first_name, last_name, password_hash, seat)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [account.nickname, account.firstName, account.lastName, account.passwordHash, account.seat],
+  );
+  const { rowCount } = await client.query(
+    `INSERT INTO group_memberships (account_id, group_id)
+     SELECT $1, participant_group_id FROM installation WHERE singleton = true`,
+    [created!.id],
+  );
+  if (rowCount !== 1) throw new Error('Installation has not been initialized.');
+  return created!.id;
 }
 
 export async function createParticipant(
@@ -40,17 +60,7 @@ export async function createParticipant(
       return await inTransaction(async (client) => {
         const { rows: nicknames } = await client.query<{ nickname: string }>('SELECT nickname FROM accounts');
         const nickname = generateDefaultNickname(firstName, lastName, nicknames.map((row) => row.nickname));
-        const { rows: [created] } = await client.query<{ id: string }>(
-          `INSERT INTO accounts (nickname, first_name, last_name, password_hash)
-           VALUES ($1, $2, $3, $4) RETURNING id`,
-          [nickname, firstName, lastName, passwordHash],
-        );
-        const { rowCount } = await client.query(
-          `INSERT INTO group_memberships (account_id, group_id)
-           SELECT $1, participant_group_id FROM installation WHERE singleton = true`,
-          [created?.id],
-        );
-        if (rowCount !== 1) throw new Error('Installation has not been initialized.');
+        await insertParticipant(client, { nickname, firstName, lastName, passwordHash, seat: null });
         return { nickname, password };
       });
     } catch (error) {
@@ -65,19 +75,19 @@ export type ParticipantRow = {
   nickname: string;
   firstName: string;
   lastName: string;
+  seat: string | null;
   status: 'active' | 'disabled';
   isAdmin: boolean;
   isBuiltInAdmin: boolean;
-  groups: string[];
+  groupIds: string[];
 };
 
 export async function listParticipants(): Promise<ParticipantRow[]> {
   const { rows } = await getDatabasePool().query<ParticipantRow>(
-    `SELECT a.id::text, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.status,
+    `SELECT a.id::text, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.seat, a.status,
             EXISTS (SELECT 1 FROM group_memberships m WHERE m.account_id = a.id AND ${isAdminGroupSql('m.group_id')}) AS "isAdmin",
             EXISTS (SELECT 1 FROM installation i WHERE i.initial_admin_id = a.id) AS "isBuiltInAdmin",
-            ARRAY(SELECT g.name FROM group_memberships m JOIN groups g ON g.id = m.group_id
-                  WHERE m.account_id = a.id ORDER BY lower(g.name)) AS groups
+            ARRAY(SELECT m.group_id::text FROM group_memberships m WHERE m.account_id = a.id) AS "groupIds"
      FROM accounts a ORDER BY a.status, lower(a.first_name), lower(a.last_name), a.id`,
   );
   return rows;
@@ -119,7 +129,7 @@ export async function resetParticipantPassword(
     await client.query('DELETE FROM sessions WHERE account_id = $1', [id]);
     return { password };
   });
-  if (result !== 'not-found') closeAccount(id);
+  if (result !== 'not-found') endAccount(id);
   return result;
 }
 
@@ -135,7 +145,7 @@ export async function disableParticipant(
     await client.query('DELETE FROM sessions WHERE account_id = $1', [id]);
     return 'disabled' as const;
   });
-  if (result === 'disabled') closeAccount(id);
+  if (result === 'disabled') endAccount(id);
   return result;
 }
 
@@ -151,9 +161,9 @@ export async function enableParticipant(
   return rowCount === 1 ? 'enabled' : 'not-found';
 }
 
-// Only accounts without own content can be deleted. Foreign keys (pages, announcements, comments, chat messages and
-// direct conversations) decide this inside the transaction, so a concurrent publish cannot slip through.
-// Chat favorites go with the account.
+// Only accounts without own content can be deleted. Foreign keys (pages, announcements, comments, chat messages,
+// direct conversations and uploaded files) decide this inside the transaction, so a concurrent publish cannot slip
+// through. Chat favorites, read states, read announcement marks and open upload sessions go with the account.
 export async function deleteParticipant(
   account: Admin & { id: string },
   id: string,
@@ -167,7 +177,7 @@ export async function deleteParticipant(
       const { rowCount } = await client.query('DELETE FROM accounts WHERE id = $1', [id]);
       return rowCount === 1 ? 'deleted' as const : 'not-found' as const;
     });
-    if (result === 'deleted') closeAccount(id);
+    if (result === 'deleted') endAccount(id);
     return result;
   } catch (error) {
     if ((error as { code?: string }).code === '23503') return 'has-content';

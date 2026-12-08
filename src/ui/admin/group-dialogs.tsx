@@ -1,10 +1,13 @@
 'use client';
 
 import type { FormEvent } from 'react';
+import { defaultGroupColor } from '@/domain/group-colors';
 import { maximumGroupNameLength } from '@/domain/group-name';
+import { ColorSwatches } from '@/ui/components/color-swatches';
 import { Dialog } from '@/ui/components/dialog';
-import { Button, FormField } from '@/ui/components/form';
-import { Actions, intentForm, useAction } from './dialog-action';
+import { Button } from '@/ui/components/button';
+import { FormField } from '@/ui/components/form';
+import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
 
 export type DialogGroup = { id: string; name: string; memberCount: number };
@@ -41,10 +44,11 @@ function CreateBody({ onClose, onChanged, onCreated }: { onClose: () => void; on
   return (
     <form onSubmit={submit} aria-describedby={state.kind === 'error' ? 'create-group-error' : undefined}>
       <FormField id="create-group-name" name="name" label="Name der Gruppe" type="text" maxLength={maximumGroupNameLength} required />
+      <ColorSwatches name="color" defaultValue={defaultGroupColor} />
       {state.kind === 'error' && <Notice kind="error" id="create-group-error">{state.message}</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
       </Actions>
     </form>
   );
@@ -84,8 +88,8 @@ function RenameBody({ group, onClose, onChanged }: { group: DialogGroup; onClose
         maxLength={maximumGroupNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="rename-group-error">{state.message}</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
       </Actions>
     </form>
   );
@@ -99,7 +103,7 @@ export function DeleteGroupDialog({ group, onClose, onChanged }: {
   onChanged: () => void;
 }) {
   return (
-    <Dialog open={group !== null} title="Gruppe löschen" onClose={onClose}>
+    <Dialog open={group !== null} title="Gruppe löschen" size="sm" onClose={onClose}>
       {group && <DeleteBody group={group} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -121,8 +125,8 @@ function DeleteBody({ group, onClose, onChanged }: { group: DialogGroup; onClose
         Mitgliedschaften und Freigaben der Gruppe werden entfernt; die Konten bleiben bestehen, verlieren aber die Rechte, die nur diese Gruppe gewährt hat.</p>
       {state.kind === 'error' && <Notice kind="error" id="delete-group-error">{state.message}</Notice>}
       <Actions>
-        <Button danger type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>
       </Actions>
     </>
   );

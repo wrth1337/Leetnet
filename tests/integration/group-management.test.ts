@@ -77,6 +77,35 @@ test('Admins verwalten Gruppen, Mitglieder und Freigaben; Teilnehmer dürfen nur
   assert.match(await (await request('/account', { headers: { Cookie: koch } })).text(), /Küche/);
   assert.match(await (await request('/admin/permissions', { headers: { Cookie: admin } })).text(), /Küche/);
 
+  // Colours: the default groups start with their own, a new group neutral or with the chosen one.
+  const colorOf = (id: string) => installation.sql(`SELECT color FROM groups WHERE id = ${id}`);
+  const adminGroupId = await installation.sql('SELECT admin_group_id FROM installation');
+  assert.equal(await colorOf(adminGroupId), 'red');
+  assert.equal(await colorOf(defaultId), 'neutral');
+  assert.equal(await colorOf(kitchenId), 'neutral');
+  const orga = await post('/admin/api/groups', admin, { name: 'Orga', color: 'green' });
+  assert.equal(orga.status, 201);
+  assert.equal(await colorOf((await orga.json() as { id: string }).id), 'green');
+  assert.equal((await post('/admin/api/groups', admin, { name: 'Bunt', color: '#ff0000' })).status, 422);
+  assert.equal(await installation.sql("SELECT count(*) FROM groups WHERE name = 'Bunt'"), '0');
+
+  assert.equal((await change(admin, { intent: 'color', color: 'teal' })).status, 200);
+  assert.equal(await colorOf(kitchenId), 'teal');
+  for (const fields of [{ intent: 'color', color: 'black' }, { intent: 'color' }] as Record<string, string>[]) {
+    assert.equal((await change(admin, fields)).status, 422);
+  }
+  assert.equal((await change(koch, { intent: 'color', color: 'pink' })).status, 403);
+  assert.equal((await change(null, { intent: 'color', color: 'pink' })).status, 401);
+  assert.equal(await colorOf(kitchenId), 'teal');
+  assert.equal((await change(admin, { intent: 'color', color: 'pink' }, '999999')).status, 404);
+  // The default groups may be recoloured too.
+  assert.equal((await change(admin, { intent: 'color', color: 'blue' }, defaultId)).status, 200);
+  assert.equal(await colorOf(defaultId), 'blue');
+  // The database refuses what the application would never write.
+  await assert.rejects(installation.sql(`UPDATE groups SET color = 'black' WHERE id = ${kitchenId}`));
+  // The profile shows each group in its colour.
+  assert.match(await (await request(`/people/${kochId}`, { headers: { Cookie: koch } })).text(), /data-color="teal"[^>]*>Küche</);
+
   // Validation and protected targets.
   assert.equal((await change(admin, { intent: 'grant', action: 'unknown.action' })).status, 422);
   assert.equal((await change(admin, { intent: 'add-member', accountId: adminId })).status, 200);

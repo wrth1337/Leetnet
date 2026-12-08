@@ -20,9 +20,8 @@ export default async function Page() {
     }),
   ]);
   return (
-    <AdminFrame current="permissions">
-      <PermissionsTabs current="groups" />
-      <GroupsView groups={groups} participants={participants} />
+    <AdminFrame current="permissions" split>
+      <GroupsView tabs={<PermissionsTabs current="groups" />} groups={groups} participants={participants} />
     </AdminFrame>
   );
 }

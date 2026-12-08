@@ -1,38 +1,49 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import type { GroupColor } from '@/domain/group-colors';
 import { canDeleteGroup, canRemoveMember, canRenameGroup } from '@/domain/group-protection';
-import { Button, IconButton } from '@/ui/components/form';
+import { Avatar } from '@/ui/components/avatar';
+import { Button, IconButton } from '@/ui/components/button';
+import { ListRow } from '@/ui/components/list-row';
+import { useListSelection } from '@/ui/components/use-list-selection';
 import { EditIcon, RemoveMemberIcon, TrashIcon } from '@/ui/icons';
+import { ColorSwatches } from '@/ui/components/color-swatches';
+import { GroupTag } from '@/ui/components/group-chip';
+import { postForm } from '@/ui/components/post-form';
 import { groupsHref, type Candidate, type Group, type Member, type Message } from './group-types';
 import { CreateGroupDialog, DeleteGroupDialog, RenameGroupDialog } from './group-dialogs';
+import { AdminHeader } from './admin-header';
 import { MembersDialog } from './members-dialog';
-import { postForm } from './post-form';
+import { postMembership, type MembershipIntent } from './membership';
 import { Notice } from '@/ui/components/notice';
+import { EmptyState } from '@/ui/components/empty-state';
 
 type OpenDialog = 'create' | 'rename' | 'delete' | 'members' | null;
 
-const personLabel = (person: Member) => `${person.nickname} (${person.firstName} ${person.lastName})`;
 const memberCount = (count: number) => count === 1 ? '1 Mitglied' : `${count} Mitglieder`;
-const groupHref = (id: string) => `${groupsHref}?group=${encodeURIComponent(id)}`;
-const isNarrow = () => window.matchMedia('(max-width: 800px)').matches;
 
-export function GroupsView({ groups, participants }: {
+export function GroupsView({ tabs, groups, participants }: {
+  // The links between the views of "Rechte"; they stand below the head.
+  tabs: ReactNode;
   groups: readonly Group[] | null;
   participants: readonly Candidate[] | null;
 }) {
   if (groups === null) {
     return (
-      <section className="panel">
-        <div className="panel-content"><Notice kind="error">Die Gruppen konnten nicht geladen werden. Lade die Seite erneut.</Notice></div>
-      </section>
+      <div className="admin-column">
+        <AdminHeader view="permissions" />
+        {tabs}
+        <Notice kind="error">Die Gruppen konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+      </div>
     );
   }
-  return <GroupsContent groups={groups} participants={participants} />;
+  return <GroupsContent tabs={tabs} groups={groups} participants={participants} />;
 }
 
-function GroupsContent({ groups, participants }: {
+function GroupsContent({ tabs, groups, participants }: {
+  tabs: ReactNode;
   groups: readonly Group[];
   participants: readonly Candidate[] | null;
 }) {
@@ -45,44 +56,17 @@ function GroupsContent({ groups, participants }: {
     setLocal(groups);
   }
   const [dialog, setDialog] = useState<OpenDialog>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const refresh = () => router.refresh();
   const close = () => setDialog(null);
 
-  // The chosen group lives in the address. Without a valid one, wide windows show the first group and
-  // narrow windows show the list.
-  const requestedId = useSearchParams().get('group');
-  const requested = local.find((group) => group.id === requestedId) ?? null;
-  const selected = requested ?? local[0] ?? null;
-  const view = requested ? 'detail' : 'list';
-
-  // On narrow windows the group and the list replace each other: move the focus into the new view.
-  const previousView = useRef(view);
-  useEffect(() => {
-    if (previousView.current === view) return;
-    previousView.current = view;
-    if (!isNarrow()) return;
-    (view === 'detail' ? headingRef.current : listRef.current)?.focus();
-  }, [view]);
-
-  function navigate(href: string) {
-    window.history.pushState(null, '', href);
-  }
-  // A plain click switches the group in place, so the page neither reloads nor scrolls; the address is kept.
-  function follow(event: MouseEvent<HTMLAnchorElement>, href: string) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    navigate(href);
-  }
+  // Without a chosen group, wide windows show the first one and narrow windows show the list.
+  const selection = useListSelection(local, groupsHref, 'group');
+  const shown = selection.selected ?? local[0] ?? null;
 
   // Adds or removes a member and returns the outcome for the caller to show where the action started.
-  async function changeMember(group: Group, intent: 'add-member' | 'remove-member', member: Member): Promise<Message> {
-    const form = new FormData();
-    form.set('intent', intent);
-    form.set('accountId', member.id);
-    const { ok, data } = await postForm(`/admin/api/groups/${group.id}`, form);
-    if (!ok) return { kind: 'error', text: data.error ?? 'Die Änderung konnte nicht gespeichert werden.' };
+  async function changeMember(group: Group, intent: MembershipIntent, member: Member): Promise<Message> {
+    const result = await postMembership(group, intent, member);
+    if (result.kind === 'error') return result;
     setLocal((current) => current.map((entry) => entry.id !== group.id ? entry : {
       ...entry,
       members: intent === 'add-member'
@@ -90,63 +74,51 @@ function GroupsContent({ groups, participants }: {
         : entry.members.filter((existing) => existing.id !== member.id),
     }));
     refresh();
-    return {
-      kind: 'ok',
-      text: intent === 'add-member' ? `${member.nickname} gehört jetzt zu „${group.name}“.` : `${member.nickname} wurde aus „${group.name}“ entfernt.`,
-    };
+    return result;
   }
 
   return (
-    <section className="panel groups-panel" aria-labelledby="permission-groups-title">
-      <div className="panel-heading">
-        <h2 id="permission-groups-title">Gruppen und Mitglieder</h2>
-      </div>
-      <div className="groups-workspace" data-view={view}>
+    <div className="admin-column admin-column-fill">
+      <AdminHeader view="permissions"
+        action={<Button variant="primary" type="button" onClick={() => setDialog('create')}>Gruppe anlegen</Button>} />
+      {tabs}
+      <div className="groups-workspace" data-view={selection.selected ? 'detail' : 'list'}>
         <div className="groups-sidebar">
-          <div className="admin-toolbar">
-            <Button type="button" onClick={() => setDialog('create')}>Gruppe anlegen</Button>
-          </div>
-          <ul className="group-list" aria-label="Gruppen" ref={listRef} tabIndex={0}>
+          <ul className="list-rows group-list" aria-label="Gruppen" ref={selection.listRef} tabIndex={0}>
             {local.map((group) => (
-              <li key={group.id}>
-                <a href={groupHref(group.id)} className="group-list-item" aria-current={group.id === selected?.id ? 'true' : undefined}
-                  onClick={(event) => follow(event, groupHref(group.id))}>
-                  <span>{group.name}</span>
-                  <span className="group-list-meta">
-                    {memberCount(group.members.length)}{group.role !== 'custom' && ' · Standardgruppe'}
-                  </span>
-                </a>
-              </li>
+              <ListRow key={group.id} {...selection.rowLink(group.id)} current={group.id === shown?.id}
+                title={<GroupTag color={group.color}>{group.name}</GroupTag>}
+                meta={`${memberCount(group.members.length)}${group.role === 'custom' ? '' : ' · Standardgruppe'}`} />
             ))}
           </ul>
         </div>
-        {selected && (
-          <GroupDetail key={selected.id} group={selected}
-            headingRef={headingRef} onBack={(event) => follow(event, groupsHref)}
+        {shown && (
+          <GroupDetail key={shown.id} group={shown}
+            headingRef={selection.headingRef} back={selection.back}
             onRename={() => setDialog('rename')} onDelete={() => setDialog('delete')}
             onManageMembers={() => setDialog('members')} onChangeMember={changeMember} />
         )}
       </div>
       <CreateGroupDialog open={dialog === 'create'} onClose={close} onChanged={refresh}
-        onCreated={(id) => navigate(groupHref(id))} />
-      <MembersDialog group={dialog === 'members' && selected ? selected : null} participants={participants}
+        onCreated={(id) => selection.select(id)} />
+      <MembersDialog group={dialog === 'members' && shown ? shown : null} participants={participants}
         onClose={close} onChangeMember={changeMember} />
-      <RenameGroupDialog group={dialog === 'rename' && selected ? toDialogGroup(selected) : null} onClose={close} onChanged={refresh} />
-      <DeleteGroupDialog group={dialog === 'delete' && selected ? toDialogGroup(selected) : null} onClose={close} onChanged={refresh} />
-    </section>
+      <RenameGroupDialog group={dialog === 'rename' && shown ? toDialogGroup(shown) : null} onClose={close} onChanged={refresh} />
+      <DeleteGroupDialog group={dialog === 'delete' && shown ? toDialogGroup(shown) : null} onClose={close} onChanged={refresh} />
+    </div>
   );
 }
 
 const toDialogGroup = (group: Group) => ({ id: group.id, name: group.name, memberCount: group.members.length });
 
-function GroupDetail({ group, headingRef, onBack, onRename, onDelete, onManageMembers, onChangeMember }: {
+function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMembers, onChangeMember }: {
   group: Group;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  onBack: (event: MouseEvent<HTMLAnchorElement>) => void;
+  back: { href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void };
   onRename: () => void;
   onDelete: () => void;
   onManageMembers: () => void;
-  onChangeMember: (group: Group, intent: 'add-member' | 'remove-member', member: Member) => Promise<Message>;
+  onChangeMember: (group: Group, intent: MembershipIntent, member: Member) => Promise<Message>;
 }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Message | null>(null);
@@ -159,7 +131,7 @@ function GroupDetail({ group, headingRef, onBack, onRename, onDelete, onManageMe
 
   return (
     <section aria-labelledby="group-detail-title" className="group-detail">
-      <a href={groupsHref} className="group-back" onClick={onBack}>Zurück</a>
+      <a className="detail-back" {...back}>Zurück</a>
       <div className="group-detail-head">
         <div>
           <h3 id="group-detail-title" ref={headingRef} tabIndex={-1}>{group.name}</h3>
@@ -167,18 +139,23 @@ function GroupDetail({ group, headingRef, onBack, onRename, onDelete, onManageMe
         </div>
         <div className="dialog-actions">
           {canRenameGroup(group.role) && <IconButton label={`Umbenennen: ${group.name}`} onClick={onRename}><EditIcon /></IconButton>}
-          {canDeleteGroup(group.role) && <IconButton danger label={`Löschen: ${group.name}`} onClick={onDelete}><TrashIcon /></IconButton>}
+          {canDeleteGroup(group.role) && <IconButton variant="danger" label={`Löschen: ${group.name}`} onClick={onDelete}><TrashIcon /></IconButton>}
         </div>
       </div>
+      <GroupColorChoice group={group} />
       <div className="member-head">
         <h4>Mitglieder ({group.members.length})</h4>
         <Button type="button" onClick={onManageMembers}>Mitglieder hinzufügen</Button>
       </div>
-      {group.members.length === 0 ? <p className="member-empty">Diese Gruppe hat keine Mitglieder.</p> : (
-        <ul className="member-list" tabIndex={0} aria-label={`Mitglieder von ${group.name}`}>
+      {group.members.length === 0 ? <EmptyState className="member-empty">Diese Gruppe hat keine Mitglieder.</EmptyState> : (
+        <ul className="list-rows member-list" tabIndex={0} aria-label={`Mitglieder von ${group.name}`}>
           {group.members.map((member) => (
-            <li key={member.id}>
-              <span>{personLabel(member)}</span>
+            <li key={member.id} className="list-row">
+              <Avatar id={member.id} size="sm">{`${member.firstName.charAt(0)}${member.lastName.charAt(0)}`.toUpperCase()}</Avatar>
+              <span className="list-row-main">
+                <span className="list-row-title">{member.nickname}</span>
+                <span className="list-row-meta">{member.firstName} {member.lastName}</span>
+              </span>
               {canRemoveMember(group.role, member) && (
                 <IconButton disabled={busy} label={`${member.nickname} aus ${group.name} entfernen`}
                   onClick={() => void remove(member)}><RemoveMemberIcon /></IconButton>
@@ -191,5 +168,47 @@ function GroupDetail({ group, headingRef, onBack, onRename, onDelete, onManageMe
         {result && <Notice kind={result.kind === 'error' ? 'error' : 'success'}>{result.text}</Notice>}
       </div>
     </section>
+  );
+}
+
+// A chosen colour is saved right away. The arrow keys choose one colour after the other, so the saves run in
+// order and only the latest choice is sent.
+function GroupColorChoice({ group }: { group: Group }) {
+  const router = useRouter();
+  const [color, setColor] = useState(group.color);
+  const [result, setResult] = useState<Message | null>(null);
+  const saved = useRef(group.color);
+  const latest = useRef(group.color);
+  const queue = useRef(Promise.resolve());
+
+  async function save(next: GroupColor) {
+    if (latest.current !== next) return;
+    const form = new FormData();
+    form.set('intent', 'color');
+    form.set('color', next);
+    const { ok, data } = await postForm(`/admin/api/groups/${group.id}`, form);
+    if (ok) {
+      saved.current = next;
+      setResult({ kind: 'ok', text: `Die Farbe von „${group.name}“ wurde gespeichert.` });
+      router.refresh();
+    } else if (latest.current === next) {
+      latest.current = saved.current;
+      setColor(saved.current);
+      setResult({ kind: 'error', text: data.error ?? 'Die Farbe konnte nicht gespeichert werden.' });
+    }
+  }
+
+  function choose(next: GroupColor) {
+    latest.current = next;
+    setColor(next);
+    setResult(null);
+    queue.current = queue.current.then(() => save(next));
+  }
+
+  return (
+    <div className="group-color">
+      <ColorSwatches name="group-color" value={color} onChange={choose} />
+      {result && <Notice kind={result.kind === 'error' ? 'error' : 'success'}>{result.text}</Notice>}
+    </div>
   );
 }

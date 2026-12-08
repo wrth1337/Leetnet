@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
 
 test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein Mitglied zu.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -21,7 +21,7 @@ test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein M
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Rechte' }).press('Enter'),
@@ -108,7 +108,7 @@ test('Beim Wechsel zwischen Gruppen springen weder Seitenhöhe noch Scrollpositi
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Rechte' }).press('Enter'),
@@ -119,13 +119,12 @@ test('Beim Wechsel zwischen Gruppen springen weder Seitenhöhe noch Scrollpositi
   const measure = () => page.evaluate(() => ({
     scrollY: window.scrollY,
     height: document.documentElement.scrollHeight,
-    panel: document.querySelector('.groups-panel')!.getBoundingClientRect().height,
+    panel: document.querySelector('.groups-workspace')!.getBoundingClientRect().height,
     pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
   }));
-  // Scroll the page a little so that a jump to the top would show.
-  await page.mouse.wheel(0, 120);
-  await page.waitForFunction(() => window.scrollY > 0);
+  // The groups fill the window, so the page itself never scrolls.
   const baseline = await measure();
+  assert.equal(baseline.height, 700);
   assert.equal(baseline.pageOverflow, false);
 
   const groupList = page.getByRole('list', { name: 'Gruppen' });
@@ -276,13 +275,13 @@ test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga in
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Rechte' }).press('Enter'),
   ]);
 
-  const grants = page.getByRole('table', { name: 'Raumfreigaben je Gruppe' });
+  const grants = page.getByRole('table', { name: 'Freigaben je Gruppe' });
   const orga = grants.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Orga', exact: true }) });
   assert.deepEqual(await orga.getByRole('listitem').allInnerTexts(), ['Orga intern: Schreiben']);
 
@@ -290,5 +289,5 @@ test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga in
     page.waitForURL('**/admin/chat-rooms'),
     page.getByRole('link', { name: 'Freigaben unter „Chaträume“ ändern' }).press('Enter'),
   ]);
-  await page.getByRole('table', { name: 'Chaträume' }).getByText('Orga: Schreiben').waitFor();
+  await page.getByRole('list', { name: 'Chaträume' }).getByText('Orga: Schreiben').waitFor();
 });

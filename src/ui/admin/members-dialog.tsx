@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { canRemoveMember } from '@/domain/group-protection';
+import { canAddMember, canRemoveMember } from '@/domain/group-protection';
 import { filterParticipants } from '@/domain/participant-search';
 import { sortParticipants, type MemberSort, type MemberSortKey } from '@/domain/participant-sort';
 import { Dialog, useDialogBusy } from '@/ui/components/dialog';
-import { Button, FormField } from '@/ui/components/form';
+import { Button } from '@/ui/components/button';
+import { FormField } from '@/ui/components/form';
 import type { Candidate, Group, Member, Message } from './group-types';
-import { Actions } from './dialog-action';
+import { Actions } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
 
 type ChangeMember = (group: Group, intent: 'add-member' | 'remove-member', member: Member) => Promise<Message>;
@@ -26,7 +27,7 @@ export function MembersDialog({ group, participants, onClose, onChangeMember }: 
   onChangeMember: ChangeMember;
 }) {
   return (
-    <Dialog open={group !== null} title="Mitglieder verwalten" wide onClose={onClose}>
+    <Dialog open={group !== null} title="Mitglieder verwalten" size="wide" onClose={onClose}>
       {group && <Body group={group} participants={participants} onClose={onClose} onChangeMember={onChangeMember} />}
     </Dialog>
   );
@@ -55,8 +56,8 @@ function Body({ group, participants, onClose, onChangeMember }: {
 
   const members = new Map(group.members.map((member) => [member.id, member]));
   const isMember = (person: { id: string }) => members.has(person.id);
-  // Disabled accounts can only be added back through reactivation, but a disabled member can still be removed.
-  const everyone = participants.filter((person) => person.status === 'active' || isMember(person));
+  // Accounts that cannot be added only show as members, so that they can still be removed.
+  const everyone = participants.filter((person) => canAddMember(person) || isMember(person));
   const rows = sortParticipants(filterParticipants(everyone, { query, status: 'all' }), sort, isMember);
 
   async function change(person: Candidate) {
@@ -105,7 +106,7 @@ function Body({ group, participants, onClose, onChangeMember }: {
                         {!member
                           ? <Button type="button" disabled={busy} aria-label={`Hinzufügen: ${person.nickname}`} onClick={() => void change(person)}>Hinzufügen</Button>
                           : canRemoveMember(group.role, member)
-                            ? <Button type="button" danger disabled={busy} aria-label={`Entfernen: ${person.nickname}`} onClick={() => void change(person)}>Entfernen</Button>
+                            ? <Button type="button" variant="danger" disabled={busy} aria-label={`Entfernen: ${person.nickname}`} onClick={() => void change(person)}>Entfernen</Button>
                             : <span>Nicht entfernbar</span>}
                       </td>
                     </tr>

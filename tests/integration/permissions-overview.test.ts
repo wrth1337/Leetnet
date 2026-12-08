@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 // The rows of the room grant table as rendered: group name, then one entry per room.
 function roomGrantRows(html: string) {
-  const table = html.match(/<caption[^>]*>Raumfreigaben je Gruppe<\/caption>[\s\S]*?<\/table>/)?.[0];
+  const table = html.match(/<caption[^>]*>Freigaben je Gruppe<\/caption>[\s\S]*?<\/table>/)?.[0];
   assert.ok(table, 'the room grant table is missing');
   const body = table.slice(table.indexOf('<tbody'));
   const text = (part: string) => part.replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, '');
