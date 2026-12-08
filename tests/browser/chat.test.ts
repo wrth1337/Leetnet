@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
-import { openMainMenu, openUserMenuEntry } from '../fixtures/user-menu';
+import { openSidebar, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 async function signIn(page: Page, origin: string, nickname: string, password: string) {
@@ -39,7 +39,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Tina', 'Passwort-Chat-1');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), ['Startseite', 'Chat']);
+  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), ['Startseite', 'Chat', 'Dateien', 'Ankündigungen']);
   await Promise.all([page.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
 
   assert.equal(await navigation.getByRole('link', { name: 'Chat', exact: true }).getAttribute('aria-current'), 'page');
@@ -49,11 +49,11 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   assert.ok(await list.getByRole('heading', { level: 2, name: 'Chats' }).isVisible());
   assert.ok(await list.getByRole('searchbox', { name: 'Chats durchsuchen' }).isVisible());
   assert.ok(await list.getByRole('button', { name: 'Neuer Chat' }).isVisible());
-  // The live connection of the signed-in session comes up on its own.
-  await list.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
   const general = list.getByRole('link', { name: 'Allgemein' });
   assert.equal(await general.getAttribute('aria-current'), 'page');
   const conversation = page.getByRole('region', { name: 'Gespräch' });
+  // The live connection of the signed-in session comes up on its own; the conversation head shows it.
+  await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
   assert.ok(await conversation.getByRole('heading', { level: 2, name: 'Allgemein' }).isVisible());
   await conversation.getByText('Noch keine Nachrichten. Schreib die erste!').waitFor();
   // The input field has the focus right after opening the chat.
@@ -63,7 +63,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   // Narrow screens show the list first, without horizontal scrolling; the entry sits behind the menu button.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(`${origin}/`);
-  await openMainMenu(page);
+  await openSidebar(page);
   await Promise.all([page.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
   assert.ok(await list.isVisible());
   assert.equal(await page.getByRole('region', { name: 'Gespräch' }).count(), 0);
@@ -237,6 +237,7 @@ test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst
   await conversation.getByText('Schreib Pixel die erste Nachricht.').waitFor();
   assert.ok(await conversation.getByRole('heading', { level: 2, name: 'Pixel' }).isVisible());
   assert.ok(await conversation.getByText('Paul Pixel').isVisible());
+  assert.ok(await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).isVisible());
   await tina.waitForFunction(() => document.activeElement?.id === 'chat-message');
 
   // The empty conversation is in neither list.
@@ -446,33 +447,38 @@ test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue 
   await signIn(tina, origin, 'Tina', 'Passwort-Chat-1');
   const navigation = tina.getByRole('navigation', { name: 'Hauptnavigation' });
   await Promise.all([tina.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
-  const list = tina.getByRole('region', { name: 'Chats' });
-  await list.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  const conversation = tina.getByRole('region', { name: 'Gespräch' });
+  await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
   await tina.getByRole('textbox', { name: 'Nachricht an Allgemein' }).fill('Bin noch da');
 
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, origin, 'Admin', 'Admin-Test-123');
-  await Promise.all([admin.waitForURL('**/admin/settings'), openUserMenuEntry(admin, 'Verwaltung')]);
+  await Promise.all([admin.waitForURL('**/admin/settings'), openAdminArea(admin)]);
   await Promise.all([
     admin.waitForURL('**/admin/participants'),
     admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Teilnehmer' }).click(),
   ]);
-  await admin.getByRole('button', { name: 'Aktionen: Tina' }).click();
-  await admin.getByRole('button', { name: 'Passwort neu setzen: Tina' }).click();
+  await admin.getByRole('list', { name: 'Teilnehmerkonten' }).getByRole('link', { name: /@Tina/ }).click();
+  await admin.getByRole('button', { name: 'Passwort neu setzen', exact: true }).click();
   const dialog = admin.getByRole('dialog', { name: 'Passwort neu setzen' });
   await dialog.getByRole('button', { name: 'Neues Passwort erzeugen' }).click();
   const newPassword = await dialog.locator('dd code').innerText();
 
   // The open chat says so without being touched; the typed text stays.
-  await list.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
+  await conversation.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
   await tina.getByRole('status').filter({ hasText: 'Du bist abgemeldet.' }).waitFor();
   assert.ok(await tina.getByRole('button', { name: 'Senden' }).isDisabled());
   assert.equal(await tina.getByRole('textbox', { name: 'Nachricht an Allgemein' }).inputValue(), 'Bin noch da');
 
+  // Narrow screens show only the list after "Zurück"; it says so too.
+  await tina.setViewportSize({ width: 390, height: 800 });
+  const list = tina.getByRole('region', { name: 'Chats' });
+  await list.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
   await Promise.all([tina.waitForURL('**/?login=required&next=%2Fchat#login'), list.getByRole('link', { name: 'Anmelden' }).press('Enter')]);
+  await tina.setViewportSize({ width: 1280, height: 800 });
   await tina.getByText('Melde dich an, um fortzufahren.').waitFor();
   await tina.getByLabel('Nickname').fill('Tina');
   await tina.getByLabel('Passwort').fill(newPassword);
   await Promise.all([tina.waitForURL(`${origin}/chat`), tina.getByLabel('Passwort').press('Enter')]);
-  await list.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
 });

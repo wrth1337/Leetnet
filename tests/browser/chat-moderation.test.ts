@@ -27,7 +27,7 @@ test('Admins löschen eine Raumnachricht per Tastatur; Leser sehen „Nachricht 
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await signIn(page, origin, nickname, password);
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
-    await page.getByRole('region', { name: 'Chats' }).getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+    await page.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
     await page.getByRole('log').getByText('Unpassender Spruch').waitFor();
     return page;
   };
@@ -41,8 +41,10 @@ test('Admins löschen eine Raumnachricht per Tastatur; Leser sehen „Nachricht 
   const opacity = () => remove.evaluate((element) => getComputedStyle(element.closest('.chat-moderation')!).opacity);
   await admin.mouse.move(0, 0);
   assert.equal(await opacity(), '0');
-  // From the history, Tab reaches the button and makes it visible.
+  // From the history, Tab reaches the sender's name and then the button, which becomes visible.
   await log.focus();
+  await admin.keyboard.press('Tab');
+  assert.ok(await log.getByRole('link', { name: 'Tina' }).evaluate((element) => element === document.activeElement));
   await admin.keyboard.press('Tab');
   assert.ok(await remove.evaluate((element) => element === document.activeElement));
   assert.equal(await opacity(), '1');
@@ -50,6 +52,22 @@ test('Admins löschen eine Raumnachricht per Tastatur; Leser sehen „Nachricht 
   const dialog = admin.getByRole('dialog', { name: 'Nachricht löschen' });
   await dialog.getByRole('button', { name: 'Abbrechen' }).press('Enter');
   await log.getByText('Unpassender Spruch').waitFor();
+  // Reopening before the browser has delivered the close event of the first dialog keeps the new one open.
+  // A string, because tsx would add its name helper to a function declared in the page.
+  await remove.evaluate((button) => new Function('button', `
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    return (async () => {
+      await nextFrame(); await nextFrame();
+      button.click();
+      await nextFrame(); await nextFrame();
+      document.querySelector('dialog[open] .dialog-actions button').click();
+      await Promise.resolve();
+      button.click();
+      await nextFrame(); await nextFrame();
+    })();
+  `)(button));
+  assert.ok(await dialog.isVisible());
+  await dialog.getByRole('button', { name: 'Abbrechen' }).press('Enter');
   await remove.press('Enter');
   await dialog.getByRole('button', { name: 'Löschen' }).press('Enter');
   await dialog.waitFor({ state: 'hidden' });

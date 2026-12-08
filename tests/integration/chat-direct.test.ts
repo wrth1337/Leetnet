@@ -81,7 +81,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
   await t.test('Die Personensuche nennt alle aktiven Konten außer dem eigenen alphabetisch.', async () => {
     const { people } = await read<{ people: ChatPerson[] }>(cookies.anna, '/chat/people');
     assert.deepEqual(people.map((person) => person.nickname), ['Admin', 'Ben', 'Cleo', 'Dora']);
-    assert.deepEqual(people[1], { id: ben, nickname: 'Ben', firstName: 'Ben', lastName: 'Berg', initials: 'BB' });
+    assert.deepEqual(people[1], { id: ben, nickname: 'Ben', firstName: 'Ben', lastName: 'Berg', initials: 'BB', seat: null });
     for (const path of ['/chat/people', '/chat/list', `/chat/direct/${ben}/messages`]) {
       assert.equal((await get(null, path)).status, 401, path);
     }

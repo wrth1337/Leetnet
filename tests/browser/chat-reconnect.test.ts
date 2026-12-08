@@ -37,7 +37,7 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   await page.getByLabel('Passwort').fill('Passwort-Chat-1');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
-  const status = (text: RegExp) => page.getByRole('region', { name: 'Chats' }).getByRole('status').filter({ hasText: text }).waitFor();
+  const status = (text: RegExp) => page.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: text }).waitFor();
   await status(/^Verbunden$/);
   const log = page.getByRole('log');
   await log.getByText('Alter Spruch').waitFor();
