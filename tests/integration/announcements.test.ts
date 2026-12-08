@@ -29,15 +29,15 @@ test('Ankündigungen und Seiten haben getrennte Rechte, und eine zurückgenommen
   const fields = { title: 'Pizza bis 19 Uhr bestellen', body: 'Bestellung in der Küche abgeben.' };
 
   // Both directions of the separation, plus anonymous and foreign-origin requests.
-  assert.equal((await post('/announcements', null, fields)).status, 401);
-  assert.equal((await post('/announcements', koch, fields, false)).status, 403);
-  assert.equal((await post('/announcements', martina, fields)).status, 403);
-  assert.equal((await post('/announcements', gast, fields)).status, 403);
+  assert.equal((await post('/announcements/create', null, fields)).status, 401);
+  assert.equal((await post('/announcements/create', koch, fields, false)).status, 403);
+  assert.equal((await post('/announcements/create', martina, fields)).status, 403);
+  assert.equal((await post('/announcements/create', gast, fields)).status, 403);
   assert.equal((await post('/pages', koch, fields)).status, 403);
-  assert.equal((await post('/announcements', koch, { title: ' ', body: 'x' })).status, 422);
+  assert.equal((await post('/announcements/create', koch, { title: ' ', body: 'x' })).status, 422);
   assert.equal(await installation.sql('SELECT (SELECT count(*) FROM pages) + (SELECT count(*) FROM announcements)'), '0');
 
-  const created = await post('/announcements', koch, fields);
+  const created = await post('/announcements/create', koch, fields);
   assert.equal(created.status, 200);
   const { id } = await created.json() as { id: string };
   assert.equal(await installation.sql(`SELECT count(*) FROM announcements WHERE id = ${id}`), '1');
@@ -62,8 +62,8 @@ test('Ankündigungen und Seiten haben getrennte Rechte, und eine zurückgenommen
   assert.equal((await post(`/pages/${pageId}/update`, koch, update)).status, 403);
   assert.equal((await post(`/announcements/${pageId}/update`, koch, update)).status, 404);
   assert.equal((await post(`/announcements/${pageId}/withdraw`, koch, { state: 'withdraw' })).status, 404);
-  const homeText = await home();
-  assert.match(homeText, /Netzwerk und Strom/);
+  // A page that is not in the navigation is no important page of the home page.
+  assert.doesNotMatch(await home(), /Netzwerk und Strom/);
 
   // Withdrawing removes it from the home page; the address still works, and it can be restored.
   assert.equal((await post(`/announcements/${id}/withdraw`, koch, { state: 'withdraw' })).status, 303);

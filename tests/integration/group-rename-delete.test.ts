@@ -33,7 +33,7 @@ test('Gruppen werden umbenannt und gelöscht; Standardgruppen und Rechte bleiben
       headers: { ...(cookie ? { Cookie: cookie } : {}), Origin: origin },
       body: new URLSearchParams(fields),
     });
-  const announce = () => request('/announcements', {
+  const announce = () => request('/announcements/create', {
     method: 'POST', redirect: 'manual',
     headers: { Cookie: koch, Origin: origin },
     body: new URLSearchParams({ title: 'Pizza', body: 'Bis 19 Uhr bestellen.' }),
