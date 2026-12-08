@@ -2,10 +2,12 @@
 
 import { useState, type FormEvent } from 'react';
 import { maximumPersonNameLength } from '@/domain/participant-name';
+import { maximumSeatLength } from '@/domain/seat';
 import { Dialog } from '@/ui/components/dialog';
 import { CopyButton } from '@/ui/components/copy-button';
-import { Button, FormField } from '@/ui/components/form';
-import { Actions, intentForm, useAction } from './dialog-action';
+import { Button } from '@/ui/components/button';
+import { FormField } from '@/ui/components/form';
+import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
 
 export type DialogParticipant = { id: string; nickname: string; firstName: string; lastName: string };
@@ -42,8 +44,8 @@ function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: ()
         <Notice kind="success">Das Konto wurde angelegt. Gib diese Zugangsdaten weiter; das Passwort wird nur jetzt angezeigt.</Notice>
         <Credentials nickname={state.data.nickname} password={state.data.password} passwordLabel="Standardpasswort" />
         <Actions>
-          <Button type="button" onClick={reset}>Weiteren anlegen</Button>
           <Button type="button" onClick={onClose}>Schließen</Button>
+          <Button type="button" onClick={reset}>Weiteren anlegen</Button>
         </Actions>
       </>
     );
@@ -54,8 +56,8 @@ function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: ()
       <FormField id="participant-last-name" name="lastName" label="Nachname" type="text" maxLength={maximumPersonNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="create-participant-error">{state.message}</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="submit" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}</Button>
       </Actions>
     </form>
   );
@@ -85,8 +87,41 @@ function EditNamesBody({ participant, onClose, onChanged }: { participant: Dialo
       {state.kind === 'error' && <Notice kind="error" id="edit-names-error">{state.message}</Notice>}
       {state.kind === 'done' && <Notice kind="success">Die Namen wurden gespeichert.</Notice>}
       <Actions>
-        <Button type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{state.kind === 'done' ? 'Schließen' : 'Abbrechen'}</Button>
+        <Button type="submit" variant="primary" disabled={state.kind === 'saving'}>Speichern</Button>
+      </Actions>
+    </form>
+  );
+}
+
+export type SeatParticipant = DialogParticipant & { seat: string | null };
+
+export function EditSeatDialog({ participant, onClose, onChanged }: { participant: SeatParticipant | null; onClose: () => void; onChanged: () => void }) {
+  return (
+    <Dialog open={participant !== null} title="Platz bearbeiten" onClose={onClose}>
+      {participant && <EditSeatBody participant={participant} onClose={onClose} onChanged={onChanged} />}
+    </Dialog>
+  );
+}
+
+function EditSeatBody({ participant, onClose, onChanged }: { participant: SeatParticipant; onClose: () => void; onChanged: () => void }) {
+  const { state, run } = useAction<unknown>(participantUrl(participant.id), onChanged);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    form.set('intent', 'seat');
+    void run(form);
+  }
+  return (
+    <form onSubmit={submit} aria-describedby={state.kind === 'error' ? 'edit-seat-error' : undefined}>
+      <p>Konto <code>{participant.nickname}</code></p>
+      <FormField id="edit-seat" name="seat" label="Platz (optional)" type="text" defaultValue={participant.seat ?? ''}
+        maxLength={maximumSeatLength} autoComplete="off" help="Etwa „B12“. Leer lassen, um den Platz zu entfernen." />
+      {state.kind === 'error' && <Notice kind="error" id="edit-seat-error">{state.message}</Notice>}
+      {state.kind === 'done' && <Notice kind="success">Der Platz wurde gespeichert.</Notice>}
+      <Actions>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{state.kind === 'done' ? 'Schließen' : 'Abbrechen'}</Button>
+        <Button type="submit" variant="primary" disabled={state.kind === 'saving'}>Speichern</Button>
       </Actions>
     </form>
   );
@@ -116,8 +151,8 @@ function ResetPasswordBody({ participant, onClose, onChanged }: { participant: D
       <p>Für <code>{participant.nickname}</code> wird ein neues Passwort erzeugt. Das alte Passwort und bestehende Sitzungen enden sofort.</p>
       {state.kind === 'error' && <Notice kind="error" id="reset-error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('password'))}>Neues Passwort erzeugen</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('password'))}>Neues Passwort erzeugen</Button>
       </Actions>
     </>
   );
@@ -127,7 +162,7 @@ export type StatusChange = { participant: DialogParticipant; kind: 'disable' | '
 
 export function StatusDialog({ change, onClose, onChanged }: { change: StatusChange | null; onClose: () => void; onChanged: () => void }) {
   return (
-    <Dialog open={change !== null} title={change?.kind === 'enable' ? 'Konto reaktivieren' : 'Konto deaktivieren'} onClose={onClose}>
+    <Dialog open={change !== null} title={change?.kind === 'enable' ? 'Konto reaktivieren' : 'Konto deaktivieren'} size="sm" onClose={onClose}>
       {change && <StatusBody change={change} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -151,10 +186,10 @@ function StatusBody({ change, onClose, onChanged }: { change: StatusChange; onCl
         : <>Konto <code>{change.participant.nickname}</code> deaktivieren? Es kann sich nicht mehr anmelden, Seiten, Ankündigungen, Kommentare und Gruppen bleiben erhalten.</>}</p>
       {state.kind === 'error' && <Notice kind="error" id="status-error">{state.message}</Notice>}
       <Actions>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm(change.kind))}>
           {enabling ? 'Reaktivieren' : 'Deaktivieren'}
         </Button>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
       </Actions>
     </>
   );
@@ -162,7 +197,7 @@ function StatusBody({ change, onClose, onChanged }: { change: StatusChange; onCl
 
 export function DeleteDialog({ participant, onClose, onChanged }: { participant: DialogParticipant | null; onClose: () => void; onChanged: () => void }) {
   return (
-    <Dialog open={participant !== null} title="Konto löschen" onClose={onClose}>
+    <Dialog open={participant !== null} title="Konto löschen" size="sm" onClose={onClose}>
       {participant && <DeleteBody participant={participant} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -187,10 +222,10 @@ function DeleteBody({ participant, onClose, onChanged }: { participant: DialogPa
       <p>Konto <code>{participant.nickname}</code> ({participant.firstName} {participant.lastName}) endgültig löschen? Das lässt sich nicht rückgängig machen. Mitgliedschaften und Sitzungen werden entfernt.</p>
       {error && <Notice kind="error" id="delete-error">{error}</Notice>}
       <Actions>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
         {hasContent
           ? <Button type="button" disabled={disable.state.kind === 'saving'} onClick={() => void disable.run(intentForm('disable'))}>Stattdessen deaktivieren</Button>
-          : <Button danger type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>}
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+          : <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>Endgültig löschen</Button>}
       </Actions>
     </>
   );
