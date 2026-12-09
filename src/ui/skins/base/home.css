@@ -1,0 +1,327 @@
+/* Home page of a signed-in account: head, figures for admins, then announcements beside chats and pages. */
+
+/* The whole width of the content area, not the reading width of other views. */
+.view.home-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-greeting {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.home-columns {
+  display: grid;
+  /* In a narrow window the side column takes no more than the chat list does. */
+  grid-template-columns: minmax(0, 1fr) min(var(--width-list), 40%);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.home-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.home-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* As high as a button, so the heads of both columns stay level with or without actions. */
+.home-section-head {
+  min-height: var(--space-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.home-section-head h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--font-size-section-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-tight);
+}
+
+.home-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.home-figures,
+.home-announcements,
+.home-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.home-figures li {
+  display: grid;
+}
+
+.home-figure {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.home-figure:hover {
+  background: linear-gradient(var(--state-hover), var(--state-hover)), var(--surface-raised);
+}
+
+.home-figure-name,
+.home-figure-note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.home-figure-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.home-figure-value {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.home-announcements {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.home-announcement {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--space-11);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.home-announcement-latest {
+  margin-bottom: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.home-announcement-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.home-announcement-title {
+  margin: 0;
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.home-announcement-latest .home-announcement-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-section-title);
+  font-weight: var(--weight-heading);
+}
+
+.home-announcement-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The title link covers the whole announcement, which then shows its focus ring inside. */
+.home-announcement:hover {
+  background: var(--state-hover);
+}
+
+.home-announcement-latest:hover {
+  background: linear-gradient(var(--state-hover), var(--state-hover)), var(--surface-raised);
+}
+
+.home-announcement-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.home-announcement-latest .home-announcement-title a::after {
+  border-radius: var(--radius-lg);
+}
+
+.home-announcement-title a:focus-visible {
+  outline: none;
+}
+
+.home-announcement-title a:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.home-excerpt {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.home-announcement:not(.home-announcement-latest) .home-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The author's name stays a link of its own above the title link that covers the row. */
+.home-meta .person-link {
+  position: relative;
+  z-index: 1;
+}
+
+.home-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.home-comments .icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.announcement-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.announcement-more {
+  justify-self: center;
+}
+
+.announcement-links {
+  display: flex;
+  justify-content: center;
+}
+
+.home-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+}
+
+/* In CS 1.6 the raised surface only stands out by its edge. */
+.home-tile:not(.home-tile-announcement) {
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+}
+
+.home-tile-announcement {
+  background: var(--warning-subtle);
+  color: var(--warning);
+}
+
+.home-chats .chat-entry {
+  min-height: var(--space-11);
+}
+
+.home-page-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-11);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.home-page-link:hover {
+  background: var(--state-hover);
+}
+
+.home-page-link:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.home-page-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.home-page-link > .icon {
+  color: var(--text-muted);
+}
+
+@media (max-width: 800px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .home-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-section-head .button,
+  .announcement-links .button,
+  .announcement-more {
+    min-height: var(--space-11);
+  }
+}
