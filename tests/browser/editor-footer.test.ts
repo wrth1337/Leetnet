@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
 
 test('Die Formatierungshilfe öffnet sich per Tastatur, der Zeichenzähler läuft mit und die Seite lässt sich speichern.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +15,7 @@ test('Die Formatierungshilfe öffnet sich per Tastatur, der Zeichenzähler läuf
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const adminNavigation = page.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([page.waitForURL('**/admin/pages'), adminNavigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);

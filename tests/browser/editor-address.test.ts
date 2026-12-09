@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 test('Nach dem ersten Speichern bleibt der Beitrag unter seiner Bearbeiten-Adresse geöffnet.', async (t) => {
@@ -39,7 +39,7 @@ test('Nach dem ersten Speichern bleibt der Beitrag unter seiner Bearbeiten-Adres
     },
   ]) {
     await member.goto(origin);
-    await Promise.all([member.waitForURL(`**/${collection}/new`), member.getByRole('link', { name: button }).press('Enter')]);
+    await Promise.all([member.waitForURL(`**/${collection}/new`), member.getByRole('link', { name: button }).first().press('Enter')]);
     await member.getByRole('heading', { name: newHeading }).waitFor();
     widths.push(await editorWidth(member));
     await member.getByLabel('Titel').fill('Netzwerk und Strom');
@@ -61,17 +61,29 @@ test('Nach dem ersten Speichern bleibt der Beitrag unter seiner Bearbeiten-Adres
 
   // The admin area keeps its own address, and its editor has the same width.
   const admin = await signIn('Admin', 'Admin-Test-123');
-  await openUserMenuEntry(admin, 'Verwaltung');
+  await openAdminArea(admin);
   const navigation = admin.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([admin.waitForURL('**/admin/pages'), navigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);
   await Promise.all([admin.waitForURL('**/admin/pages/new'), admin.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+  // Its editor has a single head: the title of the editor below the way back to the list.
+  const crumbs = admin.getByRole('navigation', { name: 'Brotkrumenpfad' });
+  assert.deepEqual(await admin.getByRole('heading', { level: 1 }).allInnerTexts(), ['Seite verfassen']);
+  assert.deepEqual(await crumbs.getByRole('listitem').allInnerTexts(), ['Verwaltung', 'Seiten', 'Seite verfassen']);
+  assert.equal(await crumbs.getByRole('link', { name: 'Seiten' }).getAttribute('href'), '/admin/pages');
   const adminWidth = await editorWidth(admin);
   for (const width of widths) assert.ok(Math.abs(width - adminWidth) <= 1, `Editor ${width} px, Verwaltung ${adminWidth} px`);
+  // On a wide screen the editor stops growing and stays in the middle.
+  await admin.setViewportSize({ width: 1920, height: 900 });
+  const [area, editor] = [(await admin.locator('.app-content').boundingBox())!, (await admin.locator('.content-editor').boundingBox())!];
+  assert.equal(Math.round(editor.width), 960);
+  assert.ok(Math.abs((editor.x - area.x) - (area.x + area.width - editor.x - editor.width)) <= 2);
+  await admin.setViewportSize({ width: 1280, height: 800 });
   await admin.getByLabel('Titel').fill('Turniere');
   await admin.getByLabel('Text', { exact: true }).fill('Samstag ab 14 Uhr.');
   await admin.getByRole('button', { name: 'Speichern' }).press('Enter');
   await admin.waitForURL(/\/admin\/pages\/\d+\/edit$/);
   await admin.getByRole('heading', { name: 'Seite bearbeiten' }).waitFor();
+  assert.deepEqual(await crumbs.getByRole('listitem').allInnerTexts(), ['Verwaltung', 'Seiten', 'Seite bearbeiten']);
   // A further save updates the same page.
   await admin.getByLabel('Titel').fill('Turnierplan');
   await admin.getByRole('button', { name: 'Speichern' }).press('Enter');

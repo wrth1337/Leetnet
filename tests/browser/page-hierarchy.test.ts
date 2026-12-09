@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { interactive, openAdminArea } from '../fixtures/user-menu';
+import { openRowMenu } from '../fixtures/row-menu';
 
 test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und folgt vom Menü dem Brotkrumenpfad zurück.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +16,7 @@ test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und fo
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/pages'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Seiten' }).press('Enter'),
@@ -24,7 +25,10 @@ test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und fo
   const createPage = async (title: string, parent?: string) => {
     await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
     await page.getByLabel('Titel').fill(title);
-    if (parent) await page.getByLabel('Übergeordnete Seite').selectOption({ label: parent });
+    if (parent) {
+      await page.getByRole('combobox', { name: 'Übergeordnete Seite' }).click();
+      await page.getByRole('option', { name: parent, exact: true }).click();
+    }
     await page.getByLabel('Text', { exact: true }).fill(`Alles zu ${title}.`);
     await page.getByRole('button', { name: 'Speichern' }).press('Enter');
     await page.getByText('Die Seite ist gespeichert.').waitFor();
@@ -38,29 +42,36 @@ test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und fo
   const titles = page.getByRole('table', { name: 'Seiten' }).getByRole('rowheader').getByRole('link');
   assert.deepEqual(await titles.allInnerTexts(), ['Netzwerk', 'LAN', 'WLAN']);
   assert.equal(await page.locator('th.subpage-title').count(), 2);
+  await openRowMenu(page, 'Netzwerk');
   await Promise.all([
     page.waitForURL('**/admin/pages?navigation=saved*'),
     page.getByRole('button', { name: /In Navigation aufnehmen\s*: Netzwerk/ }).press('Enter'),
   ]);
 
   // Reordering with the keyboard.
+  await openRowMenu(page, 'WLAN');
   await Promise.all([
     page.waitForURL('**/admin/pages?order=saved*'),
     page.getByRole('button', { name: 'Nach oben: WLAN' }).press('Enter'),
   ]);
   assert.deepEqual(await titles.allInnerTexts(), ['Netzwerk', 'WLAN', 'LAN']);
+  await openRowMenu(page, 'WLAN');
   assert.equal(await page.getByRole('button', { name: 'Nach oben: WLAN' }).isDisabled(), true);
+  await page.keyboard.press('Escape');
 
   // A parent with subpages offers no parent of its own.
+  await openRowMenu(page, 'Netzwerk');
   await Promise.all([page.waitForURL('**/admin/pages/*/edit'), page.getByRole('link', { name: 'Bearbeiten: Netzwerk' }).press('Enter')]);
   await page.getByText('Diese Seite hat Unterseiten').waitFor();
   assert.equal(await page.getByLabel('Übergeordnete Seite').count(), 0);
 
-  // Open a subpage through the dropdown; the parent is its first entry.
+  // Open a subpage through the sidebar: the parent stays a link, its button shows the subpages below it.
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  const menu = navigation.getByRole('button', { name: 'Netzwerk' });
-  await menu.press('Enter');
-  assert.deepEqual(await navigation.locator('.disclosure-list a').allInnerTexts(), ['Netzwerk', 'WLAN', 'LAN']);
+  await page.goto(origin);
+  const expand = await interactive(navigation.getByRole('button', { name: 'Unterseiten von „Netzwerk“' }));
+  assert.equal(await navigation.getByRole('link', { name: 'LAN', exact: true }).count(), 0);
+  await expand.press('Enter');
+  assert.deepEqual(await navigation.getByRole('list', { name: 'Seiten' }).getByRole('link').allInnerTexts(), ['Netzwerk', 'WLAN', 'LAN']);
   await Promise.all([page.waitForURL('**/pages/*'), navigation.getByRole('link', { name: 'LAN', exact: true }).press('Enter')]);
   await page.getByRole('heading', { level: 1, name: 'LAN' }).waitFor();
   const breadcrumb = page.getByRole('navigation', { name: 'Brotkrumenpfad' });
@@ -72,11 +83,12 @@ test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und fo
   assert.equal(await breadcrumb.count(), 0);
 
   // The delete confirmation names the subpages, which stay as pages of their own.
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/pages'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Seiten' }).press('Enter'),
   ]);
+  await openRowMenu(page, 'Netzwerk');
   await page.getByRole('button', { name: 'Löschen: Netzwerk' }).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Seite löschen' });
   await dialog.waitFor();

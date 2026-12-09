@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openMainMenu, openUserMenuEntry } from '../fixtures/user-menu';
+import { openSidebar, openUserMenuEntry } from '../fixtures/user-menu';
 
 test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horizontales Scrollen und begrenzt Seitentext.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -44,7 +44,7 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
 
       // Narrow screens keep the main navigation behind the menu button.
       if (width < 800) {
-        await openMainMenu(page);
+        await openSidebar(page);
       }
       const navigationLinks = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link');
       const linkCount = await navigationLinks.count();
@@ -57,12 +57,17 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
     }
 
     if (width === 1920) {
-      const shellWidth = await page.locator('.site-shell').evaluate((element) => element.getBoundingClientRect().width);
-      assert.ok(shellWidth >= 1350 && shellWidth <= 1400, `Seitengerüst ist bei 1920 px ${shellWidth} px breit`);
+      const content = (await page.locator('.app-content').boundingBox())!;
+      const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+      assert.ok(content.x === 240 && content.x + content.width === clientWidth - 8,
+        `Die Inhaltsfläche reicht bei 1920 px von ${content.x} bis ${content.x + content.width} px`);
     }
 
     if (width >= 1280) {
       await page.goto(`${origin}/pages/${pageId}`);
+      const [area, article] = [(await page.locator('.app-content').boundingBox())!, (await page.locator('.view-article').boundingBox())!];
+      const [left, right] = [article.x - area.x, area.x + area.width - article.x - article.width];
+      assert.ok(Math.abs(left - right) <= 2, `Die Seite steht bei ${width} px nicht mittig: links ${left} px, rechts ${right} px`);
       const measure = await page.locator('.content-body').evaluate((element) => {
         const probe = document.createElement('div');
         probe.style.cssText = 'position:absolute;visibility:hidden;width:75ch';

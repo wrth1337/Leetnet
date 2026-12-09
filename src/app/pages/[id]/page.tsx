@@ -11,6 +11,8 @@ import { readPartyName } from '@/server/party-name';
 import { listNavigationPages, readPage } from '@/server/pages';
 import { Markdown } from '@/ui/markdown';
 import { SiteShell } from '@/ui/components/site-shell';
+import { ButtonLink } from '@/ui/components/button';
+import { ViewHeader } from '@/ui/components/view-header';
 
 const loadPage = cache(readPage);
 
@@ -28,32 +30,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName}
       navigation={await listNavigationPages()} currentPageId={page.id}>
-      <main className="page-view" id="start" tabIndex={-1}>
-        <div className="page-view-column">
-          {page.parent && (
-            <nav className="breadcrumb" aria-label="Brotkrumenpfad">
-              <ol>
-                <li><a href="/">Startseite</a></li>
-                <li><a href={`/pages/${page.parent.id}`}>{page.parent.title}</a></li>
-                <li aria-current="page">{page.title}</li>
-              </ol>
-            </nav>
-          )}
-          <article aria-labelledby="content-title">
-            <header className="page-view-header">
-              <div className="page-view-title">
-                <h1 id="content-title">{page.title}</h1>
-                {canEditPage(account, page) && (
-                  <a className="button button-small" href={showAdmin ? `/admin/pages/${page.id}/edit` : `/pages/${page.id}/edit`}>Bearbeiten</a>
-                )}
-              </div>
-              <p className="content-meta">
-                Zuletzt geändert am <time dateTime={page.updatedAt.toISOString()}>{formatLongDay(page.updatedAt)}</time> · Autor: {page.authorName}
-              </p>
-            </header>
-            <div className="content-body"><Markdown source={page.body} /></div>
-          </article>
-        </div>
+      <main className="view" id="start" tabIndex={-1}>
+        <article className="view-article" aria-labelledby="content-title">
+          <ViewHeader
+            crumbs={page.parent ? [{ label: 'Startseite', href: '/' }, { label: page.parent.title, href: `/pages/${page.parent.id}` }, { label: page.title }] : undefined}
+            title={page.title} titleId="content-title"
+            action={canEditPage(account, page) && (
+              <ButtonLink size="sm" href={showAdmin ? `/admin/pages/${page.id}/edit` : `/pages/${page.id}/edit`}>Bearbeiten</ButtonLink>
+            )}>
+            <p className="content-meta">
+              Zuletzt geändert am <time dateTime={page.updatedAt.toISOString()}>{formatLongDay(page.updatedAt)}</time> · Autor: {page.authorName}
+            </p>
+          </ViewHeader>
+          <div className="content-body"><Markdown source={page.body} /></div>
+        </article>
       </main>
     </SiteShell>
   );

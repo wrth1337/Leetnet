@@ -5,6 +5,7 @@ import { formatDay } from '@/domain/time-format';
 import { listAllPages, listNavigationPages } from '@/server/pages';
 import { readPartyName } from '@/server/party-name';
 import { SiteShell } from '@/ui/components/site-shell';
+import { ViewHeader } from '@/ui/components/view-header';
 import { PageList } from '@/ui/page-list';
 
 export const metadata: Metadata = { title: 'Alle Seiten' };
@@ -17,15 +18,11 @@ export default async function Page() {
   });
   return (
     <SiteShell user={headerUserOf(account)} partyName={await readPartyName()} navigation={await listNavigationPages()}>
-      <main className="page-view" id="start" tabIndex={-1}>
-        <div className="page-view-column">
-          <header className="page-view-header">
-            <div className="page-view-title"><h1>Alle Seiten</h1></div>
-          </header>
-          <PageList pages={pages && pages.map(({ id, title, authorName, own, updatedAt }) => ({
-            id, title, authorName, own, updatedAt: updatedAt.toISOString(), updatedDay: formatDay(updatedAt),
-          }))} />
-        </div>
+      <main className="view" id="start" tabIndex={-1}>
+        <ViewHeader title="Alle Seiten" />
+        <PageList pages={pages && pages.map(({ id, title, authorName, own, updatedAt }) => ({
+          id, title, authorName, own, updatedAt: updatedAt.toISOString(), updatedDay: formatDay(updatedAt),
+        }))} />
       </main>
     </SiteShell>
   );

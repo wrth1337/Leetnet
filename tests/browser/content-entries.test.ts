@@ -41,11 +41,11 @@ test('Redaktion und Küche erreichen Verfassen, ältere Seiten und zurückgenomm
     if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: true });
   };
 
-  // Editor: writes a page through the button, then finds an older one that the home page no longer shows.
+  // Editor: writes a page through the button, then finds an older one that the home page does not show.
   const editor = await signIn('Martina');
   await goHome(editor);
   await screenshot(editor, 'home-editor');
-  const pagesSection = editor.getByRole('region', { name: 'Seiten' });
+  const pagesSection = editor.getByRole('region', { name: 'Wichtige Seiten' });
   assert.equal(await pagesSection.getByRole('link', { name: 'Alte Anreise' }).count(), 0);
   await Promise.all([editor.waitForURL('**/pages/new'), pagesSection.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
   await editor.getByLabel('Titel').fill('Netzwerk und Strom');
@@ -73,7 +73,7 @@ test('Redaktion und Küche erreichen Verfassen, ältere Seiten und zurückgenomm
   assert.equal(await cook.getByRole('link', { name: 'Seite verfassen' }).count(), 0);
   await Promise.all([
     cook.waitForURL('**/announcements/withdrawn'),
-    announcements.getByRole('link', { name: 'Zurückgenommene Ankündigungen' }).press('Enter'),
+    announcements.getByRole('link', { name: 'Zurückgenommene' }).press('Enter'),
   ]);
   await screenshot(cook, 'withdrawn');
   await Promise.all([

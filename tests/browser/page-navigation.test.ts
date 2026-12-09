@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
+import { openRowMenu } from '../fixtures/row-menu';
 
 test('Ein Admin nimmt „Netzwerk und Strom“ in die Navigation auf; die Seitenadresse bleibt nach dem Entfernen gültig.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -27,28 +28,29 @@ test('Ein Admin nimmt „Netzwerk und Strom“ in die Navigation auf; die Seiten
   const menuEntry = (page: Awaited<ReturnType<typeof browser.newPage>>) =>
     page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Netzwerk und Strom' });
 
-  // Admin: preview on the home page, then add the menu entry.
+  // Admin: no important page on the home page yet, then add the menu entry.
   const admin = await browser.newPage();
   await signIn(admin, 'Admin', 'Admin-Test-123');
   await admin.goto(origin);
-  const preview = admin.locator('.page-preview');
-  assert.equal(await preview.count(), 1);
-  assert.match(await preview.innerText(), /Netzwerk und Strom/);
-  const previewText = await preview.locator('p').first().innerText();
-  assert.ok(previewText.endsWith('…') && previewText.length <= 201, previewText);
+  const important = admin.getByRole('region', { name: 'Wichtige Seiten' });
+  await important.getByText('Noch keine Seiten in der Navigation.').waitFor();
   assert.equal(await menuEntry(admin).count(), 0);
 
-  await Promise.all([admin.waitForURL('**/admin/settings'), openUserMenuEntry(admin, 'Verwaltung')]);
+  await Promise.all([admin.waitForURL('**/admin/settings'), openAdminArea(admin)]);
   await Promise.all([
     admin.waitForURL('**/admin/pages'),
     admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Seiten' }).press('Enter'),
   ]);
+  await openRowMenu(admin, 'Netzwerk und Strom');
   await Promise.all([
     admin.waitForURL('**/admin/pages?navigation=saved*'),
     admin.getByRole('button', { name: /In Navigation aufnehmen/ }).press('Enter'),
   ]);
   assert.match(await admin.getByRole('status').innerText(), /Navigation wurde gespeichert/);
   assert.equal(await menuEntry(admin).count(), 1);
+
+  await admin.goto(origin);
+  assert.equal(await important.getByRole('link', { name: 'Netzwerk und Strom' }).count(), 1);
 
   // Participant: opens the page through the menu.
   const member = await browser.newPage();
@@ -75,6 +77,7 @@ test('Ein Admin nimmt „Netzwerk und Strom“ in die Navigation auf; die Seiten
   await admin.goto(`${origin}/admin/pages`);
 
   // Admin removes the entry; the permanent address keeps working.
+  await openRowMenu(admin, 'Netzwerk und Strom');
   await Promise.all([
     admin.waitForURL('**/admin/pages?navigation=saved*'),
     admin.getByRole('button', { name: /Aus Navigation entfernen/ }).press('Enter'),
