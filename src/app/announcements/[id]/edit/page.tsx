@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const partyName = await readPartyName();
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages()}>
-      <main className="editor-page" id="start" tabIndex={-1}>
+      <main className="view" id="start" tabIndex={-1}>
         <ContentEditor kind="announcement" content={announcement} />
       </main>
     </SiteShell>

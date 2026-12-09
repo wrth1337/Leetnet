@@ -15,12 +15,17 @@ import { readPartyName } from '@/server/party-name';
 import { listNavigationPages } from '@/server/pages';
 import { formatDay, formatExactTime } from '@/domain/time-format';
 import { CommentSection } from '@/ui/comments/comment-section';
-import { IconButton, IconLink } from '@/ui/components/form';
+import { IconButton, IconLink } from '@/ui/components/button';
 import { EditIcon, HideIcon, ShowIcon } from '@/ui/icons';
 import { Markdown } from '@/ui/markdown';
 import { SiteShell } from '@/ui/components/site-shell';
+import { MarkAnnouncementRead } from '@/ui/notifications/mark-announcement-read';
 import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
+import { Avatar } from '@/ui/components/avatar';
+import { Badge } from '@/ui/components/badge';
+import { ViewHeader } from '@/ui/components/view-header';
+import { PersonLink } from '@/ui/components/person-link';
 
 const loadAnnouncement = cache(readAnnouncement);
 
@@ -42,57 +47,53 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return null;
   });
   return (
-    <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages()}>
-      <main className="page-view" id="start" tabIndex={-1}>
-        <div className="page-view-column">
-          <article aria-labelledby="content-title">
-            <header className="page-view-header">
-              <div className="page-view-title">
-                <h1 id="content-title">{announcement.title}</h1>
-                <span className={announcement.withdrawn ? 'badge badge-warning' : 'badge'}>
-                  {announcement.withdrawn ? 'Zurückgenommen' : 'Aktiv'}
-                </span>
+    <SiteShell page="announcements" user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages()}>
+      <main className="view" id="start" tabIndex={-1}>
+        <MarkAnnouncementRead id={announcement.id} />
+        <article className="view-article" aria-labelledby="content-title">
+          <ViewHeader title={announcement.title} titleId="content-title"
+            crumbs={[{ label: 'Ankündigungen', href: '/announcements' }, { label: announcement.title }]}
+            badge={<Badge tone={announcement.withdrawn ? 'warning' : 'success'}>{announcement.withdrawn ? 'Zurückgenommen' : 'Aktiv'}</Badge>}
+            action={canEdit && (
+              <div className="content-toolbar-actions" role="group" aria-label="Werkzeugleiste">
+                <IconLink href={showAdmin ? `/admin/announcements/${announcement.id}/edit` : `/announcements/${announcement.id}/edit`}
+                  label="Bearbeiten"><EditIcon /></IconLink>
+                <form method="post" action={`/announcements/${announcement.id}/withdraw`}>
+                  <input type="hidden" name="state" value={announcement.withdrawn ? 'restore' : 'withdraw'} />
+                  <IconButton type="submit" label={announcement.withdrawn ? 'Wieder veröffentlichen' : 'Von der Startseite nehmen'}>
+                    {announcement.withdrawn ? <ShowIcon /> : <HideIcon />}
+                  </IconButton>
+                </form>
               </div>
-              <div className="byline">
-                <span className="avatar avatar-small" aria-hidden="true">
+            )}>
+            <div className="byline">
+              <PersonLink id={announcement.authorId} avatarOnly>
+                <Avatar id={announcement.authorId} size="sm">
                   {initialsOf(announcement.authorFirstName, announcement.authorLastName, announcement.authorName)}
-                </span>
-                <p className="content-meta">
-                  {announcement.authorName} · Veröffentlicht am{' '}
-                  <time dateTime={announcement.createdAt.toISOString()}>{formatExactTime(announcement.createdAt)}</time>
-                </p>
-              </div>
-              {canEdit && (
-                <div className="content-toolbar">
-                  <div className="content-toolbar-actions" role="group" aria-label="Werkzeugleiste">
-                    <IconLink href={showAdmin ? `/admin/announcements/${announcement.id}/edit` : `/announcements/${announcement.id}/edit`}
-                      label="Bearbeiten"><EditIcon /></IconLink>
-                    <form method="post" action={`/announcements/${announcement.id}/withdraw`}>
-                      <input type="hidden" name="state" value={announcement.withdrawn ? 'restore' : 'withdraw'} />
-                      <IconButton type="submit" label={announcement.withdrawn ? 'Wieder veröffentlichen' : 'Von der Startseite nehmen'}>
-                        {announcement.withdrawn ? <ShowIcon /> : <HideIcon />}
-                      </IconButton>
-                    </form>
-                  </div>
-                  {withdrawal === 'saved' && <Notice kind="success">Die Änderung wurde gespeichert.</Notice>}
-                </div>
-              )}
-              <FormFailureNotice code={parseFormFailure(error)} />
-            </header>
-            <div className="content-body"><Markdown source={announcement.body} /></div>
-          </article>
-          <CommentSection announcementId={announcement.id} open={acceptsComments(announcement)} now={new Date().toISOString()}
-            comments={comments && comments.map((comment) => ({
-              id: comment.id,
-              authorName: comment.authorName,
-              initials: initialsOf(comment.authorFirstName, comment.authorLastName, comment.authorName),
-              body: comment.body,
-              createdAt: comment.createdAt.toISOString(),
-              exactTime: formatExactTime(comment.createdAt),
-              day: formatDay(comment.createdAt),
-              canDelete: canDeleteComment(account, comment),
-            }))} />
-        </div>
+                </Avatar>
+              </PersonLink>
+              <p className="content-meta">
+                <PersonLink id={announcement.authorId}>{announcement.authorName}</PersonLink> · Veröffentlicht am{' '}
+                <time dateTime={announcement.createdAt.toISOString()}>{formatExactTime(announcement.createdAt)}</time>
+              </p>
+            </div>
+            {withdrawal === 'saved' && <Notice kind="success">Die Änderung wurde gespeichert.</Notice>}
+            <FormFailureNotice code={parseFormFailure(error)} />
+          </ViewHeader>
+          <div className="content-body"><Markdown source={announcement.body} /></div>
+        </article>
+        <CommentSection announcementId={announcement.id} open={acceptsComments(announcement)} now={new Date().toISOString()}
+          comments={comments && comments.map((comment) => ({
+            id: comment.id,
+            authorId: comment.authorId,
+            authorName: comment.authorName,
+            initials: initialsOf(comment.authorFirstName, comment.authorLastName, comment.authorName),
+            body: comment.body,
+            createdAt: comment.createdAt.toISOString(),
+            exactTime: formatExactTime(comment.createdAt),
+            day: formatDay(comment.createdAt),
+            canDelete: canDeleteComment(account, comment),
+          }))} />
       </main>
     </SiteShell>
   );

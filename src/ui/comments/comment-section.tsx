@@ -6,14 +6,18 @@ import { maximumCommentLength } from '@/domain/comments';
 import { splitLinks } from '@/domain/links';
 import { characterCount, cleanText } from '@/domain/text';
 import { formatRelativeTime } from '@/domain/time-format';
-import { Actions, useAction } from '@/ui/admin/dialog-action';
-import { postForm } from '@/ui/admin/post-form';
+import { Actions, useAction } from '@/ui/components/dialog-action';
+import { postForm } from '@/ui/components/post-form';
 import { Dialog } from '@/ui/components/dialog';
-import { Button, IconButton } from '@/ui/components/form';
+import { Button, IconButton } from '@/ui/components/button';
 import { TrashIcon } from '@/ui/icons';
 import { Notice } from '@/ui/components/notice';
+import { Avatar } from '@/ui/components/avatar';
+import { EmptyState } from '@/ui/components/empty-state';
+import { PersonLink } from '@/ui/components/person-link';
 
 export type CommentView = {
+  authorId: string;
   id: string;
   authorName: string;
   initials: string;
@@ -39,15 +43,17 @@ export function CommentSection({ announcementId, comments, open, now }: {
       {comments === null ? (
         <Notice kind="error">Die Kommentare konnten nicht geladen werden. Lade die Seite erneut.</Notice>
       ) : comments.length === 0 ? (
-        <p>Noch keine Kommentare.</p>
+        <EmptyState compact>Noch keine Kommentare.</EmptyState>
       ) : (
         <ol className="comment-list">
           {comments.map((comment) => (
             <li key={comment.id} className="comment">
-              <span className="avatar avatar-small" aria-hidden="true">{comment.initials}</span>
+              <PersonLink id={comment.authorId} avatarOnly>
+                <Avatar id={comment.authorId} size="sm">{comment.initials}</Avatar>
+              </PersonLink>
               <div className="comment-main">
                 <p className="comment-meta">
-                  <strong>{comment.authorName}</strong>
+                  <strong><PersonLink id={comment.authorId}>{comment.authorName}</PersonLink></strong>
                   <time dateTime={comment.createdAt} title={comment.exactTime}>
                     {formatRelativeTime(Date.parse(comment.createdAt), current) ?? comment.day}
                   </time>
@@ -59,7 +65,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
                 </p>
               </div>
               {comment.canDelete && (
-                <IconButton label={`Kommentar von ${comment.authorName} löschen`} danger onClick={() => setDeleting(comment)}>
+                <IconButton label={`Kommentar von ${comment.authorName} löschen`} variant="danger" onClick={() => setDeleting(comment)}>
                   <TrashIcon />
                 </IconButton>
               )}
@@ -69,8 +75,8 @@ export function CommentSection({ announcementId, comments, open, now }: {
       )}
       {open
         ? <CommentForm url={url} onSaved={() => router.refresh()} />
-        : <p>Diese Ankündigung ist zurückgenommen. Neue Kommentare sind nicht möglich.</p>}
-      <Dialog open={deleting !== null} title="Kommentar löschen" onClose={() => setDeleting(null)}>
+        : <p className="form-help">Diese Ankündigung ist zurückgenommen. Neue Kommentare sind nicht möglich.</p>}
+      <Dialog open={deleting !== null} title="Kommentar löschen" size="sm" onClose={() => setDeleting(null)}>
         {deleting && (
           <DeleteBody url={`${url}/${deleting.id}/delete`} authorName={deleting.authorName}
             onClose={() => setDeleting(null)} onChanged={() => router.refresh()} />
@@ -116,14 +122,14 @@ function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {
 
   return (
     <form className="comment-form" method="post" action={url} onSubmit={(event) => void submit(event)}>
-      <label htmlFor="comment-body">Dein Kommentar</label>
+      <label htmlFor="comment-body" className="form-label">Dein Kommentar</label>
       <textarea className="form-input" id="comment-body" name="body" rows={3} required value={text} readOnly={busy}
         aria-describedby="comment-count"
         onChange={(event) => { setText(event.target.value); setMessage(null); }} />
       <p id="comment-count" className="editor-count">{length} / {maximumCommentLength} Zeichen</p>
       {message && <Notice kind={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</Notice>}
       <div className="comment-actions">
-        <Button primary type="submit" disabled={busy}>{busy ? 'Wird gesendet …' : 'Kommentieren'}</Button>
+        <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Wird gesendet …' : 'Kommentieren'}</Button>
       </div>
     </form>
   );
@@ -146,8 +152,8 @@ function DeleteBody({ url, authorName, onClose, onChanged }: {
       <p>Kommentar von {authorName} endgültig löschen? Das lässt sich nicht rückgängig machen.</p>
       {state.kind === 'error' && <Notice kind="error" id="delete-comment-error">{state.message}</Notice>}
       <Actions>
-        <Button danger type="button" disabled={state.kind === 'saving'} onClick={() => void run(new FormData())}>Endgültig löschen</Button>
         <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(new FormData())}>Endgültig löschen</Button>
       </Actions>
     </>
   );

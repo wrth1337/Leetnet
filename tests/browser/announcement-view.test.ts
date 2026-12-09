@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
 
 test('Eine Ankündigung wird von der Startseite aus geöffnet und über die Werkzeugleiste zurückgenommen.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +15,7 @@ test('Eine Ankündigung wird von der Startseite aus geöffnet und über die Werk
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/announcements'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Ankündigungen' }).press('Enter'),
