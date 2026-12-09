@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Page } from 'playwright';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
+import { interactive, openAdminArea } from '../fixtures/user-menu';
+import { openRowMenu } from '../fixtures/row-menu';
 
 test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat einen Namen und zeigt ihn bei Tastaturfokus als Tooltip.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +16,7 @@ test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat eine
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
 
   // Give every view rows with icon buttons: a participant, a page and an announcement.
@@ -27,15 +28,16 @@ test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat eine
   await dialog.getByLabel('Nachname').press('Enter');
   await dialog.getByText('Standardpasswort').waitFor();
   await page.keyboard.press('Escape');
-  await page.getByRole('row').filter({ hasText: 'BWirth' }).waitFor();
-  // Participant actions are bundled in a menu with visible labels; each entry keeps an icon and names the account.
-  const actions = await interactive(page.getByRole('button', { name: 'Aktionen: BWirth' }));
-  await actions.press('Enter');
-  const entries = page.getByRole('row').filter({ hasText: 'BWirth' }).locator('.disclosure-list button');
-  assert.deepEqual(await entries.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))),
-    ['Namen bearbeiten: BWirth', 'Passwort neu setzen: BWirth', 'Deaktivieren: BWirth', 'Löschen: BWirth']);
-  assert.equal(await entries.locator('svg.icon[aria-hidden="true"]').count(), 4);
-  await page.keyboard.press('Escape');
+  // Participant actions sit in the detail panel with visible labels and an icon; closing is an icon button.
+  const row = await interactive(page.getByRole('list', { name: 'Teilnehmerkonten' }).getByRole('link', { name: /@BWirth/ }));
+  await row.press('Enter');
+  const details = page.getByRole('complementary', { name: 'Details: Benjamin Wirth' });
+  const actions = details.locator('.detail-actions button');
+  await actions.first().waitFor();
+  assert.deepEqual((await actions.allInnerTexts()).map((text) => text.trim()),
+    ['Namen bearbeiten', 'Platz bearbeiten', 'Passwort neu setzen', 'Deaktivieren', 'Konto löschen']);
+  assert.equal(await actions.locator('svg.icon[aria-hidden="true"]').count(), 5);
+  await expectNamedTooltips(page, 'Teilnehmer', 1);
 
   await Promise.all([page.waitForURL('**/admin/permissions'), navigation.getByRole('link', { name: 'Rechte' }).press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/permissions/groups'), page.getByRole('navigation', { name: 'Rechte' }).getByRole('link', { name: 'Gruppen' }).press('Enter')]);
@@ -59,7 +61,7 @@ test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat eine
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');
   await page.getByText('Die Seite ist gespeichert.').waitFor();
   await Promise.all([page.waitForURL('**/admin/pages'), page.getByRole('button', { name: 'Abbrechen' }).press('Enter')]);
-  await expectNamedTooltips(page, 'Seiten', 2);
+  await expectNamedEntries(page, 'Netzwerk und Strom', ['Bearbeiten', 'In Navigation aufnehmen', 'Löschen']);
 
   await Promise.all([page.waitForURL('**/admin/announcements'), navigation.getByRole('link', { name: 'Ankündigungen' }).press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Neue Ankündigung' }).press('Enter')]);
@@ -68,8 +70,18 @@ test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat eine
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');
   await page.getByText('Die Ankündigung ist gespeichert.').waitFor();
   await Promise.all([page.waitForURL('**/admin/announcements'), page.getByRole('button', { name: 'Abbrechen' }).press('Enter')]);
-  await expectNamedTooltips(page, 'Ankündigungen', 2);
+  await expectNamedEntries(page, 'Pizza bis 19 Uhr bestellen', ['Bearbeiten', 'Zurücknehmen', 'Löschen']);
 });
+
+// The actions of a table row sit in its menu; each entry keeps an icon and names the row.
+async function expectNamedEntries(page: Page, name: string, labels: string[]) {
+  await openRowMenu(page, name);
+  const entries = page.locator('main .disclosure-list:not([hidden]) :is(a, button)');
+  assert.deepEqual(await entries.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label'))),
+    labels.map((label) => `${label}: ${name}`));
+  assert.equal(await entries.locator('svg.icon[aria-hidden="true"]').count(), labels.length);
+  await page.keyboard.press('Escape');
+}
 
 // Focuses every icon button of the open view with the keyboard and checks name, tooltip and icon.
 async function expectNamedTooltips(page: Page, view: string, minimum: number) {

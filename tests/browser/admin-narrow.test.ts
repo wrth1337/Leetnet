@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Locator, type Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
-import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
+import { interactive, openAdminArea, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const views = [
@@ -10,6 +10,7 @@ const views = [
   { label: 'Teilnehmer', path: 'participants' },
   { label: 'Rechte', path: 'permissions' },
   { label: 'Chaträume', path: 'chat-rooms' },
+  { label: 'Dateiablage', path: 'files' },
   { label: 'Seiten', path: 'pages' },
   { label: 'Ankündigungen', path: 'announcements' },
 ];
@@ -48,12 +49,13 @@ async function expectInWindow(page: Page, locator: Locator, where: string) {
 }
 
 async function openAdminView(page: Page, view: (typeof views)[number]) {
+  await openSidebar(page);
   const link = page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: view.label, exact: true });
   await Promise.all([page.waitForURL(`**/admin/${view.path}`), link.press('Enter')]);
   await page.getByRole('heading', { level: 1, name: view.label }).waitFor();
 }
 
-test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmeraktionen sind gebündelt und per Tastatur erreichbar.', async (t) => {
+test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmeraktionen stehen im Detailpanel und sind per Tastatur erreichbar.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -105,7 +107,7 @@ test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmerakti
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${origin}/account`);
       assert.equal(await page.locator('html').getAttribute('data-skin'), skin);
-      await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+      await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
       for (const view of views) {
         const where = `${view.label}, ${skin}, ${width}px`;
         await openAdminView(page, view);
@@ -113,25 +115,29 @@ test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmerakti
         if (width < 800) await expectFits(page, where);
       }
 
+      // Participants are a list; on narrow screens the chosen one takes its place.
       await openAdminView(page, views[1]!);
-      const rows = page.getByRole('table', { name: 'Teilnehmerkonten' }).locator('tbody tr');
+      const rows = page.getByRole('list', { name: 'Teilnehmerkonten' }).getByRole('link');
       assert.equal(await rows.count(), 3);
-      for (const row of await rows.all()) assert.equal(await row.getByRole('button').count(), 1);
-      if (width >= 800) {
-        // One button per row: no row grows by wrapping its actions.
-        for (const row of await rows.all()) assert.ok((await row.boundingBox())!.height <= 80, `participant row is too high at ${width}px`);
-      }
-      // The menu of the last row is not clipped by the table and stays inside the window.
-      const last = await interactive(rows.last().getByRole('button'));
-      await last.focus();
+      await (await interactive(rows.filter({ hasText: '@MSchmidtHohenstein' }))).press('Enter');
+      const details = page.getByRole('complementary', { name: 'Details: Maximiliane Schmidt-Hohenstein' });
+      await details.waitFor();
+      assert.equal(await rows.first().isVisible(), width >= 800);
+      await expectFits(page, `participant details, ${skin}, ${width}px`);
+      await screenshot(page, `participant-details-${skin}-${width}`);
+
+      // The menu of the last page row is not clipped by the table and stays inside the window.
+      await openAdminView(page, views[5]!);
+      const lastRow = page.getByRole('table', { name: 'Seiten' }).locator('tbody tr').last();
+      await (await interactive(lastRow.getByRole('button'))).focus();
       await page.keyboard.press('Enter');
-      const list = rows.last().locator('.disclosure-list');
+      const list = lastRow.locator('.disclosure-list');
       await expectInWindow(page, list, `row menu, ${skin}, ${width}px`);
       assert.ok(await list.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 12));
       }), `row menu is covered, ${skin}, ${width}px`);
-      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/participants-menu-${skin}-${width}.png` });
+      if (process.env.SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/pages-menu-${skin}-${width}.png` });
       await page.keyboard.press('Escape');
     }
 
@@ -153,25 +159,24 @@ test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmerakti
     await page.keyboard.press('Escape');
   }
 
-  // Verwaltung → Teilnehmer → an action, by keyboard only.
+  // Verwaltung → Teilnehmer → an account → an action, by keyboard only.
   await page.goto(`${origin}/account`);
-  await Promise.all([page.waitForURL('**/admin/settings'), openUserMenuEntry(page, 'Verwaltung')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await openAdminView(page, views[1]!);
-  const actions = await interactive(page.getByRole('button', { name: 'Aktionen: Tina' }));
+  const row = await interactive(page.getByRole('list', { name: 'Teilnehmerkonten' }).getByRole('link', { name: /@Tina/ }));
   await page.getByRole('button', { name: 'Teilnehmer anlegen' }).focus();
-  for (let step = 0; step < 10 && !await isFocused(actions); step += 1) await page.keyboard.press('Tab');
-  assert.ok(await isFocused(actions), 'Tab does not reach the actions of Tina');
+  for (let step = 0; step < 12 && !await isFocused(row); step += 1) await page.keyboard.press('Tab');
+  assert.ok(await isFocused(row), 'Tab does not reach Tina');
   await page.keyboard.press('Enter');
-  assert.equal(await actions.getAttribute('aria-expanded'), 'true');
-  await page.keyboard.press('ArrowDown');
-  assert.ok(await isFocused(page.getByRole('button', { name: 'Namen bearbeiten: Tina' })));
-  await page.keyboard.press('ArrowDown');
-  assert.ok(await isFocused(page.getByRole('button', { name: 'Passwort neu setzen: Tina' })));
+  const details = page.getByRole('complementary', { name: 'Details: Tina Teilnehmer' });
+  await details.waitFor();
+  const reset = details.getByRole('button', { name: 'Passwort neu setzen' });
+  for (let step = 0; step < 12 && !await isFocused(reset); step += 1) await page.keyboard.press('Tab');
+  assert.ok(await isFocused(reset), 'Tab does not reach the actions of Tina');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Passwort neu setzen' });
   await dialog.waitFor();
-  assert.equal(await actions.getAttribute('aria-expanded'), 'false');
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  assert.ok(await isFocused(actions), 'focus does not return to the menu button');
+  assert.ok(await isFocused(reset), 'focus does not return to the action');
 });
