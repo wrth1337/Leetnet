@@ -1,14 +1,20 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { skins, type SkinId } from '@/domain/skins';
 import { maximumNicknameLength, minimumPasswordLength, maximumPasswordLength } from '@/domain/credentials';
-import { Button, FormField } from '@/ui/components/form';
+import { maximumSeatLength } from '@/domain/seat';
+import { Button } from '@/ui/components/button';
+import { Card } from '@/ui/components/card';
+import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
+import { Switch } from '@/ui/components/switch';
+import { VolumeIcon } from '@/ui/icons';
+import { previewSound } from '@/ui/notifications/sound';
 
 type Message = { kind: 'ok' | 'error'; text: string };
 
-async function post(url: string, body: FormData): Promise<{ ok: boolean; data: { error?: string; nickname?: string; skin?: string } }> {
+async function post(url: string, body: FormData): Promise<{ ok: boolean; data: { error?: string; nickname?: string; seat?: string | null; skin?: string; sound?: boolean } }> {
   try {
     const response = await fetch(url, { method: 'POST', body });
     return { ok: response.ok, data: await response.json() };
@@ -22,18 +28,7 @@ function MessageLine({ message }: { message: Message | null }) {
   return message && <Notice kind={message.kind === 'error' ? 'error' : 'success'} className="card-message">{message.text}</Notice>;
 }
 
-export function AccountCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section className="panel account-card" aria-labelledby={`${id}-title`}>
-      <div className="panel-heading">
-        <h2 id={`${id}-title`}>{title}</h2>
-      </div>
-      <div className="panel-content">{children}</div>
-    </section>
-  );
-}
-
-export function ProfileCard({ nickname, nicknameLocked }: { nickname: string; nicknameLocked: boolean }) {
+export function ProfileCard({ nickname, nicknameLocked, seat }: { nickname: string; nicknameLocked: boolean; seat: string | null }) {
   const [current, setCurrent] = useState(nickname);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -53,22 +48,50 @@ export function ProfileCard({ nickname, nicknameLocked }: { nickname: string; ni
   }
 
   return (
-    <AccountCard id="profile" title="Profil">
+    <Card titleId="profile-title" title="Profil">
       {nicknameLocked ? (
-        <div>
-          <FormField id="new-nickname" name="nickname" label="Nickname" type="text" value={nickname}
-            readOnly aria-describedby="nickname-locked" />
-          <p id="nickname-locked" className="card-hint">Der Nickname des eingebauten Admin-Kontos ist fest und kann nicht geändert werden.</p>
-        </div>
+        <FormField id="new-nickname" name="nickname" label="Nickname" type="text" value={nickname} disabled
+          help="Der Nickname des eingebauten Admin-Kontos ist fest und kann nicht geändert werden." />
       ) : (
         <form onSubmit={save}>
           <FormField id="new-nickname" name="nickname" label="Nickname" type="text" key={current}
             defaultValue={current} maxLength={maximumNicknameLength} autoComplete="username" required />
-          <Button type="submit" disabled={busy}>Nickname speichern</Button>
+          <Button type="submit" variant="primary" disabled={busy}>Nickname speichern</Button>
           <MessageLine message={message} />
         </form>
       )}
-    </AccountCard>
+      <SeatForm seat={seat} />
+    </Card>
+  );
+}
+
+// A form of its own: it also works for the account whose nickname is fixed.
+function SeatForm({ seat }: { seat: string | null }) {
+  const [current, setCurrent] = useState(seat ?? '');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const { ok, data } = await post('/account/seat', new FormData(event.currentTarget));
+    setBusy(false);
+    if (ok && data.seat !== undefined) {
+      setCurrent(data.seat ?? '');
+      setMessage({ kind: 'ok', text: data.seat === null ? 'Dein Platz wurde entfernt.' : `Dein Platz ist jetzt ${data.seat}.` });
+    } else {
+      setMessage({ kind: 'error', text: data.error ?? 'Der Platz konnte nicht gespeichert werden.' });
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="card-next-form">
+      <FormField id="seat" name="seat" label="Platz (optional)" type="text" key={current} defaultValue={current}
+        maxLength={maximumSeatLength} autoComplete="off" help="Wo du sitzt, etwa „B12“. Die anderen sehen ihn." />
+      <Button type="submit" variant="primary" disabled={busy}>Platz speichern</Button>
+      <MessageLine message={message} />
+    </form>
   );
 }
 
@@ -100,7 +123,7 @@ export function AppearanceCard({ skin }: { skin: SkinId }) {
   }
 
   return (
-    <AccountCard id="appearance" title="Darstellung">
+    <Card titleId="appearance-title" title="Darstellung">
       <fieldset className="skin-options">
         <legend>Skin</legend>
         {skins.map((entry) => (
@@ -121,7 +144,52 @@ export function AppearanceCard({ skin }: { skin: SkinId }) {
         ))}
       </fieldset>
       <MessageLine message={message} />
-    </AccountCard>
+    </Card>
+  );
+}
+
+export function NotificationCard({ sound }: { sound: boolean }) {
+  const [enabled, setEnabled] = useState(sound);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+
+  // Saved at once; a failure puts the switch back.
+  async function toggle(next: boolean) {
+    if (busy) return;
+    setEnabled(next);
+    setBusy(true);
+    setMessage(null);
+    const body = new FormData();
+    body.set('sound', next ? 'on' : 'off');
+    const { ok, data } = await post('/account/sound', body);
+    setBusy(false);
+    if (ok && data.sound === next) {
+      setMessage({ kind: 'ok', text: `Der Ton ist ${next ? 'ein' : 'aus'}geschaltet. Das gilt auf allen Geräten.` });
+    } else {
+      setEnabled(!next);
+      setMessage({ kind: 'error', text: data.error ?? 'Die Ton-Einstellung konnte nicht gespeichert werden.' });
+    }
+  }
+
+  async function listen() {
+    setMessage(null);
+    if (!await previewSound()) setMessage({ kind: 'error', text: 'Dein Browser kann den Ton nicht abspielen.' });
+  }
+
+  return (
+    <Card titleId="notifications-title" title="Benachrichtigungen">
+      <div className="setting-row">
+        <div className="setting-text">
+          <span className="setting-label" aria-hidden="true">Ton</span>
+          <p id="sound-description" className="setting-description">Kurzer Ton bei neuen Direktnachrichten und Ankündigungen.</p>
+        </div>
+        <div className="setting-controls">
+          <Button type="button" size="sm" onClick={() => void listen()}><VolumeIcon />Ton anhören</Button>
+          <Switch label="Ton" hideLabel describedBy="sound-description" checked={enabled} onChange={(next) => void toggle(next)} />
+        </div>
+      </div>
+      <MessageLine message={message} />
+    </Card>
   );
 }
 
@@ -145,15 +213,15 @@ export function SecurityCard() {
   }
 
   return (
-    <AccountCard id="security" title="Sicherheit">
+    <Card titleId="security-title" title="Sicherheit">
       <form onSubmit={save}>
         <FormField id="current-password" name="currentPassword" label="Aktuelles Passwort" type="password"
           autoComplete="current-password" required />
         <FormField id="new-password" name="newPassword" label="Neues Passwort" type="password"
           minLength={minimumPasswordLength} maxLength={maximumPasswordLength} autoComplete="new-password" required />
-        <Button type="submit" disabled={busy}>Passwort ändern</Button>
+        <Button type="submit" variant="primary" disabled={busy}>Passwort ändern</Button>
         <MessageLine message={message} />
       </form>
-    </AccountCard>
+    </Card>
   );
 }

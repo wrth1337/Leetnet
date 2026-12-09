@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
+import { skins } from '../../src/domain/skins';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openUserMenuEntry } from '../fixtures/user-menu';
@@ -65,7 +66,7 @@ test('„Mein Konto“ zeigt die Profilkarte mit der Konto-ID und ändert den Ni
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // The skin choice applies at once and shows a preview per skin.
-  assert.equal(await page.locator('.skin-preview').count(), 2);
+  assert.equal(await page.locator('.skin-preview').count(), skins.length);
   await page.getByLabel('CS 1.6').focus();
   await page.keyboard.press('Space');
   await page.getByRole('region', { name: 'Darstellung' }).getByText('Dein Skin wurde gespeichert').waitFor();

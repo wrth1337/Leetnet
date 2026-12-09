@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { NotificationFeed } from '../../src/domain/notifications';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -149,4 +150,43 @@ test('Jedes Konto speichert seinen eigenen Skin; der Server rendert ihn direkt.'
   // A stored skin that no longer exists falls back to the default.
   await installation.sql("UPDATE accounts SET skin = 'removed-skin' WHERE nickname = 'BWirth'");
   assert.equal(await rendered(cookie), 'catppuccin-mocha');
+});
+
+test('Die Ton-Einstellung gilt am Konto: gespeichert für jede Anmeldung und mit den Benachrichtigungen geliefert.', async (t) => {
+  const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const hash = await hashPassword('Altes-Passwort-1');
+  await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('BWirth', 'Benjamin', 'Wirth', '${hash}'), ('BWirth2', 'Bernd', 'Wirth', '${hash}')`);
+  const cookieFor = async (nickname: string) => {
+    const response = await login(nickname, 'Altes-Passwort-1');
+    assert.equal(response.status, 303);
+    return response.headers.get('set-cookie')!.split(';', 1)[0]!;
+  };
+  const post = (cookie: string | null, sound: string, withOrigin = true) =>
+    request('/account/sound', {
+      method: 'POST',
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...(withOrigin ? { Origin: origin } : {}) },
+      body: new URLSearchParams({ sound }),
+    });
+  const soundOf = async (cookie: string) =>
+    (await (await request('/notifications', { headers: { Cookie: cookie } })).json() as NotificationFeed).sound;
+
+  const cookie = await cookieFor('BWirth');
+  const device = await cookieFor('BWirth');
+  assert.equal(await soundOf(cookie), true);
+
+  // Anonymous callers, foreign origins and other values change nothing.
+  assert.equal((await post(null, 'off')).status, 401);
+  assert.equal((await post(cookie, 'off', false)).status, 403);
+  assert.equal((await post(cookie, 'false')).status, 422);
+  assert.equal(await soundOf(cookie), true);
+
+  // A session that was already open elsewhere learns it with its next load, and so does a new sign-in.
+  assert.equal((await post(cookie, 'off')).status, 200);
+  assert.equal(await soundOf(device), false);
+  assert.equal(await soundOf(await cookieFor('BWirth')), false);
+  assert.equal(await soundOf(await cookieFor('BWirth2')), true);
+
+  assert.equal((await post(device, 'on')).status, 200);
+  assert.equal(await soundOf(cookie), true);
 });
