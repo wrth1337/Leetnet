@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
 import { isolatedInstallation } from '../fixtures/installation';
-import { openUserMenuEntry } from '../fixtures/user-menu';
+import { openAdminArea } from '../fixtures/user-menu';
 
 test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Browseranfragen.', async (t) => {
   const installation = isolatedInstallation(t, { isolatedNetwork: true });
@@ -41,7 +41,7 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
   await firstPage.getByLabel('Passwort').fill('Startpasswort-123');
   await Promise.all([firstPage.waitForURL('**/account'), firstPage.getByLabel('Passwort').press('Enter')]);
   assert.match(await firstPage.locator('main').innerText(), /Teilnehmer/);
-  await Promise.all([firstPage.waitForURL('**/admin/settings'), openUserMenuEntry(firstPage, 'Verwaltung')]);
+  await Promise.all([firstPage.waitForURL('**/admin/settings'), openAdminArea(firstPage)]);
   await firstPage.getByLabel('LAN-Name').fill('Northcon');
   await firstPage.getByRole('button', { name: 'Speichern', exact: true }).press('Enter');
   await firstPage.getByRole('status').waitFor();
@@ -58,7 +58,7 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
   await secondPage.waitForFunction(() => document.title === 'Northcon');
   await secondPage.evaluate(() => document.fonts.ready);
   assert.equal(await secondPage.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
-  assert.equal(await secondPage.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(30, 30, 46)');
+  assert.equal(await secondPage.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(17, 17, 27)');
   assert.equal(await secondPage.evaluate(() => document.fonts.check('18px Inter')), true);
   assert.ok(assets.some((asset) => asset.url.includes('/_next/static/') && asset.url.includes('.css') && asset.status === 200));
   assert.ok(assets.some((asset) => asset.url.includes('/fonts/Inter-latin.woff2') && asset.status === 200));
