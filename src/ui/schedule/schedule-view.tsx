@@ -1,0 +1,100 @@
+'use client';
+
+import { useState } from 'react';
+import { formatScheduleTime, groupScheduleByDay, type Schedule, type ScheduleItem } from '@/domain/schedule';
+import { formatServerTime } from '@/domain/time-format';
+import { tournamentsOfDay } from '@/domain/tournament-programme';
+import { Button } from '@/ui/components/button';
+import { EmptyState } from '@/ui/components/empty-state';
+import { Notice } from '@/ui/components/notice';
+import { RowMenu } from '@/ui/components/row-menu';
+import { StatusDot } from '@/ui/components/status-dot';
+import { useServerClock } from '@/ui/components/use-server-clock';
+import { ViewHeader } from '@/ui/components/view-header';
+import { EditIcon, PlusIcon, TrashIcon } from '@/ui/icons';
+import { Markdown } from '@/ui/markdown';
+import { useRealtimeEvent } from '@/ui/realtime/connection';
+import { useLiveData } from '@/ui/realtime/use-live-data';
+import { DayTournaments } from './day-tournaments';
+import { DeleteScheduleDialog, ScheduleItemDialog } from './schedule-dialogs';
+import { useLanguage } from '@/ui/i18n/language-provider';
+
+type OpenDialog = { kind: 'create' } | { kind: 'edit' | 'delete'; item: ScheduleItem } | null;
+
+// The programme by days, the tournaments of a day in a row of their own. It loads again whenever the server signals a change of
+// either and after a lost connection.
+export function ScheduleView({ initial }: { initial: Schedule | null }) {
+  const language = useLanguage();
+  const { data, failed, reload } = useLiveData<Schedule>('/schedule/list');
+  useRealtimeEvent(['schedule:changed', 'tournaments:changed', 'features:changed'], () => void reload());
+  const schedule = data ?? initial;
+  const now = useServerClock(schedule?.now ?? new Date(0).toISOString());
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const close = () => setDialog(null);
+  const changed = () => void reload();
+  const canManage = schedule?.canManage ?? false;
+
+  return (
+    <>
+      <ViewHeader title="Programm"
+        action={canManage && (
+          <Button variant="primary" type="button" onClick={() => setDialog({ kind: 'create' })}><PlusIcon />Programmpunkt anlegen</Button>
+        )}>
+        {canManage && <p className="content-meta">Serverzeit: <time>{formatServerTime(language, new Date(now))}</time></p>}
+      </ViewHeader>
+      {schedule === null ? (
+        <EmptyState kind="error" action={<Button type="button" onClick={changed}>Erneut versuchen</Button>}>
+          Das Programm konnte nicht geladen werden.
+        </EmptyState>
+      ) : (
+        <>
+          {failed && <Notice kind="error">Das Programm konnte nicht aktualisiert werden. Lade die Seite erneut.</Notice>}
+          {schedule.items.length === 0 && <EmptyState>Kein Programm eingetragen.</EmptyState>}
+          {groupScheduleByDay(language, schedule.items, now).map((day) => {
+            const programme = day.items.filter((item) => !item.tournament);
+            return (
+              <section className="schedule-day" key={day.key} aria-labelledby={`schedule-day-${day.key}`}>
+                <h2 id={`schedule-day-${day.key}`}>{day.heading}</h2>
+                <DayTournaments dayKey={day.key} tournaments={tournamentsOfDay(day.items)} />
+                {programme.length > 0 && (
+                  <ul className="schedule-list">
+                    {programme.map(({ state, ...item }) => (
+                      <li className="schedule-item" data-state={state} key={item.id}>
+                        <p className="schedule-time">
+                          {formatScheduleTime(language, new Date(item.startsAt), item.endsAt ? new Date(item.endsAt) : null)}
+                        </p>
+                        <div className="schedule-body">
+                          <h3>{item.title}</h3>
+                          {state === 'running' && <StatusDot tone="success">Läuft</StatusDot>}
+                          {state === 'past' && <span className="visually-hidden">Vorbei</span>}
+                          {item.location && <p className="schedule-location">{item.location}</p>}
+                          {item.description && <Markdown source={item.description} />}
+                        </div>
+                        {canManage && (
+                          <RowMenu name={item.title}>
+                            <li>
+                              <button type="button" onClick={() => setDialog({ kind: 'edit', item })}><EditIcon />Bearbeiten</button>
+                            </li>
+                            <li>
+                              <button type="button" className="menu-danger" onClick={() => setDialog({ kind: 'delete', item })}>
+                                <TrashIcon />Löschen
+                              </button>
+                            </li>
+                          </RowMenu>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </>
+      )}
+      <ScheduleItemDialog open={dialog?.kind === 'create'} onClose={close} onChanged={changed} />
+      <ScheduleItemDialog open={dialog?.kind === 'edit'} item={dialog?.kind === 'edit' ? dialog.item : undefined}
+        onClose={close} onChanged={changed} />
+      <DeleteScheduleDialog item={dialog?.kind === 'delete' ? dialog.item : null} onClose={close} onChanged={changed} />
+    </>
+  );
+}
