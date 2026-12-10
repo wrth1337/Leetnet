@@ -1,0 +1,65 @@
+// The tournaments one account takes part in, for the home page and its profile. Every signed-in account may read all
+// tournaments, so no further right is checked here.
+import 'server-only';
+import { formatScheduleTimeFrom } from '@/domain/schedule';
+import { formatDay } from '@/domain/time-format';
+import {
+  ownGames, profileTournaments, type Participation, type ProfileTournament,
+} from '@/domain/tournament-participation';
+import { getDatabasePool } from './database';
+import { readBracket } from './tournament-bracket';
+import { readAttempts } from './tournament-leaderboard';
+import { selectTournaments, summaryOf, type TournamentRow } from './tournaments';
+import type { Language } from '@/domain/i18n/languages';
+
+// `ongoing` leaves out what is cancelled or finished.
+async function readParticipations(accountId: string, ongoing = false): Promise<Participation[]> {
+  const pool = getDatabasePool();
+  const { rows } = await pool.query<TournamentRow>(`${selectTournaments} ORDER BY t.starts_at, t.id`, [accountId]);
+  const joined = rows.filter((row) => row.joined && !(ongoing && (row.cancelledAt || row.finished)));
+  if (joined.length === 0) return [];
+  const { rows: teams } = await pool.query<{ tournamentId: string; name: string }>(
+    `SELECT m.tournament_id::text AS "tournamentId", team.name
+     FROM tournament_team_members m JOIN tournament_teams team ON team.id = m.team_id
+     WHERE m.account_id = $1`,
+    [accountId],
+  );
+  return Promise.all(joined.map(async (row) => {
+    const { competitors, matches, roundTimes } = await readBracket(
+      { id: accountId }, row.id, false, row.drawnEntries, row.startedAt !== null,
+    );
+    return {
+      ...summaryOf(row),
+      groupCount: row.groupCount, advancing: row.advancing,
+      knockoutStartedAt: row.knockoutStartedAt?.toISOString() ?? null,
+      scoring: row.scoring,
+      attempts: row.format === 'leaderboard' ? await readAttempts(row.id) : [],
+      competitors, matches, roundTimes,
+      teamName: teams.find((team) => team.tournamentId === row.id)?.name ?? null,
+    };
+  }));
+}
+
+export type HomeGame = { key: string; href: string; title: string; detail: string; confirm: boolean };
+
+// "Deine Spiele" on the home page; empty if the account has nothing ahead.
+export async function loadHomeGames(language: Language, accountId: string, now = new Date()): Promise<HomeGame[]> {
+  const games = ownGames(await readParticipations(accountId, true), accountId, now.getTime());
+  return games.map(({ tournamentId, tournamentTitle, match, startsAt }) => {
+    const time = startsAt ? formatScheduleTimeFrom(language, new Date(startsAt), null, now) : null;
+    return {
+      key: match ? `match-${match.id}` : `tournament-${tournamentId}`,
+      href: match ? `/tournaments/${tournamentId}/${match.tab}?match=${match.id}` : `/tournaments/${tournamentId}`,
+      title: match ? `Gegen ${match.opponent}` : tournamentTitle,
+      detail: (match ? [tournamentTitle, match.round, time] : [time && `Beginn ${time}`]).filter(Boolean).join(' · '),
+      confirm: match?.confirm ?? false,
+    };
+  });
+}
+
+export async function loadProfileTournaments(
+  language: Language, accountId: string, now = new Date(),
+): Promise<(ProfileTournament & { date: string })[]> {
+  return profileTournaments(await readParticipations(accountId), now.getTime())
+    .map((tournament) => ({ ...tournament, date: formatDay(language, new Date(tournament.startsAt)) }));
+}
