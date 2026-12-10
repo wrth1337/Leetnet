@@ -28,7 +28,13 @@
       "Read(./package-lock.json)",
       "Read(./tsconfig.tsbuildinfo)",
       "Read(./node_modules/**)",
-      "Read(./.next/**)"
+      "Read(./.next/**)",
+      "Read(./docs/arbeitsplan-archiv.md)",
+      "Read(./docs/review-0.2/**)",
+      "Read(./docs/review-0.6/**)",
+      "Read(./build/**)",
+      "Read(./test-results/**)",
+      "Read(./playwright-report/**)"
     ]
   }
 }

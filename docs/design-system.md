@@ -75,6 +75,7 @@ Der Index ist das Vielfache von 4 px. Dieselbe Skala gilt für Innen- und Außen
 | `--width-sidebar` | `240px` | Seitenleiste |
 | `--width-list` | `320px` | Listenspalte (Chats, Kategorien, Gruppen) |
 | `--width-detail-panel` | `360px` | Detailpanel rechts |
+| `--width-match` | `240px` | Spalte einer Runde im Turnierbaum |
 | `--width-dialog-sm` | `440px` | Bestätigungsdialog |
 | `--width-dialog-md` | `560px` | Dialog mit Formular |
 | `--width-prose` | `720px` | Lesebreite für Seiten, Ankündigungen und Formulare |
@@ -353,6 +354,10 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 - Der Name sieht aus wie der Text um ihn herum und wird bei Hover unterstrichen. Auf Geräten ohne Hover (`hover: none`) ist er dauerhaft dezent in `--line-input` unterstrichen.
 - Unter `--breakpoint-narrow` reicht die Trefferfläche über den Text hinaus auf mindestens `--space-11` Höhe, ohne das Layout zu verschieben.
 
+### Turniere im Programm
+
+- Je Tag stehen die Turniere über dem Programm der Orga unter der Überschrift „Turniere“ als Kacheln nebeneinander, die umbrechen (schmal untereinander): `--surface-raised` mit `--edge-raised`, `--radius-md`. Eine Kachel nennt Titel mit Pokal-Icon, die Zeiten des Tages und den Ort; die ganze Kachel öffnet das Turnier. Laufende Zeiten tragen „Läuft“, vergangene sind gedämpft.
+
 ### Karten
 
 - Für getrennte Formulare und Angaben einer Ansicht („Mein Konto“, Anmeldung, Statusseiten), nicht als Rahmen um eine ganze Lese- oder Editoransicht und nie ineinander.
@@ -383,6 +388,37 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 - Skelettzeilen in Form und Größe des späteren Inhalts, Fläche `--surface-raised`, `--radius-sm`, ohne Text.
 - Sie pulsieren mit `--duration-normal`-basierter Animation nur ohne `prefers-reduced-motion`; im CS-1.6-Skin stehen sie still.
 - Der Bereich trägt `aria-busy="true"`; ein visuell verstecktes „Lädt …“ informiert Screenreader.
+
+### Turnierbaum
+
+- Je Runde eine Spalte der Breite `--width-match` mit Rundenname als Überschrift und der Startzeit darunter; für Screenreader eine Überschrift mit der Liste ihrer Spiele. Spalten stehen mit `--space-6` Abstand, jedes Spiel mittig zwischen den beiden, die zu ihm führen; Freilose lassen ihren Platz leer. Das Spiel um Platz 3 steht unter dem Finale.
+- Ein Spiel ist eine Fläche in `--surface-raised` mit `--edge-raised`: oben Spielnummer und Zustand als Punkt plus Text, darunter die zwei Teilnehmer mit Stand. Der Sieger ist fett und trägt einen Haken, der Verlierer steht in `--text-muted`, die eigene Seite trägt „Du“. Offene Plätze nennen ihre Herkunft („Sieger Spiel 5“) in `--text-muted`.
+- Verbindungslinien in `--line-input`.
+- Passt der Baum nicht, scrollt er in seinem eigenen Bereich, nie die Seite; beim Öffnen ist die laufende Runde sichtbar.
+- Ein Klick auf ein Spiel öffnet es nach „Listen mit Detailpanel“ (Auswahl in der Adresse: `?match=…`), die Auswahl mit `--state-selected` und einem Rand in `--accent` (in Catppuccin Mocha ist `--state-selected` so hell wie die Spielfläche); beim Öffnen scrollt der Baum zum gewählten Spiel. Der Reiter ist so breit wie der Editor (`--width-editor`).
+- Unter `--breakpoint-narrow` zeigt der Baum eine Runde auf einmal, gewählt per Segment-Auswahl (ab vier Runden per Auswahlfeld) und vorbelegt mit der laufenden; unter jedem Spiel steht, wohin es führt („Sieger ins Finale“). Linien entfallen.
+- Zustände eines Spiels: „Wartet“ und „Beendet“ neutral, „Spielbereit“ `success`, „Gemeldet“ `warning`, „Strittig“ `danger`.
+- „Dein Spiel“: wer mitspielt, sieht über dem Baum eine erhabene Leiste (`--surface-raised`, `--edge-raised`, `--radius-lg`) mit dem nächsten Schritt und höchstens einem Knopf. Er ist primär, wenn eine eigene Aktion ansteht und kein Spiel offen ist. Ist das eigene Spiel im Detailpanel offen, entfällt die Leiste.
+- Warten strittige Ergebnisse auf die Turnierleitung, steht für sie unter dem Kopf auf jedem Reiter ein `Notice` mit dem Link „2 Ergebnisse warten auf dich“, der das erste öffnet.
+- Ein kampflos entschiedenes Spiel ist „Beendet“; beim Sieger steht „Kampflos“ statt eines Stands. Wer ausgeschieden ist, trägt im Baum „Ausgeschieden“, in Teilnehmer- und Teamliste und im Detailpanel einen Punkt `warning` mit demselben Text. Ein Platz, auf den niemand mehr kommt, heißt „Kein Teilnehmer“.
+- Die Turnierleitung korrigiert im Detailpanel mit „Ergebnis korrigieren“ (nie primär); Ausscheiden und seine Rücknahme liegen im Zeilenmenü des Teilnehmers bzw. Teams. Verliert dabei ein anderes Spiel Meldung oder Ergebnis, und bei jeder Rücknahme, nennt ein Dialog vorher, wer weiterkommt und welche Spiele geleert werden, je Spiel mit Nummer, Runde, Gegnern und Stand. Sein Knopf ist `danger`, wenn etwas gelöscht wird.
+
+### Turniertabelle
+
+- Reiter „Tabelle“ (Jeder gegen jeden) bzw. „Gruppen“: je Gruppe eine Überschrift, bei Gruppen der Satz, wer weiterkommt, die Tabelle und darunter die Spieltage mit ihrer Startzeit. „Dein Spiel“ und das Detailpanel verhalten sich wie beim Turnierbaum. Der Reiter ist so breit wie der Editor (`--width-editor`).
+- Spalten: Platz, Teilnehmer bzw. Team, Spiele, Siege, Unentschieden, Niederlagen, Differenz, Punkte. Zahlen stehen rechtsbündig mit Tabellenziffern; kurze Überschriften („Sp.“, „Pkt.“) haben den vollen Namen für Screenreader. Die eigene Zeile ist mit `--state-selected` hinterlegt und trägt „Du“; Ausgeschiedene stehen unten mit Punkt `warning`.
+- Unter `--breakpoint-narrow` bleibt es eine Tabelle: Siege, Unentschieden und Niederlagen entfallen. Das ist eine bewusste Ausnahme von „Tabellen als Karten“, weil sich eine Rangfolge sonst nicht vergleichen lässt.
+- Ein Spiel ist eine Listenzeile mit Nummer, beiden Gegnern, Stand (sonst „gegen“, „kampflos“) und Zustand; der Sieger ist fett.
+- Vor dem Start der K.-o.-Phase zeigt der Turnierbaum die Paarungen mit ihrer Herkunft („1. Gruppe A“). Die Turnierleitung startet sie mit der primären Aktion „K.-o.-Phase starten“ im Kopf, sobald alle Gruppenspiele ein Ergebnis haben.
+
+### Rangliste
+
+- Reiter „Rangliste“, so breit wie der Editor (`--width-editor`): „Dein Spiel“, die Rangliste und darunter alle Versuche, je mit Überschrift. Ein Detailpanel gibt es nicht.
+- Die Rangliste ist eine Turniertabelle mit Platz, Teilnehmer bzw. Team, Versuche und bestem Wert; ohne gültigen Versuch steht „–“. Alle Spalten bleiben auch unter `--breakpoint-narrow`.
+- Ein Versuch ist eine Listenzeile mit Teilnehmer, Wert, wer ihn wann gemeldet hat und Zustand als Punkt plus Text („Offen“ `warning`, „Gültig“ `success`, „Abgelehnt“ `danger`). Offene stehen oben. Die Turnierleitung hat an offenen „Bestätigen“ und „Ablehnen“, an gültigen „Ablehnen“ im Zeilenmenü; Ablehnen fragt nach.
+- Gemeldet („Versuch melden“ in „Dein Spiel“, primär) und eingetragen („Versuch eintragen“ über der Liste) wird in einem Dialog.
+- Die Turnierleitung schließt mit „Rangliste abschließen“ im Kopf ab und öffnet mit „Wieder öffnen“, beide nicht primär. Offene Versuche zählen im `Notice` „… warten auf dich“.
+- Wer noch nicht angemeldet ist, sieht in „Dein Spiel“ den Weg „Zur Anmeldung“.
 
 ## Tokens im Code
 
