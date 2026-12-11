@@ -418,8 +418,7 @@ group_state() {
   app_sql "SELECT string_agg(id || ':' || name, ',' ORDER BY id) FROM groups"
 }
 groups_before=$(group_state)
-"${application_flyway[@]}" migrate
-"${application_flyway[@]}" validate
+"${application_flyway[@]}" -target=35 migrate
 if [[ "$(group_state)" != "$groups_before" ]]; then
   echo 'The group colour upgrade changed existing groups.' >&2
   exit 1
@@ -435,5 +434,63 @@ for invalid in "'black'" "'Red'" "''" 'NULL'; do
     exit 1
   fi
 done
+
+# The upgrade of the existing installation leaves every feature switched on; stored keys are well-formed.
+if [[ "$(app_sql 'SELECT disabled_features FROM installation')" != '{}' ]]; then
+  echo 'The existing installation must keep every feature switched on.' >&2
+  exit 1
+fi
+for invalid in 'NULL' "ARRAY[NULL]::text[]" "ARRAY['']" "ARRAY['Chat']" "ARRAY['chat,files', ' ']"; do
+  if app_sql "UPDATE installation SET disabled_features = $invalid" >/dev/null 2>&1; then
+    echo "The database accepted the switched-off features: $invalid" >&2
+    exit 1
+  fi
+done
+app_sql "UPDATE installation SET disabled_features = ARRAY['chat', 'files']"
+
+# Existing accounts have no language of their own; only the two supported ones can be stored.
+if [[ "$(app_sql 'SELECT count(*) FROM accounts WHERE language IS NOT NULL')" != '0' ]]; then
+  echo 'Existing accounts must not get a language by the upgrade.' >&2
+  exit 1
+fi
+for invalid in "'fr'" "'DE'" "''"; do
+  if app_sql "UPDATE accounts SET language = $invalid" >/dev/null 2>&1; then
+    echo "The database accepted the language: $invalid" >&2
+    exit 1
+  fi
+done
+app_sql "UPDATE accounts SET language = 'en'"
+app_sql 'UPDATE accounts SET language = NULL'
+
+# The default names: the admin group always carries the mark, the participant group only while it still has the name
+# the application gave it. A copy of the database stands for the installation where an admin renamed that group.
+renamed_db=lantern_schema_test_renamed
+"${compose[@]}" exec -T db createdb -U "$LANTERN_DB_USER" -T "$application_db" "$renamed_db"
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$renamed_db" \
+  -c "UPDATE groups SET name = 'Stammcrew' WHERE id = (SELECT participant_group_id FROM installation)"
+renamed_flyway=("${compose[@]}" run --rm -e "FLYWAY_URL=jdbc:postgresql://db:5432/$renamed_db" flyway)
+groups_named_before=$(group_state)
+"${application_flyway[@]}" migrate
+"${application_flyway[@]}" validate
+"${renamed_flyway[@]}" migrate
+"${renamed_flyway[@]}" validate
+if [[ "$(group_state)" != "$groups_named_before" ]]; then
+  echo 'The default name upgrade changed existing groups.' >&2
+  exit 1
+fi
+default_name_state() {
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$1" -Atqc \
+    "SELECT string_agg(g.name || ':' || g.default_name, ',' ORDER BY g.id) FROM groups g"
+}
+unchanged=$(default_name_state "$application_db")
+if [[ "$unchanged" != *'Teilnehmer:true'* || "$unchanged" != *'admin:true'* || "$unchanged" != *'Redaktion:false'* ]]; then
+  echo "The unchanged default groups must carry the mark and other groups must not: $unchanged" >&2
+  exit 1
+fi
+renamed=$(default_name_state "$renamed_db")
+if [[ "$renamed" == *'Stammcrew:true'* || "$renamed" != *'Stammcrew:false'* || "$renamed" != *'admin:true'* ]]; then
+  echo "A renamed participant group must lose the mark and the admin group must keep it: $renamed" >&2
+  exit 1
+fi
 
 echo 'All migration checks passed.'
