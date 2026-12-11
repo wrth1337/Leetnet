@@ -1,15 +1,15 @@
 // The fixed palette of group colours. The database stores the id (db/migrations/V023__group_color.sql lists the
-// same ones); each skin maps it to its own colours.
+// same ones); each skin maps it to its own colours and the text module `common` names them.
 export const groupColors = [
-  { id: 'neutral', label: 'Neutral' },
-  { id: 'red', label: 'Rot' },
-  { id: 'orange', label: 'Orange' },
-  { id: 'yellow', label: 'Gelb' },
-  { id: 'green', label: 'Grün' },
-  { id: 'teal', label: 'Türkis' },
-  { id: 'blue', label: 'Blau' },
-  { id: 'purple', label: 'Lila' },
-  { id: 'pink', label: 'Pink' },
+  { id: 'neutral' },
+  { id: 'red' },
+  { id: 'orange' },
+  { id: 'yellow' },
+  { id: 'green' },
+  { id: 'teal' },
+  { id: 'blue' },
+  { id: 'purple' },
+  { id: 'pink' },
 ] as const;
 
 export type GroupColor = typeof groupColors[number]['id'];

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
@@ -13,7 +13,7 @@ test('Ein Admin färbt „Orga“ per Tastatur; Teilnehmerliste und Profil zeige
     INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, i.participant_group_id FROM accounts a CROSS JOIN installation i WHERE a.nickname = 'Olga'`);
   const olga = await installation.sql(`SELECT id FROM accounts WHERE nickname = 'Olga'`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 

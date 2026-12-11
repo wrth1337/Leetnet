@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canAddMember, canDeleteGroup, canLeaveGroup, canRemoveMember, canRenameGroup, hasSwitchableGrants } from '../../src/domain/group-protection';
 import { grantableActions } from '../../src/domain/group-actions';
+import { textsFor } from '../../src/domain/i18n/texts';
 
 test('Only custom groups can be deleted; the admin group cannot be renamed or switched', () => {
   assert.equal(canDeleteGroup('custom'), true);
@@ -23,9 +24,13 @@ test('Nobody leaves the default group "Teilnehmer"', () => {
   assert.equal(canLeaveGroup('custom'), true);
 });
 
-test('Every grantable action has a short description', () => {
-  for (const action of grantableActions) {
-    assert.ok(action.description.length > 10, action.key);
+test('Every grantable action has a label and a short description in both languages', () => {
+  for (const language of ['de', 'en'] as const) {
+    for (const action of grantableActions) {
+      const texts = textsFor(language).admin.permissions.actions[action.key];
+      assert.ok(texts.label.length > 3, action.key);
+      assert.ok(texts.description.length > 10, action.key);
+    }
   }
 });
 

@@ -1,15 +1,23 @@
 import 'server-only';
+import type { PoolClient } from 'pg';
 import { normalizeContentInput } from '@/domain/content-input';
 import { arrangePages, checkParent, menuEntries, type MenuEntry, type PageNode, type ParentCheck } from '@/domain/page-hierarchy';
 import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
 import { isEntityId } from '@/domain/entity-id';
+import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/domain/page-permissions';
 import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
-import { getDatabasePool } from './database';
+import { isFeatureEnabled } from './features';
+import { getDatabasePool, inTransaction } from './database';
+import { lockChosenGroups, type GroupTagData } from './groups';
+import { pageReadersSql, readablePageSql } from './page-read-access';
 
-type Actor = Parameters<typeof canEditPage>[0] & { id: number | string };
+type Actor = Parameters<typeof canEditPage>[0] & PageViewer;
 
 export type ParentProblem = Exclude<ParentCheck, 'ok'> | 'conflict';
-export type PageSaveResult = ContentResult | ParentProblem;
+export type PageSaveResult = ContentResult | ParentProblem | PageReadersProblem;
+
+// The "readable by" choice as the form sends it; see `pageReadersInput`.
+export type PageReadersForm = { mode: unknown; groupIds: readonly unknown[] };
 
 // parentId comes from the form: undefined leaves the assignment unchanged, '' removes it, otherwise it names the parent.
 // Only admins may send it, because a subpage of a menu entry appears in the menu right away.
@@ -42,65 +50,100 @@ function isHierarchyViolation(error: unknown) {
     || (code === '23514' && constraint === 'pages_not_own_parent');
 }
 
-export async function createPage(account: Actor, title: unknown, body: unknown, parentId?: unknown): Promise<PageSaveResult> {
+function isUnknownReaderGroup(error: unknown) {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  return code === '23503' && constraint === 'page_readers_group_id_fkey';
+}
+
+async function writeReaders(client: PoolClient, pageId: string, groupIds: readonly string[]) {
+  await client.query('DELETE FROM page_readers WHERE page_id = $1', [pageId]);
+  await client.query('INSERT INTO page_readers (page_id, group_id) SELECT $1, unnest($2::bigint[])', [pageId, groupIds]);
+}
+
+function saveProblem(error: unknown): 'conflict' | 'unknown-group' {
+  if (isHierarchyViolation(error)) return 'conflict';
+  if (isUnknownReaderGroup(error)) return 'unknown-group';
+  throw error;
+}
+
+export async function createPage(account: Actor, title: unknown, body: unknown, parentId?: unknown, readers?: PageReadersForm):
+Promise<PageSaveResult> {
   if (!canCreatePage(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
+  const readerIds = pageReadersInput(readers?.mode, readers?.groupIds ?? []);
+  if (typeof readerIds === 'string') return readerIds;
   const parent = await resolveParent(account, null, parentId);
   if (typeof parent === 'string') return parent;
   try {
-    const { rows: [page] } = await getDatabasePool().query<{ id: string }>(
-      'INSERT INTO pages (author_id, title, body, parent_id) VALUES ($1, $2, $3, $4) RETURNING id::text AS id',
-      [account.id, input.title, input.body, parent.parentId],
-    );
-    return { id: page!.id };
+    // Page and restriction are stored together, so a restricted page is never open in between.
+    return await inTransaction(async (client) => {
+      const { rows: [page] } = await client.query<{ id: string }>(
+        'INSERT INTO pages (author_id, title, body, parent_id) VALUES ($1, $2, $3, $4) RETURNING id::text AS id',
+        [account.id, input.title, input.body, parent.parentId],
+      );
+      if (readerIds) await writeReaders(client, page!.id, readerIds);
+      return { id: page!.id };
+    });
   } catch (error) {
-    if (isHierarchyViolation(error)) return 'conflict';
-    throw error;
+    return saveProblem(error);
   }
 }
 
-export async function updatePage(account: Actor, pageId: string, title: unknown, body: unknown, parentId?: unknown): Promise<PageSaveResult> {
-  const page = await readPageForEditor(pageId);
+export async function updatePage(
+  account: Actor, pageId: string, title: unknown, body: unknown, parentId?: unknown, readers?: PageReadersForm,
+): Promise<PageSaveResult> {
+  const page = await readPageForEditor(account, pageId);
   if (!page) return 'not-found';
   if (!canEditPage(account, page)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
+  const readerIds = pageReadersInput(readers?.mode, readers?.groupIds ?? []);
+  if (typeof readerIds === 'string') return readerIds;
   const parent = await resolveParent(account, pageId, parentId);
   if (typeof parent === 'string') return parent;
   try {
-    // Authorship (or admin status) is checked in SQL as well, so a concurrent change cannot slip past the decision above.
-    // A new parent appends the page to its siblings and drops its own menu entry.
-    const result = await getDatabasePool().query(
-      `UPDATE pages SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP,
-         parent_id = CASE WHEN $6::boolean THEN $7::bigint ELSE parent_id END,
-         position = CASE WHEN $6::boolean AND $7::bigint IS DISTINCT FROM parent_id AND $7::bigint IS NOT NULL
-                    THEN nextval('page_positions') ELSE position END,
-         navigation_added_at = CASE WHEN $6::boolean AND $7::bigint IS NOT NULL THEN NULL ELSE navigation_added_at END
-       WHERE id = $3 AND ($5::boolean OR author_id = $4)`,
-      [input.title, input.body, pageId, account.id, canManageAllPages(account), parent.change, parent.parentId],
-    );
-    return result.rowCount === 1 ? { id: pageId } : 'forbidden';
+    return await inTransaction(async (client) => {
+      if (readerIds) await lockChosenGroups(client, readerIds);
+      // Authorship (or admin status) is checked in SQL as well, so a concurrent change cannot slip past the decision above.
+      // A new parent appends the page to its siblings and drops its own menu entry.
+      const result = await client.query(
+        `UPDATE pages SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP,
+           parent_id = CASE WHEN $6::boolean THEN $7::bigint ELSE parent_id END,
+           position = CASE WHEN $6::boolean AND $7::bigint IS DISTINCT FROM parent_id AND $7::bigint IS NOT NULL
+                      THEN nextval('page_positions') ELSE position END,
+           navigation_added_at = CASE WHEN $6::boolean AND $7::bigint IS NOT NULL THEN NULL ELSE navigation_added_at END
+         WHERE id = $3 AND ($5::boolean OR author_id = $4)`,
+        [input.title, input.body, pageId, account.id, canManageAllPages(account), parent.change, parent.parentId],
+      );
+      if (result.rowCount !== 1) return 'forbidden';
+      if (readerIds) await writeReaders(client, pageId, readerIds);
+      return { id: pageId };
+    });
   } catch (error) {
-    if (isHierarchyViolation(error)) return 'conflict';
-    throw error;
+    return saveProblem(error);
   }
 }
 
-export type PageForEditor = ContentForEditor & { authorId: string; parentId: string | null; hasSubpages: boolean; inNavigation: boolean };
+export type PageForEditor = ContentForEditor & {
+  authorId: string; parentId: string | null; hasSubpages: boolean; inNavigation: boolean; readerGroupIds: string[];
+};
 
-export async function readPageForEditor(pageId: string): Promise<PageForEditor | null> {
+// Null for a page the viewer may not read, as for one that does not exist.
+export async function readPageForEditor(viewer: PageViewer, pageId: string): Promise<PageForEditor | null> {
   if (!isEntityId(pageId)) return null;
+  const params: unknown[] = [pageId];
   const { rows: [page] } = await getDatabasePool().query<PageForEditor>(
     `SELECT p.id::text AS id, p.author_id::text AS "authorId", p.title, p.body, p.parent_id::text AS "parentId",
             EXISTS (SELECT 1 FROM pages c WHERE c.parent_id = p.id) AS "hasSubpages",
-            p.navigation_added_at IS NOT NULL AS "inNavigation"
-     FROM pages p WHERE p.id = $1`, [pageId],
+            p.navigation_added_at IS NOT NULL AS "inNavigation",
+            ARRAY(SELECT group_id::text FROM page_readers WHERE page_id = p.id) AS "readerGroupIds"
+     FROM pages p WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
   return page ?? null;
 }
 
-// The pages another page can be assigned to: top-level pages other than itself.
+// The pages another page can be assigned to: top-level pages other than itself. Only for admins, who read every page.
 export async function listParentOptions(pageId?: string): Promise<{ id: string; title: string }[]> {
   const { rows } = await getDatabasePool().query<{ id: string; title: string }>(
     'SELECT id::text AS id, title FROM pages WHERE parent_id IS NULL AND id IS DISTINCT FROM $1 ORDER BY lower(title), id',
@@ -109,27 +152,36 @@ export async function listParentOptions(pageId?: string): Promise<{ id: string; 
   return rows;
 }
 
-export type PageDetail = ContentDetail & { authorId: string; updatedAt: Date; parent: { id: string; title: string } | null };
+export type PageDetail = ContentDetail & {
+  authorId: string; updatedAt: Date; parent: { id: string; title: string } | null; readers: GroupTagData[];
+};
 
 export type PageListRow = { id: string; title: string; authorName: string; updatedAt: Date; own: boolean };
 
-// Every page, whether or not the menu or the home page shows it. Every signed-in account may read every page.
-export async function listAllPages(accountId: number | string): Promise<PageListRow[]> {
+// Every page the viewer may read, whether or not the menu or the home page shows it.
+export async function listAllPages(viewer: PageViewer): Promise<PageListRow[]> {
+  const params: unknown[] = [viewer.id];
   const { rows } = await getDatabasePool().query<PageListRow>(
     `SELECT p.id::text AS id, p.title, a.nickname AS "authorName", p.updated_at AS "updatedAt", p.author_id = $1 AS own
-     FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY lower(p.title), p.id`, [accountId],
+     FROM pages p JOIN accounts a ON a.id = p.author_id WHERE ${readablePageSql(viewer, 'p', params)}
+     ORDER BY lower(p.title), p.id`, params,
   );
   return rows;
 }
 
-export async function readPage(pageId: string): Promise<PageDetail | null> {
+// Null for a page the viewer may not read. A parent page they may not read (possible for the author of the subpage)
+// is left out.
+export async function readPage(viewer: PageViewer, pageId: string): Promise<PageDetail | null> {
   if (!isEntityId(pageId)) return null;
+  const params: unknown[] = [pageId];
   const { rows: [page] } = await getDatabasePool().query<PageDetail>(
     `SELECT p.id::text AS id, p.title, p.body, p.author_id::text AS "authorId",
             a.nickname AS "authorName", p.created_at AS "createdAt", p.updated_at AS "updatedAt",
-            CASE WHEN parent.id IS NOT NULL THEN json_build_object('id', parent.id::text, 'title', parent.title) END AS parent
-     FROM pages p JOIN accounts a ON a.id = p.author_id LEFT JOIN pages parent ON parent.id = p.parent_id
-     WHERE p.id = $1`, [pageId],
+            CASE WHEN parent.id IS NOT NULL THEN json_build_object('id', parent.id::text, 'title', parent.title) END AS parent,
+            ${pageReadersSql('p.id')} AS readers
+     FROM pages p JOIN accounts a ON a.id = p.author_id
+     LEFT JOIN pages parent ON parent.id = p.parent_id AND ${readablePageSql(viewer, 'parent', params)}
+     WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
   return page ?? null;
 }
@@ -140,33 +192,46 @@ const hierarchyColumns = `p.id::text AS id, p.title, p.parent_id::text AS "paren
 type HierarchyRow = { id: string; title: string; parentId: string | null; position: number; inNavigation: boolean };
 
 // For a view whose content the entries are, which has to tell a failure from an empty menu.
-export async function loadNavigationPages(): Promise<MenuEntry[]> {
+export async function loadNavigationPages(viewer: PageViewer): Promise<MenuEntry[]> {
+  if (!await isFeatureEnabled('pages')) return [];
+  const params: unknown[] = [];
   const { rows } = await getDatabasePool().query<HierarchyRow>(
     `SELECT ${hierarchyColumns} FROM pages p
-     WHERE p.navigation_added_at IS NOT NULL
-        OR p.parent_id IN (SELECT id FROM pages WHERE navigation_added_at IS NOT NULL)`,
+     WHERE (p.navigation_added_at IS NOT NULL
+        OR p.parent_id IN (SELECT id FROM pages WHERE navigation_added_at IS NOT NULL))
+       AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
   return menuEntries(rows);
 }
 
 // For the sidebar, which stays usable without them.
-export async function listNavigationPages(): Promise<MenuEntry[]> {
+export async function listNavigationPages(viewer: PageViewer): Promise<MenuEntry[]> {
   try {
-    return await loadNavigationPages();
+    return await loadNavigationPages(viewer);
   } catch (error) {
     console.error('Could not load the navigation entries:', error);
     return [];
   }
 }
 
-export type AdminPageRow = HierarchyRow & { authorName: string; updatedAt: Date };
+export type AdminPageRow = HierarchyRow & { authorName: string; updatedAt: Date; readers: GroupTagData[] };
 
+// Only for admins, who read every page.
 export async function listPagesForAdmin(): Promise<PageNode<AdminPageRow>[]> {
   const { rows } = await getDatabasePool().query<AdminPageRow>(
-    `SELECT ${hierarchyColumns}, a.nickname AS "authorName", p.updated_at AS "updatedAt"
+    `SELECT ${hierarchyColumns}, a.nickname AS "authorName", p.updated_at AS "updatedAt", ${pageReadersSql('p.id')} AS readers
      FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at DESC, p.id DESC`,
   );
   return arrangePages(rows);
+}
+
+// For the rights overview of the admin area: the pages that are restricted, with the groups that may read them.
+export async function listRestrictedPages(): Promise<{ id: string; title: string; readers: GroupTagData[] }[]> {
+  const { rows } = await getDatabasePool().query<{ id: string; title: string; readers: GroupTagData[] }>(
+    `SELECT p.id::text AS id, p.title, ${pageReadersSql('p.id')} AS readers FROM pages p
+     WHERE EXISTS (SELECT 1 FROM page_readers WHERE page_id = p.id) ORDER BY lower(p.title), p.id`,
+  );
+  return rows;
 }
 
 // The menu entry is a column of the page, so it disappears with it. Subpages become pages of their own (foreign key).

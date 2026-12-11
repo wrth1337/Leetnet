@@ -1,62 +1,124 @@
 import 'server-only';
+import type { PoolClient } from 'pg';
 import {
   canCreateAnnouncement, canDeleteAnnouncement, canEditAnnouncement, formatAnnouncementCursor, type AnnouncementCursor,
 } from '@/domain/announcements';
+import { audienceInput, type AudienceProblem, type GroupViewer } from '@/domain/audience';
 import { normalizeContentInput } from '@/domain/content-input';
 import { isEntityId } from '@/domain/entity-id';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
+import { announcementAudienceSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
-import { getDatabasePool } from './database';
+import { getDatabasePool, inTransaction } from './database';
+import { lockChosenGroups, type GroupTagData } from './groups';
 import { publishToAll } from './realtime/hub';
+import type { Language } from '@/domain/i18n/languages';
 
-type Actor = Parameters<typeof canEditAnnouncement>[0] & { id: number | string };
+type Actor = Parameters<typeof canEditAnnouncement>[0] & GroupViewer;
+
+// The "visible to" choice as the form sends it; see `audienceInput`.
+export type AudienceForm = { mode: unknown; groupIds: readonly unknown[] };
+export type AnnouncementSaveResult = ContentResult | AudienceProblem;
+
 // Open bells load their entries again. The signal says nothing about the announcement, so everyone may get it.
 const announcementsChanged = () => publishToAll('notifications:changed', {});
 export type AnnouncementDetail = ContentDetail & {
-  withdrawn: boolean; authorId: string; authorFirstName: string; authorLastName: string;
+  withdrawn: boolean; authorId: string; authorFirstName: string; authorLastName: string; audience: GroupTagData[];
 };
 
-export async function createAnnouncement(account: Actor, title: unknown, body: unknown): Promise<ContentResult> {
+async function writeAudience(client: PoolClient, announcementId: string, groupIds: readonly string[]) {
+  await client.query('DELETE FROM announcement_audience WHERE announcement_id = $1', [announcementId]);
+  await client.query(
+    'INSERT INTO announcement_audience (announcement_id, group_id) SELECT $1, unnest($2::bigint[])', [announcementId, groupIds],
+  );
+}
+
+// A chosen group that does not exist (any more).
+function saveProblem(error: unknown): 'unknown-group' {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  if (code === '23503' && constraint === 'announcement_audience_group_id_fkey') return 'unknown-group';
+  throw error;
+}
+
+export async function createAnnouncement(
+  account: Actor, title: unknown, body: unknown, audience?: AudienceForm,
+): Promise<AnnouncementSaveResult> {
   if (!canCreateAnnouncement(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
-  const { rows: [announcement] } = await getDatabasePool().query<{ id: string }>(
-    'INSERT INTO announcements (author_id, title, body) VALUES ($1, $2, $3) RETURNING id::text AS id',
-    [account.id, input.title, input.body],
-  );
+  const groupIds = audienceInput(audience?.mode, audience?.groupIds ?? []);
+  if (typeof groupIds === 'string') return groupIds;
+  let id: string;
+  try {
+    // Announcement and audience are stored together, so a restricted one is never open in between.
+    id = await inTransaction(async (client) => {
+      const { rows: [announcement] } = await client.query<{ id: string }>(
+        'INSERT INTO announcements (author_id, title, body) VALUES ($1, $2, $3) RETURNING id::text AS id',
+        [account.id, input.title, input.body],
+      );
+      if (groupIds) await writeAudience(client, announcement!.id, groupIds);
+      return announcement!.id;
+    });
+  } catch (error) {
+    return saveProblem(error);
+  }
   announcementsChanged();
-  return { id: announcement!.id };
+  return { id };
 }
 
-export async function updateAnnouncement(account: Actor, announcementId: string, title: unknown, body: unknown): Promise<ContentResult> {
-  if (!(await readAnnouncementForEditor(announcementId))) return 'not-found';
+export async function updateAnnouncement(
+  account: Actor, announcementId: string, title: unknown, body: unknown, audience?: AudienceForm,
+): Promise<AnnouncementSaveResult> {
+  if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
-  const result = await getDatabasePool().query(
-    'UPDATE announcements SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3',
-    [input.title, input.body, announcementId],
-  );
-  if (result.rowCount !== 1) return 'not-found';
+  const groupIds = audienceInput(audience?.mode, audience?.groupIds ?? []);
+  if (typeof groupIds === 'string') return groupIds;
+  try {
+    const found = await inTransaction(async (client) => {
+      if (groupIds) await lockChosenGroups(client, groupIds);
+      const params: unknown[] = [input.title, input.body, announcementId];
+      const result = await client.query(
+        `UPDATE announcements n SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP
+         WHERE n.id = $3 AND ${visibleAnnouncementSql(account, 'n', params)}`, params,
+      );
+      if (result.rowCount !== 1) return false;
+      if (groupIds) await writeAudience(client, announcementId, groupIds);
+      return true;
+    });
+    if (!found) return 'not-found';
+  } catch (error) {
+    return saveProblem(error);
+  }
   announcementsChanged();
   return { id: announcementId };
 }
 
-export async function readAnnouncementForEditor(announcementId: string): Promise<ContentForEditor | null> {
+export type AnnouncementForEditor = ContentForEditor & { audienceGroupIds: string[] };
+
+// Null for an announcement the viewer may not see, as for one that does not exist.
+export async function readAnnouncementForEditor(viewer: GroupViewer, announcementId: string): Promise<AnnouncementForEditor | null> {
   if (!isEntityId(announcementId)) return null;
-  const { rows: [announcement] } = await getDatabasePool().query<ContentForEditor>(
-    'SELECT id::text AS id, title, body FROM announcements WHERE id = $1', [announcementId],
+  const params: unknown[] = [announcementId];
+  const { rows: [announcement] } = await getDatabasePool().query<AnnouncementForEditor>(
+    `SELECT n.id::text AS id, n.title, n.body,
+            ARRAY(SELECT group_id::text FROM announcement_audience WHERE announcement_id = n.id) AS "audienceGroupIds"
+     FROM announcements n WHERE n.id = $1 AND ${visibleAnnouncementSql(viewer, 'n', params)}`, params,
   );
   return announcement ?? null;
 }
 
-export async function readAnnouncement(announcementId: string): Promise<AnnouncementDetail | null> {
+export async function readAnnouncement(viewer: GroupViewer, announcementId: string): Promise<AnnouncementDetail | null> {
   if (!isEntityId(announcementId)) return null;
+  const params: unknown[] = [announcementId];
   const { rows: [announcement] } = await getDatabasePool().query<AnnouncementDetail>(
     `SELECT n.id::text AS id, n.title, n.body, a.nickname AS "authorName",
             n.author_id::text AS "authorId", a.first_name AS "authorFirstName", a.last_name AS "authorLastName",
-            n.created_at AS "createdAt", n.withdrawn_at IS NOT NULL AS withdrawn
-     FROM announcements n JOIN accounts a ON a.id = n.author_id WHERE n.id = $1`, [announcementId],
+            n.created_at AS "createdAt", n.withdrawn_at IS NOT NULL AS withdrawn,
+            ${announcementAudienceSql('n.id')} AS audience
+     FROM announcements n JOIN accounts a ON a.id = n.author_id
+     WHERE n.id = $1 AND ${visibleAnnouncementSql(viewer, 'n', params)}`, params,
   );
   return announcement ?? null;
 }
@@ -64,56 +126,70 @@ export async function readAnnouncement(announcementId: string): Promise<Announce
 // An announcement as lists show it. The times are spelled out here; the age is the one at the time of loading.
 export type AnnouncementEntry = {
   id: string; title: string; excerpt: string; authorId: string; authorName: string; commentCount: number;
-  publishedAt: string; publishedExact: string; publishedAge: string;
+  publishedAt: string; publishedExact: string; publishedAge: string; audience: GroupTagData[];
 };
 export type AnnouncementList = { announcements: AnnouncementEntry[]; nextCursor: string | null };
 
-// The `limit` newest published announcements, or the newest ones after `before`. `nextCursor` null: nothing older.
-export async function listActiveAnnouncements(limit: number, before: AnnouncementCursor | null = null): Promise<AnnouncementList> {
+// The `limit` newest published announcements the viewer may see, or the newest ones after `before`. `nextCursor` null:
+// nothing older.
+export async function listActiveAnnouncements(
+  language: Language, viewer: GroupViewer, limit: number, before: AnnouncementCursor | null = null,
+): Promise<AnnouncementList> {
+  // One more than asked for tells whether there is anything older.
+  const params: unknown[] = before ? [limit + 1, before.micros, before.id] : [limit + 1];
   const { rows } = await getDatabasePool().query<{
     id: string; title: string; body: string; authorId: string; authorName: string; createdAt: Date; micros: string; commentCount: number;
+    audience: GroupTagData[];
   }>(
     `SELECT n.id::text AS id, n.title, n.body, n.author_id::text AS "authorId", a.nickname AS "authorName", n.created_at AS "createdAt",
             (extract(epoch FROM n.created_at) * 1000000)::bigint::text AS micros,
-            (SELECT count(*)::int FROM announcement_comments c WHERE c.announcement_id = n.id) AS "commentCount"
+            (SELECT count(*)::int FROM announcement_comments c WHERE c.announcement_id = n.id) AS "commentCount",
+            ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id
-     WHERE n.withdrawn_at IS NULL
+     WHERE n.withdrawn_at IS NULL AND ${visibleAnnouncementSql(viewer, 'n', params)}
        ${before ? `AND (n.created_at, n.id) < (timestamptz 'epoch' + $2::bigint * interval '1 microsecond', $3::bigint)` : ''}
-     ORDER BY n.created_at DESC, n.id DESC LIMIT $1`,
-    // One more than asked for tells whether there is anything older.
-    before ? [limit + 1, before.micros, before.id] : [limit + 1],
+     ORDER BY n.created_at DESC, n.id DESC LIMIT $1`, params,
   );
   const shown = rows.slice(0, limit);
   const last = shown.at(-1);
   const now = Date.now();
   return {
-    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, commentCount, createdAt }) => ({
-      id, title, excerpt, authorId, authorName, commentCount,
+    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, commentCount, createdAt, audience }) => ({
+      id, title, excerpt, authorId, authorName, commentCount, audience,
       publishedAt: createdAt.toISOString(),
-      publishedExact: formatExactTime(createdAt),
-      publishedAge: formatRelativeTime(createdAt.getTime(), now) ?? formatDay(createdAt),
+      publishedExact: formatExactTime(language, createdAt),
+      publishedAge: formatRelativeTime(language, createdAt.getTime(), now) ?? formatDay(language, createdAt),
     })),
     nextCursor: rows.length > limit && last ? formatAnnouncementCursor(last) : null,
   };
 }
 
-export type WithdrawnAnnouncement = { id: string; title: string; authorId: string; authorName: string; withdrawnAt: Date };
+export type WithdrawnAnnouncement = {
+  id: string; title: string; authorId: string; authorName: string; withdrawnAt: Date; audience: GroupTagData[];
+};
 
 // The caller checks canEditAnnouncement: only those who can restore an announcement get the list.
-export async function listWithdrawnAnnouncements(): Promise<WithdrawnAnnouncement[]> {
+export async function listWithdrawnAnnouncements(viewer: GroupViewer): Promise<WithdrawnAnnouncement[]> {
+  const params: unknown[] = [];
   const { rows } = await getDatabasePool().query<WithdrawnAnnouncement>(
-    `SELECT n.id::text AS id, n.title, n.author_id::text AS "authorId", a.nickname AS "authorName", n.withdrawn_at AS "withdrawnAt"
+    `SELECT n.id::text AS id, n.title, n.author_id::text AS "authorId", a.nickname AS "authorName", n.withdrawn_at AS "withdrawnAt",
+            ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id
-     WHERE n.withdrawn_at IS NOT NULL ORDER BY n.withdrawn_at DESC, n.id DESC`,
+     WHERE n.withdrawn_at IS NOT NULL AND ${visibleAnnouncementSql(viewer, 'n', params)}
+     ORDER BY n.withdrawn_at DESC, n.id DESC`, params,
   );
   return rows;
 }
 
-export type AdminAnnouncementRow = { id: string; title: string; authorName: string; updatedAt: Date; withdrawn: boolean };
+export type AdminAnnouncementRow = {
+  id: string; title: string; authorName: string; updatedAt: Date; withdrawn: boolean; audience: GroupTagData[];
+};
 
+// Only for admins, who see every announcement.
 export async function listAnnouncementsForAdmin(): Promise<AdminAnnouncementRow[]> {
   const { rows } = await getDatabasePool().query<AdminAnnouncementRow>(
-    `SELECT n.id::text AS id, n.title, a.nickname AS "authorName", n.updated_at AS "updatedAt", n.withdrawn_at IS NOT NULL AS withdrawn
+    `SELECT n.id::text AS id, n.title, a.nickname AS "authorName", n.updated_at AS "updatedAt", n.withdrawn_at IS NOT NULL AS withdrawn,
+            ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id ORDER BY n.created_at DESC, n.id DESC`,
   );
   return rows;
@@ -132,7 +208,7 @@ export async function deleteAnnouncement(account: Actor, announcementId: string)
 export async function setAnnouncementWithdrawn(
   account: Actor, announcementId: string, withdrawn: boolean,
 ): Promise<'forbidden' | 'not-found' | 'saved'> {
-  if (!(await readAnnouncementForEditor(announcementId))) return 'not-found';
+  if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
   const result = await getDatabasePool().query(
     'UPDATE announcements SET withdrawn_at = CASE WHEN $2::boolean THEN COALESCE(withdrawn_at, CURRENT_TIMESTAMP) END WHERE id = $1',

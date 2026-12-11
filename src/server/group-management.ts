@@ -1,37 +1,50 @@
 import 'server-only';
 import type { PoolClient } from 'pg';
-import { isGrantableAction } from '@/domain/group-actions';
+import { isGrantableAction, featureOfAction } from '@/domain/group-actions';
 import { defaultGroupColor, isGroupColor, type GroupColor } from '@/domain/group-colors';
-import { normalizeGroupName } from '@/domain/group-name';
+import { isReservedGroupName, labelGroups, normalizeGroupName, type DefaultGroupName } from '@/domain/group-name';
+import type { Language } from '@/domain/i18n/languages';
 import { canDeleteGroup, canLeaveGroup, canRenameGroup, hasSwitchableGrants, type GroupRole } from '@/domain/group-protection';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
+import { manageScheduleAction } from '@/domain/schedule';
+import { manageTournamentsAction } from '@/domain/tournaments';
 import { isBuiltInAdmin } from './accounts/settings';
+import { isFeatureEnabled } from './features';
 import { getDatabasePool, inTransaction } from './database';
 import { recheckDownloads } from './files/download';
-import { isAdminGroupSql } from './groups';
-import { publishToAccount } from './realtime/hub';
+import { defaultNameSql, isAdminGroupSql } from './groups';
+import { publishToAccount, publishToAll } from './realtime/hub';
 import { refreshRoomChannels } from './realtime/refresh';
 
 type Admin = Parameters<typeof canPerformGlobalAction>[0];
 
-// Group memberships decide which rooms an account reads and which file categories it sees, including every one
-// through the admin group. Open connections and downloads follow first; then the clients reload their lists.
+// Group memberships decide which rooms an account reads, which file categories it sees and whether it maintains the
+// programme or leads tournaments, including all of that through the admin group. Open connections and downloads follow first; then the
+// clients reload their lists.
 async function groupRightsChanged(accountIds: string[]) {
   if (accountIds.length === 0) return;
   await refreshRoomChannels(accountIds);
   await recheckDownloads();
   for (const accountId of accountIds) publishToAccount(accountId, 'chat:rooms', {});
   for (const accountId of accountIds) publishToAccount(accountId, 'files:changed', {});
+  for (const accountId of accountIds) publishToAccount(accountId, 'schedule:changed', {});
+  for (const accountId of accountIds) publishToAccount(accountId, 'tournaments:changed', {});
 }
 
 export type GroupMember = { id: string; nickname: string; firstName: string; lastName: string; isBuiltInAdmin: boolean };
 export type ManagedGroup = {
   id: string;
   name: string;
+  // Set while the group shows the name of its language instead of the stored one.
+  defaultName: DefaultGroupName | null;
   color: GroupColor;
   grantedActions: string[];
   members: GroupMember[];
   role: GroupRole;
+  // Titles of the pages only this group is allowed to read; deleting the group lifts their restriction.
+  soleReaderOf: string[];
+  // Titles of the announcements addressed to this group alone; deleting the group withdraws them.
+  soleAudienceOf: string[];
 };
 
 const selectGroupRole = `
@@ -39,9 +52,15 @@ const selectGroupRole = `
        WHEN ${isAdminGroupSql('g.id')} THEN 'admin'
        ELSE 'custom' END`;
 
-export async function listManagedGroups(): Promise<ManagedGroup[]> {
+// No other group is among the recipients of this announcement. The arguments are SQL expressions.
+const soleAudienceSql = (announcementId: string, groupId: string) => `NOT EXISTS (
+  SELECT 1 FROM announcement_audience other
+  WHERE other.announcement_id = ${announcementId} AND other.group_id <> ${groupId})`;
+
+// The groups under the names they show in this language, in the order of those names.
+export async function listManagedGroups(language: Language): Promise<ManagedGroup[]> {
   const { rows } = await getDatabasePool().query<ManagedGroup>(
-    `SELECT g.id::text AS id, g.name, g.color,
+    `SELECT g.id::text AS id, g.name, g.color, ${defaultNameSql('g.id', 'g.default_name')} AS "defaultName",
             ARRAY(SELECT action_key FROM group_grants WHERE group_id = g.id ORDER BY action_key) AS "grantedActions",
             COALESCE((
               SELECT json_agg(json_build_object(
@@ -51,19 +70,31 @@ export async function listManagedGroups(): Promise<ManagedGroup[]> {
               FROM group_memberships m JOIN accounts a ON a.id = m.account_id
               WHERE m.group_id = g.id
             ), '[]'::json) AS members,
-            ${selectGroupRole} AS role
-     FROM groups g ORDER BY lower(g.name), g.id`,
+            ${selectGroupRole} AS role,
+            ARRAY(
+              SELECT p.title FROM page_readers r JOIN pages p ON p.id = r.page_id
+              WHERE r.group_id = g.id
+                AND NOT EXISTS (SELECT 1 FROM page_readers other WHERE other.page_id = r.page_id AND other.group_id <> g.id)
+              ORDER BY lower(p.title), p.id
+            ) AS "soleReaderOf",
+            ARRAY(
+              SELECT n.title FROM announcement_audience x JOIN announcements n ON n.id = x.announcement_id
+              WHERE x.group_id = g.id AND ${soleAudienceSql('x.announcement_id', 'g.id')}
+              ORDER BY lower(n.title), n.id
+            ) AS "soleAudienceOf"
+     FROM groups g`,
   );
-  return rows;
+  return labelGroups(language, rows);
 }
 
 // Without a colour the group starts neutral.
 export async function createGroup(
   account: Admin, nameInput: unknown, colorInput: unknown = defaultGroupColor,
-): Promise<'forbidden' | 'invalid' | 'invalid-color' | 'duplicate' | { id: string }> {
+): Promise<'forbidden' | 'invalid' | 'reserved' | 'invalid-color' | 'duplicate' | { id: string }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const name = normalizeGroupName(nameInput);
   if (name === null) return 'invalid';
+  if (isReservedGroupName(name)) return 'reserved';
   if (!isGroupColor(colorInput)) return 'invalid-color';
   try {
     const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
@@ -130,14 +161,15 @@ export async function removeGroupMember(
 
 export async function setGroupGrant(
   account: Admin, groupId: string, action: unknown, granted: boolean,
-): Promise<'forbidden' | 'invalid' | 'not-found' | 'admin-group' | 'saved'> {
+): Promise<'forbidden' | 'invalid' | 'feature-off' | 'not-found' | 'admin-group' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   if (!isGrantableAction(action)) return 'invalid';
-  return inTransaction(async (client) => {
+  if (!await isFeatureEnabled(featureOfAction(action))) return 'feature-off';
+  const result = await inTransaction(async (client) => {
     const group = await lockGroup(client, groupId);
-    if (!group) return 'not-found';
+    if (!group) return 'not-found' as const;
     // The admin group holds every right implicitly; single grants would suggest otherwise.
-    if (!hasSwitchableGrants(group.role)) return 'admin-group';
+    if (!hasSwitchableGrants(group.role)) return 'admin-group' as const;
     if (granted) {
       await client.query(
         'INSERT INTO group_grants (group_id, action_key) VALUES ($1, $2) ON CONFLICT DO NOTHING', [groupId, action],
@@ -145,8 +177,12 @@ export async function setGroupGrant(
     } else {
       await client.query('DELETE FROM group_grants WHERE group_id = $1 AND action_key = $2', [groupId, action]);
     }
-    return 'saved';
+    return 'saved' as const;
   });
+  // An open programme or tournament shows or hides its buttons with the answer it loads next.
+  if (result === 'saved' && action === manageScheduleAction) publishToAll('schedule:changed', {});
+  if (result === 'saved' && action === manageTournamentsAction) publishToAll('tournaments:changed', {});
+  return result;
 }
 
 // Every group may be recoloured, the default groups too: a colour grants nothing.
@@ -161,16 +197,18 @@ export async function setGroupColor(
 
 export async function renameGroup(
   account: Admin, groupId: string, nameInput: unknown,
-): Promise<'forbidden' | 'invalid' | 'not-found' | 'admin-group' | 'duplicate' | 'saved'> {
+): Promise<'forbidden' | 'invalid' | 'reserved' | 'not-found' | 'admin-group' | 'duplicate' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const name = normalizeGroupName(nameInput);
   if (name === null) return 'invalid';
+  if (isReservedGroupName(name)) return 'reserved';
   try {
     return await inTransaction(async (client) => {
       const group = await lockGroup(client, groupId);
       if (!group) return 'not-found';
       if (!canRenameGroup(group.role)) return 'admin-group';
-      await client.query('UPDATE groups SET name = $2 WHERE id = $1', [groupId, name]);
+      // A renamed default group keeps the name its admin gave it, in every language.
+      await client.query('UPDATE groups SET name = $2, default_name = false WHERE id = $1', [groupId, name]);
       return 'saved';
     });
   } catch (error) {
@@ -178,6 +216,31 @@ export async function renameGroup(
     if ((error as { code?: string }).code === '23505') return 'duplicate';
     throw error;
   }
+}
+
+// Without this group, an announcement addressed to it alone would have no recipients left and so be open to everyone.
+// Those are withdrawn and handed to the admin group. True if there were any.
+async function closeAnnouncementsOf(client: PoolClient, groupId: string): Promise<boolean> {
+  // Locking them first makes a concurrent deletion of another recipient group wait, so one of the two sees that it
+  // removes the last one.
+  await client.query(
+    `SELECT 1 FROM announcements
+     WHERE id IN (SELECT announcement_id FROM announcement_audience WHERE group_id = $1) ORDER BY id FOR UPDATE`, [groupId],
+  );
+  const { rows } = await client.query<{ id: string }>(
+    `UPDATE announcements n SET withdrawn_at = COALESCE(n.withdrawn_at, CURRENT_TIMESTAMP)
+     FROM announcement_audience x
+     WHERE x.announcement_id = n.id AND x.group_id = $1 AND ${soleAudienceSql('n.id', '$1')}
+     RETURNING n.id::text AS id`, [groupId],
+  );
+  if (rows.length === 0) return false;
+  await client.query(
+    `INSERT INTO announcement_audience (announcement_id, group_id)
+     SELECT announcement.id, g.id FROM unnest($1::bigint[]) AS announcement(id) CROSS JOIN groups g
+     WHERE ${isAdminGroupSql('g.id')}`,
+    [rows.map((row) => row.id)],
+  );
+  return true;
 }
 
 // Memberships and grants go with the group in one transaction (chat room grants by cascade); the accounts stay. The next request
@@ -190,14 +253,16 @@ export async function deleteGroup(
     const group = await lockGroup(client, groupId);
     if (!group) return 'not-found' as const;
     if (!canDeleteGroup(group.role)) return 'default-group' as const;
+    const withdrewAnnouncements = await closeAnnouncementsOf(client, groupId);
     await client.query('DELETE FROM group_grants WHERE group_id = $1', [groupId]);
     const { rows: members } = await client.query<{ accountId: string }>(
       'DELETE FROM group_memberships WHERE group_id = $1 RETURNING account_id::text AS "accountId"', [groupId],
     );
     await client.query('DELETE FROM groups WHERE id = $1', [groupId]);
-    return members.map(({ accountId }) => accountId);
+    return { memberIds: members.map(({ accountId }) => accountId), withdrewAnnouncements };
   });
   if (typeof result === 'string') return result;
-  await groupRightsChanged(result);
-  return { removedMembers: result.length };
+  await groupRightsChanged(result.memberIds);
+  if (result.withdrewAnnouncements) publishToAll('notifications:changed', {});
+  return { removedMembers: result.memberIds.length };
 }

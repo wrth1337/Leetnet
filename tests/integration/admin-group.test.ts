@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
+import { grantableActions } from '../../src/domain/group-actions';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 test('Die Gruppe „Admin“ ist die einzige Quelle für Admin-Status; der eingebaute Admin bleibt Mitglied.', async (t) => {
@@ -38,7 +39,8 @@ test('Die Gruppe „Admin“ ist die einzige Quelle für Admin-Status; der einge
   // Its row carries the admin group as a red chip; the default group is left out of the rows.
   assert.ok(/>@Admin<\/span><\/span><span class="list-row-trailing"><span class="chips"><span class="chip" data-color="red">Admin<\/span><\/span><\/span><\/a>/.test(participantsHtml), 'The built-in admin is missing from the participant list.');
   const html = await (await dashboard(admin)).text();
-  assert.ok(html.includes('<th scope="row"><span class="chip" data-color="red">Admin</span></th><td colSpan="2">Alle Rechte</td>') || html.includes('<th scope="row"><span class="chip" data-color="red">Admin</span></th><td colspan="2">Alle Rechte</td>'), 'The admin group does not show all rights.');
+  const allRights = new RegExp(`<th scope="row"><span class="chip" data-color="red">Admin</span></th><td colspan="${grantableActions.length}">Alle Rechte</td>`, 'i');
+  assert.ok(allRights.test(html), 'The admin group does not show all rights.');
   assert.ok(!html.includes('aria-label="Admin: '), 'The admin group offers single grant switches.');
   assert.ok(html.includes('aria-label="Teilnehmer: Seiten veröffentlichen"'), 'Other groups lost their switches.');
 
