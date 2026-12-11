@@ -1,17 +1,23 @@
 // Sending a message over the live connection; used by the open chat and by "Im Chat teilen".
 import type { Socket } from 'socket.io-client';
 import { maximumMessageLength, type ChatMessage, type SendRejection } from '@/domain/chat-messages';
+import type { Texts } from '@/domain/i18n/texts';
 import type { ChatTargetRef } from '@/domain/chat-targets';
 
 const confirmationTimeout = 10_000;
 
 // Why the server refused. Other failures have no reason the sender could act on.
-export const rejectionReasons: Partial<Record<SendRejection, string>> = {
-  forbidden: 'Du hast hier kein Schreibrecht.',
-  'not-found': 'Du hast keinen Zugriff auf diesen Chat.',
-  'too-long': `Der Text ist länger als ${maximumMessageLength} Zeichen.`,
-  'rate-limited': 'Sendelimit erreicht. Warte ein paar Sekunden.',
-};
+export function rejectionReason(texts: Texts['chat'], rejection: SendRejection | null | undefined): string | undefined {
+  const { rejections } = texts;
+  switch (rejection) {
+    case 'forbidden': return rejections.forbidden;
+    case 'not-found': return rejections.notFound;
+    case 'too-long': return rejections.tooLong(maximumMessageLength);
+    case 'feature-off': return rejections.featureOff;
+    case 'rate-limited': return rejections.rateLimited;
+    default: return undefined;
+  }
+}
 
 // A version 4 UUID; crypto.randomUUID() is missing in browsers on a LAN served over http.
 export function createClientMessageId() {

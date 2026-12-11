@@ -21,8 +21,11 @@ export type Upload = {
   // 'finishing': all bytes arrived; from here on it cannot be cancelled. 'interrupted': continues on request.
   // 'detached': opened before the page was loaded; continues once the same file is chosen again.
   status: 'queued' | 'uploading' | 'finishing' | 'done' | 'interrupted' | 'detached' | 'rejected';
-  // Why it was rejected, or why a chosen file does not continue it. `warning`: not the file's fault, the storage is full.
+  // Why the server rejected it, in the language of the account; none: the transfer failed without an answer.
+  // `warning`: not the file's fault, the storage is full.
   message?: string;
+  // A refusal of this page, which names its reason only: a folder, or a chosen file that does not continue the upload.
+  problem?: 'folder' | 'other-file';
   warning?: boolean;
 };
 
@@ -83,7 +86,7 @@ function add(fields: Omit<Upload, 'key' | 'sentBytes' | 'bytesPerSecond' | 'stat
 
 function enqueue(key: number, file: File) {
   files.set(key, file);
-  change(key, { status: 'queued', message: undefined, warning: undefined });
+  change(key, { status: 'queued', message: undefined, problem: undefined, warning: undefined });
   waiting.push(key);
   void run();
 }
@@ -102,7 +105,7 @@ export function startUploads(target: UploadTarget, chosen: readonly File[]) {
 
 export const rejectFolder = (target: UploadTarget, name: string) => add({
   name, categoryId: target.id, categoryName: target.name, size: 0, lastModified: 0,
-  status: 'rejected', message: 'Ordner können nicht hochgeladen werden.',
+  status: 'rejected', problem: 'folder',
 });
 
 export function resumeUpload(key: number) {
@@ -115,7 +118,7 @@ export function chooseFileFor(key: number, file: File) {
   const upload = find(key);
   if (upload?.status !== 'detached') return;
   if (isSameUploadSource(upload, file)) enqueue(key, file);
-  else change(key, { message: `Das ist nicht dieselbe Datei wie „${upload.name}“.` });
+  else change(key, { problem: 'other-file' });
 }
 
 // The open uploads the server knows, taken over once per page load.
@@ -174,7 +177,7 @@ async function run() {
 
 type Session = { id: string; receivedBytes: number; chunkBytes: number; fileId?: string };
 
-// The server turned a request down; its message says why. `resumable`: the upload stays open and can continue.
+// The server turned a request down; its message says why (empty without an answer). `resumable`: the upload stays open and can continue.
 class Refused extends Error {
   readonly resumable: boolean;
   constructor(message: string, readonly status: number, readonly reason?: string, readonly receivedBytes?: number) {
@@ -187,7 +190,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   const body = await response.json().catch(() => null) as (T & { error?: string; reason?: string; receivedBytes?: number }) | null;
   if (!response.ok || !body) {
-    throw new Refused(body?.error ?? 'Die Übertragung ist fehlgeschlagen.', response.status, body?.reason, body?.receivedBytes);
+    throw new Refused(body?.error ?? '', response.status, body?.reason, body?.receivedBytes);
   }
   return body;
 }
@@ -198,7 +201,7 @@ const discard = (id: string) => fetch(`/files/uploads/${id}`, { method: 'DELETE'
 const temporaryLimits = ['storage-full', 'too-many-uploads', 'upload-share'];
 
 const reject = (key: number, error: Refused) =>
-  change(key, { status: 'rejected', message: error.message, warning: temporaryLimits.includes(error.reason ?? '') });
+  change(key, { status: 'rejected', message: error.message || undefined, warning: temporaryLimits.includes(error.reason ?? '') });
 
 async function transfer(key: number) {
   const file = files.get(key);

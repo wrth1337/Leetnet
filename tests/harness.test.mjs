@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execPath } from 'node:process';
@@ -124,4 +124,59 @@ test('The stylesheet rule allows tokens and rejects colour and pixel literals.',
     assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
   }
 
+});
+
+const untranslatedRule = 'lantern/no-untranslated-text';
+const untranslatedList = JSON.parse(readFileSync(join(root, 'eslint-rules/untranslated-files.json'), 'utf8'));
+
+test('The text rule finds text typed into the interface and leaves identifiers and developer messages alone.', async () => {
+  const eslint = new ESLint({ cwd: root });
+  const findings = async (code, filePath = 'src/ui/Greeting.tsx') =>
+    (await eslint.lintText(code, { filePath }))[0].messages.filter(({ ruleId }) => ruleId === untranslatedRule).length;
+
+  assert.equal(await findings('export const A = () => <p>Willkommen</p>;'), 1);
+  assert.equal(await findings('export const A = () => <input aria-label="Suche" placeholder="Name" />;'), 2);
+  assert.equal(await findings('export const label = "Mein Konto";'), 1);
+  assert.equal(await findings('export const note = `Hallo ${name}, willkommen`;'), 1);
+  assert.equal(await findings('export const A = ({ t }: { t: { hi: string } }) => <p className="view card" id="start">{t.hi}</p>;'), 0);
+  assert.equal(await findings('import x from "@/ui/x"; export const k = x.kind === "ok" ? "view" : "card-title"; console.error("Could not load the page:", 1);'), 0);
+  assert.equal(await findings('export const key = (event: KeyboardEvent) => event.key === "Enter" || ["ArrowDown", "Home"].includes(event.key);'), 0);
+  assert.equal(await findings('export const options = { log: "Could not save the page:" }; throw new Error("Something went wrong in here");', 'src/app/x/route.ts'), 0);
+  // Outside the interface the rule does not apply.
+  assert.equal(await findings('export const label = "Mein Konto";', 'src/server/label.ts'), 0);
+  // A file on the list of untranslated files is not checked until it leaves the list.
+  assert.equal(await findings('export const label = "Mein Konto";', untranslatedList[0]), 0);
+});
+
+test('Every file on the list of untranslated files exists and still holds text; translated files leave the list.', async () => {
+  assert.deepEqual(untranslatedList, [...untranslatedList].sort(), 'Keep eslint-rules/untranslated-files.json sorted.');
+  const eslint = new ESLint({
+    cwd: root,
+    overrideConfig: [{ files: ['**/*.{ts,tsx}'], rules: { [untranslatedRule]: 'error' } }],
+  });
+  for (const path of untranslatedList) {
+    assert.ok(existsSync(join(root, path)), `${path} is on the list but does not exist: remove it from eslint-rules/untranslated-files.json.`);
+    const [result] = await eslint.lintText(readFileSync(join(root, path), 'utf8'), { filePath: join(root, path) });
+    assert.ok(
+      result.messages.some(({ ruleId }) => ruleId === untranslatedRule),
+      `${path} holds no untranslated text any more: remove it from eslint-rules/untranslated-files.json.`,
+    );
+  }
+});
+
+test('An exception to the text rule or any other lint rule names its reason.', () => {
+  const missing = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|tsx|mjs)$/.test(entry.name)) {
+        readFileSync(path, 'utf8').split('\n').forEach((line, index) => {
+          if (/eslint-disable/.test(line) && !/eslint-disable\S*\s+\S+.*\s--\s+\S/.test(line)) missing.push(`${path.slice(root.length + 1)}:${index + 1}`);
+        });
+      }
+    }
+  };
+  walk(join(root, 'src'));
+  assert.deepEqual(missing, [], `An eslint-disable comment needs " -- reason": ${missing.join(', ')}`);
 });

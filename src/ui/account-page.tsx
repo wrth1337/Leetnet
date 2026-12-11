@@ -1,3 +1,5 @@
+'use client';
+
 import { initialsOf } from '@/domain/initials';
 import type { GroupColor } from '@/domain/group-colors';
 import type { SkinId } from '@/domain/skins';
@@ -11,8 +13,9 @@ import { Button, ButtonLink } from '@/ui/components/button';
 import { Notice } from '@/ui/components/notice';
 import { Card } from '@/ui/components/card';
 import { ViewHeader } from '@/ui/components/view-header';
+import { useTexts } from '@/ui/i18n/language-provider';
 
-export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, notificationSound, firstName, lastName, groups, isAdmin, logoutFailed }: {
+export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, notificationSound, firstName, lastName, groups, isAdmin, logoutFailed, notifies }: {
   accountId: string;
   nickname: string;
   nicknameLocked: boolean;
@@ -24,44 +27,47 @@ export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, n
   groups: { name: string; color: GroupColor }[];
   isAdmin: boolean;
   logoutFailed: boolean;
+  // Without anything that notifies there is nothing to set.
+  notifies: boolean;
 }) {
+  const texts = useTexts().account;
   return (
     <main className="view" id="start" tabIndex={-1}>
-      <ViewHeader title="Mein Konto" />
+      <ViewHeader title={texts.title} />
       <section className="card profile-card" aria-labelledby="profile-card-title">
         <Avatar id={accountId} size="lg">{initialsOf(firstName, lastName, nickname)}</Avatar>
         <div className="profile-card-body">
           <div className="profile-title">
             <h2 id="profile-card-title" className="profile-name">{nickname}</h2>
-            {isAdmin && <Badge>Admin</Badge>}
+            {isAdmin && <Badge>{texts.admin}</Badge>}
           </div>
           <p className="profile-fullname">{`${firstName} ${lastName}`}</p>
           <p className="profile-id">
-            <span>Konto-ID</span> <code id="account-id">{accountId}</code>
-            <CopyButton text={accountId} label="Konto-ID kopieren" />
+            <span>{texts.accountId}</span> <code id="account-id">{accountId}</code>
+            <CopyButton text={accountId} label={texts.copyAccountId} />
           </p>
           {groups.length ? (
-            <Chips label="Gruppen">
+            <Chips label={texts.groups}>
               {groups.map(({ name, color }, index) => <GroupChip key={index} color={color}>{name}</GroupChip>)}
             </Chips>
           ) : (
-            <p className="card-hint">Du gehörst derzeit keiner Gruppe an.</p>
+            <p className="card-hint">{texts.noGroups}</p>
           )}
-          {isAdmin && <ButtonLink href="/admin">Zur Verwaltung</ButtonLink>}
+          {isAdmin && <ButtonLink href="/admin">{texts.toAdministration}</ButtonLink>}
         </div>
       </section>
       <div className="account-grid">
         <div className="account-column">
           <ProfileCard nickname={nickname} nicknameLocked={nicknameLocked} seat={seat} />
           <AppearanceCard skin={skin} />
-          <NotificationCard sound={notificationSound} />
+          {notifies && <NotificationCard sound={notificationSound} />}
         </div>
         <div className="account-column">
           <SecurityCard />
-          <Card titleId="session-title" title="Sitzung">
-            {logoutFailed && <Notice kind="error" className="card-message">Die Abmeldung ist fehlgeschlagen. Versuche es erneut.</Notice>}
+          <Card titleId="session-title" title={texts.session.title}>
+            {logoutFailed && <Notice kind="error" className="card-message">{texts.session.signOutFailed}</Notice>}
             <form action="/logout" method="post">
-              <Button type="submit">Abmelden</Button>
+              <Button type="submit">{texts.session.signOut}</Button>
             </form>
           </Card>
         </div>

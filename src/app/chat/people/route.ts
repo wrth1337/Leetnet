@@ -4,6 +4,6 @@ import { listChatPeople } from '@/server/chat/direct';
 
 // Everyone the person search of "Neuer Chat" offers.
 export async function GET(request: NextRequest) {
-  return withSignedInAccount(request, { log: 'Could not load people:', failed: 'Die Anfrage ist fehlgeschlagen.' },
+  return withSignedInAccount(request, { feature: 'chat', log: 'Could not load people:', failed: (texts) => texts.common.requestFailed },
     async (account) => answer({ people: await listChatPeople(account.id) }));
 }

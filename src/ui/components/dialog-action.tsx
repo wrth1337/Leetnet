@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { useDialogBusy } from '@/ui/components/dialog';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { postForm, type PostResult } from './post-form';
 
 // "Action in the dialog, result in the dialog": form -> saving -> done (result) or error, all inside the dialog.
@@ -13,6 +14,7 @@ type State<T> =
 
 export function useAction<T>(url: string, onChanged: () => void) {
   const [state, setState] = useState<State<T>>({ kind: 'form' });
+  const failed = useTexts().common.changeFailed;
   useDialogBusy(state.kind === 'saving');
   async function run(form: FormData) {
     setState({ kind: 'saving' });
@@ -21,7 +23,7 @@ export function useAction<T>(url: string, onChanged: () => void) {
       setState({ kind: 'done', data: data as T });
       onChanged();
     } else {
-      setState({ kind: 'error', message: data.error ?? 'Die Änderung konnte nicht gespeichert werden.', reason: data.reason });
+      setState({ kind: 'error', message: data.error ?? failed, reason: data.reason });
     }
   }
   return { state, run, reset: () => setState({ kind: 'form' }) };

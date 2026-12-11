@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
@@ -16,7 +16,7 @@ test('Der Absender einer Raumnachricht führt zum Profil, von dort beginnt ein 1
   await installation.sql(`INSERT INTO chat_messages (sender_id, room_id, client_message_id, body)
     SELECT ${max}, min(id), gen_random_uuid(), 'Hat jemand ein Kabel?' FROM chat_rooms`);
   await installation.sql(`INSERT INTO announcements (author_id, title, body) VALUES (${max}, 'Pizza um 19 Uhr', 'An der Theke.')`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
 
   async function signedIn(nickname: string, password: string) {

@@ -5,6 +5,7 @@ import { saveDownloadLimits } from '@/server/files/download-admin';
 
 export async function POST(request: NextRequest) {
   const options = {
+    feature: 'files' as const,
     log: 'Could not save the download limits:',
     failed: 'Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut.',
     back: '/admin/files/downloads#download-limits',

@@ -1,15 +1,20 @@
 // The notifications of one account, derived on every request from content, current rights and read state,
 // and reading them. Nothing about a notification is stored.
 import 'server-only';
-import { buildNotifications, earlierLimit, type NotificationEntry, type Notifications,
-  type ReadEntryRef } from '@/domain/notifications';
+import { matchTab } from '@/domain/tournament-groups';
+import type { TournamentFormat } from '@/domain/tournaments';
+import { buildNotifications, earlierLimit, type NotificationEntry, type NotificationFeed, type Notifications,
+  type ReadEntryRef, type ResultNotification } from '@/domain/notifications';
 import { excerptOf } from '@/domain/excerpt';
 import { listReadableChats } from './chat/access';
 import { personColumns, toPerson, type PersonRow } from './chat/direct';
 import { getDatabasePool, utcTimestamp } from './database';
-import { markAnnouncementRead, markChatReadUpTo } from './read-state';
+import { readEnabledFeatures } from './features';
+import { markAnnouncementRead, markChatReadUpTo, markInvitationRead, markResultRead } from './read-state';
 import { publishToAccount } from './realtime/hub';
-import { loadUnread, notifyingAnnouncement } from './unread';
+import { loadUnread } from './unread';
+import { notifyingAnnouncementSql } from './announcement-access';
+import { openRegistrationSql, openReportSql, reportRecipientSql } from './tournament-change';
 
 type Actor = Parameters<typeof loadUnread>[0];
 
@@ -18,12 +23,28 @@ const previewLength = 200;
 
 type DirectRow = PersonRow & { conversationId: string; messageId: string; body: string; createdAt: string };
 type AnnouncementRow = { id: string; title: string; body: string; createdAt: string };
+type InvitationRow = PersonRow & {
+  teamId: string; teamName: string; tournamentId: string; tournamentTitle: string; createdAt: string; unread: boolean;
+  expiresInMs: number;
+};
+type ResultRow = Omit<ResultNotification, 'kind' | 'tab'> & { unread: boolean; format: TournamentFormat; group: number | null };
 
-export async function loadNotifications(actor: Actor): Promise<Notifications> {
+// The name of an entry: the team or the nickname of the single player.
+const entryNameSql = (entryId: string) =>
+  `(SELECT coalesce(team.name, account.nickname) FROM tournament_entries e
+    LEFT JOIN tournament_teams team ON team.id = e.team_id
+    LEFT JOIN accounts account ON account.id = e.account_id WHERE e.id = ${entryId})`;
+
+export async function loadNotifications(actor: Actor): Promise<Notifications & Pick<NotificationFeed, 'expiresInMs'>> {
   const pool = getDatabasePool();
-  const readable = await listReadableChats(actor);
+  // A switched-off area notifies of nothing; its entries are back once it is on again.
+  const enabled = await readEnabledFeatures();
+  const none = Promise.resolve({ rows: [] });
+  const readable = enabled.has('chat') ? await listReadableChats(actor) : [];
   const unread = await loadUnread(actor, readable);
-  const [directs, announcements] = await Promise.all([
+  const announcementParams: unknown[] = [unread.announcements];
+  const notifying = notifyingAnnouncementSql(actor, 'n', announcementParams);
+  const [directs, announcements, invitations, results] = await Promise.all([
     // Per readable conversation the last received message; one without such a message notifies of nothing.
     pool.query<DirectRow>(
       `SELECT ${personColumns}, c.id::text AS "conversationId", m.id::text AS "messageId",
@@ -37,13 +58,37 @@ export async function loadNotifications(actor: Actor): Promise<Notifications> {
        JOIN accounts a ON a.id = m.sender_id`,
       [readable.filter((chat) => chat.kind === 'direct').map((chat) => chat.id), actor.id],
     ),
-    // Every unread announcement and the newest read ones. Own and withdrawn ones never notify.
-    pool.query<AnnouncementRow>(
-      `WITH shown AS (SELECT id, title, body, created_at FROM announcements WHERE ${notifyingAnnouncement('$1')})
+    // Every unread announcement and the newest read ones. Own, withdrawn and those addressed to others never notify.
+    !enabled.has('announcements') ? none : pool.query<AnnouncementRow>(
+      `WITH shown AS (SELECT n.id, n.title, n.body, n.created_at FROM announcements n WHERE ${notifying})
        SELECT id::text AS id, title, body, ${utcTimestamp('created_at')} AS "createdAt" FROM shown
-       WHERE id = ANY($2::bigint[])
-          OR id IN (SELECT id FROM shown WHERE NOT id = ANY($2::bigint[]) ORDER BY created_at DESC, id DESC LIMIT ${earlierLimit})`,
-      [actor.id, unread.announcements],
+       WHERE id = ANY($1::bigint[])
+          OR id IN (SELECT id FROM shown WHERE NOT id = ANY($1::bigint[]) ORDER BY created_at DESC, id DESC LIMIT ${earlierLimit})`,
+      announcementParams,
+    ),
+    // Open invitations count only while the registration of their tournament is open.
+    !enabled.has('tournaments') ? none : pool.query<InvitationRow>(
+      `SELECT ${personColumns}, team.id::text AS "teamId", team.name AS "teamName", t.id::text AS "tournamentId",
+              t.title AS "tournamentTitle", ${utcTimestamp('i.created_at')} AS "createdAt", i.read_at IS NULL AS unread,
+              ceil(extract(epoch FROM t.registration_closes_at - CURRENT_TIMESTAMP) * 1000)::float8 AS "expiresInMs"
+       FROM tournament_team_invitations i
+       JOIN tournament_teams team ON team.id = i.team_id
+       JOIN tournaments t ON t.id = i.tournament_id
+       JOIN accounts a ON a.id = i.invited_by
+       WHERE i.account_id = $1 AND ${openRegistrationSql('t')}`,
+      [actor.id],
+    ),
+    // Reports that ask this account to answer. Who that is follows the current captain.
+    !enabled.has('tournaments') ? none : pool.query<ResultRow>(
+      `SELECT m.id::text AS "matchId", r.revision, t.id::text AS "tournamentId", t.title AS "tournamentTitle",
+              ${entryNameSql('m.home_entry_id')} AS home, ${entryNameSql('m.away_entry_id')} AS away,
+              r.home_score AS "homeScore", r.away_score AS "awayScore", ${utcTimestamp('r.reported_at')} AS "createdAt",
+              r.read_by IS DISTINCT FROM $1 AS unread, t.format, m.group_number AS "group"
+       FROM tournament_match_reports r
+       JOIN tournament_matches m ON m.id = r.match_id
+       JOIN tournaments t ON t.id = m.tournament_id
+       WHERE ${openReportSql('t', 'm', 'r')} AND ${reportRecipientSql('m', 'r')} = $1`,
+      [actor.id],
     ),
   ]);
 
@@ -60,12 +105,22 @@ export async function loadNotifications(actor: Actor): Promise<Notifications> {
     ...announcements.rows.map(({ id, title, body, createdAt }) => ({
       kind: 'announcement' as const, id, title, preview: body, createdAt, unread: newAnnouncements.has(id),
     })),
+    ...invitations.rows.map((row) => ({
+      kind: 'invitation' as const, teamId: row.teamId, teamName: row.teamName, tournamentId: row.tournamentId,
+      tournamentTitle: row.tournamentTitle, inviter: toPerson(row), createdAt: row.createdAt, unread: row.unread,
+    })),
+    ...results.rows.map(({ format, group, ...row }) => ({ kind: 'result' as const, ...row, tab: matchTab(format, group) })),
   ];
   const result = buildNotifications(entries);
   // Only what is shown gets its Markdown parsed.
   const withExcerpt = (entry: NotificationEntry) =>
     entry.kind === 'announcement' ? { ...entry, preview: excerptOf(entry.preview) } : entry;
-  return { fresh: result.fresh.map(withExcerpt), earlier: result.earlier.map(withExcerpt) };
+  const expiries = invitations.rows.map((row) => row.expiresInMs);
+  return {
+    fresh: result.fresh.map(withExcerpt),
+    earlier: result.earlier.map(withExcerpt),
+    expiresInMs: expiries.length > 0 ? Math.min(...expiries) : null,
+  };
 }
 
 // Reading entries moves the read state of their targets. Unknown and unreadable ones are skipped without telling
@@ -77,8 +132,14 @@ export async function markNotificationsRead(actor: Actor, entries: readonly Read
       if (entry.kind === 'message') {
         const result = await markChatReadUpTo(actor, entry.messageId);
         changed ||= result !== 'not-found' && result.moved;
+      } else if (entry.kind === 'invitation') {
+        const marked = await markInvitationRead(actor.id, entry.teamId);
+        changed ||= marked;
+      } else if (entry.kind === 'result') {
+        const marked = await markResultRead(actor.id, entry.matchId, entry.revision);
+        changed ||= marked;
       } else {
-        const result = await markAnnouncementRead(actor.id, entry.id);
+        const result = await markAnnouncementRead(actor, entry.id);
         changed ||= result === 'marked';
       }
     }

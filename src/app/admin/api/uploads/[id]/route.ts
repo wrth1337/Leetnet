@@ -4,7 +4,7 @@ import { cancelUploadAsAdmin } from '@/server/files/uploads';
 
 // Ends the unfinished upload of any account and frees its partial content.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withSignedInAccount(request, { log: 'Could not cancel the upload of an account:' }, async (account) => {
+  return withSignedInAccount(request, { feature: 'files', log: 'Could not cancel the upload of an account:' }, async (account) => {
     const form = await readForm(request);
     if (form?.get('intent') !== 'cancel') return failure(400, 'Ungültige Anfrage.');
     const result = await cancelUploadAsAdmin(account, (await params).id);

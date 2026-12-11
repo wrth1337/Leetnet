@@ -7,6 +7,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { CatalogFile } from '@/domain/file-catalog';
 import { copyText } from '@/ui/components/clipboard';
 import { useShowToast } from '@/ui/components/toast';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { DeleteFileDialog, MoveFileDialog, RenameFileDialog } from './file-dialogs';
 import { ShareFileDialog } from './share-file-dialog';
 
@@ -24,13 +25,14 @@ export const useFileActions = () => useContext(FileActionsContext);
 export function FileActionsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const show = useShowToast();
+  const t = useTexts().files.table;
   const [opened, setOpened] = useState<{ dialog: Dialog; file: CatalogFile } | null>(null);
 
   // The permanent address of the file, with the address the browser reached the app under.
   async function copyLink({ id }: CatalogFile) {
     const link = `${window.location.origin}/files/${id}`;
-    if (await copyText(link)) show('success', 'Link kopiert');
-    else show('error', `Bitte kopiere die Adresse von Hand: ${link}`);
+    if (await copyText(link)) show('success', t.linkCopied);
+    else show('error', t.copyByHand(link));
   }
 
   const fileFor = (dialog: Dialog) => opened?.dialog === dialog ? opened.file : null;

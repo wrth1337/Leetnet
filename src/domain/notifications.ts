@@ -1,7 +1,10 @@
 // What the bell lists and how it counts. The content behind it is loaded by server/notifications; which content
 // is unread is decided by the queries in server/unread. Shared by server and browser.
+import type { MatchTab } from './tournament-groups';
 import { isEntityId } from './entity-id';
 import { chatAddress, type ChatPerson } from './chat-targets';
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
 
 // Read entries kept under "Früher".
 export const earlierLimit = 20;
@@ -28,19 +31,67 @@ export type AnnouncementNotification = {
   createdAt: string;
 };
 
-export type NotificationEntry = DirectNotification | AnnouncementNotification;
+// An open invitation into a team. It goes away once it is answered or no longer valid.
+export type InvitationNotification = {
+  kind: 'invitation';
+  teamId: string;
+  teamName: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  inviter: ChatPerson;
+  createdAt: string;
+};
+
+// A reported result the account is asked to confirm. It goes away once the report is answered or no longer valid.
+export type ResultNotification = {
+  kind: 'result';
+  matchId: string;
+  // Where the tournament shows the match.
+  tab: MatchTab;
+  revision: number;
+  tournamentId: string;
+  tournamentTitle: string;
+  home: string;
+  away: string;
+  homeScore: number;
+  awayScore: number;
+  // When it was reported or last changed.
+  createdAt: string;
+};
+
+export type NotificationEntry = DirectNotification | AnnouncementNotification | InvitationNotification | ResultNotification;
 export type Notifications = { fresh: NotificationEntry[]; earlier: NotificationEntry[] };
 // What the browser loads: the entries and, as of the same moment, whether the account wants to hear them.
-export type NotificationFeed = Notifications & { sound: boolean };
+export type NotificationFeed = Notifications & {
+  sound: boolean;
+  // Milliseconds until an entry expires on its own, which nothing signals; the browser then loads again.
+  expiresInMs: number | null;
+};
 
-// At most one entry per conversation or announcement, so this names an entry across updates.
-export const entryKey = (entry: NotificationEntry) =>
-  entry.kind === 'direct' ? `direct:${entry.partner.id}` : `announcement:${entry.id}`;
+// At most one entry per conversation, announcement, team invitation or match, so this names an entry across updates.
+export function entryKey(entry: NotificationEntry) {
+  if (entry.kind === 'direct') return `direct:${entry.partner.id}`;
+  if (entry.kind === 'result') return `result:${entry.matchId}`;
+  return entry.kind === 'announcement' ? `announcement:${entry.id}` : `invitation:${entry.teamId}`;
+}
 
 // Where an entry leads; the page that is open there needs no toast.
-export const notificationAddress = (entry: NotificationEntry) => entry.kind === 'direct'
-  ? chatAddress({ kind: 'direct', accountId: entry.partner.id })
-  : `/announcements/${entry.id}`;
+export function notificationAddress(entry: NotificationEntry) {
+  if (entry.kind === 'direct') return chatAddress({ kind: 'direct', accountId: entry.partner.id });
+  if (entry.kind === 'result') return `/tournaments/${entry.tournamentId}/${entry.tab}?match=${entry.matchId}`;
+  return entry.kind === 'announcement' ? `/announcements/${entry.id}` : `/tournaments/${entry.tournamentId}`;
+}
+
+// The page of an address. Tabs tell their path without a query, which only chooses something on that page.
+export const pageOf = (address: string) => address.split('?')[0]!;
+
+// "LKoch lädt dich ins Team Null Pointer ein"
+export const invitationTitle = (language: Language, { inviter, teamName }: InvitationNotification) =>
+  textsFor(language).notifications.invitation(inviter.nickname, teamName);
+
+// "Ergebnis bestätigen: Null Pointer 13 : 7 Byte Club", with a score that does not break apart.
+export const resultTitle = (language: Language, { home, homeScore, awayScore, away }: ResultNotification) =>
+  textsFor(language).notifications.result(home, homeScore, awayScore, away);
 
 const newestFirst = (a: NotificationEntry, b: NotificationEntry) => a.createdAt === b.createdAt
   ? entryKey(a).localeCompare(entryKey(b))
@@ -101,7 +152,7 @@ export function showsToast(own: TabState, others: readonly TabState[], address: 
 // all does.
 export function playsSound(own: TabState, others: readonly TabState[], address: string): boolean {
   const visible = [own, ...others].filter((tab) => tab.visible);
-  if (visible.some((tab) => tab.path === address) || (visible.length > 0 && !own.visible)) return false;
+  if (visible.some((tab) => tab.path === pageOf(address)) || (visible.length > 0 && !own.visible)) return false;
   const rivals = visible.length > 0 ? others.filter((tab) => tab.visible) : others;
   return rivals.every((tab) => tab.activeAt < own.activeAt || (tab.activeAt === own.activeAt && tab.id > own.id));
 }
@@ -114,17 +165,30 @@ export function titleWithCount(title: string, count: number): string {
   return count > 0 ? `(${count}) ${plain}` : plain;
 }
 
-// What reading names: a message, which reads its chat up to there, or an announcement. A conversation's entry
-// names its last message.
-export type ReadEntryRef = { kind: 'message'; messageId: string } | { kind: 'announcement'; id: string };
+// What reading names: a message, which reads its chat up to there, an announcement, the invitation into a team, or
+// a report of a result as it was shown. A conversation's entry names its last message.
+export type ReadEntryRef =
+  | { kind: 'message'; messageId: string }
+  | { kind: 'announcement'; id: string }
+  | { kind: 'invitation'; teamId: string }
+  | { kind: 'result'; matchId: string; revision: number };
 
-export const readEntryRefOf = (entry: NotificationEntry): ReadEntryRef =>
-  entry.kind === 'direct' ? { kind: 'message', messageId: entry.lastMessageId } : { kind: 'announcement', id: entry.id };
+export function readEntryRefOf(entry: NotificationEntry): ReadEntryRef {
+  if (entry.kind === 'direct') return { kind: 'message', messageId: entry.lastMessageId };
+  if (entry.kind === 'result') return { kind: 'result', matchId: entry.matchId, revision: entry.revision };
+  return entry.kind === 'announcement'
+    ? { kind: 'announcement', id: entry.id }
+    : { kind: 'invitation', teamId: entry.teamId };
+}
 
 function readEntryRef(value: unknown): ReadEntryRef | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { kind, id, messageId } = value as Record<string, unknown>;
+  const { kind, id, messageId, teamId, matchId, revision } = value as Record<string, unknown>;
+  if (kind === 'result' && isEntityId(matchId) && Number.isInteger(revision) && (revision as number) > 0) {
+    return { kind, matchId: matchId as string, revision: revision as number };
+  }
   if (kind === 'message' && isEntityId(messageId)) return { kind, messageId: messageId as string };
+  if (kind === 'invitation' && isEntityId(teamId)) return { kind, teamId: teamId as string };
   return kind === 'announcement' && isEntityId(id) ? { kind, id: id as string } : null;
 }
 

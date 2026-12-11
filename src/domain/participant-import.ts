@@ -4,12 +4,18 @@ import { generateDefaultNickname } from './default-nickname';
 import type { GroupColor } from './group-colors';
 import { maximumPersonNameLength, normalizePersonName } from './participant-name';
 import { maximumSeatLength, normalizeSeat } from './seat';
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
 import { characterCount } from './text';
 
 export const maximumImportRows = 500;
 export const maximumImportCharacters = 200_000;
 
-const columns = { vorname: 'firstName', nachname: 'lastName', platz: 'seat', gruppen: 'groups' } as const;
+// The first line may name the columns in either language, whatever language the importing admin reads.
+const columns = {
+  vorname: 'firstName', nachname: 'lastName', platz: 'seat', gruppen: 'groups',
+  'first name': 'firstName', 'last name': 'lastName', seat: 'seat', groups: 'groups',
+} as const;
 type Column = (typeof columns)[keyof typeof columns];
 
 // One data line as it was entered; a missing column is an empty text.
@@ -17,16 +23,17 @@ export type ImportRow = Record<Column, string> & { line: number; tooManyFields: 
 
 export type ImportFile = { kind: 'file-error'; message: string } | { kind: 'rows'; rows: ImportRow[] };
 
-export function readImportFile(text: unknown): ImportFile {
+export function readImportFile(language: Language, text: unknown): ImportFile {
+  const texts = textsFor(language).admin.import.file;
   const fileError = (message: string) => ({ kind: 'file-error' as const, message });
-  if (typeof text !== 'string') return fileError('Wähle eine CSV-Datei oder füge ihren Text ein.');
-  if (text.length > maximumImportCharacters) return fileError(`Die Datei ist zu groß. Importiere höchstens ${maximumImportRows} Zeilen auf einmal.`);
+  if (typeof text !== 'string') return fileError(texts.choose);
+  if (text.length > maximumImportCharacters) return fileError(texts.tooLarge(maximumImportRows));
   // The browser reads files as UTF-8 and puts this character where the bytes are something else.
-  if (text.includes('\uFFFD')) return fileError('Die Datei ist nicht in UTF-8 gespeichert. Speichere sie als „CSV UTF-8“.');
+  if (text.includes('\uFFFD')) return fileError(texts.notUtf8);
   const records = parseCsv(text);
-  if (records === null) return fileError('Ein Anführungszeichen wird nicht geschlossen.');
+  if (records === null) return fileError(texts.openQuote);
   const [header, ...data] = records;
-  if (!header) return fileError('Die Datei ist leer.');
+  if (!header) return fileError(texts.empty);
 
   const names = header.fields.map((name) => name.trim());
   // Spreadsheets like to append empty columns.
@@ -35,17 +42,17 @@ export function readImportFile(text: unknown): ImportFile {
   for (const name of names) {
     const key = name.toLocaleLowerCase('de');
     if (!Object.hasOwn(columns, key)) {
-      return fileError(`Unbekannte Spalte „${name}“. Erlaubt sind Vorname, Nachname, Platz und Gruppen.`);
+      return fileError(texts.unknownColumn(name));
     }
     const column = columns[key as keyof typeof columns];
-    if (found.includes(column)) return fileError(`Die Spalte „${name}“ kommt doppelt vor.`);
+    if (found.includes(column)) return fileError(texts.duplicateColumn(name));
     found.push(column);
   }
   if (!found.includes('firstName') || !found.includes('lastName')) {
-    return fileError('Die erste Zeile muss die Spalten „Vorname“ und „Nachname“ nennen.');
+    return fileError(texts.missingColumns);
   }
-  if (data.length === 0) return fileError('Unter der Kopfzeile steht keine Zeile.');
-  if (data.length > maximumImportRows) return fileError(`Die Datei hat ${data.length} Zeilen. Möglich sind höchstens ${maximumImportRows}.`);
+  if (data.length === 0) return fileError(texts.noRows);
+  if (data.length > maximumImportRows) return fileError(texts.tooManyRows(data.length, maximumImportRows));
 
   return {
     kind: 'rows',
@@ -60,7 +67,8 @@ export function readImportFile(text: unknown): ImportFile {
   };
 }
 
-export type ImportGroup = { id: string; name: string; color: GroupColor };
+// `name` is the one shown; `otherNames` are further names the file may use for the group.
+export type ImportGroup = { id: string; name: string; color: GroupColor; otherNames?: readonly string[] };
 
 // What becomes of one line: an account with this nickname, or the reasons why not (then `nickname` is null).
 export type ImportPlanRow = {
@@ -75,23 +83,28 @@ export type ImportPlanRow = {
   errors: string[];
 };
 
-function checkName(value: string, label: string): string | null {
-  if (!value) return `${label} fehlt`;
-  if (characterCount(value) > maximumPersonNameLength) return `${label} zu lang`;
-  return normalizePersonName(value) === null ? `${label} enthält ungültige Zeichen` : null;
+function checkName(texts: ReturnType<typeof rowTexts>, value: string, label: string): string | null {
+  if (!value) return texts.missing(label);
+  if (characterCount(value) > maximumPersonNameLength) return texts.tooLong(label);
+  return normalizePersonName(value) === null ? texts.invalidCharacters(label) : null;
 }
 
+const rowTexts = (language: Language) => textsFor(language).admin.import.row;
+
+// A group is found by each of its `names`: a default group answers to the name it has stored and to the one it shows.
 export function planImport(
-  rows: readonly ImportRow[], existingNicknames: readonly string[], groups: readonly ImportGroup[],
+  language: Language, rows: readonly ImportRow[], existingNicknames: readonly string[], groups: readonly ImportGroup[],
 ): ImportPlanRow[] {
-  const groupByName = new Map(groups.map((group) => [group.name.toLocaleLowerCase('de'), group]));
+  const texts = rowTexts(language);
+  const groupByName = new Map(groups.flatMap((group) =>
+    [group.name, ...(group.otherNames ?? [])].map((name) => [name.toLocaleLowerCase('de'), group] as const)));
   const taken = [...existingNicknames];
   return rows.map((row) => {
-    const errors = [checkName(row.firstName, 'Vorname'), checkName(row.lastName, 'Nachname')]
+    const errors = [checkName(texts, row.firstName, texts.firstName), checkName(texts, row.lastName, texts.lastName)]
       .filter((error) => error !== null);
     const seat = normalizeSeat(row.seat);
     if (seat === null) {
-      errors.push(characterCount(row.seat) > maximumSeatLength ? 'Platz zu lang' : 'Platz enthält ungültige Zeichen');
+      errors.push(characterCount(row.seat) > maximumSeatLength ? texts.seatTooLong : texts.seatInvalid);
     }
     const chosen = new Map<string, ImportGroup>();
     const unknown: string[] = [];
@@ -99,11 +112,11 @@ export function planImport(
       const group = groupByName.get(name.toLocaleLowerCase('de'));
       if (group) chosen.set(group.id, group);
       else {
-        errors.push(`Unbekannte Gruppe „${name}“`);
+        errors.push(texts.unknownGroup(name));
         unknown.push(name);
       }
     }
-    if (row.tooManyFields) errors.push('Mehr Felder als Spalten');
+    if (row.tooManyFields) errors.push(texts.tooManyFields);
 
     let nickname: string | null = null;
     if (errors.length === 0) {
@@ -133,11 +146,11 @@ export type ImportedAccount = {
   firstName: string; lastName: string; seat: string | null; nickname: string; password: string;
 };
 
-// For "Als CSV speichern", with the separator and byte order mark that a German spreadsheet expects.
-export function formatCredentialsCsv(accounts: readonly ImportedAccount[]): string {
+// For "Als CSV speichern", with the separator and byte order mark that a spreadsheet in Germany expects.
+export function formatCredentialsCsv(language: Language, accounts: readonly ImportedAccount[]): string {
   const quote = (value: string) => /[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
   const lines = [
-    ['Vorname', 'Nachname', 'Nickname', 'Passwort', 'Platz'],
+    textsFor(language).admin.import.credentialsHeader,
     ...accounts.map((account) => [account.firstName, account.lastName, account.nickname, account.password, account.seat ?? '']),
   ];
   return `\uFEFF${lines.map((fields) => fields.map(quote).join(';')).join('\r\n')}\r\n`;

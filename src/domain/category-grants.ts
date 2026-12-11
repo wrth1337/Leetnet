@@ -1,17 +1,17 @@
 // The access one group can have to one file category; 'upload' includes 'download'.
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
 import type { CategoryAccess } from './file-permissions';
 import type { GroupColor } from './group-colors';
 
-export const categoryAccessLevels: readonly { key: CategoryAccess; label: string }[] = [
-  { key: 'none', label: 'Kein Zugriff' },
-  { key: 'download', label: 'Herunterladen' },
-  { key: 'upload', label: 'Hoch- und herunterladen' },
-];
+export const categoryAccessKeys: readonly CategoryAccess[] = ['none', 'download', 'upload'];
 
-export const isCategoryAccess = (value: unknown): value is CategoryAccess =>
-  categoryAccessLevels.some((level) => level.key === value);
+export const isCategoryAccess = (value: unknown): value is CategoryAccess => categoryAccessKeys.includes(value as CategoryAccess);
 
-export const categoryAccessLabel = (access: CategoryAccess) => categoryAccessLevels.find((level) => level.key === access)!.label;
+export const categoryAccessLabel = (language: Language, access: CategoryAccess) => textsFor(language).files.access[access];
+
+export const categoryAccessLevels = (language: Language) =>
+  categoryAccessKeys.map((key) => ({ key, label: categoryAccessLabel(language, key) }));
 
 type GrantedCategory = {
   id: string;

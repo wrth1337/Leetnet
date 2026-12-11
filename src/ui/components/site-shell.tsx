@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { unavailablePartyName } from '@/domain/party-name';
 import type { AdminViewKey } from '@/ui/admin/admin-views';
 import { AppSidebar, type NavigationEntry } from './app-sidebar';
+import { SkipLink } from './skip-link';
 import type { HeaderUser } from './user-menu';
 
 // The frame of every page: the sidebar and next to it the content surface (docs/design-system.md).
 export function SiteShell({ children, page, user, partyName, navigation = [], currentPageId, adminView, fill }: {
   children: ReactNode;
-  page?: 'home' | 'chat' | 'files' | 'announcements' | 'account' | 'admin';
+  page?: 'home' | 'chat' | 'files' | 'announcements' | 'schedule' | 'tournaments' | 'account' | 'admin';
   user: HeaderUser | null;
   partyName: string | null;
   navigation?: NavigationEntry[];
@@ -18,11 +18,11 @@ export function SiteShell({ children, page, user, partyName, navigation = [], cu
 }) {
   return (
     <>
-      <a className="skip-link" href="#start">Zum Inhalt springen</a>
+      <SkipLink />
       {/* Chat, files and lists with detail fill the window instead of growing with their content. */}
       <div className={page === 'chat' || page === 'files' || fill ? 'app-frame app-frame-fill' : 'app-frame'}>
         <AppSidebar
-          partyName={partyName ?? unavailablePartyName}
+          partyName={partyName}
           user={user}
           entries={user ? navigation : []}
           current={page === 'admin' ? undefined : page}

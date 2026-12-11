@@ -7,6 +7,8 @@ import type { NotificationEntry } from '@/domain/notifications';
 import { resolveSkin, type SkinId } from '@/domain/skins';
 
 type Kind = NotificationEntry['kind'];
+// An invitation and a result to confirm sound like a direct message: all are meant for one person.
+type Tone = Exclude<Kind, 'invitation' | 'result'>;
 
 type Design = {
   wave: OscillatorType;
@@ -17,7 +19,7 @@ type Design = {
   attack: number;
   release: number;
   // Hertz: two tones for a direct message, three rising ones for an announcement.
-  pitches: Record<Kind, readonly number[]>;
+  pitches: Record<Tone, readonly number[]>;
 };
 
 const designs: Record<SkinId, Design> = {
@@ -64,7 +66,7 @@ export function useSoundUnlock() {
 
 function play(audio: AudioContext, kind: Kind) {
   const design = designs[resolveSkin(document.documentElement.dataset.skin)];
-  design.pitches[kind].forEach((pitch, index) => {
+  design.pitches[kind === 'announcement' ? 'announcement' : 'direct'].forEach((pitch, index) => {
     const start = audio.currentTime + index * design.step;
     const end = start + design.length;
     const oscillator = audio.createOscillator();

@@ -6,7 +6,7 @@ import { loadNotifications } from '@/server/notifications';
 
 // The bell of the signed-in account: "Neu" and "Früher", and whether new ones make a sound.
 export async function GET(request: NextRequest) {
-  return withSignedInAccount(request, { log: 'Could not load the notifications:', failed: 'Die Anfrage ist fehlgeschlagen.' },
+  return withSignedInAccount(request, { part: 'notifications', log: 'Could not load the notifications:', failed: (texts) => texts.common.requestFailed },
     async (account) => answer({
       ...await loadNotifications(chatActor(account)), sound: account.notificationSound,
     } satisfies NotificationFeed));

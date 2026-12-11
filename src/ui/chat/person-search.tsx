@@ -8,9 +8,11 @@ import { SearchField } from '@/ui/components/search-field';
 import { BackIcon } from '@/ui/icons';
 import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 // "Neuer Chat": replaces the chat list. The focus stays in the field; the arrow keys move through the people.
 export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPerson) => void; onBack: () => void }) {
+  const texts = useTexts().chat;
   const [people, setPeople] = useState<SearchedPerson[] | 'loading' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
@@ -57,11 +59,11 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
   return (
     <>
       <div className="chat-sidebar-head">
-        <IconButton variant="ghost" size="sm" label="Zurück" onClick={onBack}><BackIcon /></IconButton>
-        <h2 id="chat-list-title">Neuer Chat</h2>
+        <IconButton variant="ghost" size="sm" label={texts.back} onClick={onBack}><BackIcon /></IconButton>
+        <h2 id="chat-list-title">{texts.people.title}</h2>
       </div>
       <SearchField
-        ref={field} id="chat-people-search" label="Personen suchen"
+        ref={field} id="chat-people-search" label={texts.people.search}
         role="combobox" aria-expanded="true" aria-controls="chat-people"
         aria-activedescendant={selected ? `chat-person-${selected.id}` : undefined}
         value={query}
@@ -69,7 +71,7 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
         onKeyDown={onKeyDown}
       />
       <div className="chat-list">
-        <ul ref={list} id="chat-people" className="chat-entries" role="listbox" aria-label="Personen">
+        <ul ref={list} id="chat-people" className="chat-entries" role="listbox" aria-label={texts.people.list}>
           {matches.map((person) => (
             <li
               key={person.id} id={`chat-person-${person.id}`} role="option" aria-selected={person === selected}
@@ -83,22 +85,22 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
                 <span className="chat-entry-name">{person.nickname}</span>
                 <span className="chat-person-line">
                   <span className="chat-person-full">{fullName(person)}</span>
-                  {person.seat !== null && <span className="chat-person-seat">· Platz {person.seat}</span>}
+                  {person.seat !== null && <span className="chat-person-seat">· {texts.people.seat(person.seat)}</span>}
                 </span>
               </span>
             </li>
           ))}
         </ul>
-        {people === 'loading' && <p className="chat-empty" role="status">Personen werden geladen …</p>}
+        {people === 'loading' && <p className="chat-empty" role="status">{texts.people.loading}</p>}
         {people === 'error' && (
           <EmptyState
             kind="error" compact className="chat-empty"
-            action={<Button onClick={() => { setPeople('loading'); setAttempt((value) => value + 1); }}>Erneut versuchen</Button>}
+            action={<Button onClick={() => { setPeople('loading'); setAttempt((value) => value + 1); }}>{texts.conversation.retry}</Button>}
           >
-            Die Personen konnten nicht geladen werden.
+            {texts.people.loadFailed}
           </EmptyState>
         )}
-        {Array.isArray(people) && matches.length === 0 && <EmptyState compact role="status" className="chat-empty">Keine Personen gefunden.</EmptyState>}
+        {Array.isArray(people) && matches.length === 0 && <EmptyState compact role="status" className="chat-empty">{texts.people.empty}</EmptyState>}
       </div>
     </>
   );

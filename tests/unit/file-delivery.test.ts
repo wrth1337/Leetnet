@@ -29,5 +29,5 @@ test('Der MIME-Typ wird ohne Parameter in Kleinbuchstaben gespeichert.', () => {
 test('Größen stehen dezimal mit Komma und einer Nachkommastelle unter 100.', () => {
   const cases = [[0, '0 B'], [999, '999 B'], [1200, '1,2 KB'], [19_812_345_678, '19,8 GB'], [512_000_000, '512 MB'],
     [99_940_000, '99,9 MB'], [99_960_000, '100 MB'], [999_960_000, '1,0 GB']] as const;
-  for (const [bytes, text] of cases) assert.equal(formatFileSize(bytes), text);
+  for (const [bytes, text] of cases) assert.equal(formatFileSize('de', bytes), text);
 });

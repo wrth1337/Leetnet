@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { isolatedInstallation } from '../fixtures/installation';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
@@ -77,7 +78,7 @@ test('Benachrichtigungen im Offline-Stack: Glocke, Toast, Ton, Raumzähler und L
     assert.equal((await socket.timeout(5_000).emitWithAck('chat:send', { chat, clientMessageId: randomUUID(), body })).ok, true);
   const writeToRita = (body: string) => send({ kind: 'direct', accountId: rita.accountId }, body);
 
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const externalRequests: string[] = [];
 

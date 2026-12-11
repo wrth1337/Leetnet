@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
@@ -20,6 +21,8 @@ import { FilesTabs } from './files-tabs';
 import { CategoryGrantsDialog, CreateCategoryDialog, DeleteCategoryDialog, RenameCategoryDialog } from './category-dialogs';
 import { intentForm } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
+import type { Language } from '@/domain/i18n/languages';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 export type Category = {
   id: string; name: string; fileCount: number; totalBytes: number;
@@ -35,10 +38,10 @@ type Props = {
 type OpenDialog = { kind: 'create' } | { kind: 'rename' | 'grants' | 'delete'; category: Category } | null;
 
 // One entry per group with access, as "Orga: Herunterladen"; without any, only admins reach the category.
-function grantsOf(category: Category, groups: readonly CategoryGroup[]) {
+function grantsOf(language: Language, category: Category, groups: readonly CategoryGroup[]) {
   return groups.flatMap((group) => {
     const access = category.grants.find((grant) => grant.groupId === group.id)?.access;
-    return access ? [{ id: group.id, color: group.color, text: `${group.name}: ${categoryAccessLabel(access)}` }] : [];
+    return access ? [{ id: group.id, color: group.color, text: `${group.name}: ${categoryAccessLabel(language, access)}` }] : [];
   });
 }
 
@@ -46,20 +49,23 @@ const adminsOnly = 'Nur Admins';
 
 // In the list the grants stand below the name of the category.
 function GrantSummary({ category, groups }: { category: Category; groups: readonly CategoryGroup[] }) {
-  const grants = grantsOf(category, groups);
+  const grants = grantsOf(useLanguage(), category, groups);
   if (grants.length === 0) return adminsOnly;
   return <span className="chips">{grants.map((grant) => <GroupTag key={grant.id} color={grant.color}>{grant.text}</GroupTag>)}</span>;
 }
 
 function GrantValues({ item, groups }: { item: Category; groups: readonly CategoryGroup[] }) {
-  const grants = grantsOf(item, groups);
+  const grants = grantsOf(useLanguage(), item, groups);
   if (grants.length === 0) return adminsOnly;
   return <Chips label={`Freigaben von ${item.name}`}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
 }
 
 export function CategoriesView({ data, storage }: Props) {
+  const language = useLanguage();
   const router = useRouter();
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  // Switched off, the view only shows: the server refuses every change.
+  const locked = !useFeatures().has('files');
   const [moving, setMoving] = useState(false);
   // A failed move belongs to the category it was tried on.
   const [moveError, setMoveError] = useState<{ id: string; text: string } | null>(null);
@@ -89,7 +95,7 @@ export function CategoriesView({ data, storage }: Props) {
     <div className="admin-split" data-view={selected ? 'detail' : 'list'}>
       <div className="admin-column">
         <AdminHeader view="files" count={data?.categories.length}
-          action={data && <Button variant="primary" type="button" onClick={() => setDialog({ kind: 'create' })}>Kategorie anlegen</Button>} />
+          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>Kategorie anlegen</Button>} />
         <FilesTabs current="categories" />
         {storage === null ? (
           <Notice kind="error">Der belegte Speicher konnte nicht ermittelt werden.</Notice>
@@ -106,7 +112,7 @@ export function CategoriesView({ data, storage }: Props) {
                   leading={<Avatar><FilesIcon /></Avatar>}
                   title={category.name}
                   meta={<GrantSummary category={category} groups={data.groups} />}
-                  trailing={<span className="list-row-number">{formatFileCount(category.fileCount)} · {formatFileSize(category.totalBytes)}</span>} />
+                  trailing={<span className="list-row-number">{formatFileCount(language, category.fileCount)} · {formatFileSize(language, category.totalBytes)}</span>} />
               ))}
             </ul>
           </>
@@ -117,8 +123,8 @@ export function CategoriesView({ data, storage }: Props) {
           back={selection.back} onClose={selection.close}
           avatar={<Avatar size="lg"><FilesIcon /></Avatar>}
           properties={[
-            { term: 'Dateien', value: formatFileCount(selected.fileCount) },
-            { term: 'Größe', value: formatFileSize(selected.totalBytes) },
+            { term: 'Dateien', value: formatFileCount(language, selected.fileCount) },
+            { term: 'Größe', value: formatFileSize(language, selected.totalBytes) },
             { term: 'Position', value: `${position + 1} von ${data.categories.length}` },
             {
               term: 'Freigaben',
@@ -127,13 +133,13 @@ export function CategoriesView({ data, storage }: Props) {
           ]}
           actions={(
             <>
-              <Button type="button" disabled={position === 0} onClick={() => void move(selected, 'up')}><MoveUpIcon />Nach oben</Button>
-              <Button type="button" disabled={position === data.categories.length - 1} onClick={() => void move(selected, 'down')}>
+              <Button type="button" disabled={locked || position === 0} onClick={() => void move(selected, 'up')}><MoveUpIcon />Nach oben</Button>
+              <Button type="button" disabled={locked || position === data.categories.length - 1} onClick={() => void move(selected, 'down')}>
                 <MoveDownIcon />Nach unten
               </Button>
-              <Button type="button" onClick={() => setDialog({ kind: 'grants', category: selected })}><PermissionsIcon />Freigaben ändern</Button>
-              <Button type="button" onClick={() => setDialog({ kind: 'rename', category: selected })}><EditIcon />Umbenennen</Button>
-              <Button variant="danger" type="button" onClick={() => {
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', category: selected })}><PermissionsIcon />Freigaben ändern</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', category: selected })}><EditIcon />Umbenennen</Button>
+              <Button variant="danger" type="button" disabled={locked} onClick={() => {
                 // The dialog decides on the current number of files.
                 refresh();
                 setDialog({ kind: 'delete', category: selected });
@@ -152,7 +158,8 @@ export function CategoriesView({ data, storage }: Props) {
 }
 
 function StorageUsage({ usedBytes, freeBytes }: { usedBytes: number; freeBytes: number }) {
-  const text = `${formatFileSize(usedBytes)} belegt · ${formatFileSize(freeBytes)} frei`;
+  const language = useLanguage();
+  const text = `${formatFileSize(language, usedBytes)} belegt · ${formatFileSize(language, freeBytes)} frei`;
   return (
     <div className="storage-usage">
       <meter aria-label="Speicher der Dateiablage" aria-valuetext={text} min={0} value={usedBytes}

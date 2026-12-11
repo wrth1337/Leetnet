@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '@/ui/features';
 import { useCallback, useEffect, useState } from 'react';
 import { downloadLimitRanges, type DownloadLimits } from '@/domain/download-control';
 import { formatFileSize } from '@/domain/file-size';
@@ -17,6 +18,7 @@ import { Skeleton } from '@/ui/components/skeleton';
 import { CloseIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 type DownloadRow = {
   id: string; fileName: string; nickname: string; totalBytes: number; sentBytes: number;
@@ -63,6 +65,7 @@ export function DownloadsView({ limits, status, failure }: {
   status?: 'saved' | 'invalid';
   failure?: FormFailureCode;
 }) {
+  const language = useLanguage();
   const { downloads, failed, reload } = useRunningDownloads();
   const [cancelling, setCancelling] = useState<DownloadRow | null>(null);
   const close = () => { setCancelling(null); void reload(); };
@@ -100,13 +103,13 @@ export function DownloadsView({ limits, status, failure }: {
                       <progress className="upload-progress" aria-label={`Fortschritt von ${download.fileName}`}
                         max={Math.max(download.totalBytes, 1)} value={download.sentBytes} />
                       <span className="upload-figure">
-                        {formatFileSize(download.sentBytes)} von {formatFileSize(download.totalBytes)}
+                        {formatFileSize(language, download.sentBytes)} von {formatFileSize(language, download.totalBytes)}
                       </span>
                     </td>
                     <td data-label="Tempo" className="upload-figure">
-                      {download.bytesPerSecond === null ? '–' : `${formatFileSize(Math.round(download.bytesPerSecond))}/s`}
+                      {download.bytesPerSecond === null ? '–' : `${formatFileSize(language, Math.round(download.bytesPerSecond))}/s`}
                     </td>
-                    <td data-label="Dauer" className="upload-figure">{formatDuration(download.runningSeconds)}</td>
+                    <td data-label="Dauer" className="upload-figure">{formatDuration(language, download.runningSeconds)}</td>
                     <td className="data-actions">
                       <RowMenu name={`${download.fileName} (${download.nickname})`}>
                         <li>
@@ -179,6 +182,7 @@ function LimitsForm({ limits, status, failure }: {
   status?: 'saved' | 'invalid';
   failure?: FormFailureCode;
 }) {
+  const locked = !useFeatures().has('files');
   return (
     <section className="admin-section admin-form" id="download-limits" aria-labelledby="download-limits-title">
       <h2 id="download-limits-title">Einstellungen</h2>
@@ -193,7 +197,7 @@ function LimitsForm({ limits, status, failure }: {
             <FormField key={key} id={`download-${key}`} name={key} label={label} help={help} type="number" step={1}
               min={downloadLimitRanges[key].min} max={downloadLimitRanges[key].max} defaultValue={limits[key]} required />
           ))}
-          <div className="admin-form-actions"><Button variant="primary" type="submit">Speichern</Button></div>
+          <div className="admin-form-actions"><Button variant="primary" type="submit" disabled={locked}>Speichern</Button></div>
         </form>
       )}
     </section>

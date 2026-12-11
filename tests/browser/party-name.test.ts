@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
 
 test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const firstBrowser = await chromium.launch({ executablePath });
+  const firstBrowser = await launchChromium({ executablePath });
   t.after(() => firstBrowser.close());
   const page = await firstBrowser.newPage();
 
@@ -59,7 +59,7 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   assert.equal(await page.getByRole('heading', { level: 1, name: 'Northcon' }).count(), 1);
   assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by LANtern');
 
-  const secondBrowser = await chromium.launch({ executablePath });
+  const secondBrowser = await launchChromium({ executablePath });
   t.after(() => secondBrowser.close());
   const secondPage = await secondBrowser.newPage();
   await secondPage.goto(origin);

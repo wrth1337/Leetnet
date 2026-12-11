@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { open as openFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -38,7 +39,7 @@ test('Über die Verwaltung angelegte Kategorien erscheinen nach ihrer Freigabe l
   `);
   const participants = await installation.sql('SELECT g.name FROM groups g JOIN installation i ON i.participant_group_id = g.id');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const open = async (nickname: string, password: string) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -173,7 +174,7 @@ test('Admins brechen einen offenen Upload über Verwaltung → Dateiablage ab.',
     SELECT a.id, c.id, 'Spiel.zip', 'application/zip', gen_random_uuid(), now(), 4000000, 1000000
     FROM accounts a, file_categories c WHERE a.nickname = 'Tina';
   `);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const admin = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await signIn(admin, origin, 'Admin', 'Admin-Test-123');
@@ -216,7 +217,7 @@ test('Admins sehen laufende Downloads unter Verwaltung → Dateiablage, brechen 
       SELECT c.id, 'Spiel.zip', '${key}', 60000000, 'application/zip', sha256('x'), a.id
       FROM file_categories c, accounts a WHERE a.nickname = 'Admin';
   `);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const admin = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await signIn(admin, origin, 'Admin', 'Admin-Test-123');

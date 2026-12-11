@@ -1,0 +1,32 @@
+import type { navigation as source } from './navigation.de';
+
+export const navigation: typeof source = {
+  homeLink: (partyName) => `${partyName} – go to home`,
+  caption: 'The LAN portal',
+  poweredBy: 'Powered by LANtern',
+  menu: 'Menu',
+  mainNavigation: 'Main navigation',
+  subpagesOf: (title) => `Subpages of “${title}”`,
+  signIn: 'Sign in',
+  home: 'Home',
+  chat: 'Chat',
+  files: 'Files',
+  announcements: 'Announcements',
+  schedule: 'Schedule',
+  tournaments: 'Tournaments',
+  pages: 'Pages',
+  administration: 'Admin',
+  userMenu: (nickname) => `User menu: ${nickname}`,
+  myAccount: 'My account',
+  signOut: 'Sign out',
+  admin: {
+    settings: 'Settings',
+    participants: 'Participants',
+    permissions: 'Permissions',
+    'chat-rooms': 'Chat rooms',
+    files: 'File storage',
+    pages: 'Pages',
+    announcements: 'Announcements',
+    components: 'Components',
+  },
+};

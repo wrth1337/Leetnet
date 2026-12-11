@@ -8,7 +8,7 @@ import { deleteAnnouncement, setAnnouncementWithdrawn } from '@/server/announcem
 // deleting is the confirmed dialog action and answers with JSON. The admin view is admin-only for all of them,
 // even though the announcement right alone may withdraw through the announcement's own page.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const options = { log: 'Could not change the announcement:', back: '/admin/announcements#admin-announcements-active' };
+  const options = { feature: 'announcements' as const, log: 'Could not change the announcement:', back: '/admin/announcements#admin-announcements-active' };
   return withSignedInAccount(request, options, async (account) => {
     if (!canPerformGlobalAction(account, adminDashboardAction)) return failure(403, 'Du hast keinen Zugriff auf die Verwaltung.');
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
@@ -13,7 +13,7 @@ test('Teilnehmer und Admin pflegen den Platz; die Teilnehmerliste kennzeichnet d
   await installation.sql(`INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, i.participant_group_id FROM accounts a, installation i WHERE a.nickname <> 'Admin'`);
   const seatOf = (nickname: string) => installation.sql(`SELECT coalesce(seat, '-') FROM accounts WHERE nickname = '${nickname}'`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
 
   async function signedIn(nickname: string, password: string) {

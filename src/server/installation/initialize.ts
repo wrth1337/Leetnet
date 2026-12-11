@@ -30,6 +30,8 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
         'INSERT INTO groups (name, color) VALUES ($1, $2) RETURNING id', [name, color],
       )).rows[0];
       if (!group) throw new Error(`Could not set up the default group "${name}".`);
+      // Until somebody renames it, the group shows its name in the language of the viewer.
+      await client.query('UPDATE groups SET default_name = true WHERE id = $1', [group.id]);
       return group;
     };
     const group = await defaultGroup('Teilnehmer');

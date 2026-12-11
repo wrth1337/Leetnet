@@ -1,3 +1,5 @@
+import { FeatureOffPage } from '@/app/feature-off';
+import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
 import { requireAccount } from '@/app/auth-http';
 import { headerUserOf } from '@/app/header-user';
@@ -12,18 +14,20 @@ import { SiteShell } from '@/ui/components/site-shell';
 import { ViewHeader } from '@/ui/components/view-header';
 import { RetryButton } from '@/ui/home/retry-button';
 import { ArchiveIcon, PlusIcon } from '@/ui/icons';
+import { currentLanguage } from '@/app/language-http';
 
 export const metadata: Metadata = { title: 'Ankündigungen' };
 
 export default async function Page() {
+  if (!await isFeatureEnabled('announcements')) return <FeatureOffPage />;
   const account = await requireAccount();
-  const list = await listActiveAnnouncements(announcementsPerLoad).catch((error: unknown) => {
+  const list = await listActiveAnnouncements(await currentLanguage(), account, announcementsPerLoad).catch((error: unknown) => {
     console.error('Could not load the announcements:', error);
     return null;
   });
   const write = canCreateAnnouncement(account) && <ButtonLink variant="primary" href="/announcements/new"><PlusIcon />Ankündigung verfassen</ButtonLink>;
   return (
-    <SiteShell page="announcements" user={headerUserOf(account)} partyName={await readPartyName()} navigation={await listNavigationPages()}>
+    <SiteShell page="announcements" user={headerUserOf(account)} partyName={await readPartyName()} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
         <ViewHeader title="Ankündigungen" action={write || undefined} />
         {list === null && <EmptyState kind="error" action={<RetryButton />}>Die Ankündigungen konnten nicht geladen werden.</EmptyState>}

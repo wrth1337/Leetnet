@@ -1,28 +1,30 @@
 // How the upload routes answer: one status and message per reason an upload use case turns a request down.
 import { answer, failure } from '@/app/route-http';
 import { formatFileSize } from '@/domain/file-size';
+import type { Language } from '@/domain/i18n/languages';
+import type { Texts } from '@/domain/i18n/texts';
 import type { UploadRejection } from '@/server/files/uploads';
 
-export const uploadOptions = (log: string) => ({ log, failed: 'Die Übertragung ist fehlgeschlagen. Versuche es erneut.' });
+export const uploadOptions = ({ log }: { log: string }) => ({ log, feature: 'files' as const, failed: (texts: Texts) => texts.files.server.transferFailed });
 
-export function uploadRejected(rejection: UploadRejection, notFound = 'Diesen Upload gibt es nicht mehr. Er wurde abgebrochen oder ist abgelaufen.') {
+export function uploadRejected(language: Language, texts: Texts, rejection: UploadRejection, notFound = texts.files.server.uploadGone) {
   const { rejected } = rejection;
+  const messages = texts.files.server;
+  const size = (bytes: number) => formatFileSize(language, bytes);
   switch (rejection.rejected) {
     case 'not-found': return failure(404, notFound, rejected);
-    case 'category-gone': return failure(404, 'Die Kategorie gibt es nicht mehr.', rejected);
-    case 'no-upload-right': return failure(403, `Kein Uploadrecht für „${rejection.categoryName}“.`, rejected);
-    case 'storage-full':
-      return failure(507, `Nicht genug Speicher: ${formatFileSize(rejection.neededBytes)} nötig, ${formatFileSize(rejection.freeBytes)} frei.`, rejected);
+    case 'category-gone': return failure(404, messages.categoryGone, rejected);
+    case 'no-upload-right': return failure(403, messages.noUploadRight(rejection.categoryName), rejected);
+    case 'storage-full': return failure(507, messages.storageFull(size(rejection.neededBytes), size(rejection.freeBytes)), rejected);
     case 'too-many-uploads':
-      return failure(409, `Du hast schon ${rejection.maxOpen === 1 ? 'einen offenen Upload' : `${rejection.maxOpen} offene Uploads`}. Setze einen fort oder brich ihn ab, bevor du einen weiteren beginnst.`, rejected);
+      return failure(409, rejection.maxOpen === 1 ? messages.tooManyUploads.one : messages.tooManyUploads.other(rejection.maxOpen), rejected);
     case 'upload-share':
-      return failure(409, `Deine offenen Uploads reservieren schon ${formatFileSize(rejection.pendingBytes)}; mit dieser Datei wäre es mehr als dein Anteil von ${formatFileSize(rejection.limitBytes)}. Schließe zuerst einen Upload ab oder brich ihn ab.`, rejected);
-    case 'invalid': return failure(422, 'Die Angaben zum Upload sind ungültig.', rejected);
-    case 'busy': return failure(409, 'Für diesen Upload läuft bereits eine Übertragung.', rejected);
-    case 'incomplete': return failure(409, 'Der Upload ist noch nicht vollständig.', rejected);
-    case 'interrupted': return failure(400, 'Der Abschnitt kam nicht vollständig an.', rejected);
+      return failure(409, messages.uploadShare(size(rejection.pendingBytes), size(rejection.limitBytes)), rejected);
+    case 'invalid': return failure(422, messages.uploadInvalid, rejected);
+    case 'busy': return failure(409, messages.uploadBusy, rejected);
+    case 'incomplete': return failure(409, messages.uploadIncomplete, rejected);
+    case 'interrupted': return failure(400, messages.chunkIncomplete, rejected);
     // The client continues from here.
-    case 'wrong-offset':
-      return answer({ error: 'Der Upload steht an einer anderen Stelle.', reason: rejected, receivedBytes: rejection.receivedBytes }, 409);
+    case 'wrong-offset': return answer({ error: messages.wrongOffset, reason: rejected, receivedBytes: rejection.receivedBytes }, 409);
   }
 }

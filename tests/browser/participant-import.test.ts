@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
 
 test('Ein Admin importiert drei Konten über die Teilnehmerverwaltung und eines meldet sich an.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   const signIn = async (nickname: string, password: string) => {

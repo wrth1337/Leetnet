@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea, openSidebar } from '../fixtures/user-menu';
 
@@ -17,7 +17,7 @@ const views = [
 test('Die Verwaltung wechselt per Tastatur zwischen allen Ansichten und behält die Ansicht nach dem Neuladen.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

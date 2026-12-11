@@ -1,0 +1,42 @@
+export const common = {
+  skipToContent: 'Zum Inhalt springen',
+  unavailablePartyName: 'LAN-Name nicht verfügbar',
+  copy: 'Kopieren',
+  copied: 'Kopiert.',
+  copyByHand: 'Bitte markieren und mit Strg+C kopieren.',
+  closeMessage: 'Meldung schließen',
+  messages: 'Hinweise',
+  cancel: 'Abbrechen',
+  // The button of a row's menu.
+  rowActions: (name: string) => `Aktionen: ${name}`,
+  // Answers of the shared frame of the route handlers.
+  invalidRequest: 'Ungültige Anfrage.',
+  signInUnavailable: 'Die Anmeldung ist gerade nicht verfügbar.',
+  signInRequired: 'Bitte melde dich an.',
+  unreachable: 'Der Server ist nicht erreichbar. Versuche es erneut.',
+  requestFailed: 'Die Anfrage ist fehlgeschlagen.',
+  changeFailed: 'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.',
+
+  // The two default groups, shown under these names for as long as nobody renamed them.
+  defaultGroupNames: { admin: 'Admin', participants: 'Teilnehmer' },
+  // Shared building blocks.
+  close: 'Schließen',
+  back: 'Zurück',
+  loading: 'Lädt …',
+  breadcrumb: 'Brotkrumenpfad',
+  detailsOf: (title: string) => `Details: ${title}`,
+  choose: 'Bitte wählen',
+  colorLegend: 'Farbe',
+  groupColors: {
+    neutral: 'Neutral', red: 'Rot', orange: 'Orange', yellow: 'Gelb', green: 'Grün', teal: 'Türkis', blue: 'Blau',
+    purple: 'Lila', pink: 'Pink',
+  },
+  // What a form sent without JavaScript reports when it comes back.
+  formFailures: {
+    forbidden: 'Du hast dafür kein Recht. Es wurde nichts geändert.',
+    'not-found': 'Der Eintrag existiert nicht mehr. Lade die Seite neu.',
+    conflict: 'Das passt nicht mehr zum aktuellen Stand. Lade die Seite neu und versuche es erneut.',
+    invalid: 'Die Eingabe war ungültig. Es wurde nichts geändert.',
+    failed: 'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.',
+  },
+};

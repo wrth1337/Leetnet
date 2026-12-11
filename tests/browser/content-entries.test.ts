@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -24,7 +25,7 @@ test('Redaktion und Küche erreichen Verfassen, ältere Seiten und zurückgenomm
     SELECT id, 'Pizza bis 19 Uhr bestellen', 'In der Küche.', CURRENT_TIMESTAMP FROM accounts WHERE nickname = 'Koch';
   `);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const signIn = async (nickname: string) => {
     const page = await browser.newPage();

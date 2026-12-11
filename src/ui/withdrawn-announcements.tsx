@@ -2,8 +2,13 @@ import { Notice } from '@/ui/components/notice';
 import { EmptyState } from '@/ui/components/empty-state';
 import { AppLink } from '@/ui/components/app-link';
 import { PersonLink } from '@/ui/components/person-link';
+import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
+import type { GroupColor } from '@/domain/group-colors';
 
-type Entry = { id: string; title: string; authorId: string; authorName: string; withdrawnAt: string; withdrawnTime: string };
+type Entry = {
+  id: string; title: string; authorId: string; authorName: string; withdrawnAt: string; withdrawnTime: string;
+  audience: { id: string; name: string; color: GroupColor }[];
+};
 
 export function WithdrawnAnnouncements({ announcements }: { announcements: Entry[] | null }) {
   if (announcements === null) {
@@ -18,6 +23,7 @@ export function WithdrawnAnnouncements({ announcements }: { announcements: Entry
           <p className="content-meta">
             von <PersonLink id={item.authorId}>{item.authorName}</PersonLink> · Zurückgenommen am <time dateTime={item.withdrawnAt}>{item.withdrawnTime}</time>
           </p>
+          <AnnouncementAudience audience={item.audience} />
         </li>
       ))}
     </ul>

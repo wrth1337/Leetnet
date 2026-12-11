@@ -6,6 +6,7 @@ import { addComment } from '@/server/comments';
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const options = {
+    feature: 'announcements' as const,
     log: 'Could not save a comment:',
     failed: 'Der Kommentar konnte nicht gespeichert werden. Versuche es erneut.',
     back: `/announcements/${encodeURIComponent(id)}`,

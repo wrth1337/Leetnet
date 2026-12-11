@@ -281,6 +281,34 @@ input {
   flex: none;
 }
 
+/* The user menu takes the room the language switch leaves. */
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sidebar-user .user-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-user .language-switch {
+  flex: none;
+}
+
+.sidebar-user .segmented-option {
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* Wide enough for a finger; the sidebar and the sign-in page alike. */
+@media (max-width: 800px) {
+  .language-switch .segmented-option {
+    min-width: var(--space-11);
+  }
+}
+
 .sidebar-footer {
   flex: none;
   padding: 0 var(--space-2);
@@ -506,7 +534,8 @@ input {
     bottom: 0;
     left: 0;
     display: none;
-    width: var(--width-sidebar);
+    /* A little wider than the sidebar: the language switch with its finger-sized options sits beside the user menu. */
+    width: calc(var(--width-sidebar) + var(--space-12));
     max-width: 100%;
     padding: var(--space-2) var(--space-3);
     background: var(--surface-ground);
@@ -568,7 +597,9 @@ input {
   justify-content: center;
 }
 
-/* Writing gets more room than reading. */
+/* Writing, the bracket and the tables of a tournament get more room than reading. */
+.view:has(.bracket),
+.view:has(.standings),
 .view:has(> .content-editor) {
   grid-template-columns: minmax(0, var(--width-editor));
 }

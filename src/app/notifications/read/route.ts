@@ -7,10 +7,10 @@ import { chatActor } from '@/server/chat/access';
 import { markNotificationsRead } from '@/server/notifications';
 
 export async function POST(request: NextRequest) {
-  return withSignedInAccount(request, { log: 'Could not mark notifications as read:' }, async (account) => {
+  return withSignedInAccount(request, { part: 'notifications', log: 'Could not mark notifications as read:' }, async (account, texts) => {
     const body = await request.json().catch(() => null) as { entries?: unknown } | null;
     const entries = readEntryRefs(body?.entries);
-    if (!entries) return failure(400, 'Ungültige Anfrage.');
+    if (!entries) return failure(400, texts.common.invalidRequest);
     await markNotificationsRead(chatActor(account), entries);
     return answer({});
   });

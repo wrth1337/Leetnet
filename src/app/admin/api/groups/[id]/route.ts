@@ -6,14 +6,14 @@ import { addGroupMember, deleteGroup, removeGroupMember, renameGroup, setGroupCo
 const intents = ['add-member', 'remove-member', 'grant', 'revoke', 'rename', 'delete', 'color'];
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withSignedInAccount(request, { log: 'Could not manage the group:' }, async (account) => {
+  return withSignedInAccount(request, { log: 'Could not manage the group:' }, async (account, texts) => {
     const { id } = await params;
     const form = await readForm(request);
     const intent = form?.get('intent');
     const accountId = form?.get('accountId');
-    if (!isEntityId(id) || typeof intent !== 'string' || !intents.includes(intent)) return failure(400, 'Ungültige Anfrage.');
+    if (!isEntityId(id) || typeof intent !== 'string' || !intents.includes(intent)) return failure(400, texts.common.invalidRequest);
     if ((intent === 'add-member' || intent === 'remove-member') && !isEntityId(accountId)) {
-      return failure(400, 'Ungültige Anfrage.');
+      return failure(400, texts.common.invalidRequest);
     }
 
     const result = intent === 'add-member' ? await addGroupMember(account, id, accountId as string)
@@ -23,23 +23,25 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             : intent === 'color' ? await setGroupColor(account, id, form?.get('color'))
               : await setGroupGrant(account, id, form?.get('action'), intent === 'grant');
 
-    if (result === 'forbidden') return failure(403, 'Du hast keinen Zugriff auf die Verwaltung.');
-    if (result === 'not-found') return failure(404, 'Diese Gruppe oder dieses Konto gibt es nicht oder es ist nicht änderbar.');
+    if (result === 'forbidden') return failure(403, texts.admin.forbidden);
+    if (result === 'not-found') return failure(404, texts.admin.server.groupNotFound);
     if (result === 'invalid') {
-      return failure(422, intent === 'rename' ? 'Gib einen Gruppennamen mit 1 bis 80 Zeichen ein.' : 'Diese Freigabe gibt es nicht.');
+      return failure(422, intent === 'rename' ? texts.admin.server.invalidGroupName : texts.admin.server.invalidGrant);
     }
-    if (result === 'invalid-color') return failure(422, 'Diese Farbe gibt es nicht.');
-    if (result === 'duplicate') return failure(409, 'Eine Gruppe mit diesem Namen gibt es bereits.');
+    if (result === 'feature-off') return failure(403, texts.features.offMessage, result);
+    if (result === 'invalid-color') return failure(422, texts.admin.server.invalidColor);
+    if (result === 'reserved') return failure(409, texts.admin.server.reservedGroupName);
+    if (result === 'duplicate') return failure(409, texts.admin.server.duplicateGroup);
     if (result === 'default-group') {
       return failure(409, intent === 'delete'
-        ? 'Die Standardgruppen „Teilnehmer“ und „Admin“ können nicht gelöscht werden.'
-        : 'Aus der Standardgruppe „Teilnehmer“ kann niemand entfernt werden.');
+        ? texts.admin.server.deleteDefaultGroup
+        : texts.admin.server.leaveDefaultGroup);
     }
-    if (result === 'built-in-admin') return failure(409, 'Das eingebaute Admin-Konto bleibt immer in der Gruppe „Admin“.');
+    if (result === 'built-in-admin') return failure(409, texts.admin.server.builtInAdmin);
     if (result === 'admin-group') {
       return failure(409, intent === 'rename'
-        ? 'Die Gruppe „Admin“ kann nicht umbenannt werden.'
-        : 'Die Gruppe „Admin“ hat immer alle Rechte; ihre Freigaben sind nicht einzeln änderbar.');
+        ? texts.admin.server.renameAdminGroup
+        : texts.admin.server.adminGroupGrants);
     }
     return answer(typeof result === 'string' ? { result } : result);
   });

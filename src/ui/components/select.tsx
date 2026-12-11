@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { CheckIcon, ChevronDownIcon } from '@/ui/icons';
 
 export type SelectOption = { value: string; label: string };
@@ -23,6 +24,7 @@ export function Select({ id, label, options, value, onChange, name, disabled, he
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const typed = useRef({ text: '', at: 0 });
+  const texts = useTexts().common;
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
   const [placement, setPlacement] = useState<CSSProperties>();
@@ -130,7 +132,7 @@ export function Select({ id, label, options, value, onChange, name, disabled, he
           onClick={() => (open ? setOpen(false) : openAt(selected))}
           onKeyDown={handleKeyDown}
           onBlur={() => setOpen(false)}>
-          <span className="select-value">{current?.label ?? 'Bitte wählen'}</span>
+          <span className="select-value">{current?.label ?? texts.choose}</span>
           <ChevronDownIcon />
         </button>
         <ul ref={list} style={placement} id={listId} className="menu select-list" role="listbox" aria-labelledby={`${id}-label`} hidden={!open}

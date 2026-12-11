@@ -78,6 +78,36 @@
   justify-content: flex-end;
 }
 
+/* The areas that can be switched off: icon, what it is, its switch. A failure takes a line of its own. */
+.feature-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--line-subtle);
+}
+
+.feature-row:last-child {
+  border-bottom: 0;
+}
+
+.feature-row > svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--text-secondary);
+}
+
+.feature-row > .notice {
+  grid-column: 1 / -1;
+}
+
 /* Lists with detail and the groups fill the content surface; the columns scroll on their own. */
 .admin-main.admin-main-split {
   display: flex;
@@ -306,6 +336,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.resource-grants li .icon {
+  margin-right: var(--space-1);
+  vertical-align: text-bottom;
 }
 
 .action-descriptions {
@@ -667,4 +702,32 @@
     margin: 0;
     font-weight: var(--weight-semibold);
   }
+}
+
+/* A switched-off area: the hint above its view, and its rights greyed out. */
+/* The gap of the view already keeps it apart. */
+.admin-main > .feature-off-hint {
+  margin: 0;
+}
+
+/* A split view has no padding of its own; the hint keeps the edge of the columns below. */
+.admin-main.admin-main-split > .feature-off-hint {
+  margin: var(--space-5) var(--space-7) 0;
+}
+
+@media (max-width: 800px) {
+  .admin-main.admin-main-split > .feature-off-hint {
+    margin-inline: var(--space-4);
+  }
+}
+
+.feature-off-note {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.feature-off-cell {
+  color: var(--text-secondary);
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator } from 'playwright';
+import type { Locator } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
 
@@ -23,9 +24,12 @@ test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wich
       SELECT id, 'Netzwerk und Strom', 'Steckdosen am Tisch.', CURRENT_TIMESTAMP, 1 FROM accounts WHERE nickname = 'Admin';
     INSERT INTO chat_messages (sender_id, room_id, client_message_id, body)
       SELECT a.id, r.id, gen_random_uuid(), 'Wer spielt mit?' FROM accounts a, chat_rooms r WHERE a.nickname = 'Mia' AND r.is_system;
+    INSERT INTO schedule_items (title, starts_at, ends_at, location, author_id)
+      SELECT 'Mario-Kart-Turnier', CURRENT_TIMESTAMP - INTERVAL '10 minutes', CURRENT_TIMESTAMP + INTERVAL '1 hour', 'Halle', id
+      FROM accounts WHERE nickname = 'Admin';
   `);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -35,7 +39,8 @@ test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wich
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 
   const section = (name: string) => page.getByRole('main').getByRole('region', { name });
-  const [admin, announcements, chats, pages] = ['Verwaltung', 'Ankündigungen', 'Ungelesene Chats', 'Wichtige Seiten'].map(section) as [Locator, Locator, Locator, Locator];
+  const [admin, announcements, schedule, chats, pages] = ['Verwaltung', 'Ankündigungen', 'Programm', 'Ungelesene Chats', 'Wichtige Seiten']
+    .map(section) as [Locator, Locator, Locator, Locator, Locator];
   const goHome = async () => {
     await page.goto(`${origin}/account`);
     if (page.viewportSize()!.width < 800) await openSidebar(page);
@@ -55,15 +60,18 @@ test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wich
       assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), skin);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${where} scrolls horizontally`);
 
-      const [figures, left, upper, lower] = [await box(admin), await box(announcements), await box(chats), await box(pages)];
+      const [figures, left, first, upper, lower] = [
+        await box(admin), await box(announcements), await box(schedule), await box(chats), await box(pages),
+      ];
       assert.ok(figures.y + figures.height <= left.y, `${where}: the administration is not on top`);
+      assert.ok(first.y + first.height <= upper.y, `${where}: the programme is not above the chats`);
       assert.ok(upper.y + upper.height <= lower.y, `${where}: chats are not above pages`);
       if (width >= 800) {
-        assert.ok(Math.abs(left.y - upper.y) <= 1, `${where}: the columns start at ${left.y} and ${upper.y}`);
-        assert.ok(upper.x > left.x + left.width, `${where}: chats are not the second column`);
+        assert.ok(Math.abs(left.y - first.y) <= 1, `${where}: the columns start at ${left.y} and ${first.y}`);
+        assert.ok(first.x > left.x + left.width, `${where}: the programme is not in the second column`);
       } else {
-        assert.ok(left.y + left.height <= upper.y, `${where}: the sections are not stacked`);
-        for (const name of ['Ankündigung verfassen', 'Alle Chats']) {
+        assert.ok(left.y + left.height <= first.y, `${where}: the sections are not stacked`);
+        for (const name of ['Ankündigung verfassen', 'Ganzes Programm', 'Alle Chats']) {
           assert.ok((await box(page.getByRole('link', { name }))).height >= 44, `${where}: "${name}" is too small to touch`);
         }
       }
@@ -93,6 +101,14 @@ test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wich
   await Promise.all([page.waitForURL('**/pages/*'), pages.getByRole('link', { name: 'Netzwerk und Strom' }).press('Enter')]);
   await goHome();
   await Promise.all([page.waitForURL('**/admin/participants'), admin.getByRole('link', { name: /^Teilnehmer/ }).press('Enter')]);
+
+  // The programme: the link of the section and the row of what is running both lead to the programme.
+  await goHome();
+  await schedule.getByText('Läuft').waitFor();
+  await Promise.all([page.waitForURL('**/schedule'), schedule.getByRole('link', { name: 'Ganzes Programm' }).click()]);
+  await page.getByRole('heading', { level: 1, name: 'Programm' }).waitFor();
+  await goHome();
+  await Promise.all([page.waitForURL('**/schedule'), schedule.getByRole('link', { name: /Mario-Kart-Turnier/ }).press('Enter')]);
 
   // The unread row opens its conversation; read, it is gone from the home page.
   await goHome();

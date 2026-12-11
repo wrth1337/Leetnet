@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
+import { plural } from '@/domain/i18n/plural';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { canDeleteGroup, canRemoveMember, canRenameGroup } from '@/domain/group-protection';
 import { Avatar } from '@/ui/components/avatar';
 import { Button, IconButton } from '@/ui/components/button';
@@ -22,7 +24,12 @@ import { EmptyState } from '@/ui/components/empty-state';
 
 type OpenDialog = 'create' | 'rename' | 'delete' | 'members' | null;
 
-const memberCount = (count: number) => count === 1 ? '1 Mitglied' : `${count} Mitglieder`;
+// "3 members".
+function useMemberCount() {
+  const language = useLanguage();
+  const forms = useTexts().admin.groups.memberCount;
+  return (count: number) => plural(language, count, forms)(count);
+}
 
 export function GroupsView({ tabs, groups, participants }: {
   // The links between the views of "Rechte"; they stand below the head.
@@ -30,12 +37,13 @@ export function GroupsView({ tabs, groups, participants }: {
   groups: readonly Group[] | null;
   participants: readonly Candidate[] | null;
 }) {
+  const texts = useTexts().admin;
   if (groups === null) {
     return (
       <div className="admin-column">
         <AdminHeader view="permissions" />
         {tabs}
-        <Notice kind="error">Die Gruppen konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+        <Notice kind="error">{texts.groupsLoadFailed}</Notice>
       </div>
     );
   }
@@ -47,6 +55,8 @@ function GroupsContent({ tabs, groups, participants }: {
   groups: readonly Group[];
   participants: readonly Candidate[] | null;
 }) {
+  const texts = useTexts().admin.groups;
+  const memberCount = useMemberCount();
   const router = useRouter();
   // The server state is the source of truth; the local copy only shows a change before the refresh arrives.
   const [source, setSource] = useState(groups);
@@ -65,7 +75,7 @@ function GroupsContent({ tabs, groups, participants }: {
 
   // Adds or removes a member and returns the outcome for the caller to show where the action started.
   async function changeMember(group: Group, intent: MembershipIntent, member: Member): Promise<Message> {
-    const result = await postMembership(group, intent, member);
+    const result = await postMembership(texts, group, intent, member);
     if (result.kind === 'error') return result;
     setLocal((current) => current.map((entry) => entry.id !== group.id ? entry : {
       ...entry,
@@ -80,15 +90,15 @@ function GroupsContent({ tabs, groups, participants }: {
   return (
     <div className="admin-column admin-column-fill">
       <AdminHeader view="permissions"
-        action={<Button variant="primary" type="button" onClick={() => setDialog('create')}>Gruppe anlegen</Button>} />
+        action={<Button variant="primary" type="button" onClick={() => setDialog('create')}>{texts.create}</Button>} />
       {tabs}
       <div className="groups-workspace" data-view={selection.selected ? 'detail' : 'list'}>
         <div className="groups-sidebar">
-          <ul className="list-rows group-list" aria-label="Gruppen" ref={selection.listRef} tabIndex={0}>
+          <ul className="list-rows group-list" aria-label={texts.list} ref={selection.listRef} tabIndex={0}>
             {local.map((group) => (
               <ListRow key={group.id} {...selection.rowLink(group.id)} current={group.id === shown?.id}
                 title={<GroupTag color={group.color}>{group.name}</GroupTag>}
-                meta={`${memberCount(group.members.length)}${group.role === 'custom' ? '' : ' · Standardgruppe'}`} />
+                meta={`${memberCount(group.members.length)}${group.role === 'custom' ? '' : ` · ${texts.defaultGroup}`}`} />
             ))}
           </ul>
         </div>
@@ -109,7 +119,10 @@ function GroupsContent({ tabs, groups, participants }: {
   );
 }
 
-const toDialogGroup = (group: Group) => ({ id: group.id, name: group.name, memberCount: group.members.length });
+const toDialogGroup = (group: Group) => ({
+  id: group.id, name: group.name, memberCount: group.members.length, soleReaderOf: group.soleReaderOf,
+  soleAudienceOf: group.soleAudienceOf,
+});
 
 function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMembers, onChangeMember }: {
   group: Group;
@@ -120,6 +133,7 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
   onManageMembers: () => void;
   onChangeMember: (group: Group, intent: MembershipIntent, member: Member) => Promise<Message>;
 }) {
+  const texts = useTexts().admin.groups;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Message | null>(null);
   async function remove(member: Member) {
@@ -131,24 +145,24 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
 
   return (
     <section aria-labelledby="group-detail-title" className="group-detail">
-      <a className="detail-back" {...back}>Zurück</a>
+      <a className="detail-back" {...back}>{texts.back}</a>
       <div className="group-detail-head">
         <div>
           <h3 id="group-detail-title" ref={headingRef} tabIndex={-1}>{group.name}</h3>
-          {group.role !== 'custom' && <p>Standardgruppe</p>}
+          {group.role !== 'custom' && <p>{texts.defaultGroup}</p>}
         </div>
         <div className="dialog-actions">
-          {canRenameGroup(group.role) && <IconButton label={`Umbenennen: ${group.name}`} onClick={onRename}><EditIcon /></IconButton>}
-          {canDeleteGroup(group.role) && <IconButton variant="danger" label={`Löschen: ${group.name}`} onClick={onDelete}><TrashIcon /></IconButton>}
+          {canRenameGroup(group.role) && <IconButton label={texts.rename(group.name)} onClick={onRename}><EditIcon /></IconButton>}
+          {canDeleteGroup(group.role) && <IconButton variant="danger" label={texts.delete(group.name)} onClick={onDelete}><TrashIcon /></IconButton>}
         </div>
       </div>
       <GroupColorChoice group={group} />
       <div className="member-head">
-        <h4>Mitglieder ({group.members.length})</h4>
-        <Button type="button" onClick={onManageMembers}>Mitglieder hinzufügen</Button>
+        <h4>{texts.membersHeading(group.members.length)}</h4>
+        <Button type="button" onClick={onManageMembers}>{texts.addMembers}</Button>
       </div>
-      {group.members.length === 0 ? <EmptyState className="member-empty">Diese Gruppe hat keine Mitglieder.</EmptyState> : (
-        <ul className="list-rows member-list" tabIndex={0} aria-label={`Mitglieder von ${group.name}`}>
+      {group.members.length === 0 ? <EmptyState className="member-empty">{texts.noMembers}</EmptyState> : (
+        <ul className="list-rows member-list" tabIndex={0} aria-label={texts.membersOf(group.name)}>
           {group.members.map((member) => (
             <li key={member.id} className="list-row">
               <Avatar id={member.id} size="sm">{`${member.firstName.charAt(0)}${member.lastName.charAt(0)}`.toUpperCase()}</Avatar>
@@ -157,7 +171,7 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
                 <span className="list-row-meta">{member.firstName} {member.lastName}</span>
               </span>
               {canRemoveMember(group.role, member) && (
-                <IconButton disabled={busy} label={`${member.nickname} aus ${group.name} entfernen`}
+                <IconButton disabled={busy} label={texts.removeMember(member.nickname, group.name)}
                   onClick={() => void remove(member)}><RemoveMemberIcon /></IconButton>
               )}
             </li>
@@ -174,6 +188,7 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
 // A chosen colour is saved right away. The arrow keys choose one colour after the other, so the saves run in
 // order and only the latest choice is sent.
 function GroupColorChoice({ group }: { group: Group }) {
+  const texts = useTexts().admin.groups;
   const router = useRouter();
   const [color, setColor] = useState(group.color);
   const [result, setResult] = useState<Message | null>(null);
@@ -189,12 +204,12 @@ function GroupColorChoice({ group }: { group: Group }) {
     const { ok, data } = await postForm(`/admin/api/groups/${group.id}`, form);
     if (ok) {
       saved.current = next;
-      setResult({ kind: 'ok', text: `Die Farbe von „${group.name}“ wurde gespeichert.` });
+      setResult({ kind: 'ok', text: texts.colorSaved(group.name) });
       router.refresh();
     } else if (latest.current === next) {
       latest.current = saved.current;
       setColor(saved.current);
-      setResult({ kind: 'error', text: data.error ?? 'Die Farbe konnte nicht gespeichert werden.' });
+      setResult({ kind: 'error', text: data.error ?? texts.colorFailed });
     }
   }
 

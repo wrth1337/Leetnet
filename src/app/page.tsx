@@ -1,7 +1,10 @@
 import { headerUserOf } from '@/app/header-user';
 import { currentAccount } from '@/app/auth-http';
+import { currentLanguage } from '@/app/language-http';
+import { textsFor } from '@/domain/i18n/texts';
 import { readPartyName } from '@/server/party-name';
 import { canCreateAnnouncement, canEditAnnouncement } from '@/domain/announcements';
+import type { FeatureKey } from '@/domain/features';
 import { canCreatePage } from '@/domain/pages';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { failedLoginLimit } from '@/domain/rate-limit';
@@ -9,10 +12,14 @@ import { safeReturnPath } from '@/domain/return-path';
 import { loadAdminOverview } from '@/server/admin-overview';
 import { listActiveAnnouncements } from '@/server/announcements';
 import { chatActor } from '@/server/chat/access';
+import { readEnabledFeatures } from '@/server/features';
 import { loadNavigationPages } from '@/server/pages';
+import { loadHomeSchedule } from '@/server/schedule';
+import { loadHomeGames } from '@/server/tournament-participation';
 import { loadUnreadChatOverview } from '@/server/unread';
 import { SiteShell } from '@/ui/components/site-shell';
 import { HomePage } from '@/ui/home-page';
+import type { Language } from '@/domain/i18n/languages';
 
 const homeAnnouncementLimit = 5;
 
@@ -23,19 +30,28 @@ const orFailed = <Value,>(what: string, loading: Promise<Value>): Promise<Value 
     return null;
   });
 
-async function loadOverview(account: NonNullable<Awaited<ReturnType<typeof currentAccount>>>) {
-  const [admin, announcements, chats, pages] = await Promise.all([
+async function loadOverview(language: Language, account: NonNullable<Awaited<ReturnType<typeof currentAccount>>>) {
+  const enabled = await readEnabledFeatures();
+  // undefined: the area is switched off and the page has no such section.
+  const section = <Value,>(feature: FeatureKey, what: string, load: () => Promise<Value>) =>
+    enabled.has(feature) ? orFailed(what, load()) : undefined;
+  const [admin, announcements, games, schedule, chats, pages] = await Promise.all([
     canPerformGlobalAction(account, adminDashboardAction)
       ? orFailed('figures of the administration', loadAdminOverview(account))
       : undefined,
-    orFailed('announcements', listActiveAnnouncements(homeAnnouncementLimit).then((list) => list.announcements)),
-    orFailed('unread chats', loadUnreadChatOverview(chatActor(account))),
-    orFailed('pages', loadNavigationPages()),
+    section('announcements', 'announcements', () => listActiveAnnouncements(language, account, homeAnnouncementLimit).then((list) => list.announcements)),
+    section('tournaments', 'own games', () => loadHomeGames(language, String(account.id))),
+    section('schedule', 'programme', () => loadHomeSchedule(language)),
+    section('chat', 'unread chats', () => loadUnreadChatOverview(chatActor(account))),
+    section('pages', 'pages', () => loadNavigationPages(account)),
   ]);
   return {
     account: { id: String(account.id), nickname: account.nickname },
     admin: admin === 'forbidden' ? undefined : admin,
+    enabled: [...enabled],
     announcements,
+    games,
+    schedule,
     chats,
     pages,
     canAnnounce: canCreateAnnouncement(account),
@@ -48,24 +64,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const { login, next } = await searchParams;
   const account = await currentAccount();
   const partyName = await readPartyName();
-  const overview = account ? { ...await loadOverview(account), partyName } : null;
+  const language = await currentLanguage();
+  const overview = account ? { ...await loadOverview(language, account), partyName } : null;
 
+  const texts = textsFor(language).login;
   let loginMessage: string | undefined;
   let loginMessageKind: 'error' | 'info' = 'error';
   if (account === undefined || login === 'unavailable') {
-    loginMessage = 'Die Anmeldung ist gerade nicht verfügbar. Versuche es erneut.';
+    loginMessage = texts.unavailable;
   } else if (login === 'invalid-credentials') {
-    loginMessage = 'Nickname oder Passwort ist ungültig.';
+    loginMessage = texts.invalidCredentials;
   } else if (login === 'throttled') {
-    loginMessage = `Zu viele Fehlversuche. Warte bis zu ${failedLoginLimit.windowMs / 60_000} Minuten und versuche es dann erneut.`;
+    loginMessage = texts.throttled(failedLoginLimit.windowMs / 60_000);
   } else if (login === 'required') {
-    loginMessage = 'Melde dich an, um fortzufahren.';
+    loginMessage = texts.required;
     loginMessageKind = 'info';
   }
 
   return (
     <SiteShell page="home" user={headerUserOf(account)} partyName={partyName} navigation={overview?.pages ?? []}>
-      <HomePage overview={overview} loginMessage={loginMessage} loginMessageKind={loginMessageKind} returnPath={safeReturnPath(next)} partyName={partyName} />
+      <HomePage language={language} overview={overview} loginMessage={loginMessage} loginMessageKind={loginMessageKind} returnPath={safeReturnPath(next)} partyName={partyName} />
     </SiteShell>
   );
 }

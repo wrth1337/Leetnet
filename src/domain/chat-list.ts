@@ -1,5 +1,7 @@
 // Rules for the chat list: order, favorites, search, preview and live updates. Shared by server and browser.
 import type { ChatMessage } from './chat-messages';
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
 import type { ChatPerson, ChatTargetRef } from './chat-targets';
 import { compareEntityIds } from './entity-id';
 import { matchesName } from './participant-search';
@@ -79,14 +81,15 @@ export function unreadEntries(
     .slice(0, limit);
 }
 
-// The second line of an entry. Rooms name the sender; own messages say "Du" everywhere.
-export function previewText(entry: ChatListEntry, ownId: string): string {
+// The second line of an entry. Rooms name the sender; own messages say "You" everywhere.
+export function previewText(language: Language, entry: ChatListEntry, ownId: string): string {
+  const { preview } = textsFor(language).chat;
   const message = entry.lastMessage;
-  if (!message) return 'Noch keine Nachrichten';
-  if (message.body === null) return 'Nachricht entfernt';
+  if (!message) return preview.none;
+  if (message.body === null) return preview.removed;
   const body = message.body.replace(/\s+/g, ' ');
-  if (message.senderId === ownId) return `Du: ${body}`;
-  return entry.kind === 'room' ? `${message.senderNickname}: ${body}` : body;
+  if (message.senderId === ownId) return preview.own(body);
+  return entry.kind === 'room' ? preview.sender(message.senderNickname, body) : body;
 }
 
 const isNewer = (message: ChatPreview, than: ChatPreview | null) => !than || message.createdAt > than.createdAt

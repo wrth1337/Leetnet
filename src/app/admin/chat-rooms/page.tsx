@@ -2,6 +2,7 @@ import { AdminFrame } from '@/app/admin/admin-frame';
 import { adminMetadata, requireAdmin } from '@/app/admin/require-admin';
 import { hasSwitchableGrants } from '@/domain/group-protection';
 import { listManagedRooms } from '@/server/chat/rooms';
+import { currentLanguage } from '@/app/language-http';
 import { listManagedGroups } from '@/server/group-management';
 import { RoomsView } from '@/ui/admin/rooms-view';
 
@@ -9,7 +10,7 @@ export const generateMetadata = () => adminMetadata('Chaträume');
 
 export default async function Page() {
   await requireAdmin();
-  const data = await Promise.all([listManagedRooms(), listManagedGroups()]).catch((error: unknown) => {
+  const data = await Promise.all([listManagedRooms(), listManagedGroups(await currentLanguage())]).catch((error: unknown) => {
     console.error('Could not load the rooms for the admin view:', error);
     return null;
   });

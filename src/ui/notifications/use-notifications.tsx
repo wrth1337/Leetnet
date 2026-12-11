@@ -4,6 +4,7 @@
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { readBatchLimit, type NotificationFeed, type ReadEntryRef } from '@/domain/notifications';
+import { usePart } from '@/ui/features';
 import { useRealtimeEvent } from '@/ui/realtime/connection';
 import { useLiveData } from '@/ui/realtime/use-live-data';
 
@@ -44,12 +45,21 @@ const NotificationsContext = createContext<State>({
 // Loaded from the server again on every signal that they may have changed, and after navigating.
 // Needs the live connection around it.
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { data: notifications, failed, reload } = useLiveData<NotificationFeed>('/notifications');
-  useRealtimeEvent(['notifications:changed', 'chat:rooms'], () => void reload());
+  const { data: notifications, failed, reload } = useLiveData<NotificationFeed>(usePart('notifications') ? '/notifications' : null);
+  useRealtimeEvent(['notifications:changed', 'chat:rooms', 'features:changed'], () => void reload());
   // Room messages never show in the bell.
   useRealtimeEvent(['chat:message'], (payload) => {
     if (isDirectMessage(payload)) void reload();
   });
+
+  // An invitation expires with the registration deadline without any signal.
+  useEffect(() => {
+    const expiresIn = notifications?.expiresInMs;
+    if (expiresIn == null) return;
+    // A longer delay than a timer holds would fire at once.
+    const timer = setTimeout(() => void reload(), Math.min(expiresIn + 500, 2_000_000_000));
+    return () => clearTimeout(timer);
+  }, [notifications, reload]);
 
   const pathname = usePathname();
   const loadedFor = useRef(pathname);

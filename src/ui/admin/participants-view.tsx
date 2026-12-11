@@ -22,6 +22,7 @@ import { Notice } from '@/ui/components/notice';
 import { StatusDot } from '@/ui/components/status-dot';
 import { useListSelection } from '@/ui/components/use-list-selection';
 import { EditIcon, KeyIcon, LockIcon, ParticipantsIcon, SeatIcon, TrashIcon, UnlockIcon } from '@/ui/icons';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { AdminHeader } from './admin-header';
 import type { Message } from './group-types';
 import { postMembership, type MembershipIntent } from './membership';
@@ -56,11 +57,6 @@ type Open =
   | { kind: 'delete'; participant: Participant };
 
 const listHref = '/admin/participants';
-const statusOptions = [
-  { value: 'all', label: 'Alle' },
-  { value: 'active', label: 'Aktiv' },
-  { value: 'disabled', label: 'Deaktiviert' },
-] as const;
 
 const fullName = (person: Participant) => `${person.firstName} ${person.lastName}`;
 const initials = (person: Participant) => `${person.firstName.charAt(0)}${person.lastName.charAt(0)}`.toUpperCase();
@@ -68,11 +64,12 @@ const groupsOf = (person: Participant, groups: readonly ParticipantGroup[]) =>
   groups.filter((group) => person.groupIds.includes(group.id));
 
 export function ParticipantsView({ currentAccountId, data }: { currentAccountId: string; data: Data | null }) {
+  const texts = useTexts().admin;
   if (data === null) {
     return (
       <div className="admin-column">
         <AdminHeader view="participants" />
-        <Notice kind="error">Die Teilnehmerkonten konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+        <Notice kind="error">{texts.participantsLoadFailed}</Notice>
       </div>
     );
   }
@@ -80,6 +77,13 @@ export function ParticipantsView({ currentAccountId, data }: { currentAccountId:
 }
 
 function ParticipantsContent({ currentAccountId, data }: { currentAccountId: string; data: Data }) {
+  const allTexts = useTexts().admin;
+  const texts = allTexts.participants;
+  const statusOptions = [
+    { value: 'all', label: texts.all },
+    { value: 'active', label: texts.active },
+    { value: 'disabled', label: texts.disabled },
+  ] as const;
   const router = useRouter();
   // The server state is the source of truth; the local copy only shows a change before the refresh arrives.
   const [source, setSource] = useState(data.participants);
@@ -103,7 +107,7 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
   const sharedSeat = accountsWithSharedSeat(participants);
 
   async function changeMembership(person: Participant, group: ParticipantGroup, intent: MembershipIntent): Promise<Message> {
-    const result = await postMembership(group, intent, person);
+    const result = await postMembership(allTexts.groups, group, intent, person);
     if (result.kind === 'ok') {
       setParticipants((current) => current.map((entry) => entry.id !== person.id ? entry : {
         ...entry,
@@ -123,28 +127,28 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
         <AdminHeader view="participants" count={participants.length}
           action={(
             <>
-              <ButtonLink href="/admin/participants/import">Importieren</ButtonLink>
-              <Button variant="primary" type="button" onClick={() => setOpen({ kind: 'create' })}>Teilnehmer anlegen</Button>
+              <ButtonLink href="/admin/participants/import">{texts.import}</ButtonLink>
+              <Button variant="primary" type="button" onClick={() => setOpen({ kind: 'create' })}>{texts.create}</Button>
             </>
           )} />
         <div className="filter-bar">
-          <FormField id="participant-search" label="Suche nach Name oder Nickname" hideLabel placeholder="Filtern …" type="search"
+          <FormField id="participant-search" label={texts.search} hideLabel placeholder={texts.filter} type="search"
             value={query} onChange={(event) => setQuery(event.target.value)} />
-          <FilterMenu label="Status" value={status} options={statusOptions} onChange={setStatus} />
-          <FilterMenu label="Gruppe" value={groupId ?? 'all'} onChange={setGroupFilter}
-            options={[{ value: 'all', label: 'Alle' }, ...data.groups.map((group) => ({ value: group.id, label: group.name }))]} />
+          <FilterMenu label={texts.status} value={status} options={statusOptions} onChange={setStatus} />
+          <FilterMenu label={texts.group} value={groupId ?? 'all'} onChange={setGroupFilter}
+            options={[{ value: 'all', label: texts.all }, ...data.groups.map((group) => ({ value: group.id, label: group.name }))]} />
         </div>
         {visible.length === 0 && (
-          <EmptyState compact role="status">Keine Konten gefunden. Passe die Suche oder die Filter an.</EmptyState>
+          <EmptyState compact role="status">{texts.nothingFound}</EmptyState>
         )}
-        <ul className="list-rows" aria-label="Teilnehmerkonten" ref={selection.listRef} tabIndex={-1}>
+        <ul className="list-rows" aria-label={texts.list} ref={selection.listRef} tabIndex={-1}>
           {visible.map((person) => (
             <ListRow key={person.id} {...selection.rowLink(person.id)} current={person.id === selected?.id}
               muted={person.status === 'disabled'}
               leading={<Avatar id={person.id}>{initials(person)}</Avatar>}
               title={fullName(person)}
-              meta={person.seat === null ? `@${person.nickname}` : (
-                <>{`@${person.nickname} · Platz ${person.seat}`}{sharedSeat.has(person.id) && <> <SharedSeatBadge /></>}</>
+              meta={person.seat === null ? texts.handle(person.nickname) : (
+                <>{texts.handleWithSeat(person.nickname, person.seat)}{sharedSeat.has(person.id) && <> <SharedSeatBadge /></>}</>
               )}
               trailing={<RowTags person={person} groups={data.groups} />} />
           ))}
@@ -165,10 +169,13 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
   );
 }
 
-const SharedSeatBadge = () => <Badge tone="warning">doppelt</Badge>;
+function SharedSeatBadge() {
+  return <Badge tone="warning">{useTexts().admin.participants.sharedSeat}</Badge>;
+}
 
 // What sets an account apart: its roles and a deactivation. The default group every participant is in is left out.
 function RowTags({ person, groups }: { person: Participant; groups: readonly ParticipantGroup[] }) {
+  const texts = useTexts().admin.participants;
   const shown = groupsOf(person, groups).filter((group) => group.role !== 'participants');
   return (
     <>
@@ -177,7 +184,7 @@ function RowTags({ person, groups }: { person: Participant; groups: readonly Par
           {shown.map((group) => <GroupTag key={group.id} color={group.color}>{group.name}</GroupTag>)}
         </span>
       )}
-      {person.status === 'disabled' && <StatusDot>Deaktiviert</StatusDot>}
+      {person.status === 'disabled' && <StatusDot>{texts.disabled}</StatusDot>}
     </>
   );
 }
@@ -193,34 +200,35 @@ function ParticipantDetail({ person, sharedSeat, groups, currentAccountId, headi
   onOpen: (open: Open) => void;
   onChangeMembership: (person: Participant, group: ParticipantGroup, intent: MembershipIntent) => Promise<Message>;
 }) {
+  const texts = useTexts().admin.participants;
   const protectedAccount = isProtectedParticipant(person, currentAccountId);
   return (
     <DetailPanel title={fullName(person)} headingRef={headingRef} back={back} onClose={onClose}
       avatar={<Avatar id={person.id} size="lg">{initials(person)}</Avatar>}
       status={person.status === 'active'
-        ? <StatusDot tone="success">Aktiv</StatusDot>
-        : <StatusDot>Deaktiviert</StatusDot>}
+        ? <StatusDot tone="success">{texts.active}</StatusDot>
+        : <StatusDot>{texts.disabled}</StatusDot>}
       properties={[
-        { term: 'Nickname', value: <code>{person.nickname}</code> },
-        { term: 'Vorname', value: person.firstName },
-        { term: 'Nachname', value: person.lastName },
-        { term: 'Platz', value: person.seat === null ? '–' : <>{person.seat}{sharedSeat && <> <SharedSeatBadge /></>}</> },
+        { term: texts.nickname, value: <code>{person.nickname}</code> },
+        { term: texts.firstName, value: person.firstName },
+        { term: texts.lastName, value: person.lastName },
+        { term: texts.seat, value: person.seat === null ? '–' : <>{person.seat}{sharedSeat && <> <SharedSeatBadge /></>}</> },
       ]}
       actions={(
         <>
-          <ButtonLink href={`/people/${person.id}`}><ParticipantsIcon />Profil ansehen</ButtonLink>
-          <Button type="button" onClick={() => onOpen({ kind: 'names', participant: person })}><EditIcon />Namen bearbeiten</Button>
-          <Button type="button" onClick={() => onOpen({ kind: 'seat', participant: person })}><SeatIcon />Platz bearbeiten</Button>
+          <ButtonLink href={`/people/${person.id}`}><ParticipantsIcon />{texts.viewProfile}</ButtonLink>
+          <Button type="button" onClick={() => onOpen({ kind: 'names', participant: person })}><EditIcon />{texts.editNames}</Button>
+          <Button type="button" onClick={() => onOpen({ kind: 'seat', participant: person })}><SeatIcon />{texts.editSeat}</Button>
           {person.status === 'active' && person.id !== currentAccountId && (
-            <Button type="button" onClick={() => onOpen({ kind: 'password', participant: person })}><KeyIcon />Passwort neu setzen</Button>
+            <Button type="button" onClick={() => onOpen({ kind: 'password', participant: person })}><KeyIcon />{texts.resetPassword}</Button>
           )}
           {/* The server rejects both actions for protected accounts as well. */}
           {!protectedAccount && (
             <>
               {person.status === 'active'
-                ? <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'disable' } })}><LockIcon />Deaktivieren</Button>
-                : <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'enable' } })}><UnlockIcon />Reaktivieren</Button>}
-              <Button variant="danger" type="button" onClick={() => onOpen({ kind: 'delete', participant: person })}><TrashIcon />Konto löschen</Button>
+                ? <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'disable' } })}><LockIcon />{texts.deactivate}</Button>
+                : <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'enable' } })}><UnlockIcon />{texts.reactivate}</Button>}
+              <Button variant="danger" type="button" onClick={() => onOpen({ kind: 'delete', participant: person })}><TrashIcon />{texts.deleteAccount}</Button>
             </>
           )}
         </>
@@ -235,6 +243,7 @@ function Memberships({ person, groups, onChange }: {
   groups: readonly ParticipantGroup[];
   onChange: (person: Participant, group: ParticipantGroup, intent: MembershipIntent) => Promise<Message>;
 }) {
+  const texts = useTexts().admin.participants;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Message | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -253,22 +262,22 @@ function Memberships({ person, groups, onChange }: {
 
   return (
     <section className="detail-section" aria-labelledby="participant-groups-title">
-      <h3 id="participant-groups-title" ref={headingRef} tabIndex={-1}>Gruppen</h3>
+      <h3 id="participant-groups-title" ref={headingRef} tabIndex={-1}>{texts.groups}</h3>
       <div className="membership-row">
-        <Chips label={`Gruppen von ${person.nickname}`}>
+        <Chips label={texts.groupsOf(person.nickname)}>
           {memberOf.map((group) => (
             <GroupChip key={group.id} color={group.color}
               remove={canRemoveMember(group.role, person)
-                ? { label: `Aus ${group.name} entfernen`, disabled: busy, onRemove: () => void change(group, 'remove-member') }
+                ? { label: texts.removeFrom(group.name), disabled: busy, onRemove: () => void change(group, 'remove-member') }
                 : undefined}>
               {group.name}
             </GroupChip>
           ))}
         </Chips>
         {canAddMember(person) && (
-          <DisclosureMenu floating className="membership-menu" buttonClassName="button button-ghost button-sm" label="Gruppe hinzufügen">
+          <DisclosureMenu floating className="membership-menu" buttonClassName="button button-ghost button-sm" label={texts.addGroup}>
             {others.length === 0
-              ? <li className="menu-hint">Schon in allen Gruppen.</li>
+              ? <li className="menu-hint">{texts.inAllGroups}</li>
               : others.map((group) => (
                 <li key={group.id}>
                   <button type="button" disabled={busy} onClick={() => void change(group, 'add-member')}>{group.name}</button>
@@ -277,7 +286,7 @@ function Memberships({ person, groups, onChange }: {
           </DisclosureMenu>
         )}
       </div>
-      {!canAddMember(person) && <p className="detail-hint">Deaktivierte Konten erhalten keine neuen Gruppen.</p>}
+      {!canAddMember(person) && <p className="detail-hint">{texts.noNewGroups}</p>}
       {result && <Notice kind={result.kind === 'error' ? 'error' : 'success'}>{result.text}</Notice>}
     </section>
   );

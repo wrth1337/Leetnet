@@ -1,5 +1,7 @@
 import 'server-only';
 import type { Pool, PoolClient } from 'pg';
+import type { Language } from '@/domain/i18n/languages';
+import { defaultGroupLabelNames, groupLabel, type DefaultGroupName } from '@/domain/group-name';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import {
   isImportable, planImport, readImportFile, type ImportedAccount, type ImportGroup, type ImportPlanRow, type ImportRow,
@@ -7,6 +9,7 @@ import {
 import { generateDefaultPassword } from './accounts/default-password';
 import { hashPassword } from './accounts/password';
 import { getDatabasePool, inTransaction } from './database';
+import { defaultNameSql } from './groups';
 import { insertParticipant } from './participants';
 import { readPartyName } from './party-name';
 
@@ -19,19 +22,25 @@ const maximumAttempts = 10;
 const parallelHashes = 2;
 
 // `lockGroups` keeps the groups from being renamed or deleted until the transaction ends.
-async function planAgainstDatabase(database: Pool | PoolClient, rows: ImportRow[], lockGroups = false) {
-  const { rows: groups } = await database.query<ImportGroup>(
-    `SELECT id::text, name, color FROM groups ORDER BY id${lockGroups ? ' FOR SHARE' : ''}`,
+async function planAgainstDatabase(language: Language, database: Pool | PoolClient, rows: ImportRow[], lockGroups = false) {
+  const { rows: stored } = await database.query<{ id: string; name: string; color: ImportGroup['color']; defaultName: DefaultGroupName | null }>(
+    `SELECT g.id::text, g.name, g.color, ${defaultNameSql('g.id', 'g.default_name')} AS "defaultName"
+     FROM groups g ORDER BY g.id${lockGroups ? ' FOR SHARE OF g' : ''}`,
   );
+  // A default group is found by the name it shows and by the name of every other language.
+  const groups: ImportGroup[] = stored.map((group) => ({
+    id: group.id, color: group.color, name: groupLabel(language, group),
+    otherNames: group.defaultName === null ? [] : [group.name, ...defaultGroupLabelNames(group.defaultName)],
+  }));
   const { rows: accounts } = await database.query<{ nickname: string }>('SELECT nickname FROM accounts');
-  return planImport(rows, accounts.map((account) => account.nickname), groups);
+  return planImport(language, rows, accounts.map((account) => account.nickname), groups);
 }
 
-export async function previewImport(actor: Admin, csv: unknown): Promise<Rejected | { kind: 'preview'; plan: ImportPlanRow[] }> {
+export async function previewImport(language: Language, actor: Admin, csv: unknown): Promise<Rejected | { kind: 'preview'; plan: ImportPlanRow[] }> {
   if (!canPerformGlobalAction(actor, adminDashboardAction)) return 'forbidden';
-  const file = readImportFile(csv);
+  const file = readImportFile(language, csv);
   if (file.kind === 'file-error') return file;
-  return { kind: 'preview', plan: await planAgainstDatabase(getDatabasePool(), file.rows) };
+  return { kind: 'preview', plan: await planAgainstDatabase(language, getDatabasePool(), file.rows) };
 }
 
 async function createCredentials(count: number, signal: AbortSignal) {
@@ -51,14 +60,14 @@ async function createCredentials(count: number, signal: AbortSignal) {
 
 // All accounts of the file or none. The returned passwords are stored nowhere, so an import whose request was
 // aborted (`signal`) creates nothing: nobody would ever see them.
-export async function importParticipants(actor: Admin, csv: unknown, signal: AbortSignal): Promise<
+export async function importParticipants(language: Language, actor: Admin, csv: unknown, signal: AbortSignal): Promise<
   Rejected | { kind: 'invalid'; plan: ImportPlanRow[] } | { kind: 'created'; partyName: string | null; accounts: ImportedAccount[] }
 > {
   if (!canPerformGlobalAction(actor, adminDashboardAction)) return 'forbidden';
-  const file = readImportFile(csv);
+  const file = readImportFile(language, csv);
   if (file.kind === 'file-error') return file;
   // Rejects faulty rows before the slow hashing; the transaction below checks again.
-  const early = await planAgainstDatabase(getDatabasePool(), file.rows);
+  const early = await planAgainstDatabase(language, getDatabasePool(), file.rows);
   if (!isImportable(early)) return { kind: 'invalid', plan: early };
 
   const credentials = await createCredentials(file.rows.length, signal);
@@ -69,7 +78,7 @@ export async function importParticipants(actor: Admin, csv: unknown, signal: Abo
   for (let attempt = 0; attempt < maximumAttempts; attempt += 1) {
     try {
       return await inTransaction(async (client) => {
-        const plan = await planAgainstDatabase(client, file.rows, true);
+        const plan = await planAgainstDatabase(language, client, file.rows, true);
         if (!isImportable(plan)) return { kind: 'invalid' as const, plan };
         const accounts: ImportedAccount[] = [];
         for (const [index, row] of plan.entries()) {

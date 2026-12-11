@@ -6,7 +6,7 @@ import { deletePage, movePage, setPageNavigation } from '@/server/pages';
 // Three entries on one address: navigation toggle and reordering are plain forms that redirect back to the list,
 // deleting is the confirmed dialog action and answers with JSON.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const options = { log: 'Could not change the page:', back: '/admin/pages#admin-pages' };
+  const options = { feature: 'pages' as const, log: 'Could not change the page:', back: '/admin/pages#admin-pages' };
   return withSignedInAccount(request, options, async (account) => {
     const { id } = await params;
     const form = await readForm(request);

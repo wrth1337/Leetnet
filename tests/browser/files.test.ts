@@ -4,8 +4,10 @@ import { mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { chromium, type Page, type Route } from 'playwright';
+import type { Page, Route } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
+import { mainNavigation } from '../fixtures/navigation';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -58,13 +60,13 @@ test('Die Dateiablage ist über die Navigation erreichbar und zeigt ihr leeres G
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
     VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}', 'catppuccin-mocha'), ('Pixel', 'Paul', 'Pixel', '${hash}', 'cs16')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Tina', 'Passwort-Dateien-1');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), ['Startseite', 'Chat', 'Dateien', 'Ankündigungen']);
+  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), mainNavigation);
   await openFiles(page, origin);
 
   assert.equal(await navigation.getByRole('link', { name: 'Dateien', exact: true }).getAttribute('aria-current'), 'page');
@@ -108,7 +110,7 @@ test('Beim Öffnen einer Kategorie steht ein Ladehinweis, bis ihre Dateien da si
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await sql("INSERT INTO file_categories (name) VALUES ('Patches'), ('Material')");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
@@ -158,7 +160,7 @@ test('Ein Ladefehler der Dateien ist ein Fehler mit neuem Versuch, kein fehlende
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await sql("INSERT INTO file_categories (name) VALUES ('Patches')");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
@@ -182,7 +184,7 @@ test('Ein Ladefehler der Dateien ist ein Fehler mit neuem Versuch, kein fehlende
 test('Ein abgemeldeter Besucher landet beim Aufruf der Dateiablage bei der Anmeldung.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -196,7 +198,7 @@ test('Ein abgemeldeter Besucher landet beim Aufruf der Dateiablage bei der Anmel
 test('Ein Dateilink führt abgemeldet zur Anmeldung und danach zurück zur Statusseite.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -235,7 +237,7 @@ test('Per Knopf und Drag-and-drop hochgeladene Bilder erscheinen live und lassen
       SELECT c.id, i.participant_group_id, 'download' FROM file_categories c, installation i;
   `);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const open = async (nickname: string) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -332,7 +334,7 @@ test('Ein unterbrochener Upload setzt fort, auch nach dem Neuladen mit derselben
   const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Olga', 'Passwort-Dateien-1');
@@ -396,7 +398,7 @@ test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin v
       SELECT c.id, g.id, 'download' FROM file_categories c, groups g WHERE g.name = 'Orga' AND c.name = 'Material';
   `);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Olga', 'Passwort-Dateien-1');
@@ -524,7 +526,7 @@ test('Eine Datei lässt sich in den Chat teilen; die Karte folgt dem Recht jedes
     SELECT c.id, 'patch.zip', '${storageKey}', ${content.length}, 'application/zip',
            decode('${createHash('sha256').update(content).digest('hex')}', 'hex'), a.id
     FROM file_categories c, accounts a WHERE a.nickname = 'Admin'`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const signedIn = async (nickname: string) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
@@ -596,7 +598,7 @@ test('Ohne freien Platz startet der Download nicht, sondern erklärt, warum.', a
   const running = await request(`/files/${await sql('SELECT id FROM files')}`, { headers: { Cookie: cookie } });
   t.after(() => running.body?.cancel().catch(() => undefined));
 
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const tina = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true })).newPage();
   await signIn(tina, origin, 'Tina', 'Passwort-Dateien-1');

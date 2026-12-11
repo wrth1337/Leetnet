@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
@@ -8,7 +9,7 @@ import { openRowMenu } from '../fixtures/row-menu';
 test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat einen Namen und zeigt ihn bei Tastaturfokus als Tooltip.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

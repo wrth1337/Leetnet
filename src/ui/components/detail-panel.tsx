@@ -1,5 +1,8 @@
+'use client';
+
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { IconButton } from '@/ui/components/button';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { CloseIcon } from '@/ui/icons';
 
 // The panel to the right of a list: who or what is selected, its properties and the actions for it.
@@ -16,16 +19,17 @@ export function DetailPanel({ title, avatar, status, properties, actions, back, 
   // Further sections between the properties and the actions, e.g. memberships.
   children?: ReactNode;
 }) {
+  const texts = useTexts().common;
   return (
-    <aside className="detail-panel" aria-label={`Details: ${title}`}>
-      {back && <a className="detail-back" {...back}>Zurück</a>}
+    <aside className="detail-panel" aria-label={texts.detailsOf(title)}>
+      {back && <a className="detail-back" {...back}>{texts.back}</a>}
       <div className="detail-head">
         {avatar}
         <div className="detail-title">
           <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
           {status}
         </div>
-        {onClose && <IconButton variant="ghost" size="sm" label="Schließen" onClick={onClose}><CloseIcon /></IconButton>}
+        {onClose && <IconButton variant="ghost" size="sm" label={texts.close} onClick={onClose}><CloseIcon /></IconButton>}
       </div>
       <dl className="detail-properties">
         {properties.map(({ term, value }) => (

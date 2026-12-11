@@ -6,6 +6,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { UnreadCount } from '@/ui/components/unread-count';
 import { formatChatListTime, formatExactTime } from '@/domain/time-format';
 import { AppLink } from '@/ui/components/app-link';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 // One chat in the list. Switching chats keeps the page and its live connection.
 export function ChatEntry({ address, name, avatar, avatarId, preview, removed, time, now, isDefault, unread, star }: {
@@ -25,6 +26,7 @@ export function ChatEntry({ address, name, avatar, avatarId, preview, removed, t
   // Its own button next to the link; the home page has none.
   star?: ReactNode;
 }) {
+  const language = useLanguage();
   const pathname = usePathname();
   // /chat shows the default room without redirecting.
   const current = pathname === address || (isDefault === true && pathname === '/chat');
@@ -43,8 +45,8 @@ export function ChatEntry({ address, name, avatar, avatarId, preview, removed, t
             <span className="chat-entry-name">{name}</span>
             {time && (
               // Server and browser may spell the exact time differently.
-              <time className="chat-entry-time" dateTime={time} title={formatExactTime(new Date(time))} suppressHydrationWarning>
-                {formatChatListTime(new Date(time), now)}
+              <time className="chat-entry-time" dateTime={time} title={formatExactTime(language, new Date(time))} suppressHydrationWarning>
+                {formatChatListTime(language, new Date(time), now)}
               </time>
             )}
           </span>

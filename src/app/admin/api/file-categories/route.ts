@@ -3,7 +3,7 @@ import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http
 import { createCategory } from '@/server/files/categories';
 
 export async function POST(request: NextRequest) {
-  const options = { log: 'Could not create the category:', failed: 'Die Kategorie konnte nicht angelegt werden. Versuche es erneut.' };
+  const options = { feature: 'files' as const, log: 'Could not create the category:', failed: 'Die Kategorie konnte nicht angelegt werden. Versuche es erneut.' };
   return withSignedInAccount(request, options, async (account) => {
     const form = await readForm(request);
     const result = await createCategory(account, form?.get('name'));

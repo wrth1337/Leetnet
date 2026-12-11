@@ -1,13 +1,22 @@
 // What the bell and the toasts show of an entry alike.
+import { textsFor } from '@/domain/i18n/texts';
+import type { Language } from '@/domain/i18n/languages';
 import type { NotificationEntry } from '@/domain/notifications';
 import { Avatar } from '@/ui/components/avatar';
-import { AnnouncementsIcon } from '@/ui/icons';
+import { AnnouncementsIcon, TrophyIcon } from '@/ui/icons';
 
 export function EntryPicture({ entry }: { entry: NotificationEntry }) {
-  return entry.kind === 'direct'
-    ? <Avatar id={entry.partner.id}>{entry.partner.initials}</Avatar>
-    : <span className="notification-tile" aria-hidden="true"><AnnouncementsIcon /></span>;
+  if (entry.kind === 'direct') return <Avatar id={entry.partner.id}>{entry.partner.initials}</Avatar>;
+  return (
+    <span className="notification-tile" aria-hidden="true">
+      {entry.kind === 'announcement' ? <AnnouncementsIcon /> : <TrophyIcon />}
+    </span>
+  );
 }
 
-export const previewText = (entry: NotificationEntry) =>
-  entry.kind === 'announcement' ? `Ankündigung · ${entry.preview}` : entry.preview;
+export function previewText(language: Language, entry: NotificationEntry) {
+  const texts = textsFor(language).notifications;
+  if (entry.kind === 'invitation') return texts.previewInvitation(entry.tournamentTitle);
+  if (entry.kind === 'result') return texts.previewResult(entry.tournamentTitle);
+  return entry.kind === 'announcement' ? texts.previewAnnouncement(entry.preview) : entry.preview;
+}

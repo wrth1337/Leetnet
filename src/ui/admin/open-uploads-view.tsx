@@ -12,6 +12,7 @@ import { RowMenu } from '@/ui/components/row-menu';
 import { CloseIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 type UploadRow = {
   id: string; name: string; categoryName: string; nickname: string; size: number; receivedBytes: number;
@@ -19,6 +20,7 @@ type UploadRow = {
 };
 
 export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | null }) {
+  const language = useLanguage();
   const router = useRouter();
   const [cancelling, setCancelling] = useState<UploadRow | null>(null);
 
@@ -52,14 +54,14 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
                       <span>in „{upload.categoryName}“</span>
                     </th>
                     <td data-label="Konto">{upload.nickname}</td>
-                    <td data-label="Größe" className="upload-figure">{formatFileSize(upload.size)}</td>
+                    <td data-label="Größe" className="upload-figure">{formatFileSize(language, upload.size)}</td>
                     <td data-label="Fortschritt" className="upload-state">
                       <progress className="upload-progress" aria-label={`Fortschritt von ${upload.name}`}
                         // An empty bar needs a maximum above zero.
                         max={Math.max(upload.size, 1)} value={upload.receivedBytes} />
                       <span className="upload-figure">
                         {upload.receivedBytes === 0 ? 'Noch nicht begonnen'
-                          : `${formatFileSize(upload.receivedBytes)} von ${formatFileSize(upload.size)}`}
+                          : `${formatFileSize(language, upload.receivedBytes)} von ${formatFileSize(language, upload.size)}`}
                       </span>
                     </td>
                     <td data-label="Letzte Aktivität" className="upload-figure">
@@ -93,6 +95,7 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
 }
 
 function CancelBody({ upload, onClose, onChanged }: { upload: UploadRow; onClose: () => void; onChanged: () => void }) {
+  const language = useLanguage();
   const { state, run } = useAction<unknown>(`/admin/api/uploads/${upload.id}`, onChanged);
   if (state.kind === 'done') {
     return (
@@ -105,7 +108,7 @@ function CancelBody({ upload, onClose, onChanged }: { upload: UploadRow; onClose
   return (
     <>
       <p>Upload von <strong>{upload.nickname}</strong> abbrechen?{' '}
-        {upload.receivedBytes > 0 && <>Die bisher übertragenen <span className="upload-figure">{formatFileSize(upload.receivedBytes)}</span>{' '}
+        {upload.receivedBytes > 0 && <>Die bisher übertragenen <span className="upload-figure">{formatFileSize(language, upload.receivedBytes)}</span>{' '}
           werden gelöscht. </>}
         Der für die Datei reservierte Speicher wird frei. Ein neuer Versuch beginnt von vorn.</p>
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}

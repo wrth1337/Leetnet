@@ -9,6 +9,8 @@ import { pipeline } from 'node:stream/promises';
 import { parseByteRange } from '@/domain/byte-range';
 import { attachmentDisposition } from '@/domain/content-disposition';
 import { isFreeDownload, tooManyDownloadsMessage } from '@/domain/download-control';
+import { languageCookieName, resolveLanguage, type Language } from '@/domain/i18n/languages';
+import { textsFor } from '@/domain/i18n/texts';
 import { isEntityId } from '@/domain/entity-id';
 import { canAccessCategory } from '@/domain/file-permissions';
 import { readSession, readSessionAccounts, readSessionCookie, readTokenHash } from '../accounts/sessions';
@@ -17,6 +19,7 @@ import { fileActor, selectGrantsOf, type CategoryGrants } from './access';
 import { readDownloadLimits } from './download-limits';
 import { openDownloads, trackDownload, type TrackedDownload } from './running-downloads';
 import { contentPath } from './storage';
+import { isFeatureEnabled } from '../features';
 
 type Actor = Parameters<typeof fileActor>[0];
 
@@ -46,6 +49,7 @@ export async function recheckDownloads() {
     // One that has not answered yet simply looks again.
     for (const download of open) if (!download.started) download.end();
     const started = open.filter((download) => download.started);
+    const filesOn = await isFeatureEnabled('files');
     const accounts = await readSessionAccounts(started.map((download) => download.token));
     const { rows } = await getDatabasePool().query<{ id: string; grants: CategoryGrants }>(
       `SELECT f.id::text AS id, ${selectGrantsOf('f.category_id')} AS grants FROM files f WHERE f.id = ANY($1::bigint[])`,
@@ -55,7 +59,7 @@ export async function recheckDownloads() {
     for (const download of started) {
       const account = accounts.get(download.token);
       const fileGrants = grants.get(download.fileId);
-      if (!account || !fileGrants || !canDownload(account, fileGrants)) download.end();
+      if (!filesOn || !account || !fileGrants || !canDownload(account, fileGrants)) download.end();
     }
   } catch (error) {
     console.error('Could not check the running downloads again:', error);
@@ -83,6 +87,8 @@ export async function serveDownload(request: IncomingMessage, response: ServerRe
 
 // null: the request belongs to Next.js.
 async function prepare(id: string, token: string) {
+  // Switched off, the address belongs to the page that says so.
+  if (!await isFeatureEnabled('files')) return null;
   const account = await readSession(token);
   const file = account && await findDownload(account, id);
   if (!file) return null;
@@ -95,6 +101,13 @@ async function prepare(id: string, token: string) {
     throw error;
   }
   return { account, file, limits, content };
+}
+
+// The language of a request outside Next.js: the account's choice, then the cookie, then the browser.
+function languageOf(request: IncomingMessage, account?: { language: Language | null }) {
+  const cookie = request.headers.cookie?.split(';').map((part) => part.trim().split('='))
+    .find(([name]) => name === languageCookieName)?.[1];
+  return resolveLanguage({ account: account?.language, cookie, acceptLanguage: request.headers['accept-language'] });
 }
 
 // A refusal the client may repeat after a moment.
@@ -123,7 +136,7 @@ async function sendFile(
   if (!prepared) return download.ended;
   // Next.js would say "not found", although the account may well have the file.
   if (prepared === 'changing') {
-    refuseForNow(response, 503, 'Gerade ändern sich Rechte oder Dateien. Versuche den Download gleich erneut.', 2);
+    refuseForNow(response, 503, textsFor(languageOf(request)).files.server.rightsChanging, 2);
     return true;
   }
   const { account, file, limits, content } = prepared;
@@ -164,7 +177,7 @@ async function sendFile(
     }, limits);
     if (started === 'too-many') {
       await content.close();
-      refuseForNow(response, 429, tooManyDownloadsMessage(limits.maxPerAccount), 10);
+      refuseForNow(response, 429, tooManyDownloadsMessage(languageOf(request, account), limits.maxPerAccount), 10);
       return true;
     }
   }

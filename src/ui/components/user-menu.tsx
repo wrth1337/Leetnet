@@ -1,5 +1,6 @@
 import { AppLink } from './app-link';
 import { Avatar } from './avatar';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { DisclosureMenu } from './disclosure-menu';
 
 // Only what the sidebar needs about the signed-in account.
@@ -14,10 +15,11 @@ export type HeaderUser = {
 
 // Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
 export function UserMenu({ user, current }: { user: HeaderUser; current?: boolean }) {
+  const texts = useTexts().navigation;
   return (
     <DisclosureMenu
       className="user-menu"
-      accessibleName={`Benutzermenü: ${user.nickname}`}
+      accessibleName={texts.userMenu(user.nickname)}
       current={current}
       label={(
         <>
@@ -29,10 +31,10 @@ export function UserMenu({ user, current }: { user: HeaderUser; current?: boolea
         </>
       )}
     >
-      <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>Mein Konto</AppLink></li>
+      <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>{texts.myAccount}</AppLink></li>
       <li>
         <form action="/logout" method="post">
-          <button type="submit">Abmelden</button>
+          <button type="submit">{texts.signOut}</button>
         </form>
       </li>
     </DisclosureMenu>

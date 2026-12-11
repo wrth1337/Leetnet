@@ -1,14 +1,17 @@
 import 'server-only';
 import { acceptsComments, canDeleteComment, normalizeComment } from '@/domain/comments';
+import type { GroupViewer } from '@/domain/audience';
 import { isEntityId } from '@/domain/entity-id';
+import { visibleAnnouncementSql } from './announcement-access';
 import { getDatabasePool, inTransaction } from './database';
 
-type Actor = NonNullable<Parameters<typeof canDeleteComment>[0]>;
+type Actor = NonNullable<Parameters<typeof canDeleteComment>[0]> & GroupViewer;
 
 export type Comment = {
   id: string; authorId: string; authorName: string; authorFirstName: string; authorLastName: string; body: string; createdAt: Date;
 };
 
+// The caller has read the announcement for its viewer.
 export async function listComments(announcementId: string): Promise<Comment[]> {
   const { rows } = await getDatabasePool().query<Comment>(
     `SELECT c.id::text AS id, c.author_id::text AS "authorId", a.nickname AS "authorName",
@@ -26,8 +29,10 @@ export async function addComment(
   const body = normalizeComment(input);
   return inTransaction(async (client) => {
     // The shared lock makes a concurrent withdrawal or deletion wait, so the check holds until the commit.
+    const params: unknown[] = [announcementId];
     const { rows: [announcement] } = await client.query<{ withdrawn: boolean }>(
-      'SELECT withdrawn_at IS NOT NULL AS withdrawn FROM announcements WHERE id = $1 FOR SHARE', [announcementId],
+      `SELECT n.withdrawn_at IS NOT NULL AS withdrawn FROM announcements n
+       WHERE n.id = $1 AND ${visibleAnnouncementSql(account, 'n', params)} FOR SHARE`, params,
     );
     if (!announcement) return 'not-found';
     if (!acceptsComments(announcement)) return 'withdrawn';
@@ -44,9 +49,10 @@ export async function deleteComment(
   account: Actor, announcementId: string, commentId: string,
 ): Promise<'not-found' | 'forbidden' | 'deleted'> {
   if (!isEntityId(announcementId) || !isEntityId(commentId)) return 'not-found';
+  const params: unknown[] = [commentId, announcementId];
   const { rows: [comment] } = await getDatabasePool().query<{ authorId: string }>(
-    'SELECT author_id::text AS "authorId" FROM announcement_comments WHERE id = $1 AND announcement_id = $2',
-    [commentId, announcementId],
+    `SELECT c.author_id::text AS "authorId" FROM announcement_comments c JOIN announcements n ON n.id = c.announcement_id
+     WHERE c.id = $1 AND c.announcement_id = $2 AND ${visibleAnnouncementSql(account, 'n', params)}`, params,
   );
   if (!comment) return 'not-found';
   if (!canDeleteComment(account, comment)) return 'forbidden';

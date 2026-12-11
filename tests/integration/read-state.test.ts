@@ -148,15 +148,15 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     const pizza = await sql("SELECT id FROM announcements WHERE title = 'Pizza bis 19 Uhr'");
     const reads = () => sql(`SELECT coalesce(string_agg(account_id::text, ',' ORDER BY account_id), '-')
       FROM announcement_reads WHERE announcement_id = ${pizza}`);
-    assert.equal(await markAnnouncementRead(anna, pizza), 'marked');
-    assert.equal(await markAnnouncementRead(anna, pizza), 'already-read');
+    assert.equal(await markAnnouncementRead({ id: anna, groups: [] }, pizza), 'marked');
+    assert.equal(await markAnnouncementRead({ id: anna, groups: [] }, pizza), 'already-read');
     assert.equal(await reads(), anna);
     assert.equal(await setAnnouncementWithdrawn(admin, pizza, true), 'saved');
     // A withdrawn announcement keeps its address and can still be read.
-    assert.equal(await markAnnouncementRead(cleo, pizza), 'marked');
+    assert.equal(await markAnnouncementRead({ id: cleo, groups: [] }, pizza), 'marked');
     assert.equal(await setAnnouncementWithdrawn(admin, pizza, false), 'saved');
     assert.equal(await reads(), [anna, cleo].sort((a, b) => Number(a) - Number(b)).join(','));
-    for (const id of ['999999999', 'abc', undefined]) assert.equal(await markAnnouncementRead(ben, id), 'not-found');
+    for (const id of ['999999999', 'abc', undefined]) assert.equal(await markAnnouncementRead({ id: ben, groups: [] }, id), 'not-found');
     assert.equal(await sql(`SELECT count(*) FROM announcement_reads WHERE account_id = ${ben}`), '0');
     await sql(`DELETE FROM announcements WHERE id = ${pizza}`);
     assert.equal(await sql('SELECT count(*) FROM announcement_reads'), '0');
@@ -186,7 +186,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
 
   await t.test('Ein Konto ohne eigene Inhalte bleibt mit Lesestand und Lesevermerken löschbar.', async () => {
     const breakfast = await sql("SELECT id FROM announcements WHERE title = 'Frühstück'");
-    assert.equal(await markAnnouncementRead(cleo, breakfast), 'marked');
+    assert.equal(await markAnnouncementRead({ id: cleo, groups: [] }, breakfast), 'marked');
     assert.equal(await deleteParticipant(admin, cleo), 'deleted');
     assert.equal(await sql(`SELECT (SELECT count(*) FROM chat_read_states WHERE account_id = ${cleo})
       + (SELECT count(*) FROM announcement_reads WHERE account_id = ${cleo})`), '0');

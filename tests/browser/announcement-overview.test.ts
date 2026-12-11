@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -9,7 +9,7 @@ test('Alle Ankündigungen sind über die Seitenleiste und die Startseite erreich
   await installation.sql(`INSERT INTO announcements (author_id, title, body, created_at)
     SELECT a.id, 'Meldung ' || n, 'Bitte alle lesen.', CURRENT_TIMESTAMP - (30 - n) * INTERVAL '1 minute'
     FROM accounts a, generate_series(1, 25) AS n WHERE a.nickname = 'Admin'`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 

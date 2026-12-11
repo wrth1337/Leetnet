@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openAdminArea, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -79,7 +80,7 @@ test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmerakti
       SELECT id, 'Getränke am Eingang', 'Pfand nicht vergessen.', now() FROM accounts WHERE nickname = 'Admin';
   `);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
 

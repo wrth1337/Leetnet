@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { maximumCommentLength } from '@/domain/comments';
 import { splitLinks } from '@/domain/links';
@@ -15,6 +15,8 @@ import { Notice } from '@/ui/components/notice';
 import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
 import { PersonLink } from '@/ui/components/person-link';
+import { useServerClock } from '@/ui/components/use-server-clock';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 export type CommentView = {
   authorId: string;
@@ -32,6 +34,7 @@ export type CommentView = {
 export function CommentSection({ announcementId, comments, open, now }: {
   announcementId: string; comments: CommentView[] | null; open: boolean; now: string;
 }) {
+  const language = useLanguage();
   const router = useRouter();
   const [deleting, setDeleting] = useState<CommentView | null>(null);
   const current = useServerClock(now);
@@ -55,7 +58,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
                 <p className="comment-meta">
                   <strong><PersonLink id={comment.authorId}>{comment.authorName}</PersonLink></strong>
                   <time dateTime={comment.createdAt} title={comment.exactTime}>
-                    {formatRelativeTime(Date.parse(comment.createdAt), current) ?? comment.day}
+                    {formatRelativeTime(language, Date.parse(comment.createdAt), current) ?? comment.day}
                   </time>
                 </p>
                 <p className="comment-body">
@@ -84,17 +87,6 @@ export function CommentSection({ announcementId, comments, open, now }: {
       </Dialog>
     </section>
   );
-}
-
-// Keeps relative times moving, based on the server's clock so a wrong clock on the device does not matter.
-function useServerClock(now: string) {
-  const [ticked, setTicked] = useState(() => Date.parse(now));
-  useEffect(() => {
-    const offset = Date.parse(now) - Date.now();
-    const timer = window.setInterval(() => setTicked(Date.now() + offset), 30_000);
-    return () => window.clearInterval(timer);
-  }, [now]);
-  return Math.max(ticked, Date.parse(now));
 }
 
 function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {

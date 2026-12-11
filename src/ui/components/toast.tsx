@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from '@/ui/components/button';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { CloseIcon, ErrorIcon, InfoIcon, SuccessIcon } from '@/ui/icons';
 
 const icons = { success: SuccessIcon, error: ErrorIcon, info: InfoIcon } as const;
@@ -11,11 +12,12 @@ type ToastMessage = { id: number; kind: ToastKind; text: string };
 // One message in the corner of the window. Errors stay until closed.
 export function Toast({ kind, text, onClose }: { kind: ToastKind; text: string; onClose?: () => void }) {
   const Icon = icons[kind];
+  const texts = useTexts().common;
   return (
     <div className={`toast toast-${kind}`} role={kind === 'error' ? 'alert' : undefined}>
       <Icon />
       <p>{text}</p>
-      {onClose && <IconButton variant="ghost" size="sm" label="Meldung schließen" onClick={onClose}><CloseIcon /></IconButton>}
+      {onClose && <IconButton variant="ghost" size="sm" label={texts.closeMessage} onClick={onClose}><CloseIcon /></IconButton>}
     </div>
   );
 }
@@ -33,6 +35,7 @@ export function ToastProvider({ children, notices, duration = 5000 }: {
   duration?: number;
 }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const texts = useTexts().common;
   const nextId = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
@@ -57,7 +60,7 @@ export function ToastProvider({ children, notices, duration = 5000 }: {
     <ShowToast value={show}>
       {children}
       {/* The live region exists before the first message, so screen readers announce it. */}
-      <section className="toast-region" aria-label="Hinweise" aria-live="polite">
+      <section className="toast-region" aria-label={texts.messages} aria-live="polite">
         {toasts.map((toast) => <Toast key={toast.id} kind={toast.kind} text={toast.text} onClose={() => dismiss(toast.id)} />)}
         {notices}
       </section>

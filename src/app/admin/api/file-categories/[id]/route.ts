@@ -2,11 +2,12 @@ import type { NextRequest } from 'next/server';
 import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http';
 import { formatFileCount } from '@/domain/file-size';
 import { deleteCategory, moveCategory, renameCategory, setCategoryGrant } from '@/server/files/categories';
+import { currentLanguage } from '@/app/language-http';
 
 const intents = ['rename', 'move', 'grant', 'delete'];
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withSignedInAccount(request, { log: 'Could not manage the category:' }, async (account) => {
+  return withSignedInAccount(request, { feature: 'files', log: 'Could not manage the category:' }, async (account) => {
     const { id } = await params;
     const form = await readForm(request);
     const intent = form?.get('intent');
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result === 'duplicate') return failure(409, 'Eine Kategorie mit diesem Namen gibt es bereits.');
     if (result === 'admin-group') return failure(409, 'Admins haben in jeder Kategorie alle Rechte.');
     if (typeof result === 'object') {
-      return failure(409, `Die Kategorie enthält ${formatFileCount(result.fileCount)} und kann nicht gelöscht werden.`);
+      return failure(409, `Die Kategorie enthält ${formatFileCount(await currentLanguage(), result.fileCount)} und kann nicht gelöscht werden.`);
     }
     return answer({ result });
   });

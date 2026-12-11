@@ -47,8 +47,8 @@ test('Einstellungen müssen ganze Zahlen innerhalb ihrer Bereiche sein.', () => 
 });
 
 test('Die Dauer eines Downloads ist lesbar.', () => {
-  assert.equal(formatDuration(0), '0 s');
-  assert.equal(formatDuration(59.9), '59 s');
-  assert.equal(formatDuration(61), '1 Min. 1 s');
-  assert.equal(formatDuration(3_900), '1 Std. 5 Min.');
+  assert.equal(formatDuration('de', 0), '0 s');
+  assert.equal(formatDuration('de', 59.9), '59 s');
+  assert.equal(formatDuration('de', 61), '1 Min. 1 s');
+  assert.equal(formatDuration('de', 3_900), '1 Std. 5 Min.');
 });

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { searchFiles } from '@/domain/file-catalog';
 import { EmptyState } from '@/ui/components/empty-state';
 import { SearchField } from '@/ui/components/search-field';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { Column, LoadFailed } from './category-content';
 import { FileTable } from './file-table';
 import { useFiles } from './files-context';
@@ -13,6 +14,7 @@ import { useFiles } from './files-context';
 const useSearchQuery = () => useSearchParams().get('q') ?? '';
 
 export function FileSearchField() {
+  const t = useTexts().files;
   const query = useSearchQuery();
   const pathname = usePathname();
   // The field shows what was typed right away; the address follows, and wins when it changes by navigating.
@@ -30,7 +32,7 @@ export function FileSearchField() {
   }
 
   return (
-    <SearchField id="files-search" label="Dateien durchsuchen" value={text}
+    <SearchField id="files-search" label={t.search.label} value={text}
       onChange={(event) => search(event.target.value)}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -47,22 +49,23 @@ export function SearchOrCategory({ children }: { children: ReactNode }) {
 }
 
 function SearchResults({ query }: { query: string }) {
+  const t = useTexts().files;
   const { categories, files } = useFiles();
   const found = searchFiles(files, query);
   return (
     <Column narrowView="search">
       <div className="files-head">
         <div className="files-head-title">
-          <h2>Suchergebnisse für „{query}“</h2>
+          <h2>{t.search.results(query)}</h2>
         </div>
       </div>
       {categories === null
         ? <LoadFailed />
         : found.length === 0
-          ? <EmptyState role="status" className="files-empty">Keine Dateien zu „{query}“ gefunden.</EmptyState>
+          ? <EmptyState role="status" className="files-empty">{t.search.none(query)}</EmptyState>
           : (
             <div className="files-scroll">
-              <FileTable caption={`Suchergebnisse für „${query}“`} files={found} categories={categories} />
+              <FileTable caption={t.search.results(query)} files={found} categories={categories} />
             </div>
           )}
     </Column>

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { unavailablePartyName } from '@/domain/party-name';
 import { Button } from '@/ui/components/button';
 import { BrandSidebar } from '@/ui/components/app-sidebar';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { StatusPage } from '@/ui/status-page';
 
 const noSubscription = () => () => {};
@@ -11,17 +11,19 @@ const noSubscription = () => () => {};
 // An error boundary runs in the browser and cannot load data. The root layout leaves the
 // stored LAN party name on <html> for it.
 export default function ServerError() {
+  const texts = useTexts();
+  const { serverError } = texts.status;
   const partyName = useSyncExternalStore(noSubscription, () => document.documentElement.dataset.partyName, () => undefined);
   useEffect(() => {
-    document.title = partyName ? `Serverfehler – ${partyName}` : 'Serverfehler';
-  }, [partyName]);
+    document.title = partyName ? `${serverError.title} – ${partyName}` : serverError.title;
+  }, [partyName, serverError.title]);
   return (
     <div className="app-frame">
-      <BrandSidebar partyName={partyName ?? unavailablePartyName} />
+      <BrandSidebar partyName={partyName ?? texts.common.unavailablePartyName} />
       <div className="app-content">
-        <StatusPage title="Serverfehler" kind="error" fullLoad
-          message="Beim Laden dieser Seite ist etwas schiefgegangen. Versuche es erneut."
-          actions={<Button type="button" onClick={() => window.location.reload()}>Erneut versuchen</Button>} />
+        <StatusPage title={serverError.title} kind="error" fullLoad
+          message={serverError.message}
+          actions={<Button type="button" onClick={() => window.location.reload()}>{serverError.retry}</Button>} />
       </div>
     </div>
   );

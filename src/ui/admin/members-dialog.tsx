@@ -7,17 +7,15 @@ import { sortParticipants, type MemberSort, type MemberSortKey } from '@/domain/
 import { Dialog, useDialogBusy } from '@/ui/components/dialog';
 import { Button } from '@/ui/components/button';
 import { FormField } from '@/ui/components/form';
+import { plural } from '@/domain/i18n/plural';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import type { Candidate, Group, Member, Message } from './group-types';
 import { Actions } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
 
 type ChangeMember = (group: Group, intent: 'add-member' | 'remove-member', member: Member) => Promise<Message>;
 
-const columns: { key: MemberSortKey; label: string }[] = [
-  { key: 'nickname', label: 'Nickname' },
-  { key: 'name', label: 'Name' },
-  { key: 'member', label: 'Mitglied' },
-];
+const columnKeys: MemberSortKey[] = ['nickname', 'name', 'member'];
 
 // One table of all accounts: search, sort, and add or remove each person without closing the dialog.
 export function MembersDialog({ group, participants, onClose, onChangeMember }: {
@@ -26,8 +24,9 @@ export function MembersDialog({ group, participants, onClose, onChangeMember }: 
   onClose: () => void;
   onChangeMember: ChangeMember;
 }) {
+  const texts = useTexts().admin.members;
   return (
-    <Dialog open={group !== null} title="Mitglieder verwalten" size="wide" onClose={onClose}>
+    <Dialog open={group !== null} title={texts.title} size="wide" onClose={onClose}>
       {group && <Body group={group} participants={participants} onClose={onClose} onChangeMember={onChangeMember} />}
     </Dialog>
   );
@@ -39,6 +38,9 @@ function Body({ group, participants, onClose, onChangeMember }: {
   onClose: () => void;
   onChangeMember: ChangeMember;
 }) {
+  const language = useLanguage();
+  const texts = useTexts().admin.members;
+  const countForms = useTexts().admin.groups.memberCount;
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<MemberSort>({ key: 'nickname', direction: 'asc' });
   const [busy, setBusy] = useState(false);
@@ -48,8 +50,8 @@ function Body({ group, participants, onClose, onChangeMember }: {
   if (participants === null) {
     return (
       <>
-        <Notice kind="error">Die Teilnehmerkonten konnten nicht geladen werden. Lade die Seite erneut, um Mitglieder zu verwalten.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="error">{texts.loadFailed}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{texts.close}</Button></Actions>
       </>
     );
   }
@@ -72,26 +74,26 @@ function Body({ group, participants, onClose, onChangeMember }: {
 
   return (
     <>
-      <p>Gruppe „{group.name}“ · {group.members.length === 1 ? '1 Mitglied' : `${group.members.length} Mitglieder`}</p>
-      <FormField id="members-search" label="Suche nach Name oder Nickname" type="search" value={query}
+      <p>{texts.summary(group.name, plural(language, group.members.length, countForms)(group.members.length))}</p>
+      <FormField id="members-search" label={texts.search} type="search" value={query}
         onChange={(event) => setQuery(event.target.value)} />
       {rows.length === 0
-        ? <Notice kind="info">Kein Konto gefunden. Passe die Suche an.</Notice>
+        ? <Notice kind="info">{texts.none}</Notice>
         : (
-          <div className="member-table-scroll" tabIndex={0} role="region" aria-label="Konten">
+          <div className="member-table-scroll" tabIndex={0} role="region" aria-label={texts.accounts}>
             <table className="data-table data-table-cards member-table">
-              <caption className="visually-hidden">Konten und ihre Mitgliedschaft in „{group.name}“</caption>
+              <caption className="visually-hidden">{texts.caption(group.name)}</caption>
               <thead>
                 <tr>
-                  {columns.map(({ key, label }) => (
+                  {columnKeys.map((key) => (
                     <th key={key} scope="col" aria-sort={sort.key === key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
                       <button type="button" className="sort-button" onClick={() => toggleSort(key)}>
-                        {label}
+                        {texts.columns[key]}
                         <span aria-hidden="true">{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ''}</span>
                       </button>
                     </th>
                   ))}
-                  <th scope="col">Aktion</th>
+                  <th scope="col">{texts.action}</th>
                 </tr>
               </thead>
               <tbody>
@@ -100,14 +102,14 @@ function Body({ group, participants, onClose, onChangeMember }: {
                   return (
                     <tr key={person.id}>
                       <th scope="row"><code>{person.nickname}</code></th>
-                      <td data-label="Name">{person.firstName} {person.lastName}{person.status === 'disabled' && ' (deaktiviert)'}</td>
-                      <td data-label="Mitgliedschaft">{member ? 'Mitglied' : '–'}</td>
+                      <td data-label={texts.columns.name}>{person.firstName} {person.lastName}{person.status === 'disabled' && texts.disabled}</td>
+                      <td data-label={texts.membership}>{member ? texts.member : '–'}</td>
                       <td>
                         {!member
-                          ? <Button type="button" disabled={busy} aria-label={`Hinzufügen: ${person.nickname}`} onClick={() => void change(person)}>Hinzufügen</Button>
+                          ? <Button type="button" disabled={busy} aria-label={texts.addNamed(person.nickname)} onClick={() => void change(person)}>{texts.add}</Button>
                           : canRemoveMember(group.role, member)
-                            ? <Button type="button" variant="danger" disabled={busy} aria-label={`Entfernen: ${person.nickname}`} onClick={() => void change(person)}>Entfernen</Button>
-                            : <span>Nicht entfernbar</span>}
+                            ? <Button type="button" variant="danger" disabled={busy} aria-label={texts.removeNamed(person.nickname)} onClick={() => void change(person)}>{texts.remove}</Button>
+                            : <span>{texts.locked}</span>}
                       </td>
                     </tr>
                   );
@@ -119,7 +121,7 @@ function Body({ group, participants, onClose, onChangeMember }: {
       <div className="group-detail-message">
         {message && <Notice kind={message.kind === 'error' ? 'error' : 'success'}>{message.text}</Notice>}
       </div>
-      <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+      <Actions><Button type="button" onClick={onClose}>{texts.close}</Button></Actions>
     </>
   );
 }

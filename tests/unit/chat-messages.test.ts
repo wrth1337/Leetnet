@@ -60,15 +60,15 @@ test('Gruppen entstehen je Absender und Tag mit höchstens fünf Minuten Abstand
     message('5', '2026-12-02T23:11:30.000000Z', '2'),
   ]);
   assert.deepEqual(groups.map((entry) => [entry.day, entry.startsGroup]), [
-    ['02.12.2026', true], ['03.12.2026', true], [null, false], [null, true], [null, true],
+    ['2026-12-02', true], ['2026-12-03', true], [null, false], [null, true], [null, true],
   ]);
 });
 
 test('Datumstrenner heißen Heute, Gestern oder nennen das volle Datum.', () => {
   const now = new Date('2026-12-03T08:00:00Z');
-  assert.equal(formatDayHeading(new Date('2026-12-02T23:30:00Z'), now), 'Heute');
-  assert.equal(formatDayHeading(new Date('2026-12-02T12:00:00Z'), now), 'Gestern');
-  assert.equal(formatDayHeading(new Date('2026-12-01T12:00:00Z'), now), 'Dienstag, 1. Dezember 2026');
+  assert.equal(formatDayHeading('de', new Date('2026-12-02T23:30:00Z'), now), 'Heute');
+  assert.equal(formatDayHeading('de', new Date('2026-12-02T12:00:00Z'), now), 'Gestern');
+  assert.equal(formatDayHeading('de', new Date('2026-12-01T12:00:00Z'), now), 'Dienstag, 1. Dezember 2026');
 });
 
 test('Eine Löschung gilt auch für eine Kopie, die erst danach eintrifft.', () => {

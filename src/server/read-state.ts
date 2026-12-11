@@ -1,9 +1,13 @@
-// Storing how far an account has read its chats and which announcements it has read.
+// Storing how far an account has read its chats, which announcements it has read and which invitations and reported
+// results it has seen.
 import 'server-only';
+import type { GroupViewer } from '@/domain/audience';
 import { chatAccess } from '@/domain/chat-permissions';
 import { isEntityId } from '@/domain/entity-id';
+import { visibleAnnouncementSql } from './announcement-access';
 import { loadChatTarget, type ChatRef } from './chat/access';
 import { getDatabasePool, inTransaction } from './database';
+import { openReportSql, reportRecipientSql } from './tournament-change';
 
 type Actor = NonNullable<Parameters<typeof chatAccess>[0]> & { id: string };
 
@@ -48,20 +52,21 @@ export async function markChatReadUpTo(actor: Actor, messageId: unknown): Promis
   });
 }
 
-// Notes that the account has read the announcement. Every signed-in account may read announcements, withdrawn ones
-// included, which keep their address. Repeating it changes nothing ('already-read'); the mark survives withdrawal and
-// publishing again.
+// Notes that the account has read the announcement. Withdrawn ones count too, they keep their address; one the account
+// may not see looks like an unknown one. Repeating it changes nothing ('already-read'); the mark survives withdrawal
+// and publishing again.
 export async function markAnnouncementRead(
-  accountId: string, announcementId: unknown,
+  viewer: GroupViewer, announcementId: unknown,
 ): Promise<'not-found' | 'marked' | 'already-read'> {
   if (!isEntityId(announcementId)) return 'not-found';
+  const params: unknown[] = [viewer.id, announcementId];
   try {
     const { rows: [result] } = await getDatabasePool().query<{ found: boolean; added: boolean }>(
-      `WITH target AS (SELECT id FROM announcements WHERE id = $2),
+      `WITH target AS (SELECT n.id FROM announcements n WHERE n.id = $2 AND ${visibleAnnouncementSql(viewer, 'n', params)}),
             stored AS (INSERT INTO announcement_reads (account_id, announcement_id)
                        SELECT $1, id FROM target ON CONFLICT DO NOTHING RETURNING 1)
        SELECT EXISTS (SELECT 1 FROM target) AS found, EXISTS (SELECT 1 FROM stored) AS added`,
-      [accountId, announcementId],
+      params,
     );
     if (!result?.found) return 'not-found';
     return result.added ? 'marked' : 'already-read';
@@ -69,4 +74,29 @@ export async function markAnnouncementRead(
     if (isForeignKeyViolation(error)) return 'not-found';
     throw error;
   }
+}
+
+// Notes that the account has seen its invitation into the team; it stays open. Someone else's invitation is not found.
+export async function markInvitationRead(accountId: string, teamId: unknown): Promise<boolean> {
+  if (!isEntityId(teamId)) return false;
+  const { rowCount } = await getDatabasePool().query(
+    `UPDATE tournament_team_invitations SET read_at = CURRENT_TIMESTAMP
+     WHERE team_id = $1 AND account_id = $2 AND read_at IS NULL`,
+    [teamId, accountId],
+  );
+  return rowCount === 1;
+}
+
+// Notes that the account has seen the report it is asked to answer; it stays open. A report that changed since, or
+// that waits for someone else, is not marked.
+export async function markResultRead(accountId: string, matchId: unknown, revision: number): Promise<boolean> {
+  if (!isEntityId(matchId)) return false;
+  const { rowCount } = await getDatabasePool().query(
+    `UPDATE tournament_match_reports r SET read_by = $2, read_at = CURRENT_TIMESTAMP
+     FROM tournament_matches m JOIN tournaments t ON t.id = m.tournament_id
+     WHERE m.id = r.match_id AND r.match_id = $1 AND r.revision = $3 AND r.read_by IS DISTINCT FROM $2
+       AND ${openReportSql('t', 'm', 'r')} AND ${reportRecipientSql('m', 'r')} = $2`,
+    [matchId, accountId, revision],
+  );
+  return rowCount === 1;
 }

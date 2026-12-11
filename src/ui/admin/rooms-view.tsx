@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
@@ -52,6 +53,8 @@ function GrantValues({ item, groups }: { item: Room; groups: readonly RoomGroup[
 export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: readonly RoomGroup[] } | null }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<OpenDialog>(null);
+  // Switched off, the view only shows: the server refuses every change.
+  const locked = !useFeatures().has('chat');
   const selection = useListSelection(data?.rooms ?? [], '/admin/chat-rooms');
   const selected = selection.selected;
   const refresh = () => router.refresh();
@@ -64,7 +67,7 @@ export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: re
     <div className="admin-split" data-view={selected ? 'detail' : 'list'}>
       <div className="admin-column">
         <AdminHeader view="chat-rooms" count={data?.rooms.length}
-          action={data && <Button variant="primary" type="button" onClick={() => setDialog({ kind: 'create' })}>Raum anlegen</Button>} />
+          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>Raum anlegen</Button>} />
         {data === null ? (
           <Notice kind="error">Die Räume konnten nicht geladen werden. Lade die Seite erneut.</Notice>
         ) : (
@@ -95,9 +98,9 @@ export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: re
           ]}
           actions={!selected.isSystem && (
             <>
-              <Button type="button" onClick={() => setDialog({ kind: 'grants', room: selected })}><PermissionsIcon />Freigaben ändern</Button>
-              <Button type="button" onClick={() => setDialog({ kind: 'rename', room: selected })}><EditIcon />Umbenennen</Button>
-              <Button variant="danger" type="button" onClick={() => {
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', room: selected })}><PermissionsIcon />Freigaben ändern</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', room: selected })}><EditIcon />Umbenennen</Button>
+              <Button variant="danger" type="button" disabled={locked} onClick={() => {
                 // The confirmation names the current number of messages.
                 refresh();
                 setDialog({ kind: 'delete', room: selected });

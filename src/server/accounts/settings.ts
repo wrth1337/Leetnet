@@ -1,5 +1,6 @@
 import 'server-only';
 import type { PoolClient } from 'pg';
+import { isLanguage, type Language } from '@/domain/i18n/languages';
 import { isSkinId, type SkinId } from '@/domain/skins';
 import { isAcceptablePassword, normalizeNickname } from '@/domain/credentials';
 import { getDatabasePool } from '../database';
@@ -44,6 +45,26 @@ export async function changeSkin(accountId: string, skinInput: unknown): Promise
     [accountId, skinInput],
   );
   return rowCount === 1 ? { skin: skinInput } : 'invalid';
+}
+
+export async function changeLanguage(accountId: string, languageInput: unknown): Promise<'invalid' | { language: Language }> {
+  if (!isLanguage(languageInput)) return 'invalid';
+  const { rowCount } = await getDatabasePool().query(
+    "UPDATE accounts SET language = $2 WHERE id = $1 AND status = 'active'",
+    [accountId, languageInput],
+  );
+  return rowCount === 1 ? { language: languageInput } : 'invalid';
+}
+
+// At sign-in an account without a choice takes over the one made on the sign-in page. Returns the language the
+// account has afterwards, or null if it still has none.
+export async function adoptLanguageAtSignIn(accountId: string, chosen: unknown): Promise<Language | null> {
+  // One statement: a choice saved in the meantime is not overwritten.
+  const { rows: [account] } = await getDatabasePool().query<{ language: Language | null }>(
+    'UPDATE accounts SET language = COALESCE(language, $2) WHERE id = $1 RETURNING language',
+    [accountId, isLanguage(chosen) ? chosen : null],
+  );
+  return account?.language ?? null;
 }
 
 // The choice of the account counts on all its devices; they learn it when they load their notifications.

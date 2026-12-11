@@ -1,6 +1,9 @@
 // Rules for large downloads: which count, how many one account may run, how the bandwidth is shared and when
 // a download that no longer moves gives its place up.
 
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
+
 export const bytesPerMegabyte = 1_000_000;
 
 export type DownloadLimits = {
@@ -38,9 +41,10 @@ export const isFreeDownload = (fileBytes: number, limits: DownloadLimits) =>
 export const admitDownload = (running: number, limits: DownloadLimits) =>
   running < limits.maxPerAccount ? 'admitted' as const : 'too-many' as const;
 
-export const tooManyDownloadsMessage = (maxPerAccount: number) => maxPerAccount === 1
-  ? 'Du hast bereits einen Download laufen. Warte, bis er fertig ist.'
-  : `Du hast bereits ${maxPerAccount} Downloads laufen. Warte, bis einer fertig ist.`;
+export const tooManyDownloadsMessage = (language: Language, maxPerAccount: number) => {
+  const { tooManyDownloads } = textsFor(language).files.server;
+  return maxPerAccount === 1 ? tooManyDownloads.one : tooManyDownloads.other(maxPerAccount);
+};
 
 // Max-min fair: equal shares, and what one download cannot take goes to the others.
 // `demands` are the bytes each could take now; the result has the same order.

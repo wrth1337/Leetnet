@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator } from 'playwright';
+import type { Locator } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 
 test('Ein Admin legt über den Dialog per Tastatur ein Konto an und findet es in der Liste.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -66,7 +67,7 @@ test('Ein Admin öffnet ein Konto im Detailpanel, ändert dort seine Gruppen und
   `);
   const kitchen = () => installation.sql(`SELECT count(*) FROM group_memberships m
     JOIN groups g ON g.id = m.group_id JOIN accounts a ON a.id = m.account_id WHERE g.name = 'Küche' AND a.nickname = 'Tina'`);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);

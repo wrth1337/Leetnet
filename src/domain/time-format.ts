@@ -1,64 +1,96 @@
-// Every time the app shows is formatted here, one function per purpose, always in the time zone of the event.
-const inBerlin = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'Europe/Berlin' });
+// Every time the app shows is formatted here, one function per purpose: in the language of the reader, but always
+// in the time zone of the event.
+import { localeOf, type Language } from './i18n/languages';
+import { plural } from './i18n/plural';
+import { textsFor } from './i18n/texts';
 
-// Format on the server and pass the text on: browsers and Node may spell the same format differently.
-const exact = inBerlin({ dateStyle: 'long', timeStyle: 'short' });
-const longDay = inBerlin({ dateStyle: 'long' });
-const day = inBerlin({ dateStyle: 'medium' });
-const tableTime = inBerlin({ dateStyle: 'medium', timeStyle: 'short' });
+const timeZone = 'Europe/Berlin';
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function format(language: Language, options: Intl.DateTimeFormatOptions, time: Date): string {
+  const key = `${language}${JSON.stringify(options)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) formatters.set(key, formatter = new Intl.DateTimeFormat(localeOf(language), { ...options, timeZone }));
+  // Newer ICU data puts a narrow space before "PM"; browsers and Node must spell the same.
+  return formatter.format(time).replace(/\u202f/g, ' ');
+}
 
 // A moment in full: when an announcement was published, and in tooltips.
-export const formatExactTime = (time: Date) => exact.format(time);
+export const formatExactTime = (language: Language, time: Date) => format(language, { dateStyle: 'long', timeStyle: 'short' }, time);
 // A date within a sentence.
-export const formatLongDay = (time: Date) => longDay.format(time);
+export const formatLongDay = (language: Language, time: Date) => format(language, { dateStyle: 'long' }, time);
 // A date in a list entry.
-export const formatDay = (time: Date) => day.format(time);
+export const formatDay = (language: Language, time: Date) => format(language, { dateStyle: 'medium' }, time);
 // A moment in an admin table.
-export const formatTableTime = (time: Date) => tableTime.format(time);
+export const formatTableTime = (language: Language, time: Date) => format(language, { dateStyle: 'medium', timeStyle: 'short' }, time);
 
 // How long ago a comment was written, for the last week; null for anything older, which is shown as a date.
-export function formatRelativeTime(then: number, now: number): string | null {
+export function formatRelativeTime(language: Language, then: number, now: number): string | null {
+  const texts = textsFor(language).time;
   const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return 'gerade eben';
-  if (minutes < 60) return `vor ${minutes} Min.`;
+  if (minutes < 1) return texts.justNow;
+  if (minutes < 60) return texts.minutesAgo(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `vor ${hours} Std.`;
+  if (hours < 24) return texts.hoursAgo(hours);
   const days = Math.floor(hours / 24);
   if (days >= 7) return null;
-  return days === 1 ? 'vor 1 Tag' : `vor ${days} Tagen`;
+  return plural(language, days, texts.daysAgo)(days);
 }
 
-// The chat formats in the browser, because messages arrive live; the fixed time zone keeps the result the same.
-const clock = inBerlin({ hour: '2-digit', minute: '2-digit' });
-const calendarDay = inBerlin({ year: 'numeric', month: '2-digit', day: '2-digit' });
-const fullDay = inBerlin({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// "18:30" / "6:30 PM". The chat formats in the browser, because messages arrive live.
+export const formatClock = (language: Language, time: Date) =>
+  format(language, { hour: language === 'de' ? '2-digit' : 'numeric', minute: '2-digit' }, time);
+// A day of the programme: "Freitag, 11. Dezember" / "Friday, December 11".
+export const formatProgrammeDay = (language: Language, time: Date) =>
+  format(language, { weekday: 'long', day: 'numeric', month: 'long' }, time);
+// "Fr." / "Fri" – where the programme names a second day next to a time.
+export function formatShortWeekday(language: Language, time: Date): string {
+  const weekday = format(language, { weekday: 'short' }, time);
+  return language === 'de' ? `${weekday.replace(/\.$/, '')}.` : weekday;
+}
+// "11.12." / "12/11"
+const formatDayAndMonth = (language: Language, time: Date) => {
+  const digits = language === 'de' ? '2-digit' : 'numeric';
+  return format(language, { day: digits, month: digits }, time);
+};
+// The clock of the server as the programme shows it to those who maintain it: "Fr., 11.12. 18:42".
+export const formatServerTime = (language: Language, time: Date) =>
+  `${formatShortWeekday(language, time)}, ${formatDayAndMonth(language, time)} ${formatClock(language, time)}`;
 
-export const formatClock = (time: Date) => clock.format(time);
-export const formatCalendarDay = (time: Date) => calendarDay.format(time);
+const dayParts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
 
-export function formatDayHeading(time: Date, now: Date): string {
-  const day = formatCalendarDay(time);
-  if (day === formatCalendarDay(now)) return 'Heute';
-  // Yesterday in Berlin: step back from noon, so a change to or from summer time does not skip a day.
-  const [date, month, year] = formatCalendarDay(now).split('.').map(Number);
-  if (day === formatCalendarDay(new Date(Date.UTC(year!, month! - 1, date! - 1, 12)))) return 'Gestern';
-  return fullDay.format(time);
+// The day in the time zone of the event as "2026-12-11": for comparing and grouping, never shown.
+export function calendarDayKey(time: Date): string {
+  const part = Object.fromEntries(dayParts.formatToParts(time).map(({ type, value }) => [type, value]));
+  return `${part.year}-${part.month}-${part.day}`;
 }
 
-// The time of the last message in the chat list. Built from the parts, so server and browser spell it the same.
-export function formatChatListTime(time: Date, now: Date): string {
-  const heading = formatDayHeading(time, now);
-  if (heading === 'Heute') return formatClock(time);
-  if (heading === 'Gestern') return heading;
-  const [date, month, year] = formatCalendarDay(time).split('.');
-  return year === formatCalendarDay(now).split('.')[2] ? `${date}.${month}.` : `${date}.${month}.${year!.slice(2)}`;
+function isYesterday(time: Date, now: Date): boolean {
+  // Step back from noon, so a change to or from summer time does not skip a day.
+  const [year, month, day] = calendarDayKey(now).split('-').map(Number);
+  return calendarDayKey(time) === calendarDayKey(new Date(Date.UTC(year!, month! - 1, day! - 1, 12)));
+}
+
+export function formatDayHeading(language: Language, time: Date, now: Date): string {
+  if (calendarDayKey(time) === calendarDayKey(now)) return textsFor(language).time.today;
+  if (isYesterday(time, now)) return textsFor(language).time.yesterday;
+  return format(language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, time);
+}
+
+// The time of the last message in the chat list.
+export function formatChatListTime(language: Language, time: Date, now: Date): string {
+  if (calendarDayKey(time) === calendarDayKey(now)) return formatClock(language, time);
+  if (isYesterday(time, now)) return textsFor(language).time.yesterday;
+  if (calendarDayKey(time).slice(0, 4) === calendarDayKey(now).slice(0, 4)) return formatDayAndMonth(language, time);
+  const digits = language === 'de' ? '2-digit' : 'numeric';
+  return format(language, { day: digits, month: digits, year: '2-digit' }, time);
 }
 
 // How long something has been running: "42 s", "4 Min. 3 s", "1 Std. 5 Min.".
-export function formatDuration(totalSeconds: number): string {
+export function formatDuration(language: Language, totalSeconds: number): string {
+  const texts = textsFor(language).time;
   const seconds = Math.floor(totalSeconds);
-  if (seconds < 60) return `${seconds} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} Min. ${seconds % 60} s`;
-  return `${Math.floor(seconds / 3600)} Std. ${Math.floor(seconds / 60) % 60} Min.`;
+  if (seconds < 60) return texts.seconds(seconds);
+  if (seconds < 3600) return texts.both(texts.minutes(Math.floor(seconds / 60)), texts.seconds(seconds % 60));
+  return texts.both(texts.hours(Math.floor(seconds / 3600)), texts.minutes(Math.floor(seconds / 60) % 60));
 }

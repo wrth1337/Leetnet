@@ -39,20 +39,20 @@ test('Die Suche trifft Raumname, Nickname und vollen Namen als Teilstring.', () 
 });
 
 test('Die Vorschau nennt Absender in Räumen, „Du“ für eigene und den Vermerk für entfernte Nachrichten.', () => {
-  assert.equal(previewText(room('1', 'A', preview(1, 1, 'Eins\nZwei')), '9'), 'Pixel: Eins Zwei');
-  assert.equal(previewText(direct('2', 'Pixel', preview(1, 1)), '9'), 'Hallo');
-  assert.equal(previewText(direct('2', 'Pixel', preview(1, 1, 'Hallo', '9')), '9'), 'Du: Hallo');
-  assert.equal(previewText(room('1', 'A', preview(1, 1, null, '9')), '9'), 'Nachricht entfernt');
-  assert.equal(previewText(room('1', 'A'), '9'), 'Noch keine Nachrichten');
+  assert.equal(previewText('de', room('1', 'A', preview(1, 1, 'Eins\nZwei')), '9'), 'Pixel: Eins Zwei');
+  assert.equal(previewText('de', direct('2', 'Pixel', preview(1, 1)), '9'), 'Hallo');
+  assert.equal(previewText('de', direct('2', 'Pixel', preview(1, 1, 'Hallo', '9')), '9'), 'Du: Hallo');
+  assert.equal(previewText('de', room('1', 'A', preview(1, 1, null, '9')), '9'), 'Nachricht entfernt');
+  assert.equal(previewText('de', room('1', 'A'), '9'), 'Noch keine Nachrichten');
 });
 
 test('Eine Live-Nachricht schiebt ihren Chat nach oben; ältere ersetzen die Vorschau nicht.', () => {
   const entries = [room('1', 'Oben', preview(5, 5)), direct('7', 'Mia', preview(2, 2)), room('7', 'Raum 7')];
   const moved = applyMessage(entries, { kind: 'direct', accountId: '7' }, message(8, 8, 'Neu'))!;
   assert.deepEqual(names(moved), ['Mia', 'Oben', 'Raum 7']);
-  assert.equal(previewText(moved[0]!, '9'), 'Neu');
+  assert.equal(previewText('de', moved[0]!, '9'), 'Neu');
   const late = applyMessage(moved, { kind: 'direct', accountId: '7' }, message(3, 3, 'Zu spät'))!;
-  assert.equal(previewText(late[0]!, '9'), 'Neu');
+  assert.equal(previewText('de', late[0]!, '9'), 'Neu');
   assert.equal(applyMessage(entries, { kind: 'room', id: '99' }, message(8, 8, 'Neu')), null);
 });
 
@@ -60,15 +60,15 @@ test('Eine geladene Liste bestimmt die Chats, behält aber eine inzwischen neuer
   const current = [room('1', 'A', preview(9, 9, 'Live')), room('2', 'Weg', preview(1, 1))];
   const merged = mergeChatList(current, [room('1', 'A', preview(4, 4, 'Alt')), room('3', 'Neu', preview(5, 5))]);
   assert.deepEqual(names(merged), ['A', 'Neu']);
-  assert.equal(previewText(merged[0]!, '9'), 'Pixel: Live');
+  assert.equal(previewText('de', merged[0]!, '9'), 'Pixel: Live');
 });
 
 test('Die Listenzeit zeigt Uhrzeit, „Gestern“ oder das Datum, aus anderen Jahren mit Jahr.', () => {
   const now = new Date('2026-12-03T12:00:00Z');
-  assert.equal(formatChatListTime(new Date('2026-12-03T13:32:00Z'), now), '14:32');
-  assert.equal(formatChatListTime(new Date('2026-12-02T08:00:00Z'), now), 'Gestern');
-  assert.equal(formatChatListTime(new Date('2026-12-01T08:00:00Z'), now), '01.12.');
-  assert.equal(formatChatListTime(new Date('2025-12-03T08:00:00Z'), now), '03.12.25');
+  assert.equal(formatChatListTime('de', new Date('2026-12-03T13:32:00Z'), now), '14:32');
+  assert.equal(formatChatListTime('de', new Date('2026-12-02T08:00:00Z'), now), 'Gestern');
+  assert.equal(formatChatListTime('de', new Date('2026-12-01T08:00:00Z'), now), '01.12.');
+  assert.equal(formatChatListTime('de', new Date('2025-12-03T08:00:00Z'), now), '03.12.25');
 });
 
 test('Ein Favorit gilt für genau diesen Chat und bleibt bei neuen Nachrichten erhalten.', () => {

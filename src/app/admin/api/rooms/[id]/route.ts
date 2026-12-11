@@ -5,7 +5,7 @@ import { deleteRoom, renameRoom, setRoomGrant } from '@/server/chat/rooms';
 const intents = ['rename', 'grant', 'delete'];
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withSignedInAccount(request, { log: 'Could not manage the room:' }, async (account) => {
+  return withSignedInAccount(request, { feature: 'chat', log: 'Could not manage the room:' }, async (account) => {
     const { id } = await params;
     const form = await readForm(request);
     const intent = form?.get('intent');

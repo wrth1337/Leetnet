@@ -8,12 +8,15 @@ import type { Group, Message } from './group-types';
 import { postForm } from '@/ui/components/post-form';
 import { GroupTag } from '@/ui/components/group-chip';
 import { Notice } from '@/ui/components/notice';
+import { useFeatures } from '@/ui/features';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 export function PermissionsMatrix({ groups }: { groups: readonly Group[] | null }) {
+  const texts = useTexts().admin;
   if (groups === null) {
     return (
       <section className="admin-section">
-        <Notice kind="error">Die Gruppen konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+        <Notice kind="error">{texts.groupsLoadFailed}</Notice>
       </section>
     );
   }
@@ -21,7 +24,9 @@ export function PermissionsMatrix({ groups }: { groups: readonly Group[] | null 
 }
 
 function MatrixContent({ groups }: { groups: readonly Group[] }) {
+  const texts = useTexts().admin;
   const router = useRouter();
+  const enabled = useFeatures();
   // The server state is the source of truth; the local copy only shows a change before the refresh arrives.
   // While a save or a refresh is open, the server state may be older than the latest click and has to wait.
   const [source, setSource] = useState(groups);
@@ -56,26 +61,31 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
     form.set('action', key);
     const { ok, data } = await postForm(`/admin/api/groups/${group.id}`, form);
     if (ok) {
-      setMessage({ kind: 'ok', text: `Die Freigabe für „${group.name}“ wurde gespeichert.` });
+      setMessage({ kind: 'ok', text: texts.permissions.saved(group.name) });
       startRefresh(() => router.refresh());
     } else {
       setGrant(group.id, key, !granted);
-      setMessage({ kind: 'error', text: data.error ?? 'Die Freigabe konnte nicht gespeichert werden.' });
+      setMessage({ kind: 'error', text: data.error ?? texts.permissions.saveFailed });
     }
     setOpenSaves((count) => count - 1);
   }
 
   return (
     <section className="admin-section" aria-labelledby="permission-matrix-title">
-        <h2 id="permission-matrix-title">Globale Rechte</h2>
-        <p className="admin-hint">Globale Rechte gelten für die ganze App und werden nur mit diesen Schaltern geändert. Die Rechte aller Gruppen eines Kontos addieren sich.</p>
+        <h2 id="permission-matrix-title">{texts.permissions.globalTitle}</h2>
+        <p className="admin-hint">{texts.permissions.globalHint}</p>
         <div className="table-scroll">
           <table className="data-table data-table-cards permission-matrix">
-            <caption className="visually-hidden">Globale Rechte je Gruppe</caption>
+            <caption className="visually-hidden">{texts.permissions.caption}</caption>
             <thead>
               <tr>
-                <th scope="col">Gruppe</th>
-                {grantableActions.map((action) => <th scope="col" key={action.key}>{action.label}</th>)}
+                <th scope="col">{texts.permissions.group}</th>
+                {grantableActions.map((action) => (
+                  <th scope="col" key={action.key}>
+                    {texts.permissions.actions[action.key].label}
+                    {!enabled.has(action.feature) && <span className="feature-off-note">{texts.permissions.featureOff}</span>}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -84,14 +94,14 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
                   <th scope="row"><GroupTag color={group.color}>{group.name}</GroupTag></th>
                   {hasSwitchableGrants(group.role)
                     ? grantableActions.map((action) => (
-                      <td key={action.key} data-label={action.label}>
-                        <input type="checkbox" aria-label={`${group.name}: ${action.label}`}
+                      <td key={action.key} data-label={enabled.has(action.feature) ? texts.permissions.actions[action.key].label : texts.permissions.withFeatureOff(texts.permissions.actions[action.key].label)}>
+                        <input type="checkbox" aria-label={texts.permissions.grantLabel(group.name, texts.permissions.actions[action.key].label)} disabled={!enabled.has(action.feature)}
                           aria-describedby={`action-description-${action.key}`}
                           checked={group.grantedActions.includes(action.key)}
                           onChange={(event) => toggleGrant(group, action.key, event.currentTarget.checked)} />
                       </td>
                     ))
-                    : <td colSpan={grantableActions.length}>Alle Rechte</td>}
+                    : <td colSpan={grantableActions.length}>{texts.permissions.allRights}</td>}
                 </tr>
               ))}
             </tbody>
@@ -100,8 +110,10 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
         <dl className="action-descriptions">
           {grantableActions.map((action) => (
             <div key={action.key}>
-              <dt>{action.label}</dt>
-              <dd id={`action-description-${action.key}`}>{action.description}</dd>
+              <dt>{texts.permissions.actions[action.key].label}</dt>
+              <dd id={`action-description-${action.key}`}>
+                {texts.permissions.actions[action.key].description}{!enabled.has(action.feature) && texts.permissions.featureOffSentence}
+              </dd>
             </div>
           ))}
         </dl>

@@ -13,11 +13,11 @@ import { Select } from '@/ui/components/select';
 import type { Category, CategoryGroup } from './categories-view';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
+import { useLanguage } from '@/ui/i18n/language-provider';
 
 type CategoryDialogProps = { category: Category | null; onClose: () => void; onChanged: () => void };
 
 const categoryUrl = (id: string) => `/admin/api/file-categories/${id}`;
-const options = categoryAccessLevels.map(({ key, label }) => ({ value: key, label }));
 
 export function CreateCategoryDialog({ open, onClose, onChanged }: { open: boolean; onClose: () => void; onChanged: () => void }) {
   return (
@@ -105,6 +105,8 @@ export function CategoryGrantsDialog({ category, groups, onClose, onChanged }: C
 function GrantsBody({ category, groups, onClose, onChanged }: {
   category: Category; groups: readonly CategoryGroup[]; onClose: () => void; onChanged: () => void;
 }) {
+  const language = useLanguage();
+  const options = categoryAccessLevels(language).map(({ key, label }) => ({ value: key, label }));
   const [chosen, setChosen] = useState<Record<string, CategoryAccess>>(() =>
     Object.fromEntries(category.grants.map((grant) => [grant.groupId, grant.access])));
   const [saving, setSaving] = useState(false);
@@ -154,6 +156,7 @@ export function DeleteCategoryDialog({ category, onClose, onChanged }: CategoryD
 }
 
 function DeleteBody({ category, onClose, onChanged }: { category: Category; onClose: () => void; onChanged: () => void }) {
+  const language = useLanguage();
   const { state, run } = useAction<unknown>(categoryUrl(category.id), onChanged);
   if (state.kind === 'done') {
     return (
@@ -167,7 +170,7 @@ function DeleteBody({ category, onClose, onChanged }: { category: Category; onCl
   if (category.fileCount > 0) {
     return (
       <>
-        <p>Die Kategorie <strong>{category.name}</strong> enthält {formatFileCount(category.fileCount)} und kann nicht
+        <p>Die Kategorie <strong>{category.name}</strong> enthält {formatFileCount(language, category.fileCount)} und kann nicht
           gelöscht werden. Gelöscht werden nur leere Kategorien.</p>
         <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
       </>

@@ -1,14 +1,16 @@
 import { AdminFrame } from '@/app/admin/admin-frame';
+import { currentLanguage } from '@/app/language-http';
 import { adminMetadata, requireAdmin } from '@/app/admin/require-admin';
 import { listManagedGroups } from '@/server/group-management';
 import { listParticipants } from '@/server/participants';
 import { ParticipantsView } from '@/ui/admin/participants-view';
 
-export const generateMetadata = () => adminMetadata('Teilnehmer');
+export const generateMetadata = () => adminMetadata((texts) => texts.navigation.admin.participants);
 
 export default async function Page() {
   const account = await requireAdmin();
-  const data = await Promise.all([listParticipants(), listManagedGroups()]).catch((error: unknown) => {
+  const language = await currentLanguage();
+  const data = await Promise.all([listParticipants(), listManagedGroups(language)]).catch((error: unknown) => {
     console.error('Could not load the participants for the admin view:', error);
     return null;
   });

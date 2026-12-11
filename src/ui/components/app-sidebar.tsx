@@ -5,10 +5,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { unreadTotal } from '@/domain/unread';
 import { adminViews, galleryView, type AdminViewKey } from '@/ui/admin/admin-views';
 import { useUnreadChats } from '@/ui/chat/unread-chats';
-import { AnnouncementsIcon, ChatIcon, ChevronDownIcon, FilesIcon, HomeIcon, MenuIcon } from '@/ui/icons';
+import { useTexts } from '@/ui/i18n/language-provider';
+import { AnnouncementsIcon, ScheduleIcon, ChatIcon, ChevronDownIcon, FilesIcon, HomeIcon, MenuIcon, TrophyIcon } from '@/ui/icons';
 import { NotificationBell } from '@/ui/notifications/notification-bell';
 import { AppLink } from './app-link';
+import { LanguageSwitch } from './language-switch';
 import { UnreadCount } from './unread-count';
+import { useFeatures, usePart } from '@/ui/features';
 import { UserMenu, type HeaderUser } from './user-menu';
 
 export type NavigationEntry = {
@@ -19,19 +22,20 @@ export type NavigationEntry = {
 
 function SiteBrand({ name, fullLoad }: { name: string; fullLoad?: boolean }) {
   const Anchor = fullLoad ? 'a' : AppLink;
+  const texts = useTexts().navigation;
   return (
-    <Anchor className="site-brand" href="/" aria-label={`${name} – zur Startseite`}>
+    <Anchor className="site-brand" href="/" aria-label={texts.homeLink(name)}>
       <span className="brand-mark" aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase()}</span>
       <span className="brand-text">
         <span className="brand-name">{name}</span>
-        <span className="brand-caption">Das LAN-Portal</span>
+        <span className="brand-caption">{texts.caption}</span>
       </span>
     </Anchor>
   );
 }
 
 function PoweredBy() {
-  return <footer className="sidebar-footer">Powered by LANtern</footer>;
+  return <footer className="sidebar-footer">{useTexts().navigation.poweredBy}</footer>;
 }
 
 // For the error page, which knows neither the account nor the pages.
@@ -51,6 +55,7 @@ function PageEntry({ entry, currentPageId }: { entry: NavigationEntry; currentPa
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = chosen ?? holdsCurrent;
   const listId = useId();
+  const texts = useTexts().navigation;
   // The parent comes first among its own links already, so the list holds only the subpages.
   const subpages = entry.children?.filter((child) => child.id !== entry.id) ?? [];
   const pageLink = (page: { id: string; title: string }) => (
@@ -66,7 +71,7 @@ function PageEntry({ entry, currentPageId }: { entry: NavigationEntry; currentPa
             className="sidebar-expand"
             aria-expanded={open}
             aria-controls={listId}
-            aria-label={`Unterseiten von „${entry.title}“`}
+            aria-label={texts.subpagesOf(entry.title)}
             onClick={() => setChosen(!open)}
           >
             <ChevronDownIcon />
@@ -86,10 +91,11 @@ function PageEntry({ entry, currentPageId }: { entry: NavigationEntry; currentPa
 // but the LAN name opens as a layer from the left (see skins/base/shell.css). Signed out there is
 // nothing worth a menu: the bar shows the LAN name and the way to sign in.
 export function AppSidebar({ partyName, user, entries, current, currentPageId, adminView }: {
-  partyName: string;
+  // null: it cannot be read right now.
+  partyName: string | null;
   user: HeaderUser | null;
   entries: NavigationEntry[];
-  current?: 'home' | 'chat' | 'files' | 'announcements' | 'account';
+  current?: 'home' | 'chat' | 'files' | 'announcements' | 'schedule' | 'tournaments' | 'account';
   currentPageId?: string;
   adminView?: AdminViewKey;
 }) {
@@ -100,6 +106,10 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
   const pagesHeadingId = useId();
   const pathname = usePathname();
   const unreadMessages = unreadTotal(useUnreadChats());
+  const enabled = useFeatures();
+  const notifies = usePart('notifications');
+  const allTexts = useTexts();
+  const texts = allTexts.navigation;
   const [openedAt, setOpenedAt] = useState(pathname);
   if (openedAt !== pathname) {
     setOpenedAt(pathname);
@@ -116,12 +126,14 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
   }
 
   const mainEntries = [
-    { key: 'home', href: '/', label: 'Startseite', Icon: HomeIcon },
-    ...(user ? [
-      { key: 'chat', href: '/chat', label: 'Chat', Icon: ChatIcon },
-      { key: 'files', href: '/files', label: 'Dateien', Icon: FilesIcon },
-      { key: 'announcements', href: '/announcements', label: 'Ankündigungen', Icon: AnnouncementsIcon },
-    ] : []),
+    { key: 'home', href: '/', label: texts.home, Icon: HomeIcon },
+    ...(user ? ([
+      { key: 'chat', href: '/chat', label: texts.chat, Icon: ChatIcon },
+      { key: 'files', href: '/files', label: texts.files, Icon: FilesIcon },
+      { key: 'announcements', href: '/announcements', label: texts.announcements, Icon: AnnouncementsIcon },
+      { key: 'schedule', href: '/schedule', label: texts.schedule, Icon: ScheduleIcon },
+      { key: 'tournaments', href: '/tournaments', label: texts.tournaments, Icon: TrophyIcon },
+    ] as const).filter(({ key }) => enabled.has(key)) : []),
   ];
   const views = user?.componentGallery ? [...adminViews, galleryView] : adminViews;
 
@@ -145,7 +157,7 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
             ref={toggle}
             type="button"
             className="sidebar-toggle"
-            aria-label="Menü"
+            aria-label={texts.menu}
             aria-expanded={open}
             aria-controls={bodyId}
             onClick={() => setOpen(!open)}
@@ -153,9 +165,9 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
             <MenuIcon />
           </button>
         )}
-        <SiteBrand name={partyName} />
+        <SiteBrand name={partyName ?? allTexts.common.unavailablePartyName} />
         <div className="sidebar-actions">
-          {user && <NotificationBell onOpen={() => setOpen(false)} />}
+          {user && notifies && <NotificationBell onOpen={() => setOpen(false)} />}
         </div>
       </div>
       {open && <div className="sidebar-backdrop" aria-hidden="true" onClick={close} />}
@@ -169,7 +181,7 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
         }}
       >
         <div className="sidebar-scroll">
-          <nav className="sidebar-navigation" aria-label="Hauptnavigation">
+          <nav className="sidebar-navigation" aria-label={texts.mainNavigation}>
             <ul>
               {mainEntries.map(({ key, href, label, Icon }) => (
                 <li key={key}>
@@ -183,7 +195,7 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
             </ul>
             {entries.length > 0 && (
               <>
-                <p className="sidebar-heading" id={pagesHeadingId}>Seiten</p>
+                <p className="sidebar-heading" id={pagesHeadingId}>{texts.pages}</p>
                 <ul aria-labelledby={pagesHeadingId}>
                   {entries.map((entry) => <PageEntry key={entry.id} entry={entry} currentPageId={currentPageId} />)}
                 </ul>
@@ -191,14 +203,14 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
             )}
           </nav>
           {user?.isAdmin && (
-            <nav className="sidebar-navigation" aria-label="Verwaltung">
-              <p className="sidebar-heading" aria-hidden="true">Verwaltung</p>
+            <nav className="sidebar-navigation" aria-label={texts.administration}>
+              <p className="sidebar-heading" aria-hidden="true">{texts.administration}</p>
               <ul>
-                {views.map(({ key, href, label, Icon }) => (
+                {views.map(({ key, href, Icon }) => (
                   <li key={key}>
                     <AppLink className="sidebar-link" href={href} aria-current={key === adminView ? 'page' : undefined}>
                       <Icon />
-                      <span>{label}</span>
+                      <span>{texts.admin[key]}</span>
                     </AppLink>
                   </li>
                 ))}
@@ -207,9 +219,12 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
           )}
         </div>
         <div className="sidebar-user">
-          {user
-            ? <UserMenu user={user} current={current === 'account'} />
-            : <a className="sidebar-sign-in" href="/#login">Anmeldung</a>}
+          {user ? (
+            <>
+              <UserMenu user={user} current={current === 'account'} />
+              <LanguageSwitch reveal={() => setOpen(true)} />
+            </>
+          ) : <a className="sidebar-sign-in" href="/#login">{texts.signIn}</a>}
         </div>
         <PoweredBy />
       </div>

@@ -4,11 +4,13 @@ import { parseFormFailure } from '@/domain/form-failure';
 import { formatTableTime } from '@/domain/time-format';
 import { listPagesForAdmin } from '@/server/pages';
 import { PagesView } from '@/ui/admin/pages-view';
+import { currentLanguage } from '@/app/language-http';
 
 export const generateMetadata = () => adminMetadata('Seiten');
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ navigation?: string | string[]; order?: string | string[]; error?: string | string[] }> }) {
   await requireAdmin();
+  const language = await currentLanguage();
   const [{ navigation, order, error }, pages] = await Promise.all([
     searchParams,
     listPagesForAdmin().catch((error: unknown) => {
@@ -21,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const rows = pages?.flatMap(({ subpages, ...page }) => [
     { ...page, parentTitle: null, subpageTitles: subpages.map((subpage) => subpage.title) },
     ...subpages.map((subpage) => ({ ...subpage, parentTitle: page.title, subpageTitles: [] })),
-  ]).map((row) => ({ ...row, updatedAt: formatTableTime(row.updatedAt) })) ?? null;
+  ]).map((row) => ({ ...row, updatedAt: formatTableTime(language, row.updatedAt) })) ?? null;
   return (
     <AdminFrame current="pages">
       <PagesView pages={rows} navigationStatus={status(navigation)} orderStatus={status(order)} failure={parseFormFailure(error)} />

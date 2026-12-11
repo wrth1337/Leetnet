@@ -12,7 +12,7 @@ import { ChatBackLink } from './chat-back-link';
 import { ChatConnectionStatus } from './chat-connection-status';
 import { useChats } from './chat-list-context';
 import { ChatUnavailable } from './chat-unavailable';
-import { FavoriteButton, favoriteFailed } from './favorite-button';
+import { FavoriteButton } from './favorite-button';
 import { MessageComposer } from './message-composer';
 import { MessageList } from './message-list';
 import { RemoveMessageDialog } from './remove-message-dialog';
@@ -22,6 +22,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { EmptyState } from '@/ui/components/empty-state';
 import { PersonLink } from '@/ui/components/person-link';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 // Distance from the end up to which new messages scroll along.
 const bottomTolerance = 80;
@@ -35,6 +36,7 @@ export type OpenChat =
   | { kind: 'direct'; partner: ChatPerson; access: 'read' | 'write' };
 
 export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownId: string; narrowView?: 'list' }) {
+  const texts = useTexts().chat;
   const direct = chat.kind === 'direct' ? chat.partner : null;
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
@@ -124,11 +126,11 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   };
 
   if (chat.kind === 'room' && wasListed && !entry) {
-    return <ChatUnavailable message="Du hast keinen Zugriff mehr auf diesen Raum." />;
+    return <ChatUnavailable message={texts.unavailable.lostAccess} />;
   }
 
   return (
-    <section className="chat-conversation" aria-label="Gespräch" data-narrow-view={narrowView}>
+    <section className="chat-conversation" aria-label={texts.conversation.label} data-narrow-view={narrowView}>
       <div className="chat-conversation-head" data-kind={chat.kind}>
         <ChatBackLink />
         <Avatar id={direct?.id}>{direct ? direct.initials : <RoomIcon />}</Avatar>
@@ -140,31 +142,31 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
           </div>
         </div>
         {entry && <FavoriteButton target={target} favorite={entry.favorite} onToggle={() => void toggleFavorite()} />}
-        {readOnly && <Badge>Nur lesen</Badge>}
+        {readOnly && <Badge>{texts.conversation.readOnly}</Badge>}
       </div>
-      {favoriteError && <div className="chat-notice"><Notice kind="error">{favoriteFailed}</Notice></div>}
+      {favoriteError && <div className="chat-notice"><Notice kind="error">{texts.favorite.failed}</Notice></div>}
       <div className="chat-history">
-        <div ref={log} className="chat-log" role="log" aria-label={`Nachrichten in ${name}`} tabIndex={0} onScroll={onScroll}>
-          {status === 'loading' && <p className="chat-empty" role="status">Nachrichten werden geladen …</p>}
+        <div ref={log} className="chat-log" role="log" aria-label={texts.conversation.log(name)} tabIndex={0} onScroll={onScroll}>
+          {status === 'loading' && <p className="chat-empty" role="status">{texts.conversation.loading}</p>}
           {status === 'error' && (
-            <EmptyState kind="error" className="chat-empty" action={<Button onClick={retryLoading}>Erneut versuchen</Button>}>
-              Die Nachrichten konnten nicht geladen werden.
+            <EmptyState kind="error" className="chat-empty" action={<Button onClick={retryLoading}>{texts.conversation.retry}</Button>}>
+              {texts.conversation.loadFailed}
             </EmptyState>
           )}
           {status === 'ready' && messages.length === 0 && pending.length === 0 && (
             <EmptyState role="status" className="chat-empty">
-              {readOnly ? 'Noch keine Nachrichten.'
-                : direct ? `Schreib ${name} die erste Nachricht.` : 'Noch keine Nachrichten. Schreib die erste!'}
+              {readOnly ? texts.conversation.emptyReadOnly
+                : direct ? texts.conversation.emptyDirect(name) : texts.conversation.emptyRoom}
             </EmptyState>
           )}
           {status === 'ready' && (messages.length > 0 || pending.length > 0) && (
             <>
               {/* Keeps its height, so loading does not move the messages. */}
               <div className="chat-history-start">
-                {complete && <p>Beginn des Verlaufs</p>}
-                {!complete && older === 'loading' && <p role="status">Ältere Nachrichten werden geladen …</p>}
+                {complete && <p>{texts.conversation.historyStart}</p>}
+                {!complete && older === 'loading' && <p role="status">{texts.conversation.olderLoading}</p>}
                 {!complete && older === 'error' && (
-                  <p role="alert">Ältere Nachrichten konnten nicht geladen werden. <Button onClick={loadOlder}>Erneut versuchen</Button></p>
+                  <p role="alert">{texts.conversation.olderFailed} <Button onClick={loadOlder}>{texts.conversation.retry}</Button></p>
                 )}
               </div>
               <MessageList messages={messages} pending={pending} ownId={ownId} showSenders={!direct} onResend={onResend}
@@ -172,12 +174,12 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
             </>
           )}
         </div>
-        {hasNew && <Button type="button" className="chat-new-messages" onClick={scrollToBottom}>Neue Nachrichten</Button>}
+        {hasNew && <Button type="button" className="chat-new-messages" onClick={scrollToBottom}>{texts.conversation.newMessages}</Button>}
       </div>
       {readOnly
         ? (
           <p className="chat-composer chat-composer-hint">
-            {direct ? `${name} ist deaktiviert. Neue Nachrichten sind nicht möglich.` : 'Du kannst in diesem Raum nur lesen.'}
+            {direct ? texts.conversation.partnerDeactivated(name) : texts.conversation.roomReadOnly}
           </p>
         )
         : <MessageComposer chatName={name} onSend={send} />}

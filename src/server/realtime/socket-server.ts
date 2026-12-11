@@ -8,12 +8,13 @@ import { isSameOrigin } from '@/domain/same-origin';
 import { readSession, readSessionCookie, readTokenHash } from '../accounts/sessions';
 import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
 import { sendMessage } from '../chat/messages';
+import { isFeatureEnabled } from '../features';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 import { registerRealtime } from './hub';
 
 // refreshRun: see refresh.ts.
 type SocketData = { token: string; channels: string[]; refreshRun?: number };
-type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable' };
+type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable' | 'feature-off' };
 type Events = Record<string, (...values: unknown[]) => void>;
 type ChatSocket = Socket<Events, Events, Events, SocketData>;
 
@@ -57,6 +58,7 @@ async function join(socket: ChatSocket, value: unknown): Promise<JoinResult> {
     socket.disconnect(true);
     return { ok: false, error: 'not-found' };
   }
+  if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
   const roomId = readRoomId(value);
   const target = roomId === null ? null : await loadChatTarget({ kind: 'room', id: roomId });
   // Unknown and forbidden rooms look the same.
@@ -72,6 +74,8 @@ async function send(socket: ChatSocket, value: unknown) {
     socket.disconnect(true);
     return { ok: false, error: 'not-found' };
   }
+  // Connections stay open while the chat is off; they just cannot do anything.
+  if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
   const { chat: chatValue, clientMessageId, body } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
   const target = readTargetRef(chatValue);
   if (!target) return { ok: false, error: 'not-found' };

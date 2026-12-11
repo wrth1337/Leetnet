@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { isolatedInstallation } from '../fixtures/installation';
 import { openAdminArea } from '../fixtures/user-menu';
 
@@ -33,7 +34,7 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
     return page;
   }
 
-  const firstBrowser = await chromium.launch({ executablePath });
+  const firstBrowser = await launchChromium({ executablePath });
   t.after(() => firstBrowser.close());
   const firstPage = await freshPage(firstBrowser, origin);
   await firstPage.goto(origin, { waitUntil: 'networkidle' });
@@ -51,7 +52,7 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
   origin = await installation.startWeb();
 
   assets.length = 0;
-  const secondBrowser = await chromium.launch({ executablePath });
+  const secondBrowser = await launchChromium({ executablePath });
   t.after(() => secondBrowser.close());
   const secondPage = await freshPage(secondBrowser, origin);
   await secondPage.goto(origin, { waitUntil: 'networkidle' });

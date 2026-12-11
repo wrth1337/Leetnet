@@ -6,6 +6,8 @@ import { useState, type DragEvent } from 'react';
 import type { VisibleCategory } from '@/domain/file-catalog';
 import { rejectFolder, startUploads } from './uploads';
 
+// "Files" is the browser's name for the type of dragged files, not text.
+// eslint-disable-next-line lantern/no-untranslated-text -- DataTransfer type name
 const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
 export function useDropTarget(category: VisibleCategory | undefined) {

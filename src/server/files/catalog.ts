@@ -8,6 +8,7 @@ import { getDatabasePool } from '../database';
 import { fileActor, type CategoryGrants } from './access';
 import { listCategories } from './categories';
 import { previewMaxBytes } from './storage';
+import type { Language } from '@/domain/i18n/languages';
 
 type Account = Parameters<typeof fileActor>[0];
 
@@ -27,7 +28,7 @@ export async function listVisibleCategories(account: Account): Promise<VisibleCa
 type FileRow = Pick<CatalogFile, 'id' | 'categoryId' | 'name' | 'uploader' | 'uploaderId'>
   & { size: string; uploadedAt: Date; mimeType: string };
 
-export async function loadCatalog(account: Account): Promise<{ categories: VisibleCategory[]; files: CatalogFile[] }> {
+export async function loadCatalog(language: Language, account: Account): Promise<{ categories: VisibleCategory[]; files: CatalogFile[] }> {
   const visible = await visibleWithGrants(account);
   const grantsOf = new Map<string, CategoryGrants>(visible.map(({ category, grants }) => [category.id, grants]));
   const { rows } = await getDatabasePool().query<FileRow>(
@@ -46,7 +47,7 @@ export async function loadCatalog(account: Account): Promise<{ categories: Visib
       ...file,
       sizeBytes: Number(size),
       uploadedAt: uploadedAt.toISOString(),
-      uploadedAtExact: formatExactTime(uploadedAt),
+      uploadedAtExact: formatExactTime(language, uploadedAt),
       mayChange: canChangeFile(actor, file, grantsOf.get(file.categoryId)!),
       preview: hasPreview(mimeType, Number(size), previewLimit),
     })),

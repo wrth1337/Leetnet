@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -54,7 +55,7 @@ test('Ungelesen im Chat: Zähler, Trenner und Lesen beim Hinscrollen, in zwei Fe
   const send = async (chat: { kind: 'room'; id: string } | { kind: 'direct'; accountId: string }, body: string) =>
     assert.equal((await socket.timeout(5_000).emitWithAck('chat:send', { chat, clientMessageId: randomUUID(), body })).ok, true);
 
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 1280, height: 700 } });
   // tsx keeps function names with a helper that the browser does not know.

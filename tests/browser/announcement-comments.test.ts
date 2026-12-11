@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive } from '../fixtures/user-menu';
 
@@ -9,7 +9,7 @@ test('Eine Ankündigung wird von der Startseite aus kommentiert; Zeitstempel und
   await installation.sql(`INSERT INTO announcements (author_id, title, body)
     SELECT initial_admin_id, 'Pizza bis 19 Uhr bestellen', 'In der Küche.' FROM installation`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

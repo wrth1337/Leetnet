@@ -3,7 +3,7 @@ import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http
 import { createRoom } from '@/server/chat/rooms';
 
 export async function POST(request: NextRequest) {
-  const options = { log: 'Could not create the room:', failed: 'Der Raum konnte nicht angelegt werden. Versuche es erneut.' };
+  const options = { feature: 'chat' as const, log: 'Could not create the room:', failed: 'Der Raum konnte nicht angelegt werden. Versuche es erneut.' };
   return withSignedInAccount(request, options, async (account) => {
     const form = await readForm(request);
     const result = await createRoom(account, form?.get('name'));

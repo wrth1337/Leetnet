@@ -14,6 +14,7 @@ import { useFiles } from './files-context';
 import { UploadButton } from './upload-button';
 import { UploadPanel } from './upload-panel';
 import { AppLink } from '@/ui/components/app-link';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 // The right column. `narrowView="list"`: narrow screens show the category list instead of this column.
 // With a `category` the account may upload to, files can be dropped anywhere above the upload panel.
@@ -22,16 +23,17 @@ export function Column({ narrowView, category, children }: {
   category?: VisibleCategory;
   children: ReactNode;
 }) {
+  const t = useTexts().files;
   const { dropping, handlers } = useDropTarget(category);
   const { isOpening } = useFiles();
   return (
     // While a category is opening, narrow screens already show this column.
-    <section className="files-content" aria-label="Dateiliste" data-narrow-view={isOpening ? undefined : narrowView}>
+    <section className="files-content" aria-label={t.content.label} data-narrow-view={isOpening ? undefined : narrowView}>
       {/* Hidden, not removed: the link that is being followed may be in here. */}
       <div className="files-drop-area" hidden={isOpening} data-dropping={dropping || undefined} {...handlers}>
         {children}
         {dropping && (
-          <div className="files-drop-hint"><p>Zum Hochladen in „{category!.name}“ loslassen</p></div>
+          <div className="files-drop-hint"><p>{t.categories.dropHere(category!.name)}</p></div>
         )}
       </div>
       {isOpening && (
@@ -39,7 +41,7 @@ export function Column({ narrowView, category, children }: {
           <div className="files-empty-head">
             <BackLink />
           </div>
-          <p className="files-loading" role="status">Dateien werden geladen …</p>
+          <p className="files-loading" role="status">{t.content.loading}</p>
         </>
       )}
       <UploadPanel />
@@ -48,32 +50,35 @@ export function Column({ narrowView, category, children }: {
 }
 
 export function LoadFailed() {
+  const t = useTexts().files;
   const router = useRouter();
   return (
     <EmptyState kind="error" className="files-empty"
-      action={<Button type="button" onClick={() => router.refresh()}>Erneut versuchen</Button>}>
-      Die Dateien konnten nicht geladen werden.
+      action={<Button type="button" onClick={() => router.refresh()}>{t.content.retry}</Button>}>
+      {t.content.loadFailed}
     </EmptyState>
   );
 }
 
 // Only shown on narrow screens, where the categories and the files are separate views.
 function BackLink() {
+  const t = useTexts().files;
   return (
-    <AppLink className="button button-ghost icon-button files-back" href="/files" aria-label="Zurück">
+    <AppLink className="button button-ghost icon-button files-back" href="/files" aria-label={t.content.back}>
       <BackIcon />
     </AppLink>
   );
 }
 
 function Unavailable({ narrowView, lost }: { narrowView?: 'list'; lost: boolean }) {
+  const t = useTexts().files;
   return (
     <Column narrowView={narrowView}>
       <div className="files-empty-head">
         <BackLink />
       </div>
       <EmptyState kind="forbidden" role="status" className="files-empty">
-        {lost ? 'Du hast keinen Zugriff mehr auf diese Kategorie.' : 'Diese Kategorie gibt es nicht oder du hast keinen Zugriff.'}
+        {lost ? t.categories.lostAccess : t.server.categoryUnknown}
       </EmptyState>
     </Column>
   );
@@ -85,6 +90,8 @@ export function CategoryUnavailable() {
 }
 
 export function CategoryContent({ id, narrowView }: { id: string; narrowView?: 'list' }) {
+  const language = useLanguage();
+  const t = useTexts().files;
   const { categories, files } = useFiles();
   // A failed load says nothing about the account's access.
   if (categories === null) {
@@ -107,19 +114,19 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
         <BackLink />
         <div className="files-head-title">
           <h2>{category.name}</h2>
-          <p>{formatFileCount(fileCount)} · {formatFileSize(totalBytes)}</p>
+          <p>{formatFileCount(language, fileCount)} · {formatFileSize(language, totalBytes)}</p>
         </div>
-        {mayUpload ? <UploadButton target={category} /> : <Badge>Nur herunterladen</Badge>}
+        {mayUpload ? <UploadButton target={category} /> : <Badge>{t.categories.downloadOnly}</Badge>}
       </div>
       {fileCount === 0
         ? (
           <EmptyState role="status" className="files-empty" action={mayUpload ? <UploadButton target={category} variant="secondary" /> : undefined}>
-            {mayUpload ? 'Noch keine Dateien. Zieh Dateien hierher oder wähle „Hochladen“.' : 'Noch keine Dateien in dieser Kategorie.'}
+            {mayUpload ? t.categories.emptyCanUpload : t.categories.empty}
           </EmptyState>
         )
         : (
           <div className="files-scroll">
-            <FileTable caption={`Dateien in ${category.name}`} files={files.filter((file) => file.categoryId === id)} />
+            <FileTable caption={t.categories.filesIn(category.name)} files={files.filter((file) => file.categoryId === id)} />
           </div>
         )}
     </Column>
@@ -128,13 +135,14 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
 
 // /files shows the first visible category without changing the address.
 export function FirstCategory() {
+  const t = useTexts().files;
   const { categories, openId } = useFiles();
   if (openId === undefined) {
     return (
       <Column narrowView="list">
         {categories === null
           ? <LoadFailed />
-          : <EmptyState className="files-empty">Hier erscheinen die Dateien einer Kategorie.</EmptyState>}
+          : <EmptyState className="files-empty">{t.categories.pickOne}</EmptyState>}
       </Column>
     );
   }

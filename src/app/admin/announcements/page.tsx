@@ -4,11 +4,13 @@ import { parseFormFailure } from '@/domain/form-failure';
 import { formatTableTime } from '@/domain/time-format';
 import { listAnnouncementsForAdmin } from '@/server/announcements';
 import { AnnouncementsView } from '@/ui/admin/announcements-view';
+import { currentLanguage } from '@/app/language-http';
 
 export const generateMetadata = () => adminMetadata('Ankündigungen');
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ change?: string | string[]; error?: string | string[] }> }) {
   await requireAdmin();
+  const language = await currentLanguage();
   const [{ change, error }, announcements] = await Promise.all([
     searchParams,
     listAnnouncementsForAdmin().catch((error: unknown) => {
@@ -20,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   return (
     <AdminFrame current="announcements">
       <AnnouncementsView
-        announcements={announcements?.map((item) => ({ ...item, updatedAt: formatTableTime(item.updatedAt) })) ?? null}
+        announcements={announcements?.map((item) => ({ ...item, updatedAt: formatTableTime(language, item.updatedAt) })) ?? null}
         changeStatus={changeStatus}
         failure={parseFormFailure(error)}
       />

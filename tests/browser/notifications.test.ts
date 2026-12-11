@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -23,7 +24,7 @@ test('Glocke: Das leere Benachrichtigungspanel öffnet sich per Tastatur aus der
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${hash}', 'cs16')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
@@ -52,7 +53,7 @@ test('Glocke: Das leere Benachrichtigungspanel öffnet sich per Tastatur aus der
   assert.ok(await isFocused(bell));
   assert.equal(await panel.getByRole('heading', { level: 2 }).innerText(), 'Benachrichtigungen');
   await panel.getByText('Alles gelesen').waitFor();
-  assert.match(await panel.innerText(), /Alles gelesen\s+Neue Direktnachrichten und Ankündigungen erscheinen hier\./);
+  assert.match(await panel.innerText(), /Alles gelesen\s+Neue Direktnachrichten, Ankündigungen und Einladungen erscheinen hier\./);
   assert.equal(await panel.getByRole('button', { name: 'Alle als gelesen' }).count(), 0);
   const [opened, opener] = [await boxOf(panel), await boxOf(bell)];
   assert.ok(opened.y >= opener.y + opener.height, 'the panel covers the bell');
@@ -134,7 +135,7 @@ test('Glocke: Einträge öffnen und lesen per Tastatur, live in beiden Fenstern 
   await publish('Turnier um acht');
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const first = await context.newPage();

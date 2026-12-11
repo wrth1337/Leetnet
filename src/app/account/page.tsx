@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 import { headerUserOf } from '@/app/header-user';
 import { requireAccount } from '@/app/auth-http';
+import { labelGroups } from '@/domain/group-name';
 import { isAdmin } from '@/domain/permissions';
 import { readSeat } from '@/server/accounts/seat';
 import { isBuiltInAdmin } from '@/server/accounts/settings';
 import { readPartyName } from '@/server/party-name';
+import { isPartEnabled } from '@/server/features';
 import { listNavigationPages } from '@/server/pages';
 import { AccountPage } from '@/ui/account-page';
 import { SiteShell } from '@/ui/components/site-shell';
 
-export const metadata: Metadata = { title: 'Mein Konto' };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await currentTexts()).account.title });
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ logout?: string | string[] }>;
@@ -17,8 +20,9 @@ export default async function Page({ searchParams }: {
   const account = await requireAccount();
   const { logout } = await searchParams;
   const partyName = await readPartyName();
+  const language = await currentLanguage();
   return (
-    <SiteShell page="account" user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages()}>
+    <SiteShell page="account" user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <AccountPage
         accountId={account.id}
         nickname={account.nickname}
@@ -28,9 +32,10 @@ export default async function Page({ searchParams }: {
         notificationSound={account.notificationSound}
         firstName={account.firstName}
         lastName={account.lastName}
-        groups={account.groups.map(({ name, color }) => ({ name, color }))}
+        groups={labelGroups(language, account.groups).map(({ name, color }) => ({ name, color }))}
         isAdmin={isAdmin(account)}
         logoutFailed={logout === 'failed'}
+        notifies={await isPartEnabled('notifications')}
       />
     </SiteShell>
   );

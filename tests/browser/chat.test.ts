@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Page } from 'playwright';
+import type { Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
+import { mainNavigation } from '../fixtures/navigation';
 import { openSidebar, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -33,13 +35,13 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
     VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}', 'catppuccin-mocha'), ('Pixel', 'Paul', 'Pixel', '${hash}', 'cs16')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(page, origin, 'Tina', 'Passwort-Chat-1');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), ['Startseite', 'Chat', 'Dateien', 'Ankündigungen']);
+  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), mainNavigation);
   await Promise.all([page.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
 
   assert.equal(await navigation.getByRole('link', { name: 'Chat', exact: true }).getAttribute('aria-current'), 'page');
@@ -99,7 +101,7 @@ test('Zwei Fenster schreiben in „Allgemein“ und sehen die Nachrichten des an
     SELECT a.id, r.id, gen_random_uuid(), 'Alt ' || n, CURRENT_TIMESTAMP - interval '1 hour' + n * interval '1 second'
     FROM accounts a, chat_rooms r, generate_series(1, 25) n WHERE a.nickname = 'Pixel' AND r.is_system`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const open = async (nickname: string) => {
@@ -190,7 +192,7 @@ test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst
     VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}', 'active'), ('Pixel', 'Paul', 'Pixel', '${hash}', 'active'),
            ('Weg', 'Willi', 'Weg', '${hash}', 'disabled')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const open = async (nickname: string) => {
@@ -285,7 +287,7 @@ test('Eine neue Nachricht schiebt ihren Chat in der Liste nach oben, und die Suc
     SELECT a.id, r.id, gen_random_uuid(), 'Moin zusammen' FROM accounts a, chat_rooms r
     WHERE a.nickname = 'Pixel' AND r.is_system`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const open = async (nickname: string) => {
@@ -337,7 +339,7 @@ test('Ein per Tastatur gesetzter Favorit steht oben, gilt in allen Fenstern des 
     VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}'), ('Pixel', 'Paul', 'Pixel', '${hash}');
     INSERT INTO chat_rooms (name, created_at) VALUES ('Zelt', '2025-01-01Z')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   // Zelt is readable for admins only, so both accounts get access through a group.
   await sql(`INSERT INTO groups (name) VALUES ('Camp');
@@ -423,7 +425,7 @@ test('Ein per Tastatur gesetzter Favorit steht oben, gilt in allen Fenstern des 
 test('Ein abgemeldeter Besucher landet beim Aufruf des Chats bei der Anmeldung.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -440,7 +442,7 @@ test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue 
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
 
   const tina = await (await browser.newContext()).newPage();

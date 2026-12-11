@@ -1,8 +1,9 @@
 'use client';
 
+import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ButtonLink } from '@/ui/components/button';
+import { Button, ButtonLink } from '@/ui/components/button';
 import { RowMenu } from '@/ui/components/row-menu';
 import { StatusDot } from '@/ui/components/status-dot';
 import { EditIcon, MoveDownIcon, MoveUpIcon, PagesIcon, TrashIcon } from '@/ui/icons';
@@ -13,12 +14,15 @@ import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
 import { EmptyState } from '@/ui/components/empty-state';
 import { AppLink } from '@/ui/components/app-link';
+import { PageReaders } from '@/ui/page-readers';
+import type { GroupColor } from '@/domain/group-colors';
 
 type PageRow = DialogPage & {
   authorName: string; updatedAt: string; inNavigation: boolean;
   // Set for subpages.
   parentTitle: string | null;
   canMoveUp: boolean; canMoveDown: boolean;
+  readers: readonly { id: string; name: string; color: GroupColor }[];
 };
 type Status = 'saved';
 
@@ -35,11 +39,15 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
 }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<DialogPage | null>(null);
+  // Switched off, the view only shows: the server refuses every change.
+  const locked = !useFeatures().has('pages');
 
   return (
     <>
       <AdminHeader view="pages" count={pages?.length}
-        action={<ButtonLink variant="primary" href="/admin/pages/new">Neue Seite</ButtonLink>} />
+        action={locked
+          ? <Button variant="primary" type="button" disabled>Neue Seite</Button>
+          : <ButtonLink variant="primary" href="/admin/pages/new">Neue Seite</ButtonLink>} />
       <section className="admin-section" id="admin-pages" aria-label="Seiten">
         {navigationStatus === 'saved' && <Notice kind="success">Die Navigation wurde gespeichert.</Notice>}
         {orderStatus === 'saved' && <Notice kind="success">Die Reihenfolge wurde gespeichert.</Notice>}
@@ -64,6 +72,7 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
                     <th scope="row" className={page.parentTitle === null ? undefined : 'subpage-title'}>
                       <AppLink href={`/pages/${page.id}`}>{page.title}</AppLink>
                       {page.parentTitle !== null && <span className="visually-hidden"> (Unterseite von {page.parentTitle})</span>}
+                      <PageReaders readers={page.readers} />
                     </th>
                     <td data-label="Autor">{page.authorName}</td>
                     <td data-label="Zuletzt geändert">{page.updatedAt}</td>
@@ -73,7 +82,7 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
                         : <StatusDot>Nicht in der Navigation</StatusDot>}
                     </td>
                     <td className="data-actions">
-                      <RowMenu name={page.title}>
+                      {!locked && <RowMenu name={page.title}>
                         <li>
                           <AppLink href={`/admin/pages/${page.id}/edit`} aria-label={`Bearbeiten: ${page.title}`}><EditIcon />Bearbeiten</AppLink>
                         </li>
@@ -100,7 +109,7 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
                             <TrashIcon />Löschen
                           </button>
                         </li>
-                      </RowMenu>
+                      </RowMenu>}
                     </td>
                   </tr>
                 ))}

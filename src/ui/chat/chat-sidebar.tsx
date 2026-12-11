@@ -13,14 +13,17 @@ import { useRealtime } from '@/ui/realtime/connection';
 import { ChatConnectionStatus } from './chat-connection-status';
 import { ChatEntry } from './chat-entry';
 import { useChats } from './chat-list-context';
-import { FavoriteButton, favoriteFailed } from './favorite-button';
+import { FavoriteButton } from './favorite-button';
 import { PersonSearch } from './person-search';
 import { useUnreadChats } from './unread-chats';
 import { useNow } from '@/ui/components/use-now';
 import { EmptyState } from '@/ui/components/empty-state';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 // The left column: the chat list, or the person search while a new chat is being started.
 export function ChatSidebar({ ownId }: { ownId: string }) {
+  const language = useLanguage();
+  const texts = useTexts().chat;
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const { chats, setFavorite } = useChats();
@@ -54,7 +57,7 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
   useEffect(() => {
     if (searching || !returnFocus.current) return;
     returnFocus.current = false;
-    sidebar.current?.querySelector<HTMLButtonElement>('button[aria-label="Neuer Chat"]')?.focus();
+    sidebar.current?.querySelector<HTMLButtonElement>('[data-new-chat]')?.focus();
   }, [searching]);
 
   useLayoutEffect(() => {
@@ -84,7 +87,7 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
           name={entryName(entry)}
           avatar={entry.kind === 'room' ? <RoomIcon /> : entry.partner.initials}
           avatarId={entry.kind === 'room' ? undefined : entry.partner.id}
-          preview={previewText(entry, ownId)}
+          preview={previewText(language, entry, ownId)}
           removed={entry.lastMessage?.body === null}
           time={entry.lastMessage?.createdAt}
           now={now}
@@ -116,15 +119,15 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
       {searching ? <PersonSearch onSelect={select} onBack={back} /> : (
         <>
           <div className="chat-sidebar-head">
-            <h2 id="chat-list-title">Chats</h2>
-            <IconButton variant="ghost" size="sm" label="Neuer Chat" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
+            <h2 id="chat-list-title">{texts.sidebar.chats}</h2>
+            <IconButton variant="ghost" size="sm" label={texts.sidebar.newChat} data-new-chat aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <NewChatIcon />
             </IconButton>
           </div>
           {/* The conversation head shows the status; narrow screens hide it behind the list, but not a lost sign-in. */}
           {status === 'signed-out' && <div className="chat-list-signed-out"><ChatConnectionStatus /></div>}
           <SearchField
-            id="chat-search" label="Chats durchsuchen" value={query}
+            id="chat-search" label={texts.sidebar.search} value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Escape') return;
@@ -133,16 +136,16 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
             }}
           />
           <div className="chat-list">
-            {failed && <Notice kind="error">{favoriteFailed}</Notice>}
+            {failed && <Notice kind="error">{texts.favorite.failed}</Notice>}
             {favorites.length > 0 && (
               <>
-                <h3 id="chat-favorites-title" className="chat-section-title">Favoriten</h3>
+                <h3 id="chat-favorites-title" className="chat-section-title">{texts.sidebar.favorites}</h3>
                 {entries(favorites, 'chat-favorites-title')}
-                {others.length > 0 && <h3 id="chat-others-title" className="chat-section-title">Alle Chats</h3>}
+                {others.length > 0 && <h3 id="chat-others-title" className="chat-section-title">{texts.sidebar.allChats}</h3>}
               </>
             )}
             {others.length > 0 && entries(others, favorites.length > 0 ? 'chat-others-title' : 'chat-list-title')}
-            {matches.length === 0 && <EmptyState compact role="status" className="chat-empty">Keine Chats zu „{query.trim()}“ gefunden.</EmptyState>}
+            {matches.length === 0 && <EmptyState compact role="status" className="chat-empty">{texts.sidebar.noMatches(query.trim())}</EmptyState>}
           </div>
         </>
       )}

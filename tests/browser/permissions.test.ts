@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
@@ -13,7 +13,7 @@ test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein M
     INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, i.participant_group_id FROM accounts a CROSS JOIN installation i WHERE a.nickname = 'Koch'`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -100,7 +100,7 @@ test('Beim Wechsel zwischen Gruppen springen weder Seitenhöhe noch Scrollpositi
     INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, g.id FROM accounts a, groups g WHERE g.name = 'Einzeln' AND a.nickname = 'Mitglied1'`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
 
@@ -168,7 +168,7 @@ test('Der Dialog „Mitglieder verwalten“ listet alle Konten sortier- und durc
     INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, g.id FROM accounts a, groups g WHERE g.name = 'Viele' AND a.nickname <> 'Admin' AND a.nickname <> 'Extern'`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
@@ -232,7 +232,7 @@ test('In der schmalen Ansicht öffnet die Gruppe als eigene Ansicht mit „Zurü
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
@@ -267,7 +267,7 @@ test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga in
     INSERT INTO chat_room_grants (room_id, group_id, access)
     SELECT r.id, g.id, 'write' FROM chat_rooms r, groups g WHERE r.name = 'Orga intern' AND g.name = 'Orga'`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { AppLink } from './app-link';
 
 // The last crumb is the current view; it has no `href`.
@@ -18,10 +21,11 @@ export function ViewHeader({ crumbs, title, titleId, level = 1, count, badge, ac
   children?: ReactNode;
 }) {
   const Heading = level === 1 ? 'h1' : 'h2';
+  const texts = useTexts().common;
   return (
     <header className="view-header">
       {crumbs && (
-        <nav className="view-breadcrumb" aria-label="Brotkrumenpfad">
+        <nav className="view-breadcrumb" aria-label={texts.breadcrumb}>
           <ol>
             {crumbs.map((crumb, index) => (
               <li key={index} aria-current={index === crumbs.length - 1 ? 'page' : undefined}>

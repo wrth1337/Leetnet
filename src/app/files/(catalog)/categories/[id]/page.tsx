@@ -1,3 +1,5 @@
+import { featureOffMetadata } from '@/app/feature-off';
+import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { currentAccount, requireAccount } from '@/app/auth-http';
@@ -14,12 +16,15 @@ async function findCategory(account: Parameters<typeof listVisibleCategories>[0]
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
+  if (!await isFeatureEnabled('files')) return featureOffMetadata();
   const account = await currentAccount();
   if (!account) return {};
-  return { title: (await findCategory(account, props))?.name ?? notFoundTitle };
+  return { title: (await findCategory(account, props))?.name ?? await notFoundTitle() };
 }
 
 export default async function Page(props: Props) {
+  // The layout shows that the area is switched off.
+  if (!await isFeatureEnabled('files')) return null;
   const account = await requireAccount();
   const category = await findCategory(account, props);
   if (!category) notFound();

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
+import { mainNavigation } from '../fixtures/navigation';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -24,7 +26,7 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${hash}', 'cs16')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 500 } });
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
@@ -32,7 +34,7 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
   const sidebar = page.locator('.app-sidebar');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
   const admin = page.getByRole('navigation', { name: 'Verwaltung' });
-  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), ['Startseite', 'Chat', 'Dateien', 'Ankündigungen']);
+  assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), mainNavigation);
   assert.deepEqual(await admin.getByRole('link').allInnerTexts(),
     ['Einstellungen', 'Teilnehmer', 'Rechte', 'Chaträume', 'Dateiablage', 'Seiten', 'Ankündigungen']);
   assert.equal(await page.getByRole('button', { name: 'Menü', exact: true }).count(), 0); // narrow screens only

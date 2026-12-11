@@ -1,8 +1,8 @@
 // Takes the screenshots that the ui-review agent compares with docs/design-system.md. Not part of a test suite;
 // start it with `npm run ui:screenshots -- <view>...`.
 //
-// A view is `[admin:|participant:|visitor:]<path>[>><name>]...`. The role defaults to admin; the buttons, links
-// or options named after `>>` are clicked one after the other before the picture is taken, for dialogs, menus and
+// A view is `[admin:|participant:|visitor:]<path>[>><name>]...`. The role defaults to admin; the buttons, links,
+// radio buttons, switches or options named after `>>` are clicked one after the other before the picture is taken, for dialogs, menus and
 // the narrow sidebar; if that opens a file selection, a small file is chosen. Such a
 // picture shows the viewport only, because overlays cover no more than that; the others show the whole page.
 // `>>=import` and `>>=import-faulty` write a CSV into the account import (then `>>Vorschau`, `>>Anlegen`; creating
@@ -12,8 +12,8 @@
 //
 // The data below gives every view something to show. The ids are stable because each run starts from a fresh copy:
 // accounts 1 Admin, 2 Tina (the participant), 3 Max, 4 a long nickname, 5 a disabled one; groups "Turnierleitung" (green),
-// "Küche" and "Netzwerk und Technik" beside the built-in ones, all three with Tina; chat rooms 1 "Allgemein" and 2 "Turniere"; pages 1 (with subpage 2) and 3;
-// announcement 4 with comments; Tina and Max share a seat, the long nickname has a long one, Admin has none; file categories 1 "Patches" (two files, participants download), 2 "Orga-Material"
+// "Küche" and "Netzwerk und Technik" beside the built-in ones, all three with Tina; chat rooms 1 "Allgemein" and 2 "Turniere"; pages 1 (with subpage 2, readable only by "Küche", the fourth group) and 3 (readable only by "Turnierleitung" and "Netzwerk und Technik");
+// announcement 4 (for everyone) with comments, 5 for "Turnierleitung" and "Netzwerk und Technik", 6 withdrawn and only for "Küche"; Tina and Max share a seat, the long nickname has a long one, Admin has none; file categories 1 "Patches" (two files, participants download), 2 "Orga-Material"
 // (admins only, one file) and 3 with a long name (participants upload, empty, with an unfinished upload of Tina that the upload
 // panel offers to continue). Room 1 ends with file links: an available one, one Tina may not download and one
 // to a deleted file. Tina's bell has a new announcement and two new conversations (one bundled, one from the long
@@ -22,6 +22,28 @@
 // From the first view of exactly "/admin/files/downloads" or "/files/categories/1" on, three large downloads of
 // patch-1.2.zip run, two of Tina (her limit) and one of the long nickname; ask for "/admin/files/downloads?empty"
 // before them to see the list empty.
+// "/schedule" has a past, a running and two later items, one of them on the next day. The home page shows the last
+// three of them; from the first view of "/?no-schedule" on there are none.
+// From the first view of "/?features-off" on chat, files and tournaments are switched off, from "/?features-off-more"
+// on announcements and pages too; "/?features-on" switches everything on again.
+// Everything is in German; from the first view of "/?english" on every account and visitor reads English, until
+// "/?german".
+// "/tournaments" has four: 1 open with Tina, Max, the long nickname and the disabled account, 2 open and empty with a
+// long title, 3 full with registration closed, 4 cancelled. 5 and 6 are team tournaments: in 5 Tina is captain of the
+// complete team "Null Pointer" (with Max, Admin invited) beside an open, incomplete team with a long name; in 6 Tina has
+// no team and an invitation from Max, which is also new in her bell.
+// 3 has a draw that is not started yet (bracket tab: seeding and preview for the admin). 7 is running with five
+// entries, byes and a match for third place: match 1 is decided, 4 (final) and 5 (third place) wait. Match 2 (Admin
+// against the long nickname) is disputed, so the admin is told above the tournament. In match 3 Max reported and Tina
+// has to confirm: "Dein Spiel" above the tree and a new entry in her bell.
+// `>>#<id>=<value>` fills the field with that id, e.g. `/tournaments/7/bracket?match=1>>#correct-home=1>>#correct-away=3>>Ergebnis
+// korrigieren` for the dialog naming the dependent matches. From the first view of "/tournaments/7/participants?dropped-out"
+// on, Max has dropped out of 7 and Tina won match 3 by walkover.
+// 8 is a running round robin of five (tab "table"): two matchdays played, one result waits for Tina. 9 is a group
+// stage (tabs "groups" and "bracket") with two groups of three, Lea dropped out and one match open; from the first view
+// of "/tournaments/9/groups?played" on every group match is played, so the admin can start the knockout.
+// 10 is a running leaderboard by time with three attempts each: Tina has one valid and one open attempt ("Dein Spiel"
+// offers a third), two attempts wait for the admin.
 // From the first view of "/announcements?many" on there are 25 older announcements, so the overview offers
 // "Weitere laden"; ask for "/announcements" before it to see the short list.
 import assert from 'node:assert/strict';
@@ -31,9 +53,11 @@ import { mkdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { chromium, type BrowserContext } from 'playwright';
+import type { BrowserContext } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { skins } from '../../src/domain/skins';
+import { roundRobinSchedule } from '../../src/domain/tournament-groups';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -49,9 +73,25 @@ const imports: Record<string, string> = {
 Lara;Lang;Ein viel zu langer Platzname;Gibtsnicht
 `,
 };
+// Visiting one of these switches exactly the named areas off, for it and every later view.
+const featureViews: Record<string, string> = {
+  '/?features-off': 'chat,files,tournaments',
+  '/?features-off-more': 'chat,files,tournaments,announcements,pages',
+  '/?features-on': '',
+};
+const languageViews: Record<string, string> = { '/?english': 'en', '/?german': 'de' };
 const widths = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
 const nicknames = { admin: 'Admin', participant: 'Tina', visitor: null };
 const folder = fileURLToPath(new URL('../../.cache/ui-review/', import.meta.url));
+
+// The matches of one group of the accounts `members`, in the order of their seeds.
+const groupMatches = (tournament: number, group: number, members: number[]) => roundRobinSchedule(members.length)
+  .map(({ matchday, position, home, away }) => `
+INSERT INTO tournament_matches (tournament_id, group_number, round, position, home_entry_id, away_entry_id)
+  SELECT ${tournament}, ${group}, ${matchday}, ${position}, h.id, a.id FROM tournament_entries h, tournament_entries a
+  WHERE h.tournament_id = ${tournament} AND h.account_id = ${members[home]}
+    AND a.tournament_id = ${tournament} AND a.account_id = ${members[away]};`)
+  .join('');
 
 const seed = `
 INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)
@@ -81,6 +121,8 @@ INSERT INTO pages (author_id, title, body, navigation_added_at)
 VALUES (1, 'Anreise und Parken', E'## Anreise\\n\\nDie Halle liegt am **Nordring 12**.\\n\\n- Parken hinter der Halle\\n- Einlass ab 16 Uhr\\n\\n[Karte](https://example.test/karte)', CURRENT_TIMESTAMP);
 INSERT INTO pages (author_id, title, body, parent_id) VALUES (1, 'Schlafplätze', 'Feldbetten stehen im Nebenraum.', 1);
 INSERT INTO pages (author_id, title, body, navigation_added_at) VALUES (1, 'Turnierplan', 'Samstag ab 12 Uhr.', CURRENT_TIMESTAMP);
+INSERT INTO page_readers (page_id, group_id) SELECT 3, id FROM groups WHERE name IN ('Turnierleitung', 'Netzwerk und Technik');
+INSERT INTO page_readers (page_id, group_id) SELECT 2, id FROM groups WHERE name = 'Küche';
 INSERT INTO announcements (author_id, title, body)
 VALUES (1, 'Pizza kommt um 19 Uhr', 'Bestellungen bis **18 Uhr** an der Theke abgeben.');
 INSERT INTO announcement_comments (announcement_id, author_id, body)
@@ -114,6 +156,105 @@ VALUES (1, 'patch-1.2.zip', gen_random_uuid(), 19812345678, 'application/zip', s
 INSERT INTO upload_sessions (account_id, category_id, file_name, mime_type, storage_key, source_last_modified, declared_size, received_bytes)
 VALUES (2, 3, 'turnier-mods-komplett.zip', 'application/zip', gen_random_uuid(), CURRENT_TIMESTAMP, 19812345678, 7340032000),
        (4, 3, 'Aufzeichnung_Finale_Samstagabend_in_voller_Laenge_unbearbeitet.mkv', 'video/x-matroska', gen_random_uuid(), CURRENT_TIMESTAMP, 4200000000, 0);
+INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, location, game_mode, rules, cancelled_at, created_by) VALUES
+  ('Mario Kart 8', 'knockout', 8, CURRENT_TIMESTAMP + interval '1 day', CURRENT_TIMESTAMP + interval '20 hours', 'Großer Saal, Tisch 4', 'Best of 3',
+    E'Gespielt wird mit **Standardeinstellungen**.\\n\\n- Bringt eigene Controller mit.\\n- Wer 5 Minuten zu spät kommt, scheidet aus.', NULL, 1),
+  ('Das große Nachtturnier der Retro-Spiele mit einem sehr langen Namen', 'knockout', 64, CURRENT_TIMESTAMP + interval '2 days', CURRENT_TIMESTAMP + interval '2 days', NULL, NULL, '', NULL, 1),
+  ('Tischkicker', 'knockout', 4, CURRENT_TIMESTAMP + interval '3 hours', CURRENT_TIMESTAMP - interval '1 hour', 'Foyer', NULL, '', NULL, 1),
+  ('Armdrücken', 'knockout', 16, CURRENT_TIMESTAMP + interval '5 hours', CURRENT_TIMESTAMP + interval '5 hours', NULL, NULL, '', CURRENT_TIMESTAMP, 1);
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id)
+  SELECT 1, 'solo', id FROM accounts WHERE id IN (2, 3, 4, 5);
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id)
+  SELECT 3, 'solo', id FROM accounts WHERE id IN (1, 3, 4, 5);
+INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, entry_kind, team_size, substitutes, created_by) VALUES
+  ('CS2 2 gegen 2', 'knockout', 8, CURRENT_TIMESTAMP + interval '1 day', CURRENT_TIMESTAMP + interval '20 hours', 'team', 2, 2, 1),
+  ('Rocket League', 'knockout', 8, CURRENT_TIMESTAMP + interval '2 days', CURRENT_TIMESTAMP + interval '2 days', 'team', 3, 0, 1);
+-- A new team and its captain go in with one statement, as the captain has to be a member at its end.
+WITH team AS (
+  INSERT INTO tournament_teams (tournament_id, name, open, captain_id) VALUES (5, 'Null Pointer', false, 2) RETURNING id
+)
+INSERT INTO tournament_team_members (team_id, tournament_id, account_id) SELECT id, 5, v.account FROM team, (VALUES (2), (3)) AS v(account);
+WITH team AS (
+  INSERT INTO tournament_teams (tournament_id, name, open, captain_id) VALUES (5, 'Kompilierfehler am Freitag', true, 4) RETURNING id
+)
+INSERT INTO tournament_team_members (team_id, tournament_id, account_id) SELECT id, 5, 4 FROM team;
+WITH team AS (
+  INSERT INTO tournament_teams (tournament_id, name, open, captain_id) VALUES (6, 'Boost Brigade', false, 3) RETURNING id
+)
+INSERT INTO tournament_team_members (team_id, tournament_id, account_id) SELECT id, 6, 3 FROM team;
+INSERT INTO tournament_entries (tournament_id, entry_kind, team_id) VALUES (5, 'team', 1);
+INSERT INTO tournament_team_invitations (team_id, tournament_id, account_id, invited_by) VALUES (1, 5, 1, 2), (3, 6, 2, 3);
+UPDATE tournament_entries SET seed = account_id - (CASE account_id WHEN 1 THEN 0 ELSE 1 END) WHERE tournament_id = 3;
+UPDATE tournaments SET drawn_entries = 4 WHERE id = 3;
+INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, location, third_place, drawn_entries, started_at, created_by) VALUES
+  ('Trackmania', 'knockout', 8, CURRENT_TIMESTAMP - interval '1 hour', CURRENT_TIMESTAMP - interval '2 hours', 'Großer Saal', true, 5, CURRENT_TIMESTAMP - interval '1 hour', 1);
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id, seed) SELECT 7, 'solo', id, id FROM accounts WHERE id BETWEEN 1 AND 5;
+INSERT INTO tournament_matches (tournament_id, round, position, third_place, home_entry_id, away_entry_id)
+SELECT 7, v.round, v.position, v.third,
+  (SELECT id FROM tournament_entries WHERE tournament_id = 7 AND seed = v.home),
+  (SELECT id FROM tournament_entries WHERE tournament_id = 7 AND seed = v.away)
+FROM (VALUES (1, 1, false, 4, 5), (2, 0, false, 1, 4), (2, 1, false, 2, 3), (3, 0, false, NULL::int, NULL::int), (3, 0, true, NULL, NULL))
+  AS v(round, position, third, home, away);
+UPDATE tournament_matches SET home_score = 2, away_score = 1, decided_by = 1, decided_at = CURRENT_TIMESTAMP - interval '20 minutes'
+WHERE tournament_id = 7 AND round = 1;
+INSERT INTO tournament_match_reports (match_id, side, reported_by, home_score, away_score, reported_at, disputed_by, disputed_at, dispute_reason)
+SELECT id, 'away', 4, 0, 2, CURRENT_TIMESTAMP - interval '10 minutes', 1, CURRENT_TIMESTAMP - interval '5 minutes',
+  'Die zweite Runde zählt nicht, mein Controller war leer.'
+FROM tournament_matches WHERE tournament_id = 7 AND round = 2 AND position = 0;
+INSERT INTO tournament_match_reports (match_id, side, reported_by, home_score, away_score, reported_at)
+SELECT id, 'away', 3, 1, 2, CURRENT_TIMESTAMP - interval '2 minutes'
+FROM tournament_matches WHERE tournament_id = 7 AND round = 2 AND position = 1;
+INSERT INTO tournament_round_times (tournament_id, round_key, starts_at) VALUES
+  (7, 'semifinal', CURRENT_TIMESTAMP + interval '30 minutes'), (7, 'final', CURRENT_TIMESTAMP + interval '2 hours');
+
+INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+  SELECT 'Lea', 'Lea', 'Lindner', password_hash FROM accounts WHERE id = 1;
+INSERT INTO tournaments (title, format, max_participants, group_count, advancing, starts_at, registration_closes_at, third_place, drawn_entries, started_at, created_by) VALUES
+  ('FIFA-Liga', 'round_robin', 8, NULL, NULL, CURRENT_TIMESTAMP - interval '1 hour', CURRENT_TIMESTAMP - interval '2 hours', false, 5, CURRENT_TIMESTAMP - interval '1 hour', 1),
+  ('Beachvolleyball', 'groups', 8, 2, 2, CURRENT_TIMESTAMP - interval '1 hour', CURRENT_TIMESTAMP - interval '2 hours', true, 6, CURRENT_TIMESTAMP - interval '1 hour', 1);
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id, seed, group_number) SELECT 8, 'solo', id, id, 1 FROM accounts WHERE id BETWEEN 1 AND 5;
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id, seed, group_number)
+  SELECT 9, 'solo', id, id, CASE WHEN id IN (1, 4, 5) THEN 1 ELSE 2 END FROM accounts WHERE id BETWEEN 1 AND 6;
+${groupMatches(8, 1, [1, 2, 3, 4, 5])}
+${groupMatches(9, 1, [1, 4, 5])}
+${groupMatches(9, 2, [2, 3, 6])}
+-- In the league the first two matchdays are played, with one draw; Tina's next match is reported by her opponent.
+UPDATE tournament_matches SET home_score = 3, away_score = 1, decided_by = 1, decided_at = CURRENT_TIMESTAMP - interval '30 minutes'
+  WHERE tournament_id = 8 AND round <= 2;
+UPDATE tournament_matches SET away_score = 3
+  WHERE id = (SELECT min(id) FROM tournament_matches WHERE tournament_id = 8);
+INSERT INTO tournament_match_reports (match_id, side, reported_by, home_score, away_score, reported_at)
+  SELECT m.id, CASE WHEN h.account_id = 2 THEN 'away' ELSE 'home' END,
+    CASE WHEN h.account_id = 2 THEN a.account_id ELSE h.account_id END, 2, 4, CURRENT_TIMESTAMP - interval '2 minutes'
+  FROM tournament_matches m JOIN tournament_entries h ON h.id = m.home_entry_id JOIN tournament_entries a ON a.id = m.away_entry_id
+  WHERE m.tournament_id = 8 AND m.decided_at IS NULL AND 2 IN (h.account_id, a.account_id)
+  ORDER BY m.round LIMIT 1;
+INSERT INTO tournament_round_times (tournament_id, round_key, starts_at) VALUES
+  (8, 'matchday_3', CURRENT_TIMESTAMP + interval '20 minutes'), (9, 'matchday_2', CURRENT_TIMESTAMP + interval '40 minutes'),
+  (9, 'semifinal', CURRENT_TIMESTAMP + interval '3 hours');
+-- In the group stage Lea has dropped out and group A is played; one match of group B is open.
+UPDATE tournament_entries SET withdrawn_by = 1, withdrawn_at = CURRENT_TIMESTAMP WHERE tournament_id = 9 AND account_id = 6;
+UPDATE tournament_matches m SET walkover = CASE WHEN h.account_id = 6 THEN 'away' ELSE 'home' END, decided_by = 1, decided_at = CURRENT_TIMESTAMP
+  FROM tournament_entries h, tournament_entries a
+  WHERE h.id = m.home_entry_id AND a.id = m.away_entry_id AND m.tournament_id = 9 AND 6 IN (h.account_id, a.account_id);
+UPDATE tournament_matches SET home_score = 21, away_score = 15, decided_by = 1, decided_at = CURRENT_TIMESTAMP - interval '15 minutes'
+  WHERE tournament_id = 9 AND group_number = 1;
+
+INSERT INTO tournaments (title, format, scoring, attempt_limit, max_participants, starts_at, registration_closes_at, location, started_at, created_by) VALUES
+  ('Riesen-Jenga', 'leaderboard', 'time', 3, NULL, CURRENT_TIMESTAMP - interval '1 hour', CURRENT_TIMESTAMP - interval '1 hour', 'Foyer', CURRENT_TIMESTAMP - interval '50 minutes', 1);
+INSERT INTO tournament_entries (tournament_id, entry_kind, account_id) SELECT 10, 'solo', id FROM accounts WHERE id IN (1, 2, 3, 4, 6);
+INSERT INTO tournament_attempts (tournament_id, entry_id, value, reported_by, reported_at, status, decided_by, decided_at)
+  SELECT 10, e.id, v.value, v.account, CURRENT_TIMESTAMP - v.age * interval '1 minute', v.status,
+    CASE WHEN v.status <> 'open' THEN 1 END, CASE WHEN v.status <> 'open' THEN CURRENT_TIMESTAMP END
+  FROM (VALUES (2, 6530, 40, 'accepted'), (3, 5875, 30, 'accepted'), (4, 12010, 25, 'accepted'), (3, 3000, 20, 'rejected'),
+    (2, 5990, 5, 'open'), (4, 11000, 2, 'open')) AS v(account, value, age, status)
+  JOIN tournament_entries e ON e.tournament_id = 10 AND e.account_id = v.account;
+
+INSERT INTO schedule_items (title, starts_at, ends_at, location, description, author_id) VALUES
+  ('Aufbau und Einlass', CURRENT_TIMESTAMP - interval '5 hours', CURRENT_TIMESTAMP - interval '3 hours', 'Foyer', '', 1),
+  ('CS2-Turnier: Gruppenphase', CURRENT_TIMESTAMP - interval '30 minutes', CURRENT_TIMESTAMP + interval '2 hours', 'Halle, Reihe A bis C', 'Teams melden sich **15 Minuten** vorher bei der Turnierleitung.', 1),
+  ('Pizzabestellung', CURRENT_TIMESTAMP + interval '3 hours', NULL, NULL, '', 1),
+  ('Frühstück für alle, die durchgemacht haben oder gerade erst wieder aufgestanden sind', CURRENT_TIMESTAMP + interval '1 day', CURRENT_TIMESTAMP + interval '1 day 2 hours', 'Küche im Erdgeschoss, hinter dem Getränkelager', '- Brötchen\n- Kaffee', 1);
 `;
 
 // Runs after the seed, so this content is younger than the accounts and counts as new for them.
@@ -131,6 +272,14 @@ JOIN direct_conversations c ON c.first_account_id = 2 AND c.second_account_id = 
 ORDER BY v.position;
 INSERT INTO announcements (author_id, title, body, created_at)
 VALUES (1, 'Siegerehrung am Sonntag um 14 Uhr', 'Alle Turnierteams treffen sich in der Halle.', clock_timestamp());
+INSERT INTO announcement_audience (announcement_id, group_id)
+SELECT currval('content_ids'), id FROM groups WHERE name IN ('Turnierleitung', 'Netzwerk und Technik');
+WITH helpers AS (
+  INSERT INTO announcements (author_id, title, body, created_at, withdrawn_at)
+  VALUES (1, 'Helferessen am Freitag', 'Um 19 Uhr hinter der Theke.', clock_timestamp() - interval '1 day', clock_timestamp())
+  RETURNING id
+)
+INSERT INTO announcement_audience (announcement_id, group_id) SELECT helpers.id, g.id FROM helpers, groups g WHERE g.name = 'Küche';
 INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at)
 SELECT v.sender, v.room, gen_random_uuid(), v.body, clock_timestamp()
 FROM (VALUES
@@ -168,7 +317,7 @@ test('screenshots for the UI review', async (t) => {
   const picture = Buffer.alloc(482_000);
   Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64').copy(picture);
   writeFileSync(join(filesDir, 'content', await installation.sql("SELECT storage_key FROM files WHERE name = 'karte.png'")), picture);
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium();
   t.after(() => browser.close());
 
   const sessions = new Map<string, BrowserContext>();
@@ -253,14 +402,40 @@ test('screenshots for the UI review', async (t) => {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   const rows: string[] = [];
+  let language = 'de';
   for (const [index, { view, role, path, click }] of views.entries()) {
     const context = await contextFor(role);
+    if (languageViews[path]) {
+      language = languageViews[path];
+      await installation.sql(`UPDATE accounts SET language = '${language}'`);
+    }
+    await context.addCookies([{ name: 'lantern-language', value: language, url: origin }]);
     if (path === '/admin/files/downloads' || path === '/files/categories/1') await startDownloads();
     if (path === '/announcements?many') await addOlderAnnouncements();
+    if (path === '/?no-schedule') await installation.sql('DELETE FROM schedule_items');
+    const switchedOff = featureViews[path];
+    if (switchedOff !== undefined) await installation.sql(`UPDATE installation SET disabled_features = '{${switchedOff}}'`);
+    if (path === '/tournaments/9/groups?played') {
+      await installation.sql(`
+        UPDATE tournament_matches SET home_score = 21, away_score = 19, decided_by = 1, decided_at = CURRENT_TIMESTAMP
+          WHERE tournament_id = 9 AND decided_at IS NULL;`);
+    }
+    if (path === '/tournaments/7/participants?dropped-out') {
+      await installation.sql(`
+        UPDATE tournament_entries SET withdrawn_by = 1, withdrawn_at = CURRENT_TIMESTAMP WHERE tournament_id = 7 AND seed = 3;
+        DELETE FROM tournament_match_reports WHERE match_id IN
+          (SELECT id FROM tournament_matches WHERE tournament_id = 7 AND round = 2 AND position = 1);
+        UPDATE tournament_matches SET walkover = 'home', decided_by = 1, decided_at = CURRENT_TIMESTAMP
+          WHERE tournament_id = 7 AND round = 2 AND position = 1;
+        UPDATE tournament_matches SET away_entry_id =
+            (SELECT id FROM tournament_entries WHERE tournament_id = 7 AND seed = CASE WHEN third_place THEN 3 ELSE 2 END)
+          WHERE tournament_id = 7 AND round = 3;`);
+    }
     let taken = 0;
     for (const size of widths) {
       for (const { id: skin } of skins) {
         await installation.sql('DELETE FROM chat_read_states');
+        await installation.sql('UPDATE tournament_team_invitations SET read_at = NULL');
         const page = await context.newPage();
         await page.setViewportSize(size);
         // A click that opens the file selection uploads a small file, so the upload panel can be seen.
@@ -286,6 +461,12 @@ test('screenshots for the UI review', async (t) => {
             await field.fill(imports[name.slice(1)]!);
             continue;
           }
+          if (name.startsWith('#')) {
+            const [id, value] = name.slice(1).split('=');
+            const field = page.locator(`#${id}`);
+            await (await interactive(field)).fill(value!);
+            continue;
+          }
           if (name === '@print') {
             await page.emulateMedia({ media: 'print' });
             continue;
@@ -297,6 +478,7 @@ test('screenshots for the UI review', async (t) => {
           const scope = await dialog.count() ? dialog : page;
           const target = scope.getByRole('button', { name: label, exact: true }).or(scope.getByRole('link', { name: label, exact: true }))
             .or(scope.getByRole('combobox', { name: label, exact: true })).or(scope.getByRole('option', { name: label, exact: true }))
+            .or(scope.getByRole('radio', { name: label, exact: true })).or(scope.getByRole('switch', { name: label, exact: true }))
             .filter({ visible: true }).first();
           // A dialog may still be loading what the click asks for.
           await target.waitFor({ timeout: 3_000 }).catch(() => {});

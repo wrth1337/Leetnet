@@ -14,6 +14,8 @@ import { Select } from '@/ui/components/select';
 import { ViewHeader, type Crumb } from '@/ui/components/view-header';
 import { useLeaveGuard } from '@/ui/components/leave-guard';
 import { useRouter } from 'next/navigation';
+import { GroupAudienceField } from '@/ui/group-audience-field';
+import type { GroupColor } from '@/domain/group-colors';
 
 const editorModes = [{ value: 'write', label: 'Schreiben' }, { value: 'preview', label: 'Vorschau' }] as const;
 
@@ -33,10 +35,20 @@ const kinds = {
   page: {
     noun: 'Die Seite', collection: '/pages', createAt: '/pages',
     newTitle: 'Seite verfassen', editTitle: 'Seite bearbeiten', newDocumentTitle: 'Neue Seite',
+    audience: {
+      legend: 'Lesbar für', everyone: 'Alle angemeldeten Konten', groupsLabel: 'Gruppen mit Leserecht',
+      help: 'Admins und der Autor lesen die Seite immer. Eine Unterseite ist nur lesbar, wenn auch ihre übergeordnete Seite es ist. '
+        + 'Wird die letzte gewählte Gruppe gelöscht, ist die Seite wieder für alle lesbar.',
+    },
   },
   announcement: {
     noun: 'Die Ankündigung', collection: '/announcements', createAt: '/announcements/create',
     newTitle: 'Ankündigung verfassen', editTitle: 'Ankündigung bearbeiten', newDocumentTitle: 'Neue Ankündigung',
+    audience: {
+      legend: 'Sichtbar für', everyone: 'Alle', groupsLabel: 'Empfängergruppen',
+      help: 'Admins und der Autor sehen die Ankündigung immer. Benachrichtigt werden nur die Empfänger. '
+        + 'Wird die letzte gewählte Gruppe gelöscht, wird die Ankündigung zurückgenommen.',
+    },
   },
 } as const;
 
@@ -54,7 +66,13 @@ const formatExamples: { input: string; result: ReactNode }[] = [
 // Only the admin editor of a page passes this; without it the assignment to a parent page stays unchanged.
 type Hierarchy = { options: { id: string; title: string }[]; parentId: string | null; hasSubpages: boolean; inNavigation: boolean };
 
-export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: {
+// The groups to choose from and those the page or announcement is restricted to.
+type Readers = { groups: { id: string; name: string; color: GroupColor }[]; selected: string[] };
+
+// One comparable value for the choice, whatever order the groups were ticked in.
+const readersKey = (restricted: boolean, selected: readonly string[]) => (restricted ? `groups:${[...selected].sort().join()}` : 'all');
+
+export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers }: {
   content?: { id: string; title: string; body: string };
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
@@ -62,16 +80,22 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: 
   // Where "Abbrechen" leads; without it the editor returns to the saved page or announcement, or to the home page.
   cancelHref?: string;
   hierarchy?: Hierarchy;
+  readers?: Readers;
 }) {
-  const { noun, collection, createAt, newTitle, editTitle, newDocumentTitle } = kinds[kind];
+  const { noun, collection, createAt, newTitle, editTitle, newDocumentTitle, audience } = kinds[kind];
   const [contentId, setContentId] = useState(content?.id);
   const [title, setTitle] = useState(content?.title ?? '');
   const [body, setBody] = useState(content?.body ?? '');
   const [parentId, setParentId] = useState(hierarchy?.parentId ?? '');
   // Saving a page as a subpage removes its menu entry, so the hint below must not outlive that.
   const [inNavigation, setInNavigation] = useState(hierarchy?.inNavigation ?? false);
+  const [restricted, setRestricted] = useState((readers?.selected.length ?? 0) > 0);
+  const [readerIds, setReaderIds] = useState(readers?.selected ?? []);
+  const readerChoice = readersKey(restricted, readerIds);
   // What the server holds; any difference to the fields is an unsaved change.
-  const [saved, setSaved] = useState({ title: content?.title ?? '', body: content?.body ?? '', parentId: hierarchy?.parentId ?? '' });
+  const [saved, setSaved] = useState({
+    title: content?.title ?? '', body: content?.body ?? '', parentId: hierarchy?.parentId ?? '', readerChoice,
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [preview, setPreview] = useState(false);
@@ -83,7 +107,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: 
   const edit = (change: () => void) => { change(); setMessage((current) => (current?.kind === 'ok' ? null : current)); };
   // A textarea counts a line break as one character; stored texts may still carry CRLF.
   const bodyLength = characterCount(normalizeLineBreaks(body));
-  const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId;
+  const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId || readerChoice !== saved.readerChoice;
   const heading = contentId ? editTitle : newTitle;
   const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
 
@@ -97,13 +121,17 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: 
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const sent = { title, body, parentId };
+    const sent = { title, body, parentId, readerChoice };
     setBusy(true);
     setMessage(null);
     try {
       const form = new FormData(event.currentTarget);
       // An untouched assignment is not sent, so saving text never undoes a change made elsewhere in the meantime.
       if (sent.parentId === saved.parentId) form.delete('parentId');
+      if (sent.readerChoice === saved.readerChoice) {
+        form.delete('readers');
+        form.delete('readerGroupIds');
+      }
       const response = await fetch(contentId ? `${collection}/${contentId}/update` : createAt, { method: 'POST', body: form });
       const data = await response.json() as { id?: string; error?: string };
       if (response.ok && data.id) {
@@ -162,6 +190,10 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: 
             help={`Unterseiten erscheinen im Menü unter ihrer übergeordneten Seite.${inNavigation && parentId !== ''
               ? ' Der eigene Menüeintrag dieser Seite wird beim Speichern entfernt.' : ''}`} />
         ))}
+        {readers && (
+          <GroupAudienceField texts={audience} groups={readers.groups} restricted={restricted} selected={readerIds}
+            onChange={(nextRestricted, nextIds) => edit(() => { setRestricted(nextRestricted); setReaderIds(nextIds); })} />
+        )}
         <div className="editor-modes">
           <Segmented label="Ansicht" options={editorModes} value={preview ? 'preview' : 'write'}
             onChange={(mode) => setPreview(mode === 'preview')} />
@@ -215,7 +247,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy }: 
         <p>Es gibt ungespeicherte Änderungen. Wenn du die Seite verlässt, gehen sie verloren.</p>
         <div className="dialog-actions">
           <Button type="button" onClick={() => setLeaving(null)}>Weiter bearbeiten</Button>
-          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId }); leaving?.go(); }}>Verwerfen</Button>
+          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice }); leaving?.go(); }}>Verwerfen</Button>
         </div>
       </Dialog>
     </section>

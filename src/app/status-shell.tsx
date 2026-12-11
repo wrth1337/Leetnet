@@ -8,7 +8,7 @@ import { SiteShell } from '@/ui/components/site-shell';
 // The usual header around a status page. Both queries handle their own failures.
 export async function StatusShell({ children }: { children: ReactNode }) {
   const account = await currentAccount();
-  const [partyName, navigation] = await Promise.all([readPartyName(), account ? listNavigationPages() : []]);
+  const [partyName, navigation] = await Promise.all([readPartyName(), account ? listNavigationPages(account) : []]);
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={navigation}>
       {children}

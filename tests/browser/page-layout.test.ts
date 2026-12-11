@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar, openUserMenuEntry } from '../fixtures/user-menu';
 
@@ -12,7 +12,7 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
   `);
   const pageId = await installation.sql("SELECT id FROM pages WHERE title = 'Netzwerk und Strom'");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

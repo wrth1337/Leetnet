@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { chromium, type WebSocketRoute } from 'playwright';
+import type { WebSocketRoute } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -20,7 +21,7 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   const removed = await installation.sql(`SELECT id FROM chat_messages WHERE body = 'Alter Spruch'`);
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   // Every live connection runs through this proxy, so the test can cut it and keep new attempts out.

@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { getDatabasePool } from '../database';
 import { selectGroupsWithGrants, type GroupWithGrants } from '../groups';
 import { maximumPasswordLength } from '@/domain/credentials';
+import type { Language } from '@/domain/i18n/languages';
 import { failedLoginLimit } from '@/domain/rate-limit';
 import { resolveSkin, type SkinId } from '@/domain/skins';
 import { resetSlots, takeSlot } from '../rate-limiter';
@@ -21,6 +22,8 @@ type SessionAccount = {
   firstName: string;
   lastName: string;
   skin: SkinId;
+  // null: no choice of its own, the cookie and the browser decide.
+  language: Language | null;
   notificationSound: boolean;
   groups: GroupWithGrants[];
 };
@@ -42,7 +45,7 @@ export function readTokenHash(token: string | undefined): Buffer | null {
 // Unknown nicknames go through the same password derivation.
 const dummyHash = `scrypt-v1$${'0'.repeat(32)}$${'0'.repeat(64)}`;
 
-export type SignIn = 'invalid' | 'throttled' | { token: string };
+export type SignIn = 'invalid' | 'throttled' | { token: string; accountId: string };
 
 export async function signIn(nickname: string, password: string, address: string): Promise<SignIn> {
   // No account has a longer password, and scrypt would still work through all of it.
@@ -68,7 +71,7 @@ export async function signIn(nickname: string, password: string, address: string
      WHERE id = $3 AND nickname = $4 AND password_hash = $5 AND status = 'active'`,
     [hashToken(token), sessionMaxAge, account.id, nickname, account.password_hash],
   );
-  return rowCount === 1 ? { token } : 'invalid';
+  return rowCount === 1 ? { token, accountId: account.id } : 'invalid';
 }
 
 // When a session `s` of the account `a` is still usable.
@@ -91,7 +94,7 @@ export async function readSession(token: string | undefined): Promise<SessionAcc
 
   const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
     `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
-            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin,
+            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
             a.notification_sound AS "notificationSound", ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND ${usableSession}`,

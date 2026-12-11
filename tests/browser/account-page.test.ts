@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { skins } from '../../src/domain/skins';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -14,7 +14,7 @@ test('„Mein Konto“ zeigt die Profilkarte mit der Konto-ID und ändert den Ni
   await installation.sql(`INSERT INTO group_memberships (account_id, group_id)
     SELECT a.id, g.id FROM accounts a, groups g WHERE a.nickname = 'Zweiter' AND g.name = 'Teilnehmer'`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -76,7 +76,7 @@ test('„Mein Konto“ zeigt die Profilkarte mit der Konto-ID und ändert den Ni
 test('Der eingebaute Admin sieht das Admin-Kennzeichen, den Link zur Verwaltung und einen schreibgeschützten Nickname.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

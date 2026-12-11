@@ -8,6 +8,7 @@ import {
   formatCredentialsCsv, isImportable, maximumImportCharacters, maximumImportRows,
   type ImportedAccount, type ImportPlanRow,
 } from '@/domain/participant-import';
+import type { Language } from '@/domain/i18n/languages';
 import { Button, ButtonLink } from '@/ui/components/button';
 import { Chip, Chips } from '@/ui/components/chip';
 import { GroupChip } from '@/ui/components/group-chip';
@@ -18,14 +19,21 @@ import { Notice } from '@/ui/components/notice';
 import { postForm } from '@/ui/components/post-form';
 import { ViewHeader } from '@/ui/components/view-header';
 import { ErrorIcon } from '@/ui/icons';
-import { adminCrumbs } from './admin-header';
+import { plural } from '@/domain/i18n/plural';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
+import { adminCrumbs } from './admin-views';
 
 type Result = { partyName: string | null; accounts: ImportedAccount[] };
 type Step = { kind: 'input' } | { kind: 'preview'; plan: ImportPlanRow[] } | ({ kind: 'result' } & Result);
 
 const overview = '/admin/participants';
 
-const accountCount = (count: number) => count === 1 ? '1 Konto' : `${count} Konten`;
+// "3 accounts".
+function useAccountCount() {
+  const language = useLanguage();
+  const forms = useTexts().admin.import.accountCount;
+  return (count: number) => plural(language, count, forms)(count);
+}
 
 function send(intent: 'preview' | 'create', csv: string) {
   const form = new FormData();
@@ -35,6 +43,8 @@ function send(intent: 'preview' | 'create', csv: string) {
 }
 
 export function ParticipantImportView() {
+  const language = useLanguage();
+  const texts = useTexts().admin.import;
   const [csv, setCsv] = useState('');
   const [step, setStep] = useState<Step>({ kind: 'input' });
   const [busy, setBusy] = useState(false);
@@ -67,7 +77,7 @@ export function ParticipantImportView() {
     const { ok, data } = await send('preview', csv);
     setBusy(false);
     if (ok) setStep({ kind: 'preview', plan: data.plan as ImportPlanRow[] });
-    else setError(data.error ?? 'Die Vorschau ist fehlgeschlagen.');
+    else setError(data.error ?? texts.previewFailed);
   }
 
   async function create() {
@@ -80,16 +90,14 @@ export function ParticipantImportView() {
       router.refresh();
       return;
     }
-    setError(unreachable
-      ? 'Vom Server kam keine Antwort. Prüfe in der Teilnehmerliste, ob die Konten angelegt wurden, bevor du es erneut versuchst.'
-      : data.error ?? 'Der Import ist fehlgeschlagen.');
+    setError(unreachable ? texts.unreachable : data.error ?? texts.importFailed);
     // Something changed since the preview; show which lines are affected now.
     if (data.plan) setStep({ kind: 'preview', plan: data.plan as ImportPlanRow[] });
   }
 
   return (
     <>
-      <ViewHeader crumbs={[...adminCrumbs('participants'), { label: 'Importieren' }]} title="Konten importieren" />
+      <ViewHeader crumbs={[...adminCrumbs(language, 'participants'), { label: texts.crumb }]} title={texts.title} />
       <div className="import-view">
         {step.kind === 'input' && (
           <InputStep csv={csv} busy={busy} error={error} headingRef={heading}
@@ -101,15 +109,15 @@ export function ParticipantImportView() {
         )}
         {step.kind === 'result' && <ResultStep {...step} headingRef={heading} />}
       </div>
-      <Dialog open={leaving !== null} title="Import verlassen" size="sm" onClose={() => setLeaving(null)}>
+      <Dialog open={leaving !== null} title={texts.leaveTitle} size="sm" onClose={() => setLeaving(null)}>
         <p>
           {step.kind === 'result'
-            ? 'Die Passwörter werden nicht noch einmal angezeigt. Hast du sie gedruckt oder gespeichert?'
-            : 'Deine Eingabe geht verloren.'}
+            ? texts.leaveAfterResult
+            : texts.leaveWithInput}
         </p>
         <Actions>
-          <Button type="button" onClick={() => setLeaving(null)}>Hier bleiben</Button>
-          <Button type="button" variant="danger" onClick={() => leaving?.go()}>Verlassen</Button>
+          <Button type="button" onClick={() => setLeaving(null)}>{texts.stay}</Button>
+          <Button type="button" variant="danger" onClick={() => leaving?.go()}>{texts.leave}</Button>
         </Actions>
       </Dialog>
     </>
@@ -126,6 +134,7 @@ function InputStep({ csv, busy, error, headingRef, onChange, onError, onSubmit }
   csv: string; busy: boolean; error: string | null; headingRef: HeadingRef;
   onChange: (text: string) => void; onError: (message: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
+  const texts = useTexts().admin.import;
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -137,40 +146,38 @@ function InputStep({ csv, busy, error, headingRef, onChange, onError, onSubmit }
     // A character takes up to four bytes in UTF-8.
     if (file.size > maximumImportCharacters * 4) {
       reset();
-      onError(`Die Datei ist zu groß. Importiere höchstens ${maximumImportRows} Zeilen auf einmal.`);
+      onError(texts.file.tooLarge(maximumImportRows));
       return;
     }
     try {
       onChange(await file.text());
     } catch {
-      onError('Die Datei konnte nicht gelesen werden.');
+      onError(texts.unreadable);
     }
     reset();
   }
 
   return (
     <form className="import-form" onSubmit={onSubmit}>
-      <StepHeading headingRef={headingRef}>1. Datei oder Text</StepHeading>
+      <StepHeading headingRef={headingRef}>{texts.stepInput}</StepHeading>
       <p id="import-format" className="form-help">
-        Die erste Zeile nennt die Spalten <code>Vorname</code> und <code>Nachname</code>, bei Bedarf auch{' '}
-        <code>Platz</code> und <code>Gruppen</code> (mehrere Gruppen mit Komma getrennt). Als Trennzeichen gelten{' '}
-        <code>;</code> oder <code>,</code>. UTF-8, höchstens {maximumImportRows} Zeilen.
+        {texts.format(maximumImportRows)}
       </p>
       <div>
-        <Button type="button" onClick={() => fileInput.current?.click()}>CSV-Datei wählen</Button>
-        <input ref={fileInput} type="file" accept=".csv,text/csv" hidden aria-label="CSV-Datei" onChange={(event) => void chooseFile(event)} />
+        <Button type="button" onClick={() => fileInput.current?.click()}>{texts.chooseFile}</Button>
+        <input ref={fileInput} type="file" accept=".csv,text/csv" hidden aria-label={texts.fileLabel} onChange={(event) => void chooseFile(event)} />
       </div>
       <div className="form-field">
-        <label htmlFor="import-csv">CSV-Text</label>
+        <label htmlFor="import-csv">{texts.textLabel}</label>
         <textarea className="form-input import-text" id="import-csv" rows={12} spellCheck={false} required value={csv}
-          placeholder={'Vorname;Nachname;Platz;Gruppen\nTina;Berger;B12;Orga'}
+          placeholder={texts.placeholder}
           aria-describedby={error ? 'import-format import-error' : 'import-format'}
           onChange={(event) => onChange(event.target.value)} />
       </div>
       {error && <Notice kind="error" id="import-error">{error}</Notice>}
       <div className="import-actions">
-        <ButtonLink variant="ghost" href={overview}>Abbrechen</ButtonLink>
-        <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Wird geprüft…' : 'Vorschau'}</Button>
+        <ButtonLink variant="ghost" href={overview}>{texts.cancel}</ButtonLink>
+        <Button variant="primary" type="submit" disabled={busy}>{busy ? texts.checking : texts.preview}</Button>
       </div>
     </form>
   );
@@ -179,42 +186,44 @@ function InputStep({ csv, busy, error, headingRef, onChange, onError, onSubmit }
 function PreviewStep({ plan, busy, error, headingRef, onBack, onCreate }: {
   plan: ImportPlanRow[]; busy: boolean; error: string | null; headingRef: HeadingRef; onBack: () => void; onCreate: () => void;
 }) {
+  const language = useLanguage();
+  const texts = useTexts().admin.import;
   const faulty = plan.filter((row) => row.errors.length > 0).length;
   const importable = isImportable(plan);
   return (
     <>
-      <StepHeading headingRef={headingRef}>2. Vorschau</StepHeading>
+      <StepHeading headingRef={headingRef}>{texts.stepPreview}</StepHeading>
       <p id="import-summary" className="import-summary" role="status">
         {importable
-          ? `${accountCount(plan.length)} ${plan.length === 1 ? 'wird' : 'werden'} angelegt.`
-          : `${faulty} von ${plan.length} Zeilen ${faulty === 1 ? 'ist' : 'sind'} fehlerhaft. Korrigiere sie, dann lassen sich die Konten anlegen.`}
+          ? plural(language, plan.length, texts.willCreate)(plan.length)
+          : plural(language, faulty, texts.faulty)(faulty, plan.length)}
       </p>
       <div className="table-scroll">
         <table className="data-table data-table-cards">
-          <caption className="visually-hidden">Vorschau des Imports</caption>
+          <caption className="visually-hidden">{texts.previewCaption}</caption>
           <thead>
             <tr>
-              <th scope="col">Zeile</th><th scope="col">Name</th><th scope="col">Platz</th><th scope="col">Gruppen</th>
-              <th scope="col">Nickname oder Fehler</th>
+              <th scope="col">{texts.columns.line}</th><th scope="col">{texts.columns.name}</th><th scope="col">{texts.columns.seat}</th><th scope="col">{texts.columns.groups}</th>
+              <th scope="col">{texts.columns.nicknameOrError}</th>
             </tr>
           </thead>
           <tbody>
             {plan.map((row) => (
               <tr key={row.line}>
-                <th scope="row"><span className="import-line-label">Zeile </span>{row.line}</th>
-                <td data-label="Name">{`${row.firstName} ${row.lastName}`.trim()}</td>
-                <td data-label="Platz">{row.seat}</td>
-                <td data-label="Gruppen">{row.groups.length > 0 && (
-                  <Chips label={`Gruppen in Zeile ${row.line}`}>
+                <th scope="row"><span className="import-line-label">{texts.line}</span>{row.line}</th>
+                <td data-label={texts.columns.name}>{`${row.firstName} ${row.lastName}`.trim()}</td>
+                <td data-label={texts.columns.seat}>{row.seat}</td>
+                <td data-label={texts.columns.groups}>{row.groups.length > 0 && (
+                  <Chips label={texts.groupsInLine(row.line)}>
                     {row.groups.map(({ name, color }) => color === null
                       ? <Chip key={name}>{name}</Chip>
                       : <GroupChip key={name} color={color}>{name}</GroupChip>)}
                   </Chips>
                 )}</td>
                 {row.nickname !== null
-                  ? <td data-label="Nickname">{row.nickname}</td>
+                  ? <td data-label={texts.columns.nickname}>{row.nickname}</td>
                   : (
-                    <td data-label="Fehler">
+                    <td data-label={texts.columns.error}>
                       <p className="form-error"><ErrorIcon /><span>{row.errors.join(' · ')}</span></p>
                     </td>
                   )}
@@ -225,53 +234,55 @@ function PreviewStep({ plan, busy, error, headingRef, onBack, onCreate }: {
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       <div className="import-actions">
-        <Button variant="ghost" type="button" disabled={busy} onClick={onBack}>Zurück</Button>
+        <Button variant="ghost" type="button" disabled={busy} onClick={onBack}>{texts.back}</Button>
         <Button variant="primary" type="button" disabled={busy || !importable} aria-describedby="import-summary" onClick={onCreate}>
-          {busy ? 'Wird angelegt…' : 'Anlegen'}
+          {busy ? texts.creating : texts.create}
         </Button>
       </div>
     </>
   );
 }
 
-function saveCsv(accounts: ImportedAccount[]) {
-  const url = URL.createObjectURL(new Blob([formatCredentialsCsv(accounts)], { type: 'text/csv;charset=utf-8' }));
+function saveCsv(language: Language, fileName: string, accounts: ImportedAccount[]) {
+  const url = URL.createObjectURL(new Blob([formatCredentialsCsv(language, accounts)], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'zugangsdaten.csv';
+  link.download = fileName;
   link.click();
   // Revoking at once would cancel the download in some browsers.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function ResultStep({ partyName, accounts, headingRef }: Result & { headingRef: HeadingRef }) {
+  const language = useLanguage();
+  const texts = useTexts().admin.import;
+  const accountCount = useAccountCount();
   return (
     <>
-      <StepHeading headingRef={headingRef}>3. Zugangsdaten</StepHeading>
+      <StepHeading headingRef={headingRef}>{texts.stepResult}</StepHeading>
       <Notice kind="success">
-        {accountCount(accounts.length)} angelegt. Die Passwörter werden nur jetzt angezeigt: Drucke die Zugangszettel
-        oder speichere die Liste.
+        {texts.created(accountCount(accounts.length))}
       </Notice>
       <div className="import-actions">
-        <ButtonLink variant="ghost" href={overview}>Zur Teilnehmerliste</ButtonLink>
-        <Button type="button" onClick={() => saveCsv(accounts)}>Als CSV speichern</Button>
-        <Button variant="primary" type="button" onClick={() => window.print()}>Zugangszettel drucken</Button>
+        <ButtonLink variant="ghost" href={overview}>{texts.toList}</ButtonLink>
+        <Button type="button" onClick={() => saveCsv(language, texts.credentialsFile, accounts)}>{texts.saveCsv}</Button>
+        <Button variant="primary" type="button" onClick={() => window.print()}>{texts.print}</Button>
       </div>
       <div className="table-scroll">
         <table className="data-table data-table-cards">
-          <caption className="visually-hidden">Angelegte Konten</caption>
+          <caption className="visually-hidden">{texts.createdCaption}</caption>
           <thead>
             <tr>
-              <th scope="col">Name</th><th scope="col">Platz</th><th scope="col">Nickname</th><th scope="col">Passwort</th>
+              <th scope="col">{texts.columns.name}</th><th scope="col">{texts.columns.seat}</th><th scope="col">{texts.columns.nickname}</th><th scope="col">{texts.columns.password}</th>
             </tr>
           </thead>
           <tbody>
             {accounts.map((account) => (
               <tr key={account.nickname}>
                 <th scope="row">{account.firstName} {account.lastName}</th>
-                <td data-label="Platz">{account.seat}</td>
-                <td data-label="Nickname"><code>{account.nickname}</code></td>
-                <td data-label="Passwort"><code>{account.password}</code></td>
+                <td data-label={texts.columns.seat}>{account.seat}</td>
+                <td data-label={texts.columns.nickname}><code>{account.nickname}</code></td>
+                <td data-label={texts.columns.password}><code>{account.password}</code></td>
               </tr>
             ))}
           </tbody>
@@ -284,16 +295,17 @@ function ResultStep({ partyName, accounts, headingRef }: Result & { headingRef: 
 
 // Only on paper, one slip per account. Directly in the body, so printing can leave out everything else.
 function AccessSlips({ partyName, accounts }: Result) {
+  const texts = useTexts().admin.import;
   return createPortal(
     <div className="access-slips">
       {accounts.map((account) => (
         <section key={account.nickname} className="access-slip">
           <h2>{partyName ?? 'LANtern'}</h2>
           <dl>
-            <dt>Adresse</dt><dd>{window.location.origin}</dd>
-            <dt>Nickname</dt><dd><code>{account.nickname}</code></dd>
-            <dt>Passwort</dt><dd><code className="access-slip-password">{account.password}</code></dd>
-            {account.seat !== null && (<><dt>Platz</dt><dd>{account.seat}</dd></>)}
+            <dt>{texts.address}</dt><dd>{window.location.origin}</dd>
+            <dt>{texts.columns.nickname}</dt><dd><code>{account.nickname}</code></dd>
+            <dt>{texts.columns.password}</dt><dd><code className="access-slip-password">{account.password}</code></dd>
+            {account.seat !== null && (<><dt>{texts.columns.seat}</dt><dd>{account.seat}</dd></>)}
           </dl>
         </section>
       ))}

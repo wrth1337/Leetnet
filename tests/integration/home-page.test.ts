@@ -41,6 +41,7 @@ test('The home page gives figures to admins only and lists just the unread chats
   const participantHome = await home('Martina', participantPassword);
   const participant = await participantHome();
   assert.match(participant, /Willkommen zurück, /);
+  assert.match(participant, /Kein Programm eingetragen\./);
   assert.match(participant, /Pizza/);
   assert.match(participant, /Nachricht in Orga-Raum/);
   // Neither the room without a grant, nor the withdrawn announcement, nor anything of the administration.
@@ -64,6 +65,13 @@ test('The home page gives figures to admins only and lists just the unread chats
   assert.doesNotMatch(broken, /Noch keine Seiten in der Navigation|Die Ankündigungen konnten nicht/);
   assert.match(broken, /Pizza/);
   assert.match(broken, /Alles gelesen/);
+
+  await installation.sql('ALTER TABLE schedule_items RENAME TO schedule_items_unavailable');
+  const withoutProgramme = await participantHome();
+  await installation.sql('ALTER TABLE schedule_items_unavailable RENAME TO schedule_items');
+  assert.match(withoutProgramme, /Das Programm konnte nicht geladen werden\./);
+  assert.doesNotMatch(withoutProgramme, /Kein Programm eingetragen|Die Seiten konnten nicht/);
+  assert.match(withoutProgramme, /Pizza/);
 
   const admin = await (await home('Admin', adminPassword))();
   // React puts comment nodes between the parts of a text.

@@ -3,8 +3,12 @@
 // that was sent without JavaScript, into a redirect back to the page with a message.
 import type { NextRequest } from 'next/server';
 import { currentAccount, isSameOrigin, redirectAfterPost } from '@/app/auth-http';
+import { requestLanguage } from '@/app/language-http';
+import type { FeatureKey, FeaturePartKey } from '@/domain/features';
 import { formFailureLocation } from '@/domain/form-failure';
+import { textsFor, type Texts } from '@/domain/i18n/texts';
 import { loginLocation } from '@/domain/return-path';
+import { isFeatureEnabled, isPartEnabled } from '@/server/features';
 
 export type SessionAccount = NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 
@@ -19,22 +23,25 @@ export const readForm = (request: NextRequest) => request.formData().catch(() =>
 // Requests that change state must come from a page of this app. A foreign one never gets a redirect.
 export function rejectForeignOrigin(request: NextRequest) {
   if (request.method === 'GET' || request.method === 'HEAD' || isSameOrigin(request)) return null;
-  return answer({ error: 'Ungültige Anfrage.' }, 403);
+  return answer({ error: textsFor(requestLanguage(request)).common.invalidRequest }, 403);
 }
 
 type Options = {
   // Server log line for unexpected errors.
   log: string;
-  // Message for the user when something unexpected fails.
-  failed?: string;
+  // Message for the user when something unexpected fails, in the language of the request.
+  failed?: string | ((texts: Texts) => string);
   // Page of a plain form, with optional anchor. Without it every failure is answered with JSON.
   back?: string;
+  // The area, or the part connecting areas, the route belongs to. Switched off, it answers nothing else.
+  feature?: FeatureKey;
+  part?: FeaturePartKey;
 };
 
 export async function withSignedInAccount(
   request: NextRequest,
-  { log, failed = 'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.', back }: Options,
-  work: (account: SessionAccount) => Promise<Response | Failure>,
+  { log, failed, back, feature, part }: Options,
+  work: (account: SessionAccount, texts: Texts) => Promise<Response | Failure>,
 ): Promise<Response> {
   const foreign = rejectForeignOrigin(request);
   if (foreign) return foreign;
@@ -43,20 +50,22 @@ export async function withSignedInAccount(
   const returnTo = request.headers.get('accept')?.includes('text/html') ? back : undefined;
 
   const account = await currentAccount();
+  const texts = textsFor(requestLanguage(request, account));
   if (!account) {
     const unavailable = account === undefined;
     if (returnTo) return redirectAfterPost(loginLocation(unavailable ? 'unavailable' : 'required', returnTo));
     return unavailable
-      ? answer({ error: 'Die Anmeldung ist gerade nicht verfügbar.' }, 503)
-      : answer({ error: 'Bitte melde dich an.' }, 401);
+      ? answer({ error: texts.common.signInUnavailable }, 503)
+      : answer({ error: texts.common.signInRequired }, 401);
   }
 
   let result: Response | Failure;
   try {
-    result = await work(account);
+    const off = (feature && !await isFeatureEnabled(feature)) || (part && !await isPartEnabled(part));
+    result = off ? failure(403, texts.features.offMessage, 'feature-off') : await work(account, texts);
   } catch (error) {
     console.error(log, error);
-    result = failure(500, failed);
+    result = failure(500, (typeof failed === 'function' ? failed(texts) : failed) ?? texts.common.changeFailed);
   }
   if (result instanceof Response) return result;
   if (returnTo) return redirectAfterPost(formFailureLocation(returnTo, result.status));

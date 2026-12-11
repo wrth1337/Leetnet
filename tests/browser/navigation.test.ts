@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -8,7 +9,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 async function startUpload(t: Parameters<typeof startInstalledWebApp>[0]) {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LANTERN_UPLOAD_CHUNK_MB: '1' } });
   await sql("INSERT INTO file_categories (name) VALUES ('Patches')");
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(origin);

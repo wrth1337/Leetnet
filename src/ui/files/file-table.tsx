@@ -5,35 +5,38 @@ import {
   sortFiles, toggledFileSort, type CatalogFile, type FileSort, type FileSortKey, type VisibleCategory,
 } from '@/domain/file-catalog';
 import { formatExactBytes, formatFileSize } from '@/domain/file-size';
+import type { Texts } from '@/domain/i18n/texts';
 import { formatChatListTime } from '@/domain/time-format';
 import { RowMenu } from '@/ui/components/row-menu';
 import { Select } from '@/ui/components/select';
 import { useNow } from '@/ui/components/use-now';
 import { ChatIcon, DownloadIcon, EditIcon, FileIcon, FilesIcon, LinkIcon, TrashIcon } from '@/ui/icons';
+import { usePart } from '@/ui/features';
 import { useFileActions } from './file-actions';
 import { categoryAddress, useFiles } from './files-context';
 import { ReportOpening } from './report-opening';
 import { AppLink } from '@/ui/components/app-link';
 import { PersonLink } from '@/ui/components/person-link';
 import { useDownload } from './use-download';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
-const columns: { key: FileSortKey; label: string; className: string }[] = [
-  { key: 'name', label: 'Name', className: 'files-name' },
-  { key: 'size', label: 'Größe', className: 'files-size' },
-  { key: 'uploader', label: 'Hochgeladen von', className: 'files-uploader' },
-  { key: 'uploadedAt', label: 'Hochgeladen am', className: 'files-time' },
+const columns: { key: FileSortKey; className: string }[] = [
+  { key: 'name', className: 'files-name' },
+  { key: 'size', className: 'files-size' },
+  { key: 'uploader', className: 'files-uploader' },
+  { key: 'uploadedAt', className: 'files-time' },
 ];
 
 // Narrow screens have no column heads; they choose the order from a list.
-const sortChoices: { value: `${FileSortKey}:${FileSort['direction']}`; label: string }[] = [
-  { value: 'uploadedAt:desc', label: 'Neueste zuerst' },
-  { value: 'uploadedAt:asc', label: 'Älteste zuerst' },
-  { value: 'name:asc', label: 'Name (A–Z)' },
-  { value: 'name:desc', label: 'Name (Z–A)' },
-  { value: 'size:desc', label: 'Größte zuerst' },
-  { value: 'size:asc', label: 'Kleinste zuerst' },
-  { value: 'uploader:asc', label: 'Hochgeladen von (A–Z)' },
-  { value: 'uploader:desc', label: 'Hochgeladen von (Z–A)' },
+const sortChoices: { value: `${FileSortKey}:${FileSort['direction']}`; label: keyof Texts['files']['table']['sortChoices'] }[] = [
+  { value: 'uploadedAt:desc', label: 'newest' },
+  { value: 'uploadedAt:asc', label: 'oldest' },
+  { value: 'name:asc', label: 'nameAsc' },
+  { value: 'name:desc', label: 'nameDesc' },
+  { value: 'size:desc', label: 'largest' },
+  { value: 'size:asc', label: 'smallest' },
+  { value: 'uploader:asc', label: 'uploaderAsc' },
+  { value: 'uploader:desc', label: 'uploaderDesc' },
 ];
 
 function Thumbnail({ file }: { file: CatalogFile }) {
@@ -50,16 +53,19 @@ export function FileTable({ caption, files, categories }: {
   files: readonly CatalogFile[];
   categories?: readonly VisibleCategory[];
 }) {
+  const language = useLanguage();
+  const t = useTexts().files.table;
   const now = useNow();
   const { sort, setSort, isAdmin } = useFiles();
   const actions = useFileActions();
+  const canShare = usePart('file-cards');
   const download = useDownload();
   const categoryName = (id: string) => categories?.find((category) => category.id === id)?.name;
 
   return (
     <>
       <div className="files-sort">
-        <Select id="files-sort" label="Sortieren nach" options={sortChoices} value={`${sort.key}:${sort.direction}`}
+        <Select id="files-sort" label={t.sortBy} options={sortChoices.map(({ value, label }) => ({ value, label: t.sortChoices[label] }))} value={`${sort.key}:${sort.direction}`}
           onChange={(value) => {
             const [key, direction] = value.split(':') as [FileSortKey, FileSort['direction']];
             setSort({ key, direction });
@@ -69,17 +75,17 @@ export function FileTable({ caption, files, categories }: {
         <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>
-            {columns.map(({ key, label, className }) => (
+            {columns.map(({ key, className }) => (
               <th key={key} scope="col" className={className}
                 aria-sort={sort.key === key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
                 <button type="button" className="sort-button" onClick={() => setSort(toggledFileSort(sort, key))}>
-                  {label}
+                  {t.columns[key]}
                   <span aria-hidden="true">{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ''}</span>
                 </button>
               </th>
             ))}
-            {categories && <th scope="col">Kategorie</th>}
-            <th scope="col"><span className="visually-hidden">Aktionen</span></th>
+            {categories && <th scope="col">{t.columns.category}</th>}
+            <th scope="col"><span className="visually-hidden">{t.columns.actions}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -91,10 +97,10 @@ export function FileTable({ caption, files, categories }: {
                   <span>{file.name}</span>
                 </span>
               </th>
-              <td className="files-size" title={formatExactBytes(file.sizeBytes)}>{formatFileSize(file.sizeBytes)}</td>
+              <td className="files-size" title={formatExactBytes(language, file.sizeBytes)}>{formatFileSize(language, file.sizeBytes)}</td>
               <td className="files-uploader"><PersonLink id={file.uploaderId}>{file.uploader}</PersonLink></td>
               <td className="files-time">
-                <time dateTime={file.uploadedAt} title={file.uploadedAtExact}>{formatChatListTime(new Date(file.uploadedAt), now)}</time>
+                <time dateTime={file.uploadedAt} title={file.uploadedAtExact}>{formatChatListTime(language, new Date(file.uploadedAt), now)}</time>
               </td>
               {categories && (
                 <td className="files-in-category">
@@ -107,14 +113,14 @@ export function FileTable({ caption, files, categories }: {
               <td className="files-actions">
                 <RowMenu name={file.name}>
                   {/* A plain link: a refused download shows the status page instead of saving it. */}
-                  <li><a href={`/files/${file.id}`} onClick={download}><DownloadIcon />Herunterladen</a></li>
-                  <li><button type="button" onClick={() => void actions.copyLink(file)}><LinkIcon />Link kopieren</button></li>
-                  <li><button type="button" onClick={() => actions.open('share', file)}><ChatIcon />Im Chat teilen</button></li>
-                  {file.mayChange && <li><button type="button" onClick={() => actions.open('rename', file)}><EditIcon />Umbenennen</button></li>}
-                  {isAdmin && <li><button type="button" onClick={() => actions.open('move', file)}><FilesIcon />Verschieben</button></li>}
+                  <li><a href={`/files/${file.id}`} onClick={download}><DownloadIcon />{t.download}</a></li>
+                  <li><button type="button" onClick={() => void actions.copyLink(file)}><LinkIcon />{t.copyLink}</button></li>
+                  {canShare && <li><button type="button" onClick={() => actions.open('share', file)}><ChatIcon />{t.share}</button></li>}
+                  {file.mayChange && <li><button type="button" onClick={() => actions.open('rename', file)}><EditIcon />{t.rename}</button></li>}
+                  {isAdmin && <li><button type="button" onClick={() => actions.open('move', file)}><FilesIcon />{t.move}</button></li>}
                   {file.mayChange && (
                     <li>
-                      <button type="button" className="menu-danger" onClick={() => actions.open('delete', file)}><TrashIcon />Löschen</button>
+                      <button type="button" className="menu-danger" onClick={() => actions.open('delete', file)}><TrashIcon />{t.delete}</button>
                     </li>
                   )}
                 </RowMenu>

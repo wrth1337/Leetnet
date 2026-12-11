@@ -2,6 +2,7 @@
 // the chat permissions decide which chats are asked about at all, domain/unread where reading stopped.
 import 'server-only';
 import { readUpTo, unreadCountCap, type ChatUnread, type ReadPosition, type Unread } from '@/domain/unread';
+import { notifyingAnnouncementSql } from './announcement-access';
 import { listReadableChats, type ChatRef, type ListedChat } from './chat/access';
 import { listChats } from './chat/list';
 import { unreadEntries } from '@/domain/chat-list';
@@ -17,10 +18,6 @@ const chatColumn = (kind: ChatRef['kind']) => kind === 'room' ? 'room_id' : 'con
 // position the chat counts as read to. The arguments are SQL expressions.
 const unreadMessage = (accountId: string, upToCreatedAt: string, upToId: string) =>
   `m.sender_id <> ${accountId} AND m.removed_at IS NULL AND (m.created_at, m.id) > (${upToCreatedAt}, ${upToId})`;
-
-// An announcement notifies this account at all: it is published and by somebody else. The columns are those of
-// announcements; `accountId` is an SQL expression.
-export const notifyingAnnouncement = (accountId: string) => `withdrawn_at IS NULL AND author_id <> ${accountId}`;
 
 async function readBaseline(accountId: string): Promise<string | null> {
   const { rows: [account] } = await getDatabasePool().query<{ baselineAt: string }>(
@@ -74,6 +71,8 @@ async function countUnread(
 export async function loadUnread(actor: Actor, readableChats?: readonly ListedChat[]): Promise<Unread> {
   const baselineAt = await readBaseline(actor.id);
   if (baselineAt === null || !actor.active) return { chats: [], announcements: [] };
+  const params: unknown[] = [actor.id, baselineAt];
+  const notifying = notifyingAnnouncementSql(actor, 'n', params);
   const [chats, announcements] = await Promise.all([
     Promise.resolve(readableChats ?? listReadableChats(actor))
       .then((readable) => countUnread(actor.id, baselineAt, readable)),
@@ -81,9 +80,9 @@ export async function loadUnread(actor: Actor, readableChats?: readonly ListedCh
     // creation, and a read mark stays.
     getDatabasePool().query<{ id: string }>(
       `SELECT n.id::text AS id FROM announcements n
-       WHERE ${notifyingAnnouncement('$1')} AND n.created_at > $2::timestamptz
+       WHERE ${notifying} AND n.created_at > $2::timestamptz
          AND NOT EXISTS (SELECT 1 FROM announcement_reads r WHERE r.announcement_id = n.id AND r.account_id = $1)
-       ORDER BY n.created_at DESC, n.id DESC LIMIT ${unreadCountCap}`, [actor.id, baselineAt],
+       ORDER BY n.created_at DESC, n.id DESC LIMIT ${unreadCountCap}`, params,
     ),
   ]);
   return { chats, announcements: announcements.rows.map((announcement) => announcement.id) };

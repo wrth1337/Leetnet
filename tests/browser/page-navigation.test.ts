@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
@@ -17,7 +17,7 @@ test('Ein Admin nimmt „Netzwerk und Strom“ in die Navigation auf; die Seiten
   `);
   const pageId = await installation.sql("SELECT id FROM pages WHERE title = 'Netzwerk und Strom'");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const signIn = async (page: Awaited<ReturnType<typeof browser.newPage>>, nickname: string, password: string) => {
     await page.goto(origin);

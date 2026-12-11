@@ -446,6 +446,12 @@ export async function cancelUpload(actor: Actor, id: string): Promise<{ cancelle
   return await endSession(id, String(actor.id)) ? { cancelled: true } : { rejected: 'not-found' };
 }
 
+// For switching off the file area: every started upload of every account goes.
+export async function discardOpenUploads(): Promise<void> {
+  const { rows } = await getDatabasePool().query<{ id: string }>('SELECT id FROM upload_sessions');
+  for (const { id } of rows) await endSession(id, null);
+}
+
 type Admin = Parameters<typeof canPerformGlobalAction>[0];
 
 export type AccountUpload = {

@@ -125,6 +125,18 @@
   border: 0;
 }
 
+.language-setting {
+  margin-bottom: var(--space-4);
+}
+
+/* Without a preview the options need their own height to be easy to hit by finger. */
+@media (max-width: 800px) {
+  .language-setting .skin-option {
+    min-height: var(--space-11);
+    align-content: center;
+  }
+}
+
 .skin-options legend {
   margin-bottom: var(--space-2);
   padding: 0;

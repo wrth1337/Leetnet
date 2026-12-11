@@ -1,7 +1,7 @@
 // Rules for chat messages and for merging history with live delivery. Shared by server and browser.
 import { compareEntityIds } from './entity-id';
 import { characterCount, cleanText } from './text';
-import { formatCalendarDay } from './time-format';
+import { calendarDayKey } from './time-format';
 
 export const maximumMessageLength = 2000;
 // From this length on the composer shows how many characters are used.
@@ -47,7 +47,7 @@ export function isMessageTooLong(input: unknown): boolean {
 }
 
 // Why the server refused to store a message.
-export type SendRejection = 'not-found' | 'forbidden' | 'invalid' | 'too-long' | 'rate-limited';
+export type SendRejection = 'not-found' | 'forbidden' | 'invalid' | 'too-long' | 'rate-limited' | 'feature-off';
 
 export function isClientMessageId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
@@ -98,7 +98,7 @@ export type GroupedMessage = {
 export function groupMessages(messages: readonly ChatMessage[]): GroupedMessage[] {
   let previous: { message: ChatMessage; day: string } | undefined;
   return messages.map((message) => {
-    const day = formatCalendarDay(new Date(message.createdAt));
+    const day = calendarDayKey(new Date(message.createdAt));
     const newDay = previous?.day !== day;
     const startsGroup = newDay || previous!.message.sender.id !== message.sender.id
       || Date.parse(message.createdAt) - Date.parse(previous!.message.createdAt) > groupGapMs;

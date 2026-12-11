@@ -82,7 +82,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
 
   await t.test('Der Lesestand und gelesene Ankündigungen zählen je Konto.', async () => {
     await markChatReadUpTo(member, second);
-    await markAnnouncementRead(anna, pizza);
+    await markAnnouncementRead(member, pizza);
     assert.deepEqual(await sorted(member), { chats: [`room:${general}=1`, `room:${internal}=1`], announcements: [] });
     assert.deepEqual((await sorted(outsider(cleo))).announcements, [pizza]);
   });

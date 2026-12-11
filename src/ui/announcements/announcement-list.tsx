@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type { AnnouncementEntry } from '@/server/announcements';
+import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
 import { AppLink } from '@/ui/components/app-link';
 import { PersonLink } from '@/ui/components/person-link';
 import { AnnouncementsIcon, ChatIcon } from '@/ui/icons';
@@ -32,6 +33,7 @@ export function AnnouncementList({ announcements, headingLevel, highlightFirst, 
               <span aria-hidden="true">·</span>
               <span className="home-comments"><ChatIcon />{item.commentCount === 1 ? '1 Kommentar' : `${item.commentCount} Kommentare`}</span>
             </p>
+            <AnnouncementAudience audience={item.audience} />
           </div>
         </li>
       ))}

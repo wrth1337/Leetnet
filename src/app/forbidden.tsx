@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
+import { currentTexts } from '@/app/language-http';
 import { StatusShell } from '@/app/status-shell';
 import { forbiddenTitle } from '@/app/status-titles';
 import { StatusPage } from '@/ui/status-page';
 
-export const metadata: Metadata = { title: forbiddenTitle };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: await forbiddenTitle() });
 
-export default function Forbidden() {
+export default async function Forbidden() {
+  const { forbidden } = (await currentTexts()).status;
   return (
     <StatusShell>
-      <StatusPage title="Kein Zugriff" kind="error"
-        message="Du hast keinen Zugriff auf diese Seite. Wenn du ihn brauchst, wende dich an die Orga." />
+      <StatusPage title={forbidden.title} kind="error" message={forbidden.message} />
     </StatusShell>
   );
 }

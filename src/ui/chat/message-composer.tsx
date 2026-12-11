@@ -5,11 +5,13 @@ import { maximumMessageLength, messageCounterFrom } from '@/domain/chat-messages
 import { characterCount, cleanText } from '@/domain/text';
 import { Button } from '@/ui/components/button';
 import { SendIcon } from '@/ui/icons';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { useRealtime } from '@/ui/realtime/connection';
 
 // Enter sends, Shift+Enter breaks the line. The text stays while the connection is down.
 export function MessageComposer({ chatName, onSend }: { chatName: string; onSend: (body: string) => void }) {
   const { status } = useRealtime();
+  const texts = useTexts().chat.composer;
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   const length = characterCount(cleanText(text));
@@ -34,16 +36,16 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
   return (
     <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       {status === 'disconnected' && (
-        <p className="chat-composer-hint" role="status">Keine Verbindung. Senden ist gerade nicht möglich.</p>
+        <p className="chat-composer-hint" role="status">{texts.offline}</p>
       )}
       {status === 'signed-out' && (
-        <p className="chat-composer-hint" role="status">Du bist abgemeldet. Melde dich neu an, um zu senden.</p>
+        <p className="chat-composer-hint" role="status">{texts.signedOut}</p>
       )}
       <div className="chat-composer-row">
-        <label className="visually-hidden" htmlFor="chat-message">Nachricht an {chatName}</label>
+        <label className="visually-hidden" htmlFor="chat-message">{texts.label(chatName)}</label>
         <textarea
           ref={field} id="chat-message" className="form-input chat-composer-field" rows={1}
-          placeholder={`Nachricht an ${chatName}`} value={text}
+          placeholder={texts.label(chatName)} value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             // While an input method composes a character, Enter belongs to it.
@@ -52,7 +54,7 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
             submit();
           }}
         />
-        <Button variant="primary" size="lg" type="submit" disabled={!sendable}>Senden<SendIcon /></Button>
+        <Button variant="primary" size="lg" type="submit" disabled={!sendable}>{texts.send}<SendIcon /></Button>
       </div>
       {length >= messageCounterFrom && (
         <p className={`chat-counter${length > maximumMessageLength ? ' chat-counter-over' : ''}`}>

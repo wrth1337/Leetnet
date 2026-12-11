@@ -9,13 +9,13 @@ import { normalizePersonName } from '../../src/domain/participant-name';
 const fields = (text: string) => parseCsv(text)?.map((record) => record.fields);
 
 function rowsOf(text: string): ImportRow[] {
-  const file = readImportFile(text);
+  const file = readImportFile('de', text);
   assert.equal(file.kind, 'rows', file.kind === 'file-error' ? file.message : '');
   return file.kind === 'rows' ? file.rows : [];
 }
 
 const fileError = (text: unknown) => {
-  const file = readImportFile(text);
+  const file = readImportFile('de', text);
   return file.kind === 'file-error' ? file.message : null;
 };
 
@@ -59,7 +59,7 @@ test('Eine unbrauchbare Datei wird als Ganzes abgelehnt.', () => {
 });
 
 test('Jede fehlerhafte Zeile nennt ihre Zeilennummer und ihre Gründe.', () => {
-  const plan = planImport(rowsOf([
+  const plan = planImport('de', rowsOf([
     'Vorname;Nachname;Platz;Gruppen',
     ';Ohne;;',
     'Ohne;;;',
@@ -89,18 +89,18 @@ test('Ein Name ist eine Zeile ohne Steuerzeichen, beim Import wie beim einzelnen
   assert.equal(normalizePersonName(' Jörg '), 'Jörg');
   assert.equal(normalizePersonName('Jö\trg'), null);
   assert.equal(normalizePersonName('Jö\nrg'), null);
-  const [row] = planImport(rowsOf('Vorname;Nachname\n"Jö\nrg";Müller'), [], []);
+  const [row] = planImport('de', rowsOf('Vorname;Nachname\n"Jö\nrg";Müller'), [], []);
   assert.deepEqual(row?.errors, ['Vorname enthält ungültige Zeichen']);
 });
 
 test('Nicknames sind auch innerhalb des Imports und ohne Unterscheidung der Schreibweise eindeutig.', () => {
-  const plan = planImport(rowsOf('Vorname;Nachname\nMax;Muster\nMia;Muster\nMo;muster\nÖzil;Ärger'), ['mmuster2'], []);
+  const plan = planImport('de', rowsOf('Vorname;Nachname\nMax;Muster\nMia;Muster\nMo;muster\nÖzil;Ärger'), ['mmuster2'], []);
   assert.deepEqual(plan.map((row) => row.nickname), ['MMuster', 'MMuster3', 'Mmuster4', 'ÖÄrger']);
   assert.equal(isImportable(plan), true);
 });
 
 test('Gruppen werden ohne Unterscheidung der Schreibweise gefunden und nur einmal vergeben; der Platz wird übernommen.', () => {
-  const [row] = planImport(
+  const [row] = planImport('de', 
     rowsOf('Vorname,Nachname,Platz,Gruppen\nA,B,Tisch 3/4,"orga, Orga ,TURNIERLEITUNG,"'),
     [], [{ id: '3', name: 'Orga', color: 'green' }, { id: '4', name: 'Turnierleitung', color: 'neutral' }],
   );
@@ -112,7 +112,7 @@ test('Gruppen werden ohne Unterscheidung der Schreibweise gefunden und nur einma
 });
 
 test('Die gespeicherten Zugangsdaten lassen sich wieder einlesen.', () => {
-  const csv = formatCredentialsCsv([
+  const csv = formatCredentialsCsv('de', [
     { firstName: 'Jörg', lastName: 'Mü;ller "J"', seat: null, nickname: 'JMü', password: 'AbendAdler1234' },
   ]);
   assert.equal(csv.startsWith('\uFEFF'), true);
@@ -120,4 +120,19 @@ test('Die gespeicherten Zugangsdaten lassen sich wieder einlesen.', () => {
     ['Vorname', 'Nachname', 'Nickname', 'Passwort', 'Platz'],
     ['Jörg', 'Mü;ller "J"', 'JMü', 'AbendAdler1234', ''],
   ]);
+});
+
+test('Die Kopfzeile darf englische Spalten nennen, die Meldungen folgen der Sprache', () => {
+  const file = readImportFile('en', 'First name;Last name;Seat;Groups\nTina;Berger;B12;Participants');
+  assert.equal(file.kind, 'rows');
+  const rows = file.kind === 'rows' ? file.rows : [];
+  assert.deepEqual([rows[0]?.firstName, rows[0]?.seat], ['Tina', 'B12']);
+  const [row] = planImport('en', rows, [], [{ id: '7', name: 'Participants', color: 'neutral', otherNames: ['Teilnehmer'] }]);
+  assert.deepEqual(row?.groupIds, ['7']);
+  assert.deepEqual(row?.groups, [{ name: 'Participants', color: 'neutral' }]);
+  const [unknown] = planImport('en', rowsOf('Vorname;Nachname;Platz;Gruppen\n;Ohne;;Nirgends'), [], []);
+  assert.deepEqual(unknown?.errors, ['First name is missing', 'Unknown group “Nirgends”']);
+  const error = readImportFile('en', 'Foo;Bar\nA;B');
+  assert.deepEqual(error, { kind: 'file-error', message: 'Unknown column “Foo”. Allowed are First name, Last name, Seat and Groups.' });
+  assert.match(formatCredentialsCsv('en', []), /^\uFEFFFirst name;Last name;Nickname;Password;Seat\r\n$/);
 });

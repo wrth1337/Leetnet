@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chromium, type Locator, type Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
+import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar, openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
@@ -21,7 +22,7 @@ test('Ein Konto wählt in „Mein Konto“ seinen Skin; er bleibt nach Neuladen,
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${hash}')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
 
@@ -67,7 +68,7 @@ test('Der Standard-Skin Catppuccin Mocha ist modern: Inter statt Pixelschrift, a
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${hash}')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const fitsWidth = (label: string) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth).then((fits) => assert.ok(fits, `${label} scrolls horizontally`));
@@ -131,7 +132,7 @@ test('Der Standard-Skin Catppuccin Mocha ist modern: Inter statt Pixelschrift, a
 test('Im CS-1.6-Skin bleibt die Pixelschrift Überschriften und der Marke vorbehalten; Navigation, Fließtext, Liste und Eingabefeld verwenden Inter.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const isPixel = (family: string) => assert.ok(/Arial Pixel/.test(family), `expected pixel font, got ${family}`);
@@ -173,7 +174,7 @@ test('Im Skin CS 1.6 sind Kontrollkästchen und Radios runde Knöpfe mit Punkt u
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
@@ -244,7 +245,7 @@ const backgroundOf = (locator: Locator) => locator.evaluate((element) => getComp
 test('Der Skin MMO ist in „Mein Konto“ mit Vorschau wählbar: goldene Serifenüberschriften, roter Primärknopf, lokale Schrift.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const foreign: string[] = [];
@@ -288,7 +289,7 @@ test('Der Skin MMO ist in „Mein Konto“ mit Vorschau wählbar: goldene Serife
 test('Der Skin RTS ist in „Mein Konto“ mit Vorschau wählbar: goldene Versalüberschriften, blauer Primärknopf, lokale Schrift.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const foreign: string[] = [];

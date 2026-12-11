@@ -4,8 +4,9 @@
 // Einzelnen"). Only the front toast is operable and runs out; the ones behind it wait until they come forward.
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { arrivedEntries, entryKey, notificationAddress, playsSound, showsToast, stackToasts,
-  type NotificationEntry, type SeenEntries } from '@/domain/notifications';
+import { arrivedEntries, entryKey, notificationAddress, pageOf, playsSound, resultTitle, showsToast, stackToasts,
+  type NotificationEntry, type SeenEntries, invitationTitle,
+} from '@/domain/notifications';
 import { unreadLabel } from '@/domain/unread';
 import { formatExactTime } from '@/domain/time-format';
 import { Button, IconButton } from '@/ui/components/button';
@@ -16,6 +17,7 @@ import { useNotifications } from './use-notifications';
 import { useTabs } from './use-other-tabs';
 import { AppLink } from '@/ui/components/app-link';
 import { holdNavigation } from '@/ui/components/leave-guard';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 const shownFor = 6_000;
 
@@ -27,6 +29,8 @@ function NotificationToast({ entry, depth, onHold, onDismiss, onOpen }: {
   onDismiss: () => void;
   onOpen: () => void;
 }) {
+  const language = useLanguage();
+  const texts = useTexts().notifications;
   const router = useRouter();
   const titleId = useId();
   const toast = useRef<HTMLElement>(null);
@@ -93,16 +97,17 @@ function NotificationToast({ entry, depth, onHold, onDismiss, onOpen }: {
         {entry.kind === 'direct' ? (
           <>
             <span className="notification-sender" title={entry.partner.nickname}>{entry.partner.nickname}</span>
-            {entry.count > 1 && <span className="notification-count">{unreadLabel(entry.count)} neue Nachrichten</span>}
+            {entry.count > 1 && <span className="notification-count">{texts.newMessages(unreadLabel(entry.count))}</span>}
           </>
-        ) : entry.title}
+        ) : entry.kind === 'invitation' ? invitationTitle(language, entry)
+          : entry.kind === 'result' ? resultTitle(language, entry) : entry.title}
       </span>
-      <time className="notification-time" dateTime={entry.createdAt} title={formatExactTime(time)}>jetzt</time>
-      <IconButton variant="ghost" size="sm" label="Hinweis schließen" onClick={leave}><CloseIcon /></IconButton>
-      <span className="notification-preview">{previewText(entry)}</span>
+      <time className="notification-time" dateTime={entry.createdAt} title={formatExactTime(language, time)}>{texts.toast.now}</time>
+      <IconButton variant="ghost" size="sm" label={texts.toast.close} onClick={leave}><CloseIcon /></IconButton>
+      <span className="notification-preview">{previewText(language, entry)}</span>
       <span className="notification-toast-actions">
-        <AppLink className="button button-primary button-sm" href={notificationAddress(entry)} onClick={onOpen}>Öffnen</AppLink>
-        <Button variant="ghost" size="sm" type="button" onClick={leave}>Später</Button>
+        <AppLink className="button button-primary button-sm" href={notificationAddress(entry)} onClick={onOpen}>{texts.toast.open}</AppLink>
+        <Button variant="ghost" size="sm" type="button" onClick={leave}>{texts.toast.later}</Button>
       </span>
       <span ref={bar} className="notification-toast-time" aria-hidden="true" />
     </article>
@@ -142,7 +147,7 @@ export function NotificationToasts({ accountId }: { accountId: string }) {
 
   // What has been read meanwhile, or is open now, has no toast any more.
   const entries = keys.flatMap((key) => notifications?.fresh.find((entry) =>
-    entryKey(entry) === key && notificationAddress(entry) !== pathname) ?? []);
+    entryKey(entry) === key && pageOf(notificationAddress(entry)) !== pathname) ?? []);
 
   useLayoutEffect(() => {
     if (!refocus.current) return;
