@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { skins, type SkinId } from '@/domain/skins';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
@@ -38,22 +39,20 @@ export function ComponentGallery() {
   );
 }
 
-const roles = [
-  { value: 'none', label: 'Kein Zugriff' },
-  { value: 'read', label: 'Lesen' },
-  { value: 'write', label: 'Schreiben' },
-] as const;
-
-const people = [
-  { id: '1', initials: 'BW', name: 'Benno Winter', meta: 'Admin' },
-  { id: '2', initials: 'TT', name: 'Tina Teilnehmer', meta: 'Mitglied' },
-  { id: '3', initials: 'PP', name: 'Paul Pixel', meta: 'Gast' },
-] as const;
-
-const modes = [{ value: 'write', label: 'Schreiben' }, { value: 'preview', label: 'Vorschau' }] as const;
-
 function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
   const titleId = `gallery-${skin}`;
+  const texts = useTexts().gallery;
+  const roles = [
+    { value: 'none', label: texts.fields.roles.none },
+    { value: 'read', label: texts.fields.roles.read },
+    { value: 'write', label: texts.fields.roles.write },
+  ] as const;
+  const people = [
+    { id: '1', initials: texts.samples.bennoInitials, name: texts.samples.benno, meta: texts.tables.admin },
+    { id: '2', initials: texts.samples.tinaInitials, name: texts.samples.tina, meta: texts.tables.member },
+    { id: '3', initials: texts.samples.paulInitials, name: texts.samples.paul, meta: texts.tables.guest },
+  ] as const;
+  const modes = [{ value: 'write', label: texts.fields.write }, { value: 'preview', label: texts.fields.preview }] as const;
   const [mode, setMode] = useState<(typeof modes)[number]['value']>('write');
   const [role, setRole] = useState('read');
   const [filter, setFilter] = useState<'all' | 'active'>('all');
@@ -66,105 +65,105 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
     <section className="gallery-skin" data-skin={skin} aria-labelledby={titleId}>
       <h2 id={titleId} className="gallery-title">{label}</h2>
 
-      <Block title="Knöpfe">
+      <Block title={texts.buttons.title}>
         <div className="gallery-row">
-          <Button variant="primary" type="button">Primär</Button>
-          <Button type="button">Sekundär</Button>
-          <Button variant="ghost" type="button">Geister</Button>
-          <Button variant="danger" type="button">Löschen</Button>
-          <Button type="button" disabled>Deaktiviert</Button>
-          <Button type="button" aria-pressed>Gedrückt</Button>
-          <Button type="button" className="gallery-focus">Mit Fokus</Button>
+          <Button variant="primary" type="button">{texts.buttons.primary}</Button>
+          <Button type="button">{texts.buttons.secondary}</Button>
+          <Button variant="ghost" type="button">{texts.buttons.ghost}</Button>
+          <Button variant="danger" type="button">{texts.buttons.delete}</Button>
+          <Button type="button" disabled>{texts.buttons.disabled}</Button>
+          <Button type="button" aria-pressed>{texts.buttons.pressed}</Button>
+          <Button type="button" className="gallery-focus">{texts.buttons.focus}</Button>
         </div>
         <div className="gallery-row">
-          <Button size="sm" type="button">Klein</Button>
-          <Button type="button">Standard</Button>
-          <Button size="lg" variant="primary" type="button">Groß</Button>
-          <IconButton label="Bearbeiten"><EditIcon /></IconButton>
-          <IconButton label="Entfernen" variant="danger"><TrashIcon /></IconButton>
-          <IconButton label="Gesperrt" disabled><TrashIcon /></IconButton>
+          <Button size="sm" type="button">{texts.buttons.small}</Button>
+          <Button type="button">{texts.buttons.standard}</Button>
+          <Button size="lg" variant="primary" type="button">{texts.buttons.large}</Button>
+          <IconButton label={texts.buttons.edit}><EditIcon /></IconButton>
+          <IconButton label={texts.buttons.remove} variant="danger"><TrashIcon /></IconButton>
+          <IconButton label={texts.buttons.locked} disabled><TrashIcon /></IconButton>
         </div>
       </Block>
 
-      <Block title="Felder und Auswahl">
+      <Block title={texts.fields.title}>
         <div className="gallery-columns">
-          <FormField id={`${skin}-name`} label="Name" defaultValue="Benno" help="So heißt du im Chat." />
-          <FormField id={`${skin}-room`} label="Raum (optional)" placeholder="z. B. Turnier" />
-          <FormField id={`${skin}-error`} label="Nickname" defaultValue="Admin" error="Dieser Nickname ist vergeben." />
-          <FormField id={`${skin}-off`} label="Gesperrt" defaultValue="Nicht änderbar" disabled />
-          <Select id={`${skin}-role`} label="Zugriff" options={roles} value={role} onChange={setRole} />
+          <FormField id={`${skin}-name`} label={texts.fields.name} defaultValue={texts.fields.nameValue} help={texts.fields.nameHelp} />
+          <FormField id={`${skin}-room`} label={texts.fields.room} placeholder={texts.fields.roomPlaceholder} />
+          <FormField id={`${skin}-error`} label={texts.fields.nickname} defaultValue={texts.fields.nicknameValue} error={texts.fields.nicknameError} />
+          <FormField id={`${skin}-off`} label={texts.fields.locked} defaultValue={texts.fields.lockedValue} disabled />
+          <Select id={`${skin}-role`} label={texts.fields.access} options={roles} value={role} onChange={setRole} />
         </div>
         <div className="gallery-row">
-          <Switch label="Benachrichtigungen" checked={on} onChange={setOn} />
-          <Switch label="Gesperrt" checked={false} onChange={() => undefined} disabled />
-          <Segmented label="Ansicht" options={modes} value={mode} onChange={setMode} />
+          <Switch label={texts.fields.notifications} checked={on} onChange={setOn} />
+          <Switch label={texts.fields.locked} checked={false} onChange={() => undefined} disabled />
+          <Segmented label={texts.fields.view} options={modes} value={mode} onChange={setMode} />
         </div>
         <div className="gallery-row">
-          <label><input type="checkbox" defaultChecked /> Angekreuzt</label>
-          <label><input type="checkbox" /> Frei</label>
-          <label><input type="checkbox" className="gallery-focus" /> Mit Fokus</label>
-          <label><input type="checkbox" defaultChecked disabled /> Gesperrt an</label>
-          <label><input type="checkbox" disabled /> Gesperrt aus</label>
+          <label><input type="checkbox" defaultChecked /> {texts.fields.checked}</label>
+          <label><input type="checkbox" /> {texts.fields.free}</label>
+          <label><input type="checkbox" className="gallery-focus" /> {texts.fields.focus}</label>
+          <label><input type="checkbox" defaultChecked disabled /> {texts.fields.lockedOn}</label>
+          <label><input type="checkbox" disabled /> {texts.fields.lockedOff}</label>
         </div>
         <div className="gallery-row">
-          <label><input type="radio" name={`${skin}-choice`} defaultChecked /> Gewählt</label>
-          <label><input type="radio" name={`${skin}-choice`} /> Andere Wahl</label>
-          <label><input type="radio" disabled /> Gesperrt</label>
+          <label><input type="radio" name={`${skin}-choice`} defaultChecked /> {texts.fields.chosen}</label>
+          <label><input type="radio" name={`${skin}-choice`} /> {texts.fields.otherChoice}</label>
+          <label><input type="radio" disabled /> {texts.fields.locked}</label>
         </div>
       </Block>
 
-      <Block title="Chips, Badges, Status und Avatare">
-        <Chips label="Gruppen">
-          <Chip>Organisation</Chip>
-          <GroupChip color="blue">Turnier</GroupChip>
-          <GroupChip color="red">Admins</GroupChip>
-          <GroupChip color="green" remove={{ label: 'Aus Küche entfernen', onRemove: () => undefined }}>Küche</GroupChip>
+      <Block title={texts.chips.title}>
+        <Chips label={texts.chips.groups}>
+          <Chip>{texts.chips.organisation}</Chip>
+          <GroupChip color="blue">{texts.chips.tournament}</GroupChip>
+          <GroupChip color="red">{texts.chips.admins}</GroupChip>
+          <GroupChip color="green" remove={{ label: texts.chips.removeFromKitchen, onRemove: () => undefined }}>{texts.chips.kitchen}</GroupChip>
         </Chips>
         <ColorSwatches name={`${skin}-group-color`} defaultValue="neutral" />
         <div className="gallery-row">
-          <FilterMenu label="Status" value={filter} onChange={setFilter}
-            options={[{ value: 'all', label: 'Alle' }, { value: 'active', label: 'Aktiv' }]} />
+          <FilterMenu label={texts.chips.status} value={filter} onChange={setFilter}
+            options={[{ value: 'all', label: texts.chips.all }, { value: 'active', label: texts.chips.active }]} />
         </div>
         <div className="gallery-row">
-          <Badge>Neutral</Badge>
+          <Badge>{texts.chips.neutral}</Badge>
           <Badge tone="accent">3</Badge>
-          <Badge tone="success">Aktiv</Badge>
-          <Badge tone="warning">Zurückgenommen</Badge>
-          <Badge tone="danger">Gesperrt</Badge>
-          <StatusDot tone="success">Verbunden</StatusDot>
-          <StatusDot tone="warning">Unterbrochen</StatusDot>
-          <StatusDot tone="danger">Abgemeldet</StatusDot>
-          <StatusDot>Unbekannt</StatusDot>
+          <Badge tone="success">{texts.chips.active}</Badge>
+          <Badge tone="warning">{texts.chips.withdrawn}</Badge>
+          <Badge tone="danger">{texts.chips.blocked}</Badge>
+          <StatusDot tone="success">{texts.chips.connected}</StatusDot>
+          <StatusDot tone="warning">{texts.chips.interrupted}</StatusDot>
+          <StatusDot tone="danger">{texts.chips.signedOut}</StatusDot>
+          <StatusDot>{texts.chips.unknown}</StatusDot>
         </div>
         <div className="gallery-row">
-          <Avatar id={0} size="sm">BW</Avatar>
-          <Avatar id={1}>TT</Avatar>
-          <Avatar id={2}>PP</Avatar>
-          <Avatar id={3} size="lg">ZZ</Avatar>
+          <Avatar id={0} size="sm">{texts.samples.bennoInitials}</Avatar>
+          <Avatar id={1}>{texts.samples.tinaInitials}</Avatar>
+          <Avatar id={2}>{texts.samples.paulInitials}</Avatar>
+          <Avatar id={3} size="lg">{texts.samples.otherInitials}</Avatar>
           <Avatar>#</Avatar>
         </div>
       </Block>
 
-      <Block title="Tabelle, Liste und Detailpanel">
+      <Block title={texts.tables.title}>
         <table className="data-table">
           <thead>
-            <tr><th scope="col">Raum</th><th scope="col">Mitglieder</th><th scope="col">Aktionen</th></tr>
+            <tr><th scope="col">{texts.tables.room}</th><th scope="col">{texts.tables.members}</th><th scope="col">{texts.tables.actions}</th></tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Allgemein</th>
+              <th scope="row">{texts.tables.general}</th>
               <td>12</td>
               <td>
-                <RowMenu name="Allgemein">
-                  <li><button type="button">Umbenennen</button></li>
-                  <li><button type="button">Löschen</button></li>
+                <RowMenu name={texts.tables.general}>
+                  <li><button type="button">{texts.tables.rename}</button></li>
+                  <li><button type="button">{texts.tables.delete}</button></li>
                 </RowMenu>
               </td>
             </tr>
           </tbody>
         </table>
         <div className="gallery-split">
-          <ul className="list-rows" aria-label="Personen">
+          <ul className="list-rows" aria-label={texts.tables.people}>
             {people.map((person, index) => (
               <li key={person.id} className="list-row" aria-current={index === 1 || undefined}>
                 <Avatar id={person.id}>{person.initials}</Avatar>
@@ -175,78 +174,78 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
               </li>
             ))}
           </ul>
-          <DetailPanel title="Tina Teilnehmer" avatar={<Avatar id={2} size="lg">TT</Avatar>}
-            status={<StatusDot tone="success">Aktiv</StatusDot>} onClose={() => undefined}
+          <DetailPanel title={texts.samples.tina} avatar={<Avatar id={2} size="lg">{texts.samples.tinaInitials}</Avatar>}
+            status={<StatusDot tone="success">{texts.chips.active}</StatusDot>} onClose={() => undefined}
             properties={[
-              { term: 'Nickname', value: 'Tina' },
-              { term: 'Gruppen', value: <Chips label="Gruppen von Tina"><Chip>Turnier</Chip></Chips> },
+              { term: texts.tables.nickname, value: 'Tina' },
+              { term: texts.tables.groups, value: <Chips label={texts.tables.groupsOf}><Chip>{texts.tables.tournament}</Chip></Chips> },
             ]}
-            actions={<><Button type="button">Passwort zurücksetzen</Button><Button variant="danger" type="button">Konto löschen</Button></>} />
+            actions={<><Button type="button">{texts.tables.resetPassword}</Button><Button variant="danger" type="button">{texts.tables.deleteAccount}</Button></>} />
         </div>
       </Block>
 
-      <Block title="Tabs und Menü">
-        <Tabs label="Rechte" value={tab} onChange={setTab} tabs={[
-          { value: 'overview', label: 'Übersicht', content: <p>Alle Gruppen und ihre Rechte.</p> },
-          { value: 'groups', label: 'Gruppen', content: <p>Mitglieder und Freigaben.</p> },
+      <Block title={texts.tabs.title}>
+        <Tabs label={texts.tabs.rights} value={tab} onChange={setTab} tabs={[
+          { value: 'overview', label: texts.tabs.overview, content: <p>{texts.tabs.overviewText}</p> },
+          { value: 'groups', label: texts.tabs.groups, content: <p>{texts.tabs.groupsText}</p> },
         ]} />
-        <TabLinks label="Ansichten" current="overview" links={[
-          { key: 'overview', href: '#', label: 'Übersicht' },
-          { key: 'groups', href: '#', label: 'Gruppen' },
+        <TabLinks label={texts.tabs.views} current="overview" links={[
+          { key: 'overview', href: '#', label: texts.tabs.overview },
+          { key: 'groups', href: '#', label: texts.tabs.groups },
         ]} />
         <div className="gallery-row">
-          <DisclosureMenu label="Menü" buttonClassName="button">
-            <li><a href="#">Mein Konto</a></li>
-            <li><button type="button">Abmelden</button></li>
+          <DisclosureMenu label={texts.tabs.menu} buttonClassName="button">
+            <li><a href="#">{texts.tabs.myAccount}</a></li>
+            <li><button type="button">{texts.tabs.signOut}</button></li>
           </DisclosureMenu>
         </div>
       </Block>
 
-      <Block title="Meldungen, Toast und Dialog">
-        <Notice kind="success">Gespeichert.</Notice>
-        <Notice kind="error">Die Änderung konnte nicht gespeichert werden.</Notice>
-        <Notice kind="info">Keine Konten gefunden.</Notice>
-        <Toast kind="success" text="Datei hochgeladen." />
-        <Toast kind="error" text="Upload fehlgeschlagen." onClose={() => undefined} />
+      <Block title={texts.messages.title}>
+        <Notice kind="success">{texts.messages.saved}</Notice>
+        <Notice kind="error">{texts.messages.saveFailed}</Notice>
+        <Notice kind="info">{texts.messages.noAccounts}</Notice>
+        <Toast kind="success" text={texts.messages.uploaded} />
+        <Toast kind="error" text={texts.messages.uploadFailed} onClose={() => undefined} />
         <div className="dialog dialog-sm">
-          <h3 className="dialog-title">Konto „LKoch“ löschen</h3>
-          <p>Das Konto wird endgültig entfernt.</p>
-          <Notice kind="error">Das Löschen ist fehlgeschlagen.</Notice>
+          <h3 className="dialog-title">{texts.messages.deleteTitle}</h3>
+          <p>{texts.messages.deleteText}</p>
+          <Notice kind="error">{texts.messages.deleteFailed}</Notice>
           <div className="dialog-actions">
-            <Button variant="ghost" type="button">Abbrechen</Button>
-            <Button variant="danger" type="button">Endgültig löschen</Button>
+            <Button variant="ghost" type="button">{texts.messages.cancel}</Button>
+            <Button variant="danger" type="button">{texts.messages.deleteConfirm}</Button>
           </div>
         </div>
         <div className="gallery-row">
-          <Button type="button" onClick={() => setDialog(true)}>Dialog öffnen</Button>
-          <Button type="button" onClick={() => show('success', 'Gespeichert.')}>Toast zeigen</Button>
+          <Button type="button" onClick={() => setDialog(true)}>{texts.messages.openDialog}</Button>
+          <Button type="button" onClick={() => show('success', texts.messages.saved)}>{texts.messages.showToast}</Button>
         </div>
-        <Dialog open={dialog} size="sm" title="Wirklich fortfahren?" onClose={() => setDialog(false)}>
-          <p>Nichts wird verändert.</p>
+        <Dialog open={dialog} size="sm" title={texts.messages.dialogTitle} onClose={() => setDialog(false)}>
+          <p>{texts.messages.dialogText}</p>
           <div className="dialog-actions">
-            <Button type="button" onClick={() => setDialog(false)}>Abbrechen</Button>
+            <Button type="button" onClick={() => setDialog(false)}>{texts.messages.cancel}</Button>
           </div>
         </Dialog>
       </Block>
 
-      <Block title="Ansichtskopf und Karten">
-        <ViewHeader level={2} crumbs={[{ label: 'Verwaltung' }, { label: 'Seiten', href: '#' }, { label: 'Seite bearbeiten' }]}
-          title="Seite bearbeiten" badge={<Badge tone="success">Aktiv</Badge>}
-          action={<Button type="button" size="sm">Bearbeiten</Button>}>
-          <p className="content-meta">Zuletzt geändert am 3. Mai · Autor: BWinter</p>
+      <Block title={texts.header.title}>
+        <ViewHeader level={2} crumbs={[{ label: texts.header.admin }, { label: texts.header.pages, href: '#' }, { label: texts.header.editPage }]}
+          title={texts.header.editPage} badge={<Badge tone="success">{texts.header.active}</Badge>}
+          action={<Button type="button" size="sm">{texts.header.edit}</Button>}>
+          <p className="content-meta">{texts.header.meta}</p>
         </ViewHeader>
-        <Card title="Sicherheit" titleId={`${skin}-card`}>
-          <FormField id={`${skin}-card-password`} label="Neues Passwort" type="password" />
-          <Button type="button" variant="primary">Passwort ändern</Button>
+        <Card title={texts.header.security} titleId={`${skin}-card`}>
+          <FormField id={`${skin}-card-password`} label={texts.header.newPassword} type="password" />
+          <Button type="button" variant="primary">{texts.header.changePassword}</Button>
         </Card>
       </Block>
 
-      <Block title="Leere Zustände und Ladeplatzhalter">
+      <Block title={texts.empty.title}>
         <div className="gallery-columns">
-          <EmptyState action={<Button variant="primary" type="button">Hochladen</Button>}>Noch keine Dateien in „Patches“.</EmptyState>
-          <EmptyState kind="forbidden">Dafür fehlt dir das Recht.</EmptyState>
-          <EmptyState kind="error" role="status" action={<Button type="button">Erneut versuchen</Button>}>Laden fehlgeschlagen.</EmptyState>
-          <EmptyState kind="done" title="Alles gelesen">Neue Direktnachrichten und Ankündigungen erscheinen hier.</EmptyState>
+          <EmptyState action={<Button variant="primary" type="button">{texts.empty.upload}</Button>}>{texts.empty.noFiles}</EmptyState>
+          <EmptyState kind="forbidden">{texts.empty.forbidden}</EmptyState>
+          <EmptyState kind="error" role="status" action={<Button type="button">{texts.empty.retry}</Button>}>{texts.empty.loadFailed}</EmptyState>
+          <EmptyState kind="done" title={texts.empty.allRead}>{texts.empty.allReadText}</EmptyState>
         </div>
         <Skeleton rows={3} />
       </Block>

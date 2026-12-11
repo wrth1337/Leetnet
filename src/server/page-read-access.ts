@@ -1,5 +1,6 @@
 import 'server-only';
 import { pageReadFilter, type PageViewer } from '@/domain/page-permissions';
+import { defaultNameSql } from './groups';
 
 // The one place that decides in SQL whether a viewer reads the page in the table `page`; every query that hands page
 // titles or texts to someone filters with it. Appends the parameters it needs to `params`.
@@ -18,5 +19,5 @@ export function readablePageSql(viewer: PageViewer, page: string, params: unknow
 
 // The groups a page is restricted to, for showing them; empty for a page everyone reads.
 export const pageReadersSql = (pageId: string) => `COALESCE((
-  SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name, 'color', g.color) ORDER BY lower(g.name), g.id)
+  SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name, 'color', g.color, 'defaultName', ${defaultNameSql('g.id', 'g.default_name')}) ORDER BY lower(g.name), g.id)
   FROM page_readers pr JOIN groups g ON g.id = pr.group_id WHERE pr.page_id = ${pageId}), '[]')`;

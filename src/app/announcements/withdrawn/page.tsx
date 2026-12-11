@@ -13,12 +13,12 @@ import { readPartyName } from '@/server/party-name';
 import { SiteShell } from '@/ui/components/site-shell';
 import { ViewHeader } from '@/ui/components/view-header';
 import { WithdrawnAnnouncements } from '@/ui/withdrawn-announcements';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!await isFeatureEnabled('announcements')) return featureOffMetadata();
   const account = await currentAccount();
-  return { title: account && !canEditAnnouncement(account) ? await forbiddenTitle() : 'Zurückgenommene Ankündigungen' };
+  return { title: account && !canEditAnnouncement(account) ? await forbiddenTitle() : (await currentTexts()).content.announcements.withdrawnTitle };
 }
 
 export default async function Page() {
@@ -26,15 +26,16 @@ export default async function Page() {
   const account = await requireAccount();
   if (!canEditAnnouncement(account)) forbidden();
   const language = await currentLanguage();
-  const announcements = await listWithdrawnAnnouncements(account).catch((error: unknown) => {
+  const texts = (await currentTexts()).content.announcements;
+  const announcements = await listWithdrawnAnnouncements(language, account).catch((error: unknown) => {
     console.error('Could not load the withdrawn announcements:', error);
     return null;
   });
   return (
     <SiteShell page="announcements" user={headerUserOf(account)} partyName={await readPartyName()} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
-        <ViewHeader title="Zurückgenommene Ankündigungen"
-          crumbs={[{ label: 'Ankündigungen', href: '/announcements' }, { label: 'Zurückgenommene' }]} />
+        <ViewHeader title={texts.withdrawnTitle}
+          crumbs={[{ label: texts.title, href: '/announcements' }, { label: texts.withdrawnLink }]} />
         <WithdrawnAnnouncements announcements={announcements && announcements.map(({ id, title, authorId, authorName, withdrawnAt, audience }) => ({
           id, title, authorId, authorName, audience, withdrawnAt: withdrawnAt.toISOString(), withdrawnTime: formatExactTime(language, withdrawnAt),
         }))} />

@@ -1,0 +1,66 @@
+// The sample data of the component gallery in the admin area.
+export const gallery = {
+  // Sample people; the initials belong to the names.
+  samples: { benno: 'Benno Winter', bennoInitials: 'BW', tina: 'Tina Teilnehmer', tinaInitials: 'TT', paul: 'Paul Pixel', paulInitials: 'PP', otherInitials: 'ZZ' },
+  buttons: {
+    title: 'Knöpfe',
+    primary: 'Primär', secondary: 'Sekundär', ghost: 'Geister', delete: 'Löschen', disabled: 'Deaktiviert', pressed: 'Gedrückt',
+    focus: 'Mit Fokus', small: 'Klein', standard: 'Standard', large: 'Groß', edit: 'Bearbeiten', remove: 'Entfernen', locked: 'Gesperrt',
+  },
+  fields: {
+    title: 'Felder und Auswahl',
+    roles: { none: 'Kein Zugriff', read: 'Lesen', write: 'Schreiben' },
+    name: 'Name', nameValue: 'Benno', nameHelp: 'So heißt du im Chat.',
+    room: 'Raum (optional)', roomPlaceholder: 'z. B. Turnier',
+    nickname: 'Nickname', nicknameValue: 'Admin', nicknameError: 'Dieser Nickname ist vergeben.',
+    locked: 'Gesperrt', lockedValue: 'Nicht änderbar',
+    access: 'Zugriff',
+    notifications: 'Benachrichtigungen',
+    view: 'Ansicht', write: 'Schreiben', preview: 'Vorschau',
+    checked: 'Angekreuzt', free: 'Frei', focus: 'Mit Fokus', lockedOn: 'Gesperrt an', lockedOff: 'Gesperrt aus',
+    chosen: 'Gewählt', otherChoice: 'Andere Wahl',
+  },
+  chips: {
+    title: 'Chips, Badges, Status und Avatare',
+    groups: 'Gruppen', organisation: 'Organisation', tournament: 'Turnier', admins: 'Admins', kitchen: 'Küche',
+    removeFromKitchen: 'Aus Küche entfernen',
+    status: 'Status', all: 'Alle', active: 'Aktiv',
+    neutral: 'Neutral', withdrawn: 'Zurückgenommen', blocked: 'Gesperrt',
+    connected: 'Verbunden', interrupted: 'Unterbrochen', signedOut: 'Abgemeldet', unknown: 'Unbekannt',
+  },
+  tables: {
+    title: 'Tabelle, Liste und Detailpanel',
+    room: 'Raum', members: 'Mitglieder', actions: 'Aktionen', general: 'Allgemein', rename: 'Umbenennen', delete: 'Löschen',
+    people: 'Personen',
+    admin: 'Admin', member: 'Mitglied', guest: 'Gast',
+    nickname: 'Nickname', groups: 'Gruppen', groupsOf: 'Gruppen von Tina', tournament: 'Turnier',
+    resetPassword: 'Passwort zurücksetzen', deleteAccount: 'Konto löschen',
+  },
+  tabs: {
+    title: 'Tabs und Menü',
+    rights: 'Rechte', overview: 'Übersicht', groups: 'Gruppen',
+    overviewText: 'Alle Gruppen und ihre Rechte.', groupsText: 'Mitglieder und Freigaben.',
+    views: 'Ansichten', menu: 'Menü', myAccount: 'Mein Konto', signOut: 'Abmelden',
+  },
+  messages: {
+    title: 'Meldungen, Toast und Dialog',
+    saved: 'Gespeichert.', saveFailed: 'Die Änderung konnte nicht gespeichert werden.', noAccounts: 'Keine Konten gefunden.',
+    uploaded: 'Datei hochgeladen.', uploadFailed: 'Upload fehlgeschlagen.',
+    deleteTitle: 'Konto „LKoch“ löschen', deleteText: 'Das Konto wird endgültig entfernt.', deleteFailed: 'Das Löschen ist fehlgeschlagen.',
+    cancel: 'Abbrechen', deleteConfirm: 'Endgültig löschen',
+    openDialog: 'Dialog öffnen', showToast: 'Toast zeigen',
+    dialogTitle: 'Wirklich fortfahren?', dialogText: 'Nichts wird verändert.',
+  },
+  header: {
+    title: 'Ansichtskopf und Karten',
+    admin: 'Verwaltung', pages: 'Seiten', editPage: 'Seite bearbeiten', active: 'Aktiv', edit: 'Bearbeiten',
+    meta: 'Zuletzt geändert am 3. Mai · Autor: BWinter',
+    security: 'Sicherheit', newPassword: 'Neues Passwort', changePassword: 'Passwort ändern',
+  },
+  empty: {
+    title: 'Leere Zustände und Ladeplatzhalter',
+    upload: 'Hochladen', noFiles: 'Noch keine Dateien in „Patches“.', forbidden: 'Dafür fehlt dir das Recht.',
+    retry: 'Erneut versuchen', loadFailed: 'Laden fehlgeschlagen.',
+    allRead: 'Alles gelesen', allReadText: 'Neue Direktnachrichten und Ankündigungen erscheinen hier.',
+  },
+};

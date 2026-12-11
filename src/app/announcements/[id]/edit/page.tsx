@@ -1,5 +1,5 @@
 import { FeatureOffPage, featureOffMetadata } from '@/app/feature-off';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
 import { cache } from 'react';
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const account = await currentAccount();
   if (!account) return {};
   if (!canEditAnnouncement(account)) return { title: await forbiddenTitle() };
-  return { title: await loadAnnouncement((await params).id) ? 'Ankündigung bearbeiten' : await notFoundTitle() };
+  return { title: await loadAnnouncement((await params).id) ? (await currentTexts()).content.announcements.editTitle : await notFoundTitle() };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

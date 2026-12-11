@@ -1,3 +1,6 @@
+'use client';
+
+import { useTexts } from '@/ui/i18n/language-provider';
 import { Notice } from '@/ui/components/notice';
 import { EmptyState } from '@/ui/components/empty-state';
 import { AppLink } from '@/ui/components/app-link';
@@ -11,17 +14,18 @@ type Entry = {
 };
 
 export function WithdrawnAnnouncements({ announcements }: { announcements: Entry[] | null }) {
+  const texts = useTexts().content.announcements;
   if (announcements === null) {
-    return <Notice kind="error">Die Ankündigungen konnten nicht geladen werden. Lade die Seite erneut.</Notice>;
+    return <Notice kind="error">{texts.loadFailedReload}</Notice>;
   }
-  if (announcements.length === 0) return <EmptyState>Keine zurückgenommenen Ankündigungen.</EmptyState>;
+  if (announcements.length === 0) return <EmptyState>{texts.emptyWithdrawn}</EmptyState>;
   return (
     <ul className="content-list">
       {announcements.map((item) => (
         <li key={item.id}>
           <AppLink href={`/announcements/${item.id}`}>{item.title}</AppLink>
           <p className="content-meta">
-            von <PersonLink id={item.authorId}>{item.authorName}</PersonLink> · Zurückgenommen am <time dateTime={item.withdrawnAt}>{item.withdrawnTime}</time>
+            {texts.by} <PersonLink id={item.authorId}>{item.authorName}</PersonLink> · {texts.withdrawnOn} <time dateTime={item.withdrawnAt}>{item.withdrawnTime}</time>
           </p>
           <AnnouncementAudience audience={item.audience} />
         </li>

@@ -16,11 +16,11 @@ import { SiteShell } from '@/ui/components/site-shell';
 import { ButtonLink } from '@/ui/components/button';
 import { ViewHeader } from '@/ui/components/view-header';
 import { PageReaders } from '@/ui/page-readers';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 
 const loadPage = cache(async (id: string) => {
   const account = await currentAccount();
-  return account ? readPage(account, id) : null;
+  return account ? readPage(await currentLanguage(), account, id) : null;
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -37,19 +37,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const showAdmin = canPerformGlobalAction(account, adminDashboardAction);
   const partyName = await readPartyName();
   const language = await currentLanguage();
+  const texts = (await currentTexts()).content.pages;
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName}
       navigation={await listNavigationPages(account)} currentPageId={page.id}>
       <main className="view" id="start" tabIndex={-1}>
         <article className="view-article" aria-labelledby="content-title">
           <ViewHeader
-            crumbs={page.parent ? [{ label: 'Startseite', href: '/' }, { label: page.parent.title, href: `/pages/${page.parent.id}` }, { label: page.title }] : undefined}
+            crumbs={page.parent ? [{ label: texts.home, href: '/' }, { label: page.parent.title, href: `/pages/${page.parent.id}` }, { label: page.title }] : undefined}
             title={page.title} titleId="content-title"
             action={canEditPage(account, page) && (
-              <ButtonLink size="sm" href={showAdmin ? `/admin/pages/${page.id}/edit` : `/pages/${page.id}/edit`}>Bearbeiten</ButtonLink>
+              <ButtonLink size="sm" href={showAdmin ? `/admin/pages/${page.id}/edit` : `/pages/${page.id}/edit`}>{texts.edit}</ButtonLink>
             )}>
             <p className="content-meta">
-              Zuletzt geändert am <time dateTime={page.updatedAt.toISOString()}>{formatLongDay(language, page.updatedAt)}</time> · Autor: {page.authorName}
+              {texts.lastChanged} <time dateTime={page.updatedAt.toISOString()}>{formatLongDay(language, page.updatedAt)}</time> · {texts.author} {page.authorName}
             </p>
             <PageReaders readers={page.readers} />
           </ViewHeader>

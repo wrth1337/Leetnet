@@ -1,0 +1,55 @@
+import type { home as source } from './home.de';
+
+export const home: typeof source = {
+  title: 'Home',
+  greeting: (nickname) => `Welcome back, ${nickname}.`,
+  retry: 'Try again',
+  admin: {
+    title: 'Administration',
+    open: 'Open administration',
+    loadFailed: "The figures couldn't be loaded.",
+    participantsNote: (disabled) => `active · ${disabled} disabled`,
+    storageNote: (free) => `used · ${free} free`,
+    announcementsNote: (withdrawn) => `active · ${withdrawn} withdrawn`,
+    rooms: { one: 'room', other: 'rooms' },
+  },
+  announcements: {
+    title: 'Announcements',
+    all: 'All announcements',
+  },
+  games: {
+    title: 'Your games',
+    all: 'All tournaments',
+    loadFailed: "Your games couldn't be loaded.",
+    confirm: 'Confirm result',
+  },
+  schedule: {
+    title: 'Schedule',
+    all: 'Full schedule',
+    loadFailed: "The schedule couldn't be loaded.",
+    none: 'No schedule entered.',
+    nothingMore: 'No further schedule item planned.',
+    tournaments: 'Tournaments',
+    running: 'Running',
+  },
+  pages: {
+    title: 'Important pages',
+    all: 'All pages',
+    compose: 'Write page',
+    loadFailed: "The pages couldn't be loaded.",
+    empty: 'No pages in the navigation yet.',
+  },
+  profile: {
+    title: 'Profile',
+    disabled: 'Disabled',
+    noSeat: 'No seat entered.',
+    seat: (seat) => `Seat ${seat}`,
+    groups: 'Groups',
+    noGroups: 'In no group.',
+    toAccount: 'Go to “My account”',
+    message: 'Send message',
+    tournaments: 'Tournaments',
+    tournamentsFailed: "The tournaments couldn't be loaded.",
+    team: (team, date) => `Team ${team} · ${date}`,
+  },
+};

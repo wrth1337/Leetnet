@@ -1,5 +1,5 @@
 import { FeatureOffPage, featureOffMetadata } from '@/app/feature-off';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
 import { headerUserOf } from '@/app/header-user';
@@ -16,7 +16,7 @@ import { ContentEditor } from '@/ui/content-editor';
 export async function generateMetadata(): Promise<Metadata> {
   if (!await isFeatureEnabled('announcements')) return featureOffMetadata();
   const account = await currentAccount();
-  return { title: account && !canCreateAnnouncement(account) ? await forbiddenTitle() : 'Neue Ankündigung' };
+  return { title: account && !canCreateAnnouncement(account) ? await forbiddenTitle() : (await currentTexts()).content.announcements.newTitle };
 }
 
 export default async function Page() {

@@ -1,6 +1,7 @@
 import type { ChatListEntry } from '@/domain/chat-list';
 import type { FeatureKey } from '@/domain/features';
 import type { Language } from '@/domain/i18n/languages';
+import { textsFor } from '@/domain/i18n/texts';
 import type { AdminOverview } from '@/server/admin-overview';
 import type { AnnouncementEntry } from '@/server/announcements';
 import type { loadHomeSchedule } from '@/server/schedule';
@@ -31,10 +32,11 @@ export type HomeOverviewProps = {
 };
 
 export function HomeOverview({ language, partyName, account, admin, enabled, announcements, games, schedule, chats, pages, canAnnounce, canRestoreAnnouncements, canWritePages }: HomeOverviewProps & { language: Language }) {
+  const texts = textsFor(language).home;
   return (
     <main className="view home-view" id="start" tabIndex={-1}>
-      <ViewHeader title={partyName ?? 'Startseite'}>
-        <p className="home-greeting">Willkommen zurück, {account.nickname}.</p>
+      <ViewHeader title={partyName ?? texts.title}>
+        <p className="home-greeting">{texts.greeting(account.nickname)}</p>
       </ViewHeader>
       {admin !== undefined && <AdminSection language={language} overview={admin} enabled={enabled} />}
       {/* Without announcements the other sections take the whole width. */}

@@ -14,54 +14,20 @@ import { Select } from '@/ui/components/select';
 import { ViewHeader, type Crumb } from '@/ui/components/view-header';
 import { useLeaveGuard } from '@/ui/components/leave-guard';
 import { useRouter } from 'next/navigation';
+import { localeOf } from '@/domain/i18n/languages';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { GroupAudienceField } from '@/ui/group-audience-field';
 import type { GroupColor } from '@/domain/group-colors';
 
-const editorModes = [{ value: 'write', label: 'Schreiben' }, { value: 'preview', label: 'Vorschau' }] as const;
-
 type Message = { kind: 'ok' | 'error'; text: string };
 
-const formatButtons: { kind: FormatKind; label: string }[] = [
-  { kind: 'bold', label: 'Fett' },
-  { kind: 'italic', label: 'Kursiv' },
-  { kind: 'heading', label: 'Überschrift' },
-  { kind: 'list', label: 'Liste' },
-  { kind: 'link', label: 'Link' },
-  { kind: 'code', label: 'Code' },
-];
+const formatKinds: FormatKind[] = ['bold', 'italic', 'heading', 'list', 'link', 'code'];
 
 // Each kind has its own save entries and detail address; the editor itself is shared.
 const kinds = {
-  page: {
-    noun: 'Die Seite', collection: '/pages', createAt: '/pages',
-    newTitle: 'Seite verfassen', editTitle: 'Seite bearbeiten', newDocumentTitle: 'Neue Seite',
-    audience: {
-      legend: 'Lesbar für', everyone: 'Alle angemeldeten Konten', groupsLabel: 'Gruppen mit Leserecht',
-      help: 'Admins und der Autor lesen die Seite immer. Eine Unterseite ist nur lesbar, wenn auch ihre übergeordnete Seite es ist. '
-        + 'Wird die letzte gewählte Gruppe gelöscht, ist die Seite wieder für alle lesbar.',
-    },
-  },
-  announcement: {
-    noun: 'Die Ankündigung', collection: '/announcements', createAt: '/announcements/create',
-    newTitle: 'Ankündigung verfassen', editTitle: 'Ankündigung bearbeiten', newDocumentTitle: 'Neue Ankündigung',
-    audience: {
-      legend: 'Sichtbar für', everyone: 'Alle', groupsLabel: 'Empfängergruppen',
-      help: 'Admins und der Autor sehen die Ankündigung immer. Benachrichtigt werden nur die Empfänger. '
-        + 'Wird die letzte gewählte Gruppe gelöscht, wird die Ankündigung zurückgenommen.',
-    },
-  },
+  page: { collection: '/pages', createAt: '/pages' },
+  announcement: { collection: '/announcements', createAt: '/announcements/create' },
 } as const;
-
-const formatExamples: { input: string; result: ReactNode }[] = [
-  { input: '## Überschrift', result: 'Zwischenüberschrift' },
-  { input: '- Eintrag', result: 'Aufzählung' },
-  { input: '1. Eintrag', result: 'Nummerierte Liste' },
-  { input: '**fett**', result: <strong>fett</strong> },
-  { input: '*kursiv*', result: <em>kursiv</em> },
-  { input: '[Text](https://…)', result: 'Link' },
-  { input: '`Code`', result: <code>Code</code> },
-  { input: '```', result: 'Beginnt und beendet einen Codeblock' },
-];
 
 // Only the admin editor of a page passes this; without it the assignment to a parent page stays unchanged.
 type Hierarchy = { options: { id: string; title: string }[]; parentId: string | null; hasSubpages: boolean; inNavigation: boolean };
@@ -77,12 +43,30 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
   crumbs?: Crumb[];
-  // Where "Abbrechen" leads; without it the editor returns to the saved page or announcement, or to the home page.
+  // Where "Cancel" leads; without it the editor returns to the saved page or announcement, or to the home page.
   cancelHref?: string;
   hierarchy?: Hierarchy;
   readers?: Readers;
 }) {
-  const { noun, collection, createAt, newTitle, editTitle, newDocumentTitle, audience } = kinds[kind];
+  const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.content;
+  const commonTexts = allTexts.common;
+  const { collection, createAt } = kinds[kind];
+  const kindTexts = texts.editor[kind];
+  const documentTitles = kind === 'page' ? texts.pages : texts.announcements;
+  const editorModes = [{ value: 'write', label: texts.editor.write }, { value: 'preview', label: texts.editor.preview }] as const;
+  const examples = texts.editor.examples;
+  const formatExamples: { input: string; result: ReactNode }[] = [
+    { input: examples.headingInput, result: examples.headingResult },
+    { input: examples.listInput, result: examples.listResult },
+    { input: examples.numberedInput, result: examples.numberedResult },
+    { input: `**${examples.bold}**`, result: <strong>{examples.bold}</strong> },
+    { input: `*${examples.italic}*`, result: <em>{examples.italic}</em> },
+    { input: '[Text](https://…)', result: examples.linkResult },
+    { input: `\`${examples.code}\``, result: <code>{examples.code}</code> },
+    { input: '```', result: examples.codeBlockResult },
+  ];
   const [contentId, setContentId] = useState(content?.id);
   const [title, setTitle] = useState(content?.title ?? '');
   const [body, setBody] = useState(content?.body ?? '');
@@ -108,7 +92,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   // A textarea counts a line break as one character; stored texts may still carry CRLF.
   const bodyLength = characterCount(normalizeLineBreaks(body));
   const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId || readerChoice !== saved.readerChoice;
-  const heading = contentId ? editTitle : newTitle;
+  const heading = contentId ? kindTexts.edit : kindTexts.create;
   const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
 
   useLeaveGuard(dirty, (go) => setLeaving({ go }));
@@ -139,12 +123,12 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         if (!contentId) showSavedAddress(data.id);
         setSaved(sent);
         if (sent.parentId !== '') setInNavigation(false);
-        setMessage({ kind: 'ok', text: `${noun} ist gespeichert.` });
+        setMessage({ kind: 'ok', text: kindTexts.saved });
       } else {
-        setMessage({ kind: 'error', text: data.error ?? `${noun} konnte nicht gespeichert werden.` });
+        setMessage({ kind: 'error', text: data.error ?? kindTexts.saveFailed });
       }
     } catch {
-      setMessage({ kind: 'error', text: 'Der Server ist nicht erreichbar. Versuche es erneut.' });
+      setMessage({ kind: 'error', text: commonTexts.unreachable });
     }
     setBusy(false);
   }
@@ -153,7 +137,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   // keeps the editor as it is; navigating would load it anew and drop what was typed in the meantime.
   function showSavedAddress(id: string) {
     window.history.replaceState(null, '', window.location.pathname.replace(/new$/, `${id}/edit`));
-    document.title = document.title.replace(newDocumentTitle, editTitle);
+    document.title = document.title.replace(documentTitles.newTitle, documentTitles.editTitle);
   }
 
   const changeText = (text: string) => edit(() => setBody(text));
@@ -179,45 +163,44 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
     <section className="content-editor" aria-labelledby="editor-title">
       <ViewHeader crumbs={crumbs && [...crumbs, { label: heading }]} title={heading} titleId="editor-title" />
       <form onSubmit={save}>
-        <FormField id="content-title" name="title" label="Titel" type="text" value={title} onChange={(event) => edit(() => setTitle(event.target.value))}
+        <FormField id="content-title" name="title" label={texts.editor.titleLabel} type="text" value={title} onChange={(event) => edit(() => setTitle(event.target.value))}
           maxLength={maximumTitleLength} required />
         {hierarchy && (hierarchy.hasSubpages ? (
-          <p className="form-help editor-locked">Diese Seite hat Unterseiten und kann deshalb keiner anderen Seite untergeordnet werden.</p>
+          <p className="form-help editor-locked">{texts.editor.hasSubpages}</p>
         ) : (
-          <Select id="content-parent" name="parentId" label="Übergeordnete Seite" value={parentId}
-            options={[{ value: '', label: 'Keine (eigenständige Seite)' }, ...hierarchy.options.map((option) => ({ value: option.id, label: option.title }))]}
+          <Select id="content-parent" name="parentId" label={texts.editor.parent} value={parentId}
+            options={[{ value: '', label: texts.editor.parentNone }, ...hierarchy.options.map((option) => ({ value: option.id, label: option.title }))]}
             onChange={(value) => edit(() => setParentId(value))}
-            help={`Unterseiten erscheinen im Menü unter ihrer übergeordneten Seite.${inNavigation && parentId !== ''
-              ? ' Der eigene Menüeintrag dieser Seite wird beim Speichern entfernt.' : ''}`} />
+            help={`${texts.editor.parentHelp}${inNavigation && parentId !== '' ? texts.editor.parentHelpRemoved : ''}`} />
         ))}
         {readers && (
-          <GroupAudienceField texts={audience} groups={readers.groups} restricted={restricted} selected={readerIds}
+          <GroupAudienceField texts={kindTexts.audience} groups={readers.groups} restricted={restricted} selected={readerIds}
             onChange={(nextRestricted, nextIds) => edit(() => { setRestricted(nextRestricted); setReaderIds(nextIds); })} />
         )}
         <div className="editor-modes">
-          <Segmented label="Ansicht" options={editorModes} value={preview ? 'preview' : 'write'}
+          <Segmented label={texts.editor.view} options={editorModes} value={preview ? 'preview' : 'write'}
             onChange={(mode) => setPreview(mode === 'preview')} />
         </div>
         {/* The field stays mounted while hidden, so the text is submitted from either view. */}
         <div hidden={preview}>
-          <div className="editor-toolbar" role="toolbar" aria-label="Formatierung">
-            {formatButtons.map(({ kind: formatKind, label }) => (
-              <Button key={formatKind} type="button" size="sm" onClick={() => format(formatKind)}>{label}</Button>
+          <div className="editor-toolbar" role="toolbar" aria-label={texts.editor.formatting}>
+            {formatKinds.map((formatKind) => (
+              <Button key={formatKind} type="button" size="sm" onClick={() => format(formatKind)}>{texts.editor.format[formatKind]}</Button>
             ))}
           </div>
           <div className="form-field">
-            <label htmlFor="content-body">Text</label>
+            <label htmlFor="content-body">{texts.editor.body}</label>
             <textarea ref={textarea} className="form-input" id="content-body" name="body" rows={16} value={body}
               onChange={(event) => edit(() => setBody(event.target.value))} maxLength={maximumBodyLength} aria-describedby="content-body-count" />
             <p id="content-body-count" className="editor-count">
-              {bodyLength.toLocaleString('de-DE')} / {maximumBodyLength.toLocaleString('de-DE')} Zeichen
+              {texts.editor.count(bodyLength.toLocaleString(localeOf(language)), maximumBodyLength.toLocaleString(localeOf(language)))}
             </p>
           </div>
           <details className="editor-help">
-            <summary>Formatierungshilfe</summary>
+            <summary>{texts.editor.help}</summary>
             <table className="data-table">
               <thead>
-                <tr><th scope="col">Du schreibst</th><th scope="col">Du erhältst</th></tr>
+                <tr><th scope="col">{texts.editor.youWrite}</th><th scope="col">{texts.editor.youGet}</th></tr>
               </thead>
               <tbody>
                 {formatExamples.map(({ input, result }) => (
@@ -225,29 +208,29 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
                 ))}
               </tbody>
             </table>
-            <p>Eine Leerzeile beginnt einen neuen Absatz.</p>
+            <p>{texts.editor.paragraph}</p>
           </details>
         </div>
         {preview && (
-          <div className="editor-preview" aria-label="Vorschau" role="region">
-            <h3>{title || 'Ohne Titel'}</h3>
-            {body.trim() ? <Markdown source={body} /> : <p>Noch kein Text.</p>}
+          <div className="editor-preview" aria-label={texts.editor.preview} role="region">
+            <h3>{title || texts.editor.untitled}</h3>
+            {body.trim() ? <Markdown source={body} /> : <p>{texts.editor.noBody}</p>}
           </div>
         )}
         <div className="editor-status">
-          {dirty && !message && <Notice kind="info">Es gibt ungespeicherte Änderungen.</Notice>}
+          {dirty && !message && <Notice kind="info">{texts.editor.unsaved}</Notice>}
           {message && <Notice kind={message.kind === 'error' ? 'error' : 'success'}>{message.text}</Notice>}
         </div>
         <div className="editor-actions">
-          <Button type="button" variant="ghost" onClick={cancel}>Abbrechen</Button>
-          <Button type="submit" variant="primary" disabled={busy}>Speichern</Button>
+          <Button type="button" variant="ghost" onClick={cancel}>{texts.editor.cancel}</Button>
+          <Button type="submit" variant="primary" disabled={busy}>{texts.editor.save}</Button>
         </div>
       </form>
-      <Dialog open={leaving !== null} title="Änderungen verwerfen?" size="sm" onClose={() => setLeaving(null)}>
-        <p>Es gibt ungespeicherte Änderungen. Wenn du die Seite verlässt, gehen sie verloren.</p>
+      <Dialog open={leaving !== null} title={texts.editor.discardTitle} size="sm" onClose={() => setLeaving(null)}>
+        <p>{texts.editor.discardBody}</p>
         <div className="dialog-actions">
-          <Button type="button" onClick={() => setLeaving(null)}>Weiter bearbeiten</Button>
-          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice }); leaving?.go(); }}>Verwerfen</Button>
+          <Button type="button" onClick={() => setLeaving(null)}>{texts.editor.keepEditing}</Button>
+          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice }); leaving?.go(); }}>{texts.editor.discard}</Button>
         </div>
       </Dialog>
     </section>

@@ -1,3 +1,6 @@
+'use client';
+
+import { useTexts } from '@/ui/i18n/language-provider';
 import { GroupTag } from '@/ui/components/group-chip';
 import type { GroupColor } from '@/domain/group-colors';
 
@@ -14,6 +17,7 @@ export function GroupAudienceField({ texts, groups, restricted, selected, onChan
   selected: readonly string[];
   onChange: (restricted: boolean, selected: string[]) => void;
 }) {
+  const onlyGroups = useTexts().content.editor.onlyGroups;
   return (
     <fieldset className="audience-field" aria-describedby="audience-help">
       <legend>{texts.legend}</legend>
@@ -23,7 +27,7 @@ export function GroupAudienceField({ texts, groups, restricted, selected, onChan
       </label>
       <label>
         <input type="radio" name="readers" value="groups" checked={restricted} onChange={() => onChange(true, [...selected])} />
-        Nur ausgewählte Gruppen
+        {onlyGroups}
       </label>
       {restricted && (
         <div className="audience-groups" role="group" aria-label={texts.groupsLabel}>

@@ -8,7 +8,8 @@ import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/do
 import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { isFeatureEnabled } from './features';
 import { getDatabasePool, inTransaction } from './database';
-import { lockChosenGroups, type GroupTagData } from './groups';
+import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
+import type { Language } from '@/domain/i18n/languages';
 import { pageReadersSql, readablePageSql } from './page-read-access';
 
 type Actor = Parameters<typeof canEditPage>[0] & PageViewer;
@@ -171,10 +172,10 @@ export async function listAllPages(viewer: PageViewer): Promise<PageListRow[]> {
 
 // Null for a page the viewer may not read. A parent page they may not read (possible for the author of the subpage)
 // is left out.
-export async function readPage(viewer: PageViewer, pageId: string): Promise<PageDetail | null> {
+export async function readPage(language: Language, viewer: PageViewer, pageId: string): Promise<PageDetail | null> {
   if (!isEntityId(pageId)) return null;
   const params: unknown[] = [pageId];
-  const { rows: [page] } = await getDatabasePool().query<PageDetail>(
+  const { rows: [page] } = await getDatabasePool().query<Omit<PageDetail, 'readers'> & { readers: StoredGroupTag[] }>(
     `SELECT p.id::text AS id, p.title, p.body, p.author_id::text AS "authorId",
             a.nickname AS "authorName", p.created_at AS "createdAt", p.updated_at AS "updatedAt",
             CASE WHEN parent.id IS NOT NULL THEN json_build_object('id', parent.id::text, 'title', parent.title) END AS parent,
@@ -183,7 +184,7 @@ export async function readPage(viewer: PageViewer, pageId: string): Promise<Page
      LEFT JOIN pages parent ON parent.id = p.parent_id AND ${readablePageSql(viewer, 'parent', params)}
      WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
-  return page ?? null;
+  return page ? { ...page, readers: labelGroupTags(language, page.readers) } : null;
 }
 
 const hierarchyColumns = `p.id::text AS id, p.title, p.parent_id::text AS "parentId", p.position::float8 AS position,
@@ -217,21 +218,21 @@ export async function listNavigationPages(viewer: PageViewer): Promise<MenuEntry
 export type AdminPageRow = HierarchyRow & { authorName: string; updatedAt: Date; readers: GroupTagData[] };
 
 // Only for admins, who read every page.
-export async function listPagesForAdmin(): Promise<PageNode<AdminPageRow>[]> {
-  const { rows } = await getDatabasePool().query<AdminPageRow>(
+export async function listPagesForAdmin(language: Language): Promise<PageNode<AdminPageRow>[]> {
+  const { rows } = await getDatabasePool().query<Omit<AdminPageRow, 'readers'> & { readers: StoredGroupTag[] }>(
     `SELECT ${hierarchyColumns}, a.nickname AS "authorName", p.updated_at AS "updatedAt", ${pageReadersSql('p.id')} AS readers
      FROM pages p JOIN accounts a ON a.id = p.author_id ORDER BY p.created_at DESC, p.id DESC`,
   );
-  return arrangePages(rows);
+  return arrangePages(rows.map((row) => ({ ...row, readers: labelGroupTags(language, row.readers) })));
 }
 
 // For the rights overview of the admin area: the pages that are restricted, with the groups that may read them.
-export async function listRestrictedPages(): Promise<{ id: string; title: string; readers: GroupTagData[] }[]> {
-  const { rows } = await getDatabasePool().query<{ id: string; title: string; readers: GroupTagData[] }>(
+export async function listRestrictedPages(language: Language): Promise<{ id: string; title: string; readers: GroupTagData[] }[]> {
+  const { rows } = await getDatabasePool().query<{ id: string; title: string; readers: StoredGroupTag[] }>(
     `SELECT p.id::text AS id, p.title, ${pageReadersSql('p.id')} AS readers FROM pages p
      WHERE EXISTS (SELECT 1 FROM page_readers WHERE page_id = p.id) ORDER BY lower(p.title), p.id`,
   );
-  return rows;
+  return rows.map((row) => ({ ...row, readers: labelGroupTags(language, row.readers) }));
 }
 
 // The menu entry is a column of the page, so it disappears with it. Subpages become pages of their own (foreign key).

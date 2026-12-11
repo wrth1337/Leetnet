@@ -38,6 +38,12 @@ export const selectGroupsWithGrants = `
 // What it takes to show a group as a chip.
 export type GroupTagData = { id: string; name: string; color: GroupColor };
 
+// A group tag as the database aggregates it: `defaultName` tells which default group shows its name in the viewer's language.
+export type StoredGroupTag = GroupTagData & { defaultName: DefaultGroupName | null };
+
+export const labelGroupTags = (language: Language, tags: readonly StoredGroupTag[]): GroupTagData[] =>
+  labelGroups(language, tags).map(({ id, name, color }) => ({ id, name, color }));
+
 // The groups to choose from, with the default groups under their name in this language.
 export async function listGroupTags(language: Language): Promise<GroupTagData[]> {
   const { rows } = await getDatabasePool().query<GroupTagData & { defaultName: DefaultGroupName | null }>(

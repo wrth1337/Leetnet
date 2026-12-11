@@ -15,6 +15,12 @@ import { files as filesDe } from './texts/files.de';
 import { files as filesEn } from './texts/files.en';
 import { features as featuresDe } from './texts/features.de';
 import { features as featuresEn } from './texts/features.en';
+import { content as contentDe } from './texts/content.de';
+import { content as contentEn } from './texts/content.en';
+import { gallery as galleryDe } from './texts/gallery.de';
+import { gallery as galleryEn } from './texts/gallery.en';
+import { home as homeDe } from './texts/home.de';
+import { home as homeEn } from './texts/home.en';
 import { language as languageDe } from './texts/language.de';
 import { language as languageEn } from './texts/language.en';
 import { login as loginDe } from './texts/login.de';
@@ -29,14 +35,14 @@ import { time as timeDe } from './texts/time.de';
 import { time as timeEn } from './texts/time.en';
 
 const de = {
-  account: accountDe, admin: adminDe, adminContent: adminContentDe, chat: chatDe, common: commonDe, features: featuresDe, files: filesDe, language: languageDe, login: loginDe,
+  account: accountDe, admin: adminDe, adminContent: adminContentDe, chat: chatDe, common: commonDe, content: contentDe, features: featuresDe, files: filesDe, gallery: galleryDe, home: homeDe, language: languageDe, login: loginDe,
   navigation: navigationDe, notifications: notificationsDe, status: statusDe, time: timeDe,
 };
 
 export type Texts = typeof de;
 
 const en: Texts = {
-  account: accountEn, admin: adminEn, adminContent: adminContentEn, chat: chatEn, common: commonEn, features: featuresEn, files: filesEn, language: languageEn, login: loginEn,
+  account: accountEn, admin: adminEn, adminContent: adminContentEn, chat: chatEn, common: commonEn, content: contentEn, features: featuresEn, files: filesEn, gallery: galleryEn, home: homeEn, language: languageEn, login: loginEn,
   navigation: navigationEn, notifications: notificationsEn, status: statusEn, time: timeEn,
 };
 

@@ -10,7 +10,7 @@ import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-fo
 import { announcementAudienceSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { getDatabasePool, inTransaction } from './database';
-import { lockChosenGroups, type GroupTagData } from './groups';
+import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { publishToAll } from './realtime/hub';
 import type { Language } from '@/domain/i18n/languages';
 
@@ -109,10 +109,10 @@ export async function readAnnouncementForEditor(viewer: GroupViewer, announcemen
   return announcement ?? null;
 }
 
-export async function readAnnouncement(viewer: GroupViewer, announcementId: string): Promise<AnnouncementDetail | null> {
+export async function readAnnouncement(language: Language, viewer: GroupViewer, announcementId: string): Promise<AnnouncementDetail | null> {
   if (!isEntityId(announcementId)) return null;
   const params: unknown[] = [announcementId];
-  const { rows: [announcement] } = await getDatabasePool().query<AnnouncementDetail>(
+  const { rows: [announcement] } = await getDatabasePool().query<Omit<AnnouncementDetail, 'audience'> & { audience: StoredGroupTag[] }>(
     `SELECT n.id::text AS id, n.title, n.body, a.nickname AS "authorName",
             n.author_id::text AS "authorId", a.first_name AS "authorFirstName", a.last_name AS "authorLastName",
             n.created_at AS "createdAt", n.withdrawn_at IS NOT NULL AS withdrawn,
@@ -120,7 +120,7 @@ export async function readAnnouncement(viewer: GroupViewer, announcementId: stri
      FROM announcements n JOIN accounts a ON a.id = n.author_id
      WHERE n.id = $1 AND ${visibleAnnouncementSql(viewer, 'n', params)}`, params,
   );
-  return announcement ?? null;
+  return announcement ? { ...announcement, audience: labelGroupTags(language, announcement.audience) } : null;
 }
 
 // An announcement as lists show it. The times are spelled out here; the age is the one at the time of loading.
@@ -139,7 +139,7 @@ export async function listActiveAnnouncements(
   const params: unknown[] = before ? [limit + 1, before.micros, before.id] : [limit + 1];
   const { rows } = await getDatabasePool().query<{
     id: string; title: string; body: string; authorId: string; authorName: string; createdAt: Date; micros: string; commentCount: number;
-    audience: GroupTagData[];
+    audience: StoredGroupTag[];
   }>(
     `SELECT n.id::text AS id, n.title, n.body, n.author_id::text AS "authorId", a.nickname AS "authorName", n.created_at AS "createdAt",
             (extract(epoch FROM n.created_at) * 1000000)::bigint::text AS micros,
@@ -155,7 +155,7 @@ export async function listActiveAnnouncements(
   const now = Date.now();
   return {
     announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, commentCount, createdAt, audience }) => ({
-      id, title, excerpt, authorId, authorName, commentCount, audience,
+      id, title, excerpt, authorId, authorName, commentCount, audience: labelGroupTags(language, audience),
       publishedAt: createdAt.toISOString(),
       publishedExact: formatExactTime(language, createdAt),
       publishedAge: formatRelativeTime(language, createdAt.getTime(), now) ?? formatDay(language, createdAt),
@@ -169,16 +169,16 @@ export type WithdrawnAnnouncement = {
 };
 
 // The caller checks canEditAnnouncement: only those who can restore an announcement get the list.
-export async function listWithdrawnAnnouncements(viewer: GroupViewer): Promise<WithdrawnAnnouncement[]> {
+export async function listWithdrawnAnnouncements(language: Language, viewer: GroupViewer): Promise<WithdrawnAnnouncement[]> {
   const params: unknown[] = [];
-  const { rows } = await getDatabasePool().query<WithdrawnAnnouncement>(
+  const { rows } = await getDatabasePool().query<Omit<WithdrawnAnnouncement, 'audience'> & { audience: StoredGroupTag[] }>(
     `SELECT n.id::text AS id, n.title, n.author_id::text AS "authorId", a.nickname AS "authorName", n.withdrawn_at AS "withdrawnAt",
             ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id
      WHERE n.withdrawn_at IS NOT NULL AND ${visibleAnnouncementSql(viewer, 'n', params)}
      ORDER BY n.withdrawn_at DESC, n.id DESC`, params,
   );
-  return rows;
+  return rows.map((row) => ({ ...row, audience: labelGroupTags(language, row.audience) }));
 }
 
 export type AdminAnnouncementRow = {
@@ -186,13 +186,13 @@ export type AdminAnnouncementRow = {
 };
 
 // Only for admins, who see every announcement.
-export async function listAnnouncementsForAdmin(): Promise<AdminAnnouncementRow[]> {
-  const { rows } = await getDatabasePool().query<AdminAnnouncementRow>(
+export async function listAnnouncementsForAdmin(language: Language): Promise<AdminAnnouncementRow[]> {
+  const { rows } = await getDatabasePool().query<Omit<AdminAnnouncementRow, 'audience'> & { audience: StoredGroupTag[] }>(
     `SELECT n.id::text AS id, n.title, a.nickname AS "authorName", n.updated_at AS "updatedAt", n.withdrawn_at IS NOT NULL AS withdrawn,
             ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id ORDER BY n.created_at DESC, n.id DESC`,
   );
-  return rows;
+  return rows.map((row) => ({ ...row, audience: labelGroupTags(language, row.audience) }));
 }
 
 export async function deleteAnnouncement(account: Actor, announcementId: string): Promise<'forbidden' | 'not-found' | 'deleted'> {

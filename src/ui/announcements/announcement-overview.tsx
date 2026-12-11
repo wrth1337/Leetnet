@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AnnouncementList as Loaded } from '@/server/announcements';
 import { Button } from '@/ui/components/button';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { Notice } from '@/ui/components/notice';
 import { AnnouncementList } from './announcement-list';
 
-// All published announcements; "Weitere laden" appends the older ones.
+// All published announcements; "load more" appends the older ones.
 export function AnnouncementOverview({ initial }: { initial: Loaded }) {
+  const texts = useTexts();
   const [{ announcements, nextCursor }, setList] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,13 +32,13 @@ export function AnnouncementOverview({ initial }: { initial: Loaded }) {
       const response = await fetch(`/announcements/list?before=${encodeURIComponent(before)}`);
       const data = await response.json() as Loaded & { error?: string };
       if (!response.ok) {
-        setError(data.error ?? 'Die Ankündigungen konnten nicht geladen werden.');
+        setError(data.error ?? texts.content.announcements.loadFailed);
         return;
       }
       setList((list) => ({ announcements: [...list.announcements, ...data.announcements], nextCursor: data.nextCursor }));
       setAddedId(data.announcements[0]?.id ?? null);
     } catch {
-      setError('Der Server ist nicht erreichbar. Versuche es erneut.');
+      setError(texts.common.unreachable);
     } finally {
       busy.current = false;
       setLoading(false);
@@ -49,7 +51,7 @@ export function AnnouncementOverview({ initial }: { initial: Loaded }) {
       {error && <Notice kind="error">{error}</Notice>}
       {nextCursor && (
         <Button type="button" className="announcement-more" aria-disabled={loading || undefined} onClick={() => void loadOlder(nextCursor)}>
-          {loading ? 'Wird geladen …' : 'Weitere laden'}
+          {loading ? texts.content.announcements.loadingMore : texts.content.announcements.loadMore}
         </Button>
       )}
     </div>

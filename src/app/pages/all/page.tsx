@@ -9,9 +9,9 @@ import { readPartyName } from '@/server/party-name';
 import { SiteShell } from '@/ui/components/site-shell';
 import { ViewHeader } from '@/ui/components/view-header';
 import { PageList } from '@/ui/page-list';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 
-export const metadata: Metadata = { title: 'Alle Seiten' };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await currentTexts()).content.pages.title });
 
 export default async function Page() {
   if (!await isFeatureEnabled('pages')) return <FeatureOffPage />;
@@ -24,7 +24,7 @@ export default async function Page() {
   return (
     <SiteShell user={headerUserOf(account)} partyName={await readPartyName()} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
-        <ViewHeader title="Alle Seiten" />
+        <ViewHeader title={(await currentTexts()).content.pages.title} />
         <PageList pages={pages && pages.map(({ id, title, authorName, own, updatedAt }) => ({
           id, title, authorName, own, updatedAt: updatedAt.toISOString(), updatedDay: formatDay(language, updatedAt),
         }))} />

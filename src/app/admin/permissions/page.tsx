@@ -34,7 +34,7 @@ export default async function Page() {
       console.error('Could not load the categories for the admin view:', error);
       return null;
     }),
-    listRestrictedPages().catch((error: unknown) => {
+    listRestrictedPages(language).catch((error: unknown) => {
       console.error('Could not load the restricted pages for the admin view:', error);
       return null;
     }),

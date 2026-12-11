@@ -16,7 +16,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
 import { PersonLink } from '@/ui/components/person-link';
 import { useServerClock } from '@/ui/components/use-server-clock';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 export type CommentView = {
   authorId: string;
@@ -35,6 +35,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
   announcementId: string; comments: CommentView[] | null; open: boolean; now: string;
 }) {
   const language = useLanguage();
+  const texts = useTexts().content.comments;
   const router = useRouter();
   const [deleting, setDeleting] = useState<CommentView | null>(null);
   const current = useServerClock(now);
@@ -42,11 +43,11 @@ export function CommentSection({ announcementId, comments, open, now }: {
 
   return (
     <section className="comments" aria-labelledby="comments-title">
-      <h2 id="comments-title">Kommentare{comments && ` (${comments.length})`}</h2>
+      <h2 id="comments-title">{texts.title}{comments && ` (${comments.length})`}</h2>
       {comments === null ? (
-        <Notice kind="error">Die Kommentare konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+        <Notice kind="error">{texts.loadFailed}</Notice>
       ) : comments.length === 0 ? (
-        <EmptyState compact>Noch keine Kommentare.</EmptyState>
+        <EmptyState compact>{texts.empty}</EmptyState>
       ) : (
         <ol className="comment-list">
           {comments.map((comment) => (
@@ -68,7 +69,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
                 </p>
               </div>
               {comment.canDelete && (
-                <IconButton label={`Kommentar von ${comment.authorName} löschen`} variant="danger" onClick={() => setDeleting(comment)}>
+                <IconButton label={texts.deleteLabel(comment.authorName)} variant="danger" onClick={() => setDeleting(comment)}>
                   <TrashIcon />
                 </IconButton>
               )}
@@ -78,8 +79,8 @@ export function CommentSection({ announcementId, comments, open, now }: {
       )}
       {open
         ? <CommentForm url={url} onSaved={() => router.refresh()} />
-        : <p className="form-help">Diese Ankündigung ist zurückgenommen. Neue Kommentare sind nicht möglich.</p>}
-      <Dialog open={deleting !== null} title="Kommentar löschen" size="sm" onClose={() => setDeleting(null)}>
+        : <p className="form-help">{texts.closed}</p>}
+      <Dialog open={deleting !== null} title={texts.deleteTitle} size="sm" onClose={() => setDeleting(null)}>
         {deleting && (
           <DeleteBody url={`${url}/${deleting.id}/delete`} authorName={deleting.authorName}
             onClose={() => setDeleting(null)} onChanged={() => router.refresh()} />
@@ -90,6 +91,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
 }
 
 function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {
+  const texts = useTexts().content.comments;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -103,25 +105,25 @@ function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {
     const { ok, data } = await postForm(url, form);
     if (ok) {
       setText('');
-      setMessage({ kind: 'ok', text: 'Dein Kommentar wurde veröffentlicht.' });
+      setMessage({ kind: 'ok', text: texts.published });
       onSaved();
     } else {
       // The text stays in the field, so nothing has to be typed again.
-      setMessage({ kind: 'error', text: data.error ?? 'Der Kommentar konnte nicht gespeichert werden.' });
+      setMessage({ kind: 'error', text: data.error ?? texts.saveFailed });
     }
     setBusy(false);
   }
 
   return (
     <form className="comment-form" method="post" action={url} onSubmit={(event) => void submit(event)}>
-      <label htmlFor="comment-body" className="form-label">Dein Kommentar</label>
+      <label htmlFor="comment-body" className="form-label">{texts.yours}</label>
       <textarea className="form-input" id="comment-body" name="body" rows={3} required value={text} readOnly={busy}
         aria-describedby="comment-count"
         onChange={(event) => { setText(event.target.value); setMessage(null); }} />
-      <p id="comment-count" className="editor-count">{length} / {maximumCommentLength} Zeichen</p>
+      <p id="comment-count" className="editor-count">{texts.count(String(length), String(maximumCommentLength))}</p>
       {message && <Notice kind={message.kind === 'ok' ? 'success' : 'error'}>{message.text}</Notice>}
       <div className="comment-actions">
-        <Button variant="primary" type="submit" disabled={busy}>{busy ? 'Wird gesendet …' : 'Kommentieren'}</Button>
+        <Button variant="primary" type="submit" disabled={busy}>{busy ? texts.sending : texts.submit}</Button>
       </div>
     </form>
   );
@@ -130,22 +132,23 @@ function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {
 function DeleteBody({ url, authorName, onClose, onChanged }: {
   url: string; authorName: string; onClose: () => void; onChanged: () => void;
 }) {
+  const texts = useTexts().content.comments;
   const { state, run } = useAction<unknown>(url, onChanged);
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Der Kommentar wurde gelöscht.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.deleted}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{texts.close}</Button></Actions>
       </>
     );
   }
   return (
     <>
-      <p>Kommentar von {authorName} endgültig löschen? Das lässt sich nicht rückgängig machen.</p>
+      <p>{texts.deleteQuestion(authorName)}</p>
       {state.kind === 'error' && <Notice kind="error" id="delete-comment-error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
-        <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(new FormData())}>Endgültig löschen</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{texts.cancel}</Button>
+        <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(new FormData())}>{texts.deleteConfirm}</Button>
       </Actions>
     </>
   );

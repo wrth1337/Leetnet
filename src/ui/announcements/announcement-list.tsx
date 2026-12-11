@@ -1,8 +1,11 @@
+'use client';
+
 import type { Ref } from 'react';
 import type { AnnouncementEntry } from '@/server/announcements';
 import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
 import { AppLink } from '@/ui/components/app-link';
 import { PersonLink } from '@/ui/components/person-link';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { AnnouncementsIcon, ChatIcon } from '@/ui/icons';
 
 // The rows of published announcements, as the home page and the overview show them.
@@ -15,6 +18,7 @@ export function AnnouncementList({ announcements, headingLevel, highlightFirst, 
   focusedId?: string | null;
   focusedRef?: Ref<HTMLAnchorElement>;
 }) {
+  const texts = useTexts().content.announcements.commentCount;
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <ul className="home-announcements">
@@ -31,7 +35,7 @@ export function AnnouncementList({ announcements, headingLevel, highlightFirst, 
               <span aria-hidden="true">·</span>
               <time dateTime={item.publishedAt} title={item.publishedExact}>{item.publishedAge}</time>
               <span aria-hidden="true">·</span>
-              <span className="home-comments"><ChatIcon />{item.commentCount === 1 ? '1 Kommentar' : `${item.commentCount} Kommentare`}</span>
+              <span className="home-comments"><ChatIcon />{item.commentCount === 1 ? texts.one : texts.other(item.commentCount)}</span>
             </p>
             <AnnouncementAudience audience={item.audience} />
           </div>

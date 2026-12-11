@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const language = await currentLanguage();
   const [{ navigation, order, error }, pages] = await Promise.all([
     searchParams,
-    listPagesForAdmin().catch((error: unknown) => {
+    listPagesForAdmin(language).catch((error: unknown) => {
       console.error('Could not load the pages for the admin view:', error);
       return null;
     }),

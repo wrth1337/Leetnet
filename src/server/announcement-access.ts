@@ -1,5 +1,6 @@
 import 'server-only';
 import { audienceFilter, type GroupViewer } from '@/domain/audience';
+import { defaultNameSql } from './groups';
 
 // The one place that decides in SQL who an announcement in the table `announcement` is for; every query that hands out
 // announcement titles, texts, comments or counts filters with it. The functions append their parameters to `params`.
@@ -29,5 +30,5 @@ export function notifyingAnnouncementSql(viewer: GroupViewer, announcement: stri
 
 // The groups an announcement is addressed to, for showing them; empty for one addressed to everyone.
 export const announcementAudienceSql = (announcementId: string) => `COALESCE((
-  SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name, 'color', g.color) ORDER BY lower(g.name), g.id)
+  SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name, 'color', g.color, 'defaultName', ${defaultNameSql('g.id', 'g.default_name')}) ORDER BY lower(g.name), g.id)
   FROM announcement_audience aa JOIN groups g ON g.id = aa.group_id WHERE aa.announcement_id = ${announcementId}), '[]')`;

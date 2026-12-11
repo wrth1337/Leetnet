@@ -29,11 +29,11 @@ import { Badge } from '@/ui/components/badge';
 import { ViewHeader } from '@/ui/components/view-header';
 import { PersonLink } from '@/ui/components/person-link';
 import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
-import { currentLanguage } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 
 const loadAnnouncement = cache(async (id: string) => {
   const account = await currentAccount();
-  return account ? readAnnouncement(account, id) : null;
+  return account ? readAnnouncement(await currentLanguage(), account, id) : null;
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -52,6 +52,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const canEdit = canEditAnnouncement(account);
   const partyName = await readPartyName();
   const language = await currentLanguage();
+  const texts = (await currentTexts()).content.announcements;
   const comments = await listComments(announcement.id).catch((error: unknown) => {
     console.error('Could not load the comments:', error);
     return null;
@@ -62,15 +63,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <MarkAnnouncementRead id={announcement.id} />
         <article className="view-article" aria-labelledby="content-title">
           <ViewHeader title={announcement.title} titleId="content-title"
-            crumbs={[{ label: 'Ankündigungen', href: '/announcements' }, { label: announcement.title }]}
-            badge={<Badge tone={announcement.withdrawn ? 'warning' : 'success'}>{announcement.withdrawn ? 'Zurückgenommen' : 'Aktiv'}</Badge>}
+            crumbs={[{ label: texts.title, href: '/announcements' }, { label: announcement.title }]}
+            badge={<Badge tone={announcement.withdrawn ? 'warning' : 'success'}>{announcement.withdrawn ? texts.withdrawn : texts.active}</Badge>}
             action={canEdit && (
-              <div className="content-toolbar-actions" role="group" aria-label="Werkzeugleiste">
+              <div className="content-toolbar-actions" role="group" aria-label={texts.toolbar}>
                 <IconLink href={showAdmin ? `/admin/announcements/${announcement.id}/edit` : `/announcements/${announcement.id}/edit`}
-                  label="Bearbeiten"><EditIcon /></IconLink>
+                  label={texts.edit}><EditIcon /></IconLink>
                 <form method="post" action={`/announcements/${announcement.id}/withdraw`}>
                   <input type="hidden" name="state" value={announcement.withdrawn ? 'restore' : 'withdraw'} />
-                  <IconButton type="submit" label={announcement.withdrawn ? 'Wieder veröffentlichen' : 'Von der Startseite nehmen'}>
+                  <IconButton type="submit" label={announcement.withdrawn ? texts.restore : texts.withdraw}>
                     {announcement.withdrawn ? <ShowIcon /> : <HideIcon />}
                   </IconButton>
                 </form>
@@ -83,12 +84,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 </Avatar>
               </PersonLink>
               <p className="content-meta">
-                <PersonLink id={announcement.authorId}>{announcement.authorName}</PersonLink> · Veröffentlicht am{' '}
+                <PersonLink id={announcement.authorId}>{announcement.authorName}</PersonLink> · {texts.publishedOn}{' '}
                 <time dateTime={announcement.createdAt.toISOString()}>{formatExactTime(language, announcement.createdAt)}</time>
               </p>
             </div>
             <AnnouncementAudience audience={announcement.audience} />
-            {withdrawal === 'saved' && <Notice kind="success">Die Änderung wurde gespeichert.</Notice>}
+            {withdrawal === 'saved' && <Notice kind="success">{texts.saved}</Notice>}
             <FormFailureNotice code={parseFormFailure(error)} />
           </ViewHeader>
           <div className="content-body"><Markdown source={announcement.body} /></div>

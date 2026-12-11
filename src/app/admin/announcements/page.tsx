@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const language = await currentLanguage();
   const [{ change, error }, announcements] = await Promise.all([
     searchParams,
-    listAnnouncementsForAdmin().catch((error: unknown) => {
+    listAnnouncementsForAdmin(language).catch((error: unknown) => {
       console.error('Could not load the announcements for the admin view:', error);
       return null;
     }),
