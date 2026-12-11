@@ -12,9 +12,12 @@ Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `
 
 - **Daten** ([`seed.ts`](../tests/perf/seed.ts)): 60 Konten und 6 Teamgruppen, 8 Chaträume plus „Allgemein“ mit 40 000 Raumnachrichten, etwa 150 Direktgespräche mit 10 000 Nachrichten, Lesestände und Favoriten, 200 Ankündigungen mit 2 000 Kommentaren, 80 Seiten, 5 000 Dateieinträge in 12 Kategorien (1 KB Inhalt je Datei), 60 Programmpunkte und 10 Turniere (K.-o. mit 32 Einträgen, Gruppenphase, Liga, Rangliste, Team, 5 offene). Danach `ANALYZE`.
 - **Abfragezähler:** Die Route `/test-queries` gibt es nur im Test-Build (`tests/fixtures/app/`). Sie patcht `pg.Client.prototype.query` und erfasst so jede Abfrage beider Pools, auch in Transaktionen (BEGIN und COMMIT zählen mit). Der Build für `npm run build` und das Docker-Image enthalten sie nicht.
-- **Ziele** ([`targets.ts`](../tests/perf/targets.ts)): alle Seiten, alle wiederholbaren GET-Einstiege, der Download und acht Schreib-Einstiege. Nicht gemessen und im Bericht aufgeführt: Einstiege, die nur einmal sinnvoll sind (Löschen, Turnieraktionen, Datei-Upload), und Socket.IO (0.8-08a).
+- **Ziele** ([`targets.ts`](../tests/perf/targets.ts)): alle Seiten, alle wiederholbaren GET-Einstiege, der Download und acht Schreib-Einstiege. Nicht gemessen und im Bericht aufgeführt: Einstiege, die nur einmal sinnvoll sind (Löschen, Turnieraktionen, Datei-Upload), und Socket.IO-Ereignisse außer dem Senden in „Allgemein“ (das misst die Chat-Messung).
 - **Ablauf je Ziel:** 3 Aufwärmläufe, dann 20 Läufe nacheinander als Admin bzw. Teilnehmer `perf01` (Mitglied in drei Gruppen). Gemessen werden Median und p95 der Zeit bis zum vollständig gelesenen Körper (Serverzeit plus Loopback), die Zeit bis zum ersten Byte, die Zahl der Abfragen je Aufruf (nach 25 ms Ruhe, damit Arbeit nach der Antwort mitzählt) und die Summe ihrer Dauer. Ein unerwarteter Statuscode bricht den Lauf ab.
 - **Abfragen:** Die zehn Abfragen mit der größten Gesamtzeit und die fünf häufigsten laufen mit ihren Werten durch `EXPLAIN (ANALYZE, BUFFERS)` (in einer zurückgerollten Transaktion).
+- **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, ohne Drosselung) öffnet 12 Hauptansichten je dreimal als Erstbesuch (neuer Kontext, leerer Cache). Übertragenes JavaScript und CSS wird je Antwort mit gzip (Stufe 6) bemessen; „routenspezifisch“ ist das JavaScript, das nicht jede gemessene Route lädt. LCP, CLS und INP kommen aus `PerformanceObserver`; INP ist die längste von einem Klick und drei Tab-Eingaben (Median der drei Läufe). Inline-Skripte im HTML zählen nicht mit.
+- **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO-Clients (`perf01` bis `perf60`, je eine eigene Sitzung) sind in „Allgemein“; in einer Spitze sendet jeder Client eine Nachricht, verteilt über eine Sekunde (60 Nachrichten, 3 600 Zustellungen). Zustellzeit = Senden bis Eingang beim jeweiligen Client (gleiche Uhr im Messprozess). Fünf Spitzen nacheinander; verlorene und doppelte Nachrichten werden gezählt.
+- **Speicher:** RSS des Node-Prozesses aus `/proc` nach den HTTP-Messungen und nach jeder Spitze; Zuwachs von Spitze 2 bis zur letzten.
 - **Ausgabe:** `.cache/perf/report.md` (Tabellen mit Budgetvergleich) und `.cache/perf/result.json` (für `check:perf` in 0.8-11). Der Lauf endet auch bei überschrittenem Budget mit Erfolg; scheitern darf erst `check:perf`.
 
 ## Budgets
@@ -82,4 +85,20 @@ Die Abfragezahl war in allen Läufen eines Ziels gleich.
 
 **Aufgaben für 0.8-10 nach Wirkung:** Abfragen der Startseite und des Profils bündeln; Dateiliste und Verwaltungslisten begrenzen oder seitenweise laden; Ungelesen-Zählung mit passendem Index; gemeinsame Abfragen der Turnier- und Chatseiten teilen; die Sitzungs- und Rechteabfrage je Anfrage prüfen.
 
-Messwerte für JavaScript, CSS, Web Vitals, Chatzustellung und Speicher ergänzt 0.8-08a.
+### Browser, Chat und Speicher (0.8-08a)
+
+Gemessen am 12.12.2026 auf derselben Maschine. Alle Budgets sind eingehalten, außer dem Speicher nach den HTTP-Messungen.
+
+| Messwert | Ausgangswert | Budget |
+| --- | --- | --- |
+| JavaScript je Route (gzip) | 210 bis 236 KB (Maximum: Turnierseite K.-o.) | ≤ 250 KB |
+| Routenspezifisches JavaScript | 6,5 bis 32 KB | ≤ 60 KB |
+| CSS je Route (gzip) | 20,3 KB überall | ≤ 40 KB |
+| LCP | 48 bis 184 ms (Maximum: Chat) | ≤ 1,0 s |
+| INP (Klick und Tab) | 0 bis 24 ms | ≤ 100 ms |
+| CLS | 0 bis 0,024 | ≤ 0,05 |
+| Chatzustellung, 60 Clients, Spitze von 60 Nachrichten in 1 s | p95 5,7 bis 6,8 ms, Max 7,2 bis 11,1 ms, nichts verloren, nichts doppelt (5 Spitzen) | p95 ≤ 150 ms, Max ≤ 500 ms |
+| RSS nach den Chat-Spitzen | 265 bis 272 MB, Zuwachs von Spitze 2 bis 5: 1 MB | ≤ 300 MB, Zuwachs ≤ 20 MB |
+| RSS nach den HTTP-Messungen | **483 MB** | ≤ 300 MB |
+
+Befund: Das gemeinsame JavaScript (etwa 200 KB gzip) liegt nur 14 bis 40 KB unter dem Budget; wer es vergrößert, überschreitet es. Der Speicher von 483 MB nach den HTTP-Messungen liegt über dem Budget; er fällt bis zur Chat-Messung auf 272 MB, wird also nicht gehalten, doch die Spitze entsteht vermutlich durch die großen Antworten (`/files` mit 2,3 MB, unbegrenzte Verwaltungslisten) und gehört zu den Aufgaben für 0.8-10. Die Chatzustellung hat auf Loopback große Reserve; das Netz des LANs misst erst der LAN-Test. Die Werte sind lokale Messungen ohne CPU-Drosselung, auf schwächerer Hardware liegen sie höher.

@@ -10,6 +10,8 @@ import test from 'node:test';
 import pg from 'pg';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { budgets, type TargetKind } from './budgets';
+import { measureBrowser, views, type AssetResult, type VitalsResult } from './browser';
+import { measureChat, residentMb, type BurstResult } from './chat-load';
 import { seedStatements, size, writeFileContents } from './seed';
 import { notMeasured, targets, type Ids, type Role } from './targets';
 
@@ -134,6 +136,17 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
     console.log(`${target.name.padEnd(60)} ${round(quantile(measurement.ms, 0.5))} ms, ${quantile(measurement.queries, 0.5)} queries`);
   }
 
+  const rssAfterRequestsMb = await residentMb(app.pid());
+
+  console.log('\nBrowser: assets and Web Vitals ...');
+  const browser = await measureBrowser(app.origin, { admin: cookies.admin!, participant: cookies.participant! }, views(ids));
+
+  console.log('\nChat under load ...');
+  const chatCookies: string[] = [];
+  for (let n = 1; n <= size.accounts; n++) chatCookies.push(await cookieOf(`perf${String(n).padStart(2, '0')}`));
+  const bursts = await measureChat(app.origin, chatCookies, ids.busyRoom, app.pid(), budgets.chat.bursts);
+  const memory = { afterRequestsMb: rssAfterRequestsMb, afterLoadMb: bursts.at(-1)!.rssMb, growthMb: bursts.at(-1)!.rssMb - bursts[1]!.rssMb };
+
   // The plans of the most expensive and most frequent queries.
   const database = new pg.Client({
     host: app.database.LANTERN_DB_HOST, port: Number(app.database.LANTERN_DB_PORT), database: app.database.LANTERN_DB_NAME,
@@ -190,6 +203,7 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
       queries: { min: Math.min(...m.queries), median: quantile(m.queries, 0.5), max: Math.max(...m.queries) },
       queryMsMedian: round(quantile(m.queryMs, 0.5)),
     })),
+    assets: browser.assets, vitals: browser.vitals, chat: { clients: size.accounts, bursts }, memory,
     queries: plans, notMeasured,
   };
   await writeFile(`${folder}result.json`, JSON.stringify(result, null, 2));
@@ -201,6 +215,8 @@ type Result = {
   measuredAt: string; machine: { cpu?: string; cores: number; memoryGb: number }; node: string;
   targets: { name: string; kind: TargetKind; status: number; bytes: number; medianMs: number; p95Ms: number; firstByteMedianMs: number;
     queries: { min: number; median: number; max: number }; queryMsMedian: number }[];
+  assets: AssetResult[]; vitals: VitalsResult[]; chat: { clients: number; bursts: BurstResult[] };
+  memory: { afterRequestsMb: number; afterLoadMb: number; growthMb: number };
   queries: { text: string; count: number; meanMs: number; maxMs: number; plan: string; sequentialScans: string[] }[];
   notMeasured: string[];
 };
@@ -225,6 +241,39 @@ function report(result: Result) {
     }
     lines.push('');
   }
+  lines.push('## Assets per route', '', 'JavaScript and CSS of a first visit, gzip (level 6), in KB. Specific: JavaScript that not every measured route loads.', '',
+    '| Route | JS files | JS KB | Specific JS KB | CSS KB | Budget |', '| --- | --- | --- | --- | --- | --- |');
+  for (const entry of result.assets) {
+    const over = [
+      entry.scriptKb > budgets.assets.scriptKb ? `JS > ${budgets.assets.scriptKb}` : '',
+      entry.specificKb > budgets.assets.specificScriptKb ? `specific > ${budgets.assets.specificScriptKb}` : '',
+      entry.styleKb > budgets.assets.styleKb ? `CSS > ${budgets.assets.styleKb}` : '',
+    ].filter(Boolean);
+    lines.push(`| ${entry.name} | ${entry.scriptFiles} | ${entry.scriptKb} | ${entry.specificKb} | ${entry.styleKb} | ${over.length ? `over: ${over.join(', ')}` : 'ok'} |`);
+  }
+  lines.push('', '## Web Vitals', '', 'Median of 3 first visits in Chromium at 1280 x 800 without throttling; INP is the longest of one click and three Tab presses.', '',
+    '| View | LCP ms | INP ms | CLS | Budget |', '| --- | --- | --- | --- | --- |');
+  for (const entry of result.vitals) {
+    const over = [
+      entry.lcpMs > budgets.vitals.lcpMs ? `LCP > ${budgets.vitals.lcpMs}` : '',
+      entry.inpMs > budgets.vitals.inpMs ? `INP > ${budgets.vitals.inpMs}` : '',
+      entry.cls > budgets.vitals.cls ? `CLS > ${budgets.vitals.cls}` : '',
+    ].filter(Boolean);
+    lines.push(`| ${entry.name} | ${entry.lcpMs} | ${entry.inpMs} | ${entry.cls} | ${over.length ? `over: ${over.join(', ')}` : 'ok'} |`);
+  }
+  lines.push('', '## Chat under load', '', `${result.chat.clients} clients in "Allgemein"; each burst: every client sends one message within one second. Delivery time = send to receipt at a client.`, '',
+    '| Burst | Deliveries | Lost | Duplicated | p50 ms | p95 ms | Max ms | Ack p95 ms | RSS MB | Budget |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  result.chat.bursts.forEach((b, index) => {
+    const over = [
+      b.lost ? 'lost' : '', b.duplicated ? 'duplicated' : '',
+      b.p95Ms > budgets.chat.p95Ms ? `p95 > ${budgets.chat.p95Ms}` : '', b.maxMs > budgets.chat.maxMs ? `max > ${budgets.chat.maxMs}` : '',
+    ].filter(Boolean);
+    lines.push(`| ${index + 1} | ${b.deliveries}/${b.expected} | ${b.lost} | ${b.duplicated} | ${b.p50Ms} | ${b.p95Ms} | ${b.maxMs} | ${b.ackP95Ms} | ${b.rssMb} | ${over.length ? `over: ${over.join(', ')}` : 'ok'} |`);
+  });
+  lines.push('', '## Memory', '',
+    `RSS of the Node process: ${result.memory.afterRequestsMb} MB after the HTTP measurements, ${result.memory.afterLoadMb} MB after the last burst`
+    + ` (budget ${budgets.memory.rssMb} MB for both); growth from burst 2 to the last: ${result.memory.growthMb} MB (budget ${budgets.memory.growthMb} MB).`
+    + `${result.memory.afterRequestsMb > budgets.memory.rssMb || result.memory.afterLoadMb > budgets.memory.rssMb || result.memory.growthMb > budgets.memory.growthMb ? ' **Over budget.**' : ''}`, '');
   lines.push('## Queries', '', 'The ten queries with the most total time and the five most frequent ones.', '');
   for (const query of result.queries) {
     const flags = [

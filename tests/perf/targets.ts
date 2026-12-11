@@ -96,5 +96,5 @@ export const notMeasured = [
   'POST /announcements/create, /pages (the editor forms), /tournaments/items and /tournaments/[id]/actions',
   'DELETE of comments, messages and groups, PATCH of uploads, POST /files/uploads (one-off or streaming)',
   'POST /logout, /account/password, /account/nickname, /account/seat, /account/skin and all /admin/api/* writes',
-  'Socket.IO events (chat send, rooms, notifications): measured in step 0.8-08a',
+  'Socket.IO events other than chat:send in "Allgemein" (rooms, notifications): the chat burst measures send and delivery only',
 ];
