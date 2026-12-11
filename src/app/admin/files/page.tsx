@@ -6,7 +6,7 @@ import { currentLanguage } from '@/app/language-http';
 import { listManagedGroups } from '@/server/group-management';
 import { CategoriesView } from '@/ui/admin/categories-view';
 
-export const generateMetadata = () => adminMetadata('Dateiablage');
+export const generateMetadata = () => adminMetadata((texts) => texts.navigation.admin.files);
 
 export default async function Page() {
   await requireAdmin();

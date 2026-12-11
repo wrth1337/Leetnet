@@ -22,7 +22,7 @@ import { CategoryGrantsDialog, CreateCategoryDialog, DeleteCategoryDialog, Renam
 import { intentForm } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
 import type { Language } from '@/domain/i18n/languages';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 export type Category = {
   id: string; name: string; fileCount: number; totalBytes: number;
@@ -45,23 +45,24 @@ function grantsOf(language: Language, category: Category, groups: readonly Categ
   });
 }
 
-const adminsOnly = 'Nur Admins';
-
 // In the list the grants stand below the name of the category.
 function GrantSummary({ category, groups }: { category: Category; groups: readonly CategoryGroup[] }) {
   const grants = grantsOf(useLanguage(), category, groups);
-  if (grants.length === 0) return adminsOnly;
+  const texts = useTexts().adminContent.categories;
+  if (grants.length === 0) return texts.adminsOnly;
   return <span className="chips">{grants.map((grant) => <GroupTag key={grant.id} color={grant.color}>{grant.text}</GroupTag>)}</span>;
 }
 
 function GrantValues({ item, groups }: { item: Category; groups: readonly CategoryGroup[] }) {
+  const texts = useTexts().adminContent.categories;
   const grants = grantsOf(useLanguage(), item, groups);
-  if (grants.length === 0) return adminsOnly;
-  return <Chips label={`Freigaben von ${item.name}`}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
+  if (grants.length === 0) return texts.adminsOnly;
+  return <Chips label={texts.grantsOf(item.name)}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
 }
 
 export function CategoriesView({ data, storage }: Props) {
   const language = useLanguage();
+  const texts = useTexts().adminContent.categories;
   const router = useRouter();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   // Switched off, the view only shows: the server refuses every change.
@@ -86,7 +87,7 @@ export function CategoriesView({ data, storage }: Props) {
     const form = intentForm('move');
     form.set('direction', direction);
     const { ok, data: result } = await postForm(`/admin/api/file-categories/${category.id}`, form);
-    if (!ok) setMoveError({ id: category.id, text: result.error ?? 'Die Reihenfolge konnte nicht gespeichert werden.' });
+    if (!ok) setMoveError({ id: category.id, text: result.error ?? texts.moveFailed });
     refresh();
     setMoving(false);
   }
@@ -95,18 +96,18 @@ export function CategoriesView({ data, storage }: Props) {
     <div className="admin-split" data-view={selected ? 'detail' : 'list'}>
       <div className="admin-column">
         <AdminHeader view="files" count={data?.categories.length}
-          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>Kategorie anlegen</Button>} />
+          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>{texts.create}</Button>} />
         <FilesTabs current="categories" />
         {storage === null ? (
-          <Notice kind="error">Der belegte Speicher konnte nicht ermittelt werden.</Notice>
+          <Notice kind="error">{texts.storageFailed}</Notice>
         ) : <StorageUsage {...storage} />}
         {data === null ? (
-          <Notice kind="error">Die Kategorien konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+          <Notice kind="error">{texts.loadFailed}</Notice>
         ) : (
           <>
-            <p className="admin-hint">Admins haben in jeder Kategorie alle Rechte.</p>
-            {data.categories.length === 0 && <EmptyState compact>Noch keine Kategorie angelegt.</EmptyState>}
-            <ul className="list-rows" aria-label="Kategorien der Dateiablage" ref={selection.listRef} tabIndex={-1}>
+            <p className="admin-hint">{texts.hint}</p>
+            {data.categories.length === 0 && <EmptyState compact>{texts.empty}</EmptyState>}
+            <ul className="list-rows" aria-label={texts.listLabel} ref={selection.listRef} tabIndex={-1}>
               {data.categories.map((category) => (
                 <ListRow key={category.id} {...selection.rowLink(category.id)} current={category.id === selected?.id}
                   leading={<Avatar><FilesIcon /></Avatar>}
@@ -123,27 +124,27 @@ export function CategoriesView({ data, storage }: Props) {
           back={selection.back} onClose={selection.close}
           avatar={<Avatar size="lg"><FilesIcon /></Avatar>}
           properties={[
-            { term: 'Dateien', value: formatFileCount(language, selected.fileCount) },
-            { term: 'Größe', value: formatFileSize(language, selected.totalBytes) },
-            { term: 'Position', value: `${position + 1} von ${data.categories.length}` },
+            { term: texts.filesTerm, value: formatFileCount(language, selected.fileCount) },
+            { term: texts.sizeTerm, value: formatFileSize(language, selected.totalBytes) },
+            { term: texts.positionTerm, value: texts.position(position + 1, data.categories.length) },
             {
-              term: 'Freigaben',
+              term: texts.grantsTerm,
               value: <GrantValues item={selected} groups={data.groups} />,
             },
           ]}
           actions={(
             <>
-              <Button type="button" disabled={locked || position === 0} onClick={() => void move(selected, 'up')}><MoveUpIcon />Nach oben</Button>
+              <Button type="button" disabled={locked || position === 0} onClick={() => void move(selected, 'up')}><MoveUpIcon />{texts.moveUp}</Button>
               <Button type="button" disabled={locked || position === data.categories.length - 1} onClick={() => void move(selected, 'down')}>
-                <MoveDownIcon />Nach unten
+                <MoveDownIcon />{texts.moveDown}
               </Button>
-              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', category: selected })}><PermissionsIcon />Freigaben ändern</Button>
-              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', category: selected })}><EditIcon />Umbenennen</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', category: selected })}><PermissionsIcon />{texts.changeGrants}</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', category: selected })}><EditIcon />{texts.rename}</Button>
               <Button variant="danger" type="button" disabled={locked} onClick={() => {
                 // The dialog decides on the current number of files.
                 refresh();
                 setDialog({ kind: 'delete', category: selected });
-              }}><TrashIcon />Kategorie löschen</Button>
+              }}><TrashIcon />{texts.delete}</Button>
             </>
           )}>
           {moveError?.id === selected.id && <Notice kind="error">{moveError.text}</Notice>}
@@ -159,10 +160,11 @@ export function CategoriesView({ data, storage }: Props) {
 
 function StorageUsage({ usedBytes, freeBytes }: { usedBytes: number; freeBytes: number }) {
   const language = useLanguage();
-  const text = `${formatFileSize(language, usedBytes)} belegt · ${formatFileSize(language, freeBytes)} frei`;
+  const texts = useTexts().adminContent.categories;
+  const text = texts.storageUsage(formatFileSize(language, usedBytes), formatFileSize(language, freeBytes));
   return (
     <div className="storage-usage">
-      <meter aria-label="Speicher der Dateiablage" aria-valuetext={text} min={0} value={usedBytes}
+      <meter aria-label={texts.storageLabel} aria-valuetext={text} min={0} value={usedBytes}
         // An empty meter needs a maximum above zero.
         max={Math.max(usedBytes + freeBytes, 1)} />
       <p>{text}</p>

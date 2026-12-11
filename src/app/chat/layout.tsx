@@ -3,7 +3,7 @@ import { isFeatureEnabled } from '@/server/features';
 import type { ReactNode } from 'react';
 import { headerUserOf } from '@/app/header-user';
 import { requireAccount } from '@/app/auth-http';
-import { currentTexts } from '@/app/language-http';
+import { currentLanguage, currentTexts } from '@/app/language-http';
 import { chatActor } from '@/server/chat/access';
 import { listChats } from '@/server/chat/list';
 import { readPartyName } from '@/server/party-name';
@@ -18,7 +18,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const partyName = await readPartyName();
   return (
     <SiteShell page="chat" user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
-      <ChatView chats={await listChats(chatActor(account))} ownId={account.id} title={(await currentTexts()).chat.title}>{children}</ChatView>
+      <ChatView chats={await listChats(chatActor(account), await currentLanguage())} ownId={account.id} title={(await currentTexts()).chat.title}>{children}</ChatView>
     </SiteShell>
   );
 }

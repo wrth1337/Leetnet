@@ -4,7 +4,8 @@ import type { PoolClient } from 'pg';
 import { hasSwitchableGrants } from '@/domain/group-protection';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { isRoomAccess, type RoomAccess } from '@/domain/room-grants';
-import { normalizeRoomName } from '@/domain/room-name';
+import type { Language } from '@/domain/i18n/languages';
+import { isReservedRoomName, normalizeRoomName, roomLabel } from '@/domain/room-name';
 import { isEntityId } from '@/domain/entity-id';
 import { getDatabasePool, inTransaction } from '../database';
 import { isAdminGroupSql } from '../groups';
@@ -22,8 +23,8 @@ export type ManagedRoom = {
   grants: { groupId: string; access: Exclude<RoomAccess, 'none'> }[];
 };
 
-// The system room first, then by name.
-export async function listManagedRooms(): Promise<ManagedRoom[]> {
+// The system room first, then by name; the system room under the name of the language.
+export async function listManagedRooms(language: Language): Promise<ManagedRoom[]> {
   const { rows } = await getDatabasePool().query<ManagedRoom>(
     `SELECT r.id::text AS id, r.name, r.is_system AS "isSystem",
             (SELECT count(*)::int FROM chat_messages m WHERE m.room_id = r.id) AS "messageCount",
@@ -33,7 +34,7 @@ export async function listManagedRooms(): Promise<ManagedRoom[]> {
             ), '[]') AS grants
      FROM chat_rooms r ORDER BY r.is_system DESC, lower(r.name), r.id`,
   );
-  return rows;
+  return rows.map((room) => ({ ...room, name: roomLabel(language, room) }));
 }
 
 // Open connections first follow the new permissions, then every client reloads its chat list.
@@ -47,10 +48,11 @@ const isDuplicate = (error: unknown) => (error as { code?: string }).code === '2
 
 export async function createRoom(
   account: Admin, nameInput: unknown,
-): Promise<'forbidden' | 'invalid' | 'duplicate' | { id: string }> {
+): Promise<'forbidden' | 'invalid' | 'reserved' | 'duplicate' | { id: string }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const name = normalizeRoomName(nameInput);
   if (name === null) return 'invalid';
+  if (isReservedRoomName(name)) return 'reserved';
   try {
     const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
       'INSERT INTO chat_rooms (name) VALUES ($1) RETURNING id::text AS id', [name],
@@ -86,10 +88,11 @@ async function changeRoom<Result>(roomId: string, change: (client: PoolClient) =
 
 export async function renameRoom(
   account: Admin, roomId: string, nameInput: unknown,
-): Promise<'forbidden' | 'invalid' | 'not-found' | 'system-room' | 'duplicate' | 'saved'> {
+): Promise<'forbidden' | 'invalid' | 'reserved' | 'not-found' | 'system-room' | 'duplicate' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const name = normalizeRoomName(nameInput);
   if (name === null) return 'invalid';
+  if (isReservedRoomName(name)) return 'reserved';
   try {
     return await changeRoom(roomId, async (client) => {
       await client.query('UPDATE chat_rooms SET name = $2 WHERE id = $1', [roomId, name]);

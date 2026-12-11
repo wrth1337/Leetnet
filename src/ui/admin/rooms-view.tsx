@@ -2,8 +2,11 @@
 
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
+import type { Language } from '@/domain/i18n/languages';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { useState } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
+import type { Texts } from '@/domain/i18n/texts';
 import { roomAccessLabel } from '@/domain/room-grants';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
@@ -27,30 +30,35 @@ export type RoomGroup = { id: string; name: string; color: GroupColor };
 type OpenDialog = { kind: 'create' } | { kind: 'rename' | 'grants' | 'delete'; room: Room } | null;
 
 // One entry per group with access, as "Orga: Schreiben".
-function grantsOf(room: Room, groups: readonly RoomGroup[]) {
+function grantsOf(language: Language, room: Room, groups: readonly RoomGroup[]) {
   return groups.flatMap((group) => {
     const access = room.grants.find((grant) => grant.groupId === group.id)?.access;
-    return access ? [{ id: group.id, color: group.color, text: `${group.name}: ${roomAccessLabel(access)}` }] : [];
+    return access ? [{ id: group.id, color: group.color, text: `${group.name}: ${roomAccessLabel(language, access)}` }] : [];
   });
 }
 
 // Who has access without any single grant.
-const withoutGrants = (room: Room) => room.isSystem ? 'Alle Konten lesen und schreiben' : 'Nur Admins';
+const withoutGrants = (texts: Texts['adminContent']['rooms'], room: Room) => room.isSystem ? texts.everyone : texts.adminsOnly;
 
 // In the list the grants stand below the name of the room.
 function GrantSummary({ room, groups }: { room: Room; groups: readonly RoomGroup[] }) {
-  const grants = room.isSystem ? [] : grantsOf(room, groups);
-  if (grants.length === 0) return withoutGrants(room);
+  const language = useLanguage();
+  const texts = useTexts().adminContent.rooms;
+  const grants = room.isSystem ? [] : grantsOf(language, room, groups);
+  if (grants.length === 0) return withoutGrants(texts, room);
   return <span className="chips">{grants.map((grant) => <GroupTag key={grant.id} color={grant.color}>{grant.text}</GroupTag>)}</span>;
 }
 
 function GrantValues({ item, groups }: { item: Room; groups: readonly RoomGroup[] }) {
-  const grants = item.isSystem ? [] : grantsOf(item, groups);
-  if (grants.length === 0) return withoutGrants(item);
-  return <Chips label={`Freigaben von ${item.name}`}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
+  const language = useLanguage();
+  const texts = useTexts().adminContent.rooms;
+  const grants = item.isSystem ? [] : grantsOf(language, item, groups);
+  if (grants.length === 0) return withoutGrants(texts, item);
+  return <Chips label={texts.grantsOf(item.name)}>{grants.map((grant) => <GroupChip key={grant.id} color={grant.color}>{grant.text}</GroupChip>)}</Chips>;
 }
 
 export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: readonly RoomGroup[] } | null }) {
+  const texts = useTexts().adminContent.rooms;
   const router = useRouter();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   // Switched off, the view only shows: the server refuses every change.
@@ -67,19 +75,19 @@ export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: re
     <div className="admin-split" data-view={selected ? 'detail' : 'list'}>
       <div className="admin-column">
         <AdminHeader view="chat-rooms" count={data?.rooms.length}
-          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>Raum anlegen</Button>} />
+          action={data && <Button variant="primary" type="button" disabled={locked} onClick={() => setDialog({ kind: 'create' })}>{texts.create}</Button>} />
         {data === null ? (
-          <Notice kind="error">Die Räume konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+          <Notice kind="error">{texts.loadFailed}</Notice>
         ) : (
           <>
-            <p className="admin-hint">Admins dürfen in jedem Raum lesen, schreiben und moderieren.</p>
-            <ul className="list-rows" aria-label="Chaträume" ref={selection.listRef} tabIndex={-1}>
+            <p className="admin-hint">{texts.hint}</p>
+            <ul className="list-rows" aria-label={texts.listLabel} ref={selection.listRef} tabIndex={-1}>
               {data.rooms.map((room) => (
                 <ListRow key={room.id} {...selection.rowLink(room.id)} current={room.id === selected?.id}
                   leading={<Avatar><ChatRoomsIcon /></Avatar>}
                   title={room.name}
                   meta={<GrantSummary room={room} groups={data.groups} />}
-                  trailing={room.isSystem && <Badge>Systemraum</Badge>} />
+                  trailing={room.isSystem && <Badge>{texts.systemBadge}</Badge>} />
               ))}
             </ul>
           </>
@@ -90,24 +98,24 @@ export function RoomsView({ data }: { data: { rooms: readonly Room[]; groups: re
           back={selection.back} onClose={selection.close}
           avatar={<Avatar size="lg"><ChatRoomsIcon /></Avatar>}
           properties={[
-            { term: 'Nachrichten', value: selected.messageCount },
+            { term: texts.messagesTerm, value: selected.messageCount },
             {
-              term: 'Freigaben',
+              term: texts.grantsTerm,
               value: <GrantValues item={selected} groups={data.groups} />,
             },
           ]}
           actions={!selected.isSystem && (
             <>
-              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', room: selected })}><PermissionsIcon />Freigaben ändern</Button>
-              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', room: selected })}><EditIcon />Umbenennen</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'grants', room: selected })}><PermissionsIcon />{texts.changeGrants}</Button>
+              <Button type="button" disabled={locked} onClick={() => setDialog({ kind: 'rename', room: selected })}><EditIcon />{texts.rename}</Button>
               <Button variant="danger" type="button" disabled={locked} onClick={() => {
                 // The confirmation names the current number of messages.
                 refresh();
                 setDialog({ kind: 'delete', room: selected });
-              }}><TrashIcon />Raum löschen</Button>
+              }}><TrashIcon />{texts.delete}</Button>
             </>
           )}>
-          {selected.isSystem && <p className="detail-hint detail-locked"><LockIcon /> Systemraum, nicht änderbar</p>}
+          {selected.isSystem && <p className="detail-hint detail-locked"><LockIcon /> {texts.systemLocked}</p>}
         </DetailPanel>
       )}
       <CreateRoomDialog open={dialog?.kind === 'create'} onClose={close} onChanged={refresh} />

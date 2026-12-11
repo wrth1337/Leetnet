@@ -5,7 +5,7 @@ import { listGroupTags } from '@/server/groups';
 import { ContentEditor } from '@/ui/content-editor';
 import { adminCrumbs } from '@/ui/admin/admin-views';
 
-export const generateMetadata = () => adminMetadata('Neue Ankündigung');
+export const generateMetadata = () => adminMetadata((texts) => texts.adminContent.announcements.create);
 
 export default async function Page() {
   await requireAdmin();

@@ -7,6 +7,8 @@ import {
   type ChatMessage, type SendRejection, type SyncPage,
 } from '@/domain/chat-messages';
 import type { ChatTargetRef } from '@/domain/chat-targets';
+import type { Language } from '@/domain/i18n/languages';
+import { roomLabel } from '@/domain/room-name';
 import { chatSendLimit } from '@/domain/rate-limit';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
@@ -21,19 +23,22 @@ type Actor = NonNullable<Parameters<typeof canAccessChat>[0]> & { id: string };
 
 export type Room = { id: string; name: string };
 
-export async function readSystemRoom(): Promise<Room> {
+// The system room under the name of the language.
+export async function readSystemRoom(language: Language): Promise<Room> {
   const { rows: [room] } = await getDatabasePool().query<Room>('SELECT id::text AS id, name FROM chat_rooms WHERE is_system');
   if (!room) throw new Error('The system room is missing.');
-  return room;
+  return { ...room, name: roomLabel(language, { name: room.name, isSystem: true }) };
 }
 
 // The room as this account may see it, or null: unknown and unreadable rooms look the same.
-export async function loadRoom(actor: Actor, id: string): Promise<(Room & { access: Exclude<ChatAccess, 'none'> }) | null> {
+export async function loadRoom(actor: Actor, id: string, language: Language): Promise<(Room & { access: Exclude<ChatAccess, 'none'> }) | null> {
   const target = await loadChatTarget({ kind: 'room', id });
   const access = target ? chatAccess(actor, target) : 'none';
   if (access === 'none') return null;
-  const { rows: [room] } = await getDatabasePool().query<Room>('SELECT id::text AS id, name FROM chat_rooms WHERE id = $1', [id]);
-  return room ? { ...room, access } : null;
+  const { rows: [room] } = await getDatabasePool().query<Room & { isSystem: boolean }>(
+    'SELECT id::text AS id, name, is_system AS "isSystem" FROM chat_rooms WHERE id = $1', [id],
+  );
+  return room ? { id: room.id, name: roomLabel(language, room), access } : null;
 }
 
 type MessageRow = {

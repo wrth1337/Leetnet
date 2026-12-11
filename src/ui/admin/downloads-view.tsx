@@ -18,7 +18,7 @@ import { Skeleton } from '@/ui/components/skeleton';
 import { CloseIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 type DownloadRow = {
   id: string; fileName: string; nickname: string; totalBytes: number; sentBytes: number;
@@ -66,6 +66,8 @@ export function DownloadsView({ limits, status, failure }: {
   failure?: FormFailureCode;
 }) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.adminContent.downloads;
   const { downloads, failed, reload } = useRunningDownloads();
   const [cancelling, setCancelling] = useState<DownloadRow | null>(null);
   const close = () => { setCancelling(null); void reload(); };
@@ -78,45 +80,45 @@ export function DownloadsView({ limits, status, failure }: {
         <FilesTabs current="downloads" />
       </div>
       <section className="admin-section" aria-labelledby="running-downloads-title">
-        <h2 id="running-downloads-title">Laufende Downloads</h2>
-        {failed && <Notice kind="error">Die laufenden Downloads konnten nicht geladen werden. Es wird erneut versucht.</Notice>}
+        <h2 id="running-downloads-title">{texts.running}</h2>
+        {failed && <Notice kind="error">{texts.loadFailed}</Notice>}
         {downloads === null ? (
           !failed && <Skeleton />
         ) : downloads.length === 0 ? (
-          <EmptyState compact>Keine laufenden Downloads.</EmptyState>
+          <EmptyState compact>{texts.empty}</EmptyState>
         ) : (
           <div className="table-scroll">
             <table className="data-table data-table-cards">
-              <caption className="visually-hidden">Laufende Downloads</caption>
+              <caption className="visually-hidden">{texts.running}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Datei</th><th scope="col">Konto</th><th scope="col">Fortschritt</th>
-                  <th scope="col">Tempo</th><th scope="col">Dauer</th><th scope="col" className="data-actions">Aktionen</th>
+                  <th scope="col">{texts.file}</th><th scope="col">{texts.account}</th><th scope="col">{texts.progress}</th>
+                  <th scope="col">{texts.speed}</th><th scope="col">{texts.duration}</th><th scope="col" className="data-actions">{texts.actions}</th>
                 </tr>
               </thead>
               <tbody>
                 {downloads.map((download) => (
                   <tr key={download.id}>
                     <th scope="row" className="upload-file">{download.fileName}</th>
-                    <td data-label="Konto">{download.nickname}</td>
-                    <td data-label="Fortschritt" className="upload-state">
-                      <progress className="upload-progress" aria-label={`Fortschritt von ${download.fileName}`}
+                    <td data-label={texts.account}>{download.nickname}</td>
+                    <td data-label={texts.progress} className="upload-state">
+                      <progress className="upload-progress" aria-label={texts.progressOf(download.fileName)}
                         max={Math.max(download.totalBytes, 1)} value={download.sentBytes} />
                       <span className="upload-figure">
-                        {formatFileSize(language, download.sentBytes)} von {formatFileSize(language, download.totalBytes)}
+                        {allTexts.files.sentOfTotal(formatFileSize(language, download.sentBytes), formatFileSize(language, download.totalBytes))}
                       </span>
                     </td>
-                    <td data-label="Tempo" className="upload-figure">
+                    <td data-label={texts.speed} className="upload-figure">
                       {download.bytesPerSecond === null ? '–' : `${formatFileSize(language, Math.round(download.bytesPerSecond))}/s`}
                     </td>
-                    <td data-label="Dauer" className="upload-figure">{formatDuration(language, download.runningSeconds)}</td>
+                    <td data-label={texts.duration} className="upload-figure">{formatDuration(language, download.runningSeconds)}</td>
                     <td className="data-actions">
                       <RowMenu name={`${download.fileName} (${download.nickname})`}>
                         <li>
                           <button type="button" className="menu-danger"
-                            aria-label={`Abbrechen: ${download.fileName} (${download.nickname})`}
+                            aria-label={texts.cancelLabel(`${download.fileName} (${download.nickname})`)}
                             onClick={() => setCancelling(download)}>
-                            <CloseIcon />Abbrechen
+                            <CloseIcon />{texts.cancel}
                           </button>
                         </li>
                       </RowMenu>
@@ -129,7 +131,7 @@ export function DownloadsView({ limits, status, failure }: {
         )}
       </section>
       <LimitsForm limits={limits} status={status} failure={failure} />
-      <Dialog open={cancelling !== null} title={cancelling ? `Download „${cancelling.fileName}“ abbrechen` : 'Download abbrechen'}
+      <Dialog open={cancelling !== null} title={texts.cancelTitle(cancelling?.fileName ?? '')}
         size="sm" onClose={close}>
         {cancelling && <CancelBody download={cancelling} onClose={close} onChanged={() => void reload()} />}
       </Dialog>
@@ -138,66 +140,55 @@ export function DownloadsView({ limits, status, failure }: {
 }
 
 function CancelBody({ download, onClose, onChanged }: { download: DownloadRow; onClose: () => void; onChanged: () => void }) {
+  const texts = useTexts().adminContent.downloads;
+  const common = useTexts().common;
   const { state, run } = useAction<unknown>(`/admin/api/downloads/${download.id}`, onChanged);
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Der Download wurde abgebrochen.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.cancelled}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
   return (
     <>
-      <p>Download von <strong>{download.nickname}</strong> abbrechen? Die Übertragung endet sofort. Das Konto kann die
-        Datei erneut laden oder den Download fortsetzen.</p>
+      <p>{texts.cancelQuestion(download.nickname)}</p>
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Zurück</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{texts.back}</Button>
         <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('cancel'))}>
-          Download abbrechen
+          {texts.cancelConfirm}
         </Button>
       </Actions>
     </>
   );
 }
 
-const fields = [
-  {
-    key: 'bandwidthMb', label: 'Gesamtbandbreite in MB/s',
-    help: 'Für alle großen Downloads zusammen; laufende teilen sie sich gleichmäßig.',
-  },
-  {
-    key: 'maxPerAccount', label: 'Gleichzeitige große Downloads je Konto',
-    help: 'Teilanfragen eines Download-Managers zählen einzeln.',
-  },
-  {
-    key: 'freeBelowMb', label: 'Kleine Dateien: unter dieser Größe in MB',
-    help: 'Sie laufen sofort, ungedrosselt und zählen nicht mit.',
-  },
-] as const;
+const fieldKeys = ['bandwidthMb', 'maxPerAccount', 'freeBelowMb'] as const;
 
 function LimitsForm({ limits, status, failure }: {
   limits: DownloadLimits | null;
   status?: 'saved' | 'invalid';
   failure?: FormFailureCode;
 }) {
+  const texts = useTexts().adminContent.downloads;
   const locked = !useFeatures().has('files');
   return (
     <section className="admin-section admin-form" id="download-limits" aria-labelledby="download-limits-title">
-      <h2 id="download-limits-title">Einstellungen</h2>
-      {status === 'saved' && <Notice kind="success">Die Einstellungen wurden gespeichert und gelten sofort.</Notice>}
-      {status === 'invalid' && <Notice kind="error">Gib in jedem Feld eine ganze Zahl im erlaubten Bereich ein.</Notice>}
+      <h2 id="download-limits-title">{texts.settings}</h2>
+      {status === 'saved' && <Notice kind="success">{texts.saved}</Notice>}
+      {status === 'invalid' && <Notice kind="error">{texts.invalid}</Notice>}
       <FormFailureNotice code={failure} />
       {limits === null ? (
-        <Notice kind="error">Die Einstellungen konnten nicht geladen werden. Lade die Seite erneut.</Notice>
+        <Notice kind="error">{texts.settingsLoadFailed}</Notice>
       ) : (
         <form action="/admin/api/download-settings" method="post">
-          {fields.map(({ key, label, help }) => (
-            <FormField key={key} id={`download-${key}`} name={key} label={label} help={help} type="number" step={1}
+          {fieldKeys.map((key) => (
+            <FormField key={key} id={`download-${key}`} name={key} label={texts.fields[key].label} help={texts.fields[key].help} type="number" step={1}
               min={downloadLimitRanges[key].min} max={downloadLimitRanges[key].max} defaultValue={limits[key]} required />
           ))}
-          <div className="admin-form-actions"><Button variant="primary" type="submit" disabled={locked}>Speichern</Button></div>
+          <div className="admin-form-actions"><Button variant="primary" type="submit" disabled={locked}>{texts.save}</Button></div>
         </form>
       )}
     </section>

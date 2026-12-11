@@ -5,7 +5,7 @@ import { listAllOpenUploads } from '@/server/files/uploads';
 import { OpenUploadsView } from '@/ui/admin/open-uploads-view';
 import { currentLanguage } from '@/app/language-http';
 
-export const generateMetadata = () => adminMetadata('Offene Uploads');
+export const generateMetadata = () => adminMetadata((texts) => texts.adminContent.uploads.title);
 
 export default async function Page() {
   const account = await requireAdmin();

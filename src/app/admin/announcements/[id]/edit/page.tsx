@@ -16,7 +16,7 @@ const loadAnnouncement = cache(async (id: string) => {
 });
 
 export function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  return adminMetadata(async () => await loadAnnouncement((await params).id) ? 'Ankündigung bearbeiten' : await notFoundTitle());
+  return adminMetadata(async (texts) => await loadAnnouncement((await params).id) ? texts.adminContent.announcements.editTitle : await notFoundTitle());
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

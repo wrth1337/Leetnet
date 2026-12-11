@@ -6,7 +6,7 @@ import { listPagesForAdmin } from '@/server/pages';
 import { PagesView } from '@/ui/admin/pages-view';
 import { currentLanguage } from '@/app/language-http';
 
-export const generateMetadata = () => adminMetadata('Seiten');
+export const generateMetadata = () => adminMetadata((texts) => texts.navigation.admin.pages);
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ navigation?: string | string[]; order?: string | string[]; error?: string | string[] }> }) {
   await requireAdmin();

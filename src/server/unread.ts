@@ -5,6 +5,7 @@ import { readUpTo, unreadCountCap, type ChatUnread, type ReadPosition, type Unre
 import { notifyingAnnouncementSql } from './announcement-access';
 import { listReadableChats, type ChatRef, type ListedChat } from './chat/access';
 import { listChats } from './chat/list';
+import type { Language } from '@/domain/i18n/languages';
 import { unreadEntries } from '@/domain/chat-list';
 import { getDatabasePool, utcTimestamp } from './database';
 
@@ -106,8 +107,8 @@ export async function loadUnreadChats(actor: Actor): Promise<ChatUnread[]> {
 }
 
 // The most recently active chats with something unread, as the home page shows them.
-export async function loadUnreadChatOverview(actor: Actor, limit = 5) {
-  const [chats, unread] = await Promise.all([listChats(actor), loadUnreadChats(actor)]);
+export async function loadUnreadChatOverview(actor: Actor, language: Language, limit = 5) {
+  const [chats, unread] = await Promise.all([listChats(actor, language), loadUnreadChats(actor)]);
   return unreadEntries(chats, unread, limit);
 }
 

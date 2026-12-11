@@ -26,7 +26,7 @@ export default async function Page() {
       console.error('Could not load the groups for the admin view:', error);
       return null;
     }),
-    listManagedRooms().catch((error: unknown) => {
+    listManagedRooms(language).catch((error: unknown) => {
       console.error('Could not load the rooms for the admin view:', error);
       return null;
     }),

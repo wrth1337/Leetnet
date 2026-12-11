@@ -3,6 +3,8 @@
 import type { Language } from './languages';
 import { admin as adminDe } from './texts/admin.de';
 import { admin as adminEn } from './texts/admin.en';
+import { adminContent as adminContentDe } from './texts/adminContent.de';
+import { adminContent as adminContentEn } from './texts/adminContent.en';
 import { account as accountDe } from './texts/account.de';
 import { account as accountEn } from './texts/account.en';
 import { chat as chatDe } from './texts/chat.de';
@@ -27,14 +29,14 @@ import { time as timeDe } from './texts/time.de';
 import { time as timeEn } from './texts/time.en';
 
 const de = {
-  account: accountDe, admin: adminDe, chat: chatDe, common: commonDe, features: featuresDe, files: filesDe, language: languageDe, login: loginDe,
+  account: accountDe, admin: adminDe, adminContent: adminContentDe, chat: chatDe, common: commonDe, features: featuresDe, files: filesDe, language: languageDe, login: loginDe,
   navigation: navigationDe, notifications: notificationsDe, status: statusDe, time: timeDe,
 };
 
 export type Texts = typeof de;
 
 const en: Texts = {
-  account: accountEn, admin: adminEn, chat: chatEn, common: commonEn, features: featuresEn, files: filesEn, language: languageEn, login: loginEn,
+  account: accountEn, admin: adminEn, adminContent: adminContentEn, chat: chatEn, common: commonEn, features: featuresEn, files: filesEn, language: languageEn, login: loginEn,
   navigation: navigationEn, notifications: notificationsEn, status: statusEn, time: timeEn,
 };
 

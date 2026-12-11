@@ -16,7 +16,7 @@ const loadPage = cache(async (id: string) => {
 });
 
 export function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  return adminMetadata(async () => await loadPage((await params).id) ? 'Seite bearbeiten' : await notFoundTitle());
+  return adminMetadata(async (texts) => await loadPage((await params).id) ? texts.adminContent.pages.editTitle : await notFoundTitle());
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

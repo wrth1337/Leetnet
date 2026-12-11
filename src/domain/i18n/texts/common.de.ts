@@ -19,6 +19,8 @@ export const common = {
 
   // The two default groups, shown under these names for as long as nobody renamed them.
   defaultGroupNames: { admin: 'Admin', participants: 'Teilnehmer' },
+  // The system chat room, shown under this name for as long as it exists; no other room may take it.
+  systemRoomName: 'Allgemein',
   // Shared building blocks.
   close: 'Schließen',
   back: 'Zurück',

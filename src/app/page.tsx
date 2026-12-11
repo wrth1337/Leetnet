@@ -42,7 +42,7 @@ async function loadOverview(language: Language, account: NonNullable<Awaited<Ret
     section('announcements', 'announcements', () => listActiveAnnouncements(language, account, homeAnnouncementLimit).then((list) => list.announcements)),
     section('tournaments', 'own games', () => loadHomeGames(language, String(account.id))),
     section('schedule', 'programme', () => loadHomeSchedule(language)),
-    section('chat', 'unread chats', () => loadUnreadChatOverview(chatActor(account))),
+    section('chat', 'unread chats', () => loadUnreadChatOverview(chatActor(account), language)),
     section('pages', 'pages', () => loadNavigationPages(account)),
   ]);
   return {

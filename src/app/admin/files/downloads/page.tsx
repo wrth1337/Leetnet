@@ -4,7 +4,7 @@ import { parseFormFailure } from '@/domain/form-failure';
 import { loadDownloadLimits } from '@/server/files/download-admin';
 import { DownloadsView } from '@/ui/admin/downloads-view';
 
-export const generateMetadata = () => adminMetadata('Downloads');
+export const generateMetadata = () => adminMetadata((texts) => texts.adminContent.filesTabs.downloads);
 
 export default async function Page(
   { searchParams }: { searchParams: Promise<{ limits?: string | string[]; error?: string | string[] }> },

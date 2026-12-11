@@ -6,11 +6,11 @@ import { currentLanguage } from '@/app/language-http';
 import { listManagedGroups } from '@/server/group-management';
 import { RoomsView } from '@/ui/admin/rooms-view';
 
-export const generateMetadata = () => adminMetadata('Chaträume');
+export const generateMetadata = () => adminMetadata((texts) => texts.navigation.admin['chat-rooms']);
 
 export default async function Page() {
   await requireAdmin();
-  const data = await Promise.all([listManagedRooms(), listManagedGroups(await currentLanguage())]).catch((error: unknown) => {
+  const data = await Promise.all([listManagedRooms(await currentLanguage()), listManagedGroups(await currentLanguage())]).catch((error: unknown) => {
     console.error('Could not load the rooms for the admin view:', error);
     return null;
   });

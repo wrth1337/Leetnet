@@ -12,7 +12,7 @@ import { RowMenu } from '@/ui/components/row-menu';
 import { CloseIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 type UploadRow = {
   id: string; name: string; categoryName: string; nickname: string; size: number; receivedBytes: number;
@@ -21,6 +21,8 @@ type UploadRow = {
 
 export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | null }) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.adminContent.uploads;
   const router = useRouter();
   const [cancelling, setCancelling] = useState<UploadRow | null>(null);
 
@@ -31,19 +33,19 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
         <AdminHeader view="files" />
         <FilesTabs current="uploads" />
       </div>
-      <section className="admin-section" aria-label="Offene Uploads">
+      <section className="admin-section" aria-label={texts.title}>
         {uploads === null ? (
-          <Notice kind="error">Die offenen Uploads konnten nicht geladen werden. Lade die Ansicht erneut.</Notice>
+          <Notice kind="error">{texts.loadFailed}</Notice>
         ) : uploads.length === 0 ? (
-          <EmptyState compact>Keine offenen Uploads.</EmptyState>
+          <EmptyState compact>{texts.empty}</EmptyState>
         ) : (
           <div className="table-scroll">
             <table className="data-table data-table-cards">
-              <caption className="visually-hidden">Offene Uploads</caption>
+              <caption className="visually-hidden">{texts.title}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Datei</th><th scope="col">Konto</th><th scope="col">Größe</th><th scope="col">Fortschritt</th>
-                  <th scope="col">Letzte Aktivität</th><th scope="col" className="data-actions">Aktionen</th>
+                  <th scope="col">{texts.file}</th><th scope="col">{texts.account}</th><th scope="col">{texts.size}</th><th scope="col">{texts.progress}</th>
+                  <th scope="col">{texts.lastActivity}</th><th scope="col" className="data-actions">{texts.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -51,28 +53,28 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
                   <tr key={upload.id}>
                     <th scope="row" className="upload-file">
                       {upload.name}
-                      <span>in „{upload.categoryName}“</span>
+                      <span>{texts.inCategory(upload.categoryName)}</span>
                     </th>
-                    <td data-label="Konto">{upload.nickname}</td>
-                    <td data-label="Größe" className="upload-figure">{formatFileSize(language, upload.size)}</td>
-                    <td data-label="Fortschritt" className="upload-state">
-                      <progress className="upload-progress" aria-label={`Fortschritt von ${upload.name}`}
+                    <td data-label={texts.account}>{upload.nickname}</td>
+                    <td data-label={texts.size} className="upload-figure">{formatFileSize(language, upload.size)}</td>
+                    <td data-label={texts.progress} className="upload-state">
+                      <progress className="upload-progress" aria-label={texts.progressOf(upload.name)}
                         // An empty bar needs a maximum above zero.
                         max={Math.max(upload.size, 1)} value={upload.receivedBytes} />
                       <span className="upload-figure">
-                        {upload.receivedBytes === 0 ? 'Noch nicht begonnen'
-                          : `${formatFileSize(language, upload.receivedBytes)} von ${formatFileSize(language, upload.size)}`}
+                        {upload.receivedBytes === 0 ? texts.notStarted
+                          : allTexts.files.sentOfTotal(formatFileSize(language, upload.receivedBytes), formatFileSize(language, upload.size))}
                       </span>
                     </td>
-                    <td data-label="Letzte Aktivität" className="upload-figure">
+                    <td data-label={texts.lastActivity} className="upload-figure">
                       <time dateTime={upload.lastActivityAt}>{upload.lastActivity}</time>
                     </td>
                     <td className="data-actions">
                       <RowMenu name={upload.name}>
                         <li>
-                          <button type="button" className="menu-danger" aria-label={`Abbrechen: ${upload.name}`}
+                          <button type="button" className="menu-danger" aria-label={texts.cancelLabel(upload.name)}
                             onClick={() => setCancelling(upload)}>
-                            <CloseIcon />Abbrechen
+                            <CloseIcon />{texts.cancel}
                           </button>
                         </li>
                       </RowMenu>
@@ -84,7 +86,7 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
           </div>
         )}
       </section>
-      <Dialog open={cancelling !== null} title={cancelling ? `Upload „${cancelling.name}“ abbrechen` : 'Upload abbrechen'} size="sm"
+      <Dialog open={cancelling !== null} title={texts.cancelTitle(cancelling?.name ?? '')} size="sm"
         // Also after a failure: the upload may have ended meanwhile.
         onClose={() => { setCancelling(null); router.refresh(); }}>
         {cancelling && <CancelBody upload={cancelling} onClose={() => { setCancelling(null); router.refresh(); }}
@@ -96,26 +98,27 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
 
 function CancelBody({ upload, onClose, onChanged }: { upload: UploadRow; onClose: () => void; onChanged: () => void }) {
   const language = useLanguage();
+  const texts = useTexts().adminContent.uploads;
+  const common = useTexts().common;
   const { state, run } = useAction<unknown>(`/admin/api/uploads/${upload.id}`, onChanged);
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Der Upload wurde abgebrochen, sein Speicher ist wieder frei.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.cancelled}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
   return (
     <>
-      <p>Upload von <strong>{upload.nickname}</strong> abbrechen?{' '}
-        {upload.receivedBytes > 0 && <>Die bisher übertragenen <span className="upload-figure">{formatFileSize(language, upload.receivedBytes)}</span>{' '}
-          werden gelöscht. </>}
-        Der für die Datei reservierte Speicher wird frei. Ein neuer Versuch beginnt von vorn.</p>
+      <p>{texts.cancelQuestion(upload.nickname)}{' '}
+        {upload.receivedBytes > 0 && <>{texts.cancelReceived(formatFileSize(language, upload.receivedBytes))} </>}
+        {texts.cancelRest}</p>
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Zurück</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{texts.back}</Button>
         <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('cancel'))}>
-          Upload abbrechen
+          {texts.cancelConfirm}
         </Button>
       </Actions>
     </>

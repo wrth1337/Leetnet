@@ -1,14 +1,16 @@
 import { TabLinks } from '@/ui/components/tab-links';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 const tabs = [
-  { key: 'categories', href: '/admin/files', label: 'Kategorien' },
-  { key: 'uploads', href: '/admin/files/uploads', label: 'Offene Uploads' },
-  { key: 'downloads', href: '/admin/files/downloads', label: 'Downloads' },
+  { key: 'categories', href: '/admin/files' },
+  { key: 'uploads', href: '/admin/files/uploads' },
+  { key: 'downloads', href: '/admin/files/downloads' },
 ] as const;
 
 export type FilesTab = (typeof tabs)[number]['key'];
 
 // The views of "Dateiablage" with their own addresses; the links work without client code.
 export function FilesTabs({ current }: { current: FilesTab }) {
-  return <TabLinks label="Dateiablage" links={tabs} current={current} />;
+  const texts = useTexts().adminContent;
+  return <TabLinks label={texts.filesTabs.label} links={tabs.map(({ key, href }) => ({ key, href, label: texts.filesTabs[key] }))} current={current} />;
 }

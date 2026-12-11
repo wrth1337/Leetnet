@@ -2,6 +2,7 @@
 
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { useState } from 'react';
 import { Button, ButtonLink } from '@/ui/components/button';
 import { RowMenu } from '@/ui/components/row-menu';
@@ -27,8 +28,8 @@ type PageRow = DialogPage & {
 type Status = 'saved';
 
 const moves = [
-  { direction: 'up', label: 'Nach oben', Icon: MoveUpIcon, allowed: 'canMoveUp' },
-  { direction: 'down', label: 'Nach unten', Icon: MoveDownIcon, allowed: 'canMoveDown' },
+  { direction: 'up', label: 'moveUp', Icon: MoveUpIcon, allowed: 'canMoveUp' },
+  { direction: 'down', label: 'moveDown', Icon: MoveDownIcon, allowed: 'canMoveDown' },
 ] as const;
 
 export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
@@ -37,6 +38,7 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
   orderStatus?: Status;
   failure?: FormFailureCode;
 }) {
+  const texts = useTexts().adminContent.pages;
   const router = useRouter();
   const [deleting, setDeleting] = useState<DialogPage | null>(null);
   // Switched off, the view only shows: the server refuses every change.
@@ -46,24 +48,24 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
     <>
       <AdminHeader view="pages" count={pages?.length}
         action={locked
-          ? <Button variant="primary" type="button" disabled>Neue Seite</Button>
-          : <ButtonLink variant="primary" href="/admin/pages/new">Neue Seite</ButtonLink>} />
-      <section className="admin-section" id="admin-pages" aria-label="Seiten">
-        {navigationStatus === 'saved' && <Notice kind="success">Die Navigation wurde gespeichert.</Notice>}
-        {orderStatus === 'saved' && <Notice kind="success">Die Reihenfolge wurde gespeichert.</Notice>}
+          ? <Button variant="primary" type="button" disabled>{texts.create}</Button>
+          : <ButtonLink variant="primary" href="/admin/pages/new">{texts.create}</ButtonLink>} />
+      <section className="admin-section" id="admin-pages" aria-label={texts.title}>
+        {navigationStatus === 'saved' && <Notice kind="success">{texts.navigationSaved}</Notice>}
+        {orderStatus === 'saved' && <Notice kind="success">{texts.orderSaved}</Notice>}
         <FormFailureNotice code={failure} />
         {pages === null ? (
-          <Notice kind="error">Die Seiten konnten nicht geladen werden. Lade die Ansicht erneut.</Notice>
+          <Notice kind="error">{texts.loadFailed}</Notice>
         ) : pages.length === 0 ? (
-          <EmptyState compact>Es gibt noch keine Seiten.</EmptyState>
+          <EmptyState compact>{texts.empty}</EmptyState>
         ) : (
           <div className="table-scroll">
             <table className="data-table data-table-cards">
-              <caption className="visually-hidden">Seiten</caption>
+              <caption className="visually-hidden">{texts.title}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Titel</th><th scope="col">Autor</th><th scope="col">Zuletzt geändert</th>
-                  <th scope="col">Navigation</th><th scope="col" className="data-actions">Aktionen</th>
+                  <th scope="col">{texts.columnTitle}</th><th scope="col">{texts.author}</th><th scope="col">{texts.changed}</th>
+                  <th scope="col">{texts.navigation}</th><th scope="col" className="data-actions">{texts.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -71,27 +73,27 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
                   <tr key={page.id}>
                     <th scope="row" className={page.parentTitle === null ? undefined : 'subpage-title'}>
                       <AppLink href={`/pages/${page.id}`}>{page.title}</AppLink>
-                      {page.parentTitle !== null && <span className="visually-hidden"> (Unterseite von {page.parentTitle})</span>}
+                      {page.parentTitle !== null && <span className="visually-hidden"> {texts.subpageOfHidden(page.parentTitle)}</span>}
                       <PageReaders readers={page.readers} />
                     </th>
-                    <td data-label="Autor">{page.authorName}</td>
-                    <td data-label="Zuletzt geändert">{page.updatedAt}</td>
-                    <td data-label="Navigation">
-                      {page.parentTitle !== null ? <span>Unterseite von „{page.parentTitle}“</span> : page.inNavigation
-                        ? <StatusDot tone="success">In der Navigation</StatusDot>
-                        : <StatusDot>Nicht in der Navigation</StatusDot>}
+                    <td data-label={texts.author}>{page.authorName}</td>
+                    <td data-label={texts.changed}>{page.updatedAt}</td>
+                    <td data-label={texts.navigation}>
+                      {page.parentTitle !== null ? <span>{texts.subpageOf(page.parentTitle)}</span> : page.inNavigation
+                        ? <StatusDot tone="success">{texts.inNavigation}</StatusDot>
+                        : <StatusDot>{texts.notInNavigation}</StatusDot>}
                     </td>
                     <td className="data-actions">
                       {!locked && <RowMenu name={page.title}>
                         <li>
-                          <AppLink href={`/admin/pages/${page.id}/edit`} aria-label={`Bearbeiten: ${page.title}`}><EditIcon />Bearbeiten</AppLink>
+                          <AppLink href={`/admin/pages/${page.id}/edit`} aria-label={texts.editLabel(page.title)}><EditIcon />{texts.edit}</AppLink>
                         </li>
                         {page.parentTitle === null && (
                           <li>
                             <form action={`/admin/api/pages/${page.id}`} method="post">
                               <input type="hidden" name="navigation" value={page.inNavigation ? 'remove' : 'add'} />
-                              <button type="submit" aria-label={`${page.inNavigation ? 'Aus Navigation entfernen' : 'In Navigation aufnehmen'}: ${page.title}`}>
-                                <PagesIcon />{page.inNavigation ? 'Aus Navigation entfernen' : 'In Navigation aufnehmen'}
+                              <button type="submit" aria-label={texts.withTitle(page.inNavigation ? texts.removeFromNavigation : texts.addToNavigation, page.title)}>
+                                <PagesIcon />{page.inNavigation ? texts.removeFromNavigation : texts.addToNavigation}
                               </button>
                             </form>
                           </li>
@@ -100,13 +102,13 @@ export function PagesView({ pages, navigationStatus, orderStatus, failure }: {
                           <li key={direction}>
                             <form action={`/admin/api/pages/${page.id}`} method="post">
                               <input type="hidden" name="move" value={direction} />
-                              <button type="submit" disabled={!page[allowed]} aria-label={`${label}: ${page.title}`}><Icon />{label}</button>
+                              <button type="submit" disabled={!page[allowed]} aria-label={texts.withTitle(texts[label], page.title)}><Icon />{texts[label]}</button>
                             </form>
                           </li>
                         ))}
                         <li>
-                          <button type="button" className="menu-danger" aria-label={`Löschen: ${page.title}`} onClick={() => setDeleting(page)}>
-                            <TrashIcon />Löschen
+                          <button type="button" className="menu-danger" aria-label={texts.withTitle(texts.delete, page.title)} onClick={() => setDeleting(page)}>
+                            <TrashIcon />{texts.delete}
                           </button>
                         </li>
                       </RowMenu>}

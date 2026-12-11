@@ -6,7 +6,7 @@ import { listParentOptions } from '@/server/pages';
 import { ContentEditor } from '@/ui/content-editor';
 import { adminCrumbs } from '@/ui/admin/admin-views';
 
-export const generateMetadata = () => adminMetadata('Neue Seite');
+export const generateMetadata = () => adminMetadata((texts) => texts.adminContent.pages.create);
 
 export default async function Page() {
   await requireAdmin();

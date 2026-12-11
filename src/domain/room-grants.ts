@@ -1,15 +1,16 @@
+import type { Language } from './i18n/languages';
+import { textsFor } from './i18n/texts';
+
 // The access one group can have to one room; write includes read.
-export const roomAccessLevels = [
-  { key: 'none', label: 'Kein Zugriff' },
-  { key: 'read', label: 'Lesen' },
-  { key: 'write', label: 'Schreiben' },
-] as const;
+export const roomAccessKeys = ['none', 'read', 'write'] as const;
 
-export type RoomAccess = (typeof roomAccessLevels)[number]['key'];
+export type RoomAccess = (typeof roomAccessKeys)[number];
 
-export const isRoomAccess = (value: unknown): value is RoomAccess => roomAccessLevels.some((level) => level.key === value);
+export const isRoomAccess = (value: unknown): value is RoomAccess => roomAccessKeys.includes(value as RoomAccess);
 
-export const roomAccessLabel = (access: RoomAccess) => roomAccessLevels.find((level) => level.key === access)!.label;
+export const roomAccessLabel = (language: Language, access: RoomAccess) => textsFor(language).adminContent.rooms.access[access];
+
+export const roomAccessLevels = (language: Language) => roomAccessKeys.map((key) => ({ key, label: roomAccessLabel(language, key) }));
 
 type GrantedRoom = {
   id: string;

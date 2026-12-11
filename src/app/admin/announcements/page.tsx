@@ -6,7 +6,7 @@ import { listAnnouncementsForAdmin } from '@/server/announcements';
 import { AnnouncementsView } from '@/ui/admin/announcements-view';
 import { currentLanguage } from '@/app/language-http';
 
-export const generateMetadata = () => adminMetadata('Ankündigungen');
+export const generateMetadata = () => adminMetadata((texts) => texts.navigation.admin.announcements);
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ change?: string | string[]; error?: string | string[] }> }) {
   await requireAdmin();

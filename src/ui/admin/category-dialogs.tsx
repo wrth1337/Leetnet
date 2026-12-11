@@ -13,21 +13,24 @@ import { Select } from '@/ui/components/select';
 import type { Category, CategoryGroup } from './categories-view';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 type CategoryDialogProps = { category: Category | null; onClose: () => void; onChanged: () => void };
 
 const categoryUrl = (id: string) => `/admin/api/file-categories/${id}`;
 
 export function CreateCategoryDialog({ open, onClose, onChanged }: { open: boolean; onClose: () => void; onChanged: () => void }) {
+  const texts = useTexts().adminContent.categories;
   return (
-    <Dialog open={open} title="Kategorie anlegen" onClose={onClose}>
+    <Dialog open={open} title={texts.createTitle} onClose={onClose}>
       <CreateBody onClose={onClose} onChanged={onChanged} />
     </Dialog>
   );
 }
 
 function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
+  const texts = useTexts().adminContent.categories;
+  const common = useTexts().common;
   const { state, run } = useAction<{ id: string }>('/admin/api/file-categories', onChanged);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,20 +39,20 @@ function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: ()
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Die Kategorie wurde angelegt. Bis du Freigaben vergibst, sehen sie nur Admins.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.created}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
   return (
     <form onSubmit={submit} aria-describedby={state.kind === 'error' ? 'create-category-error' : undefined}>
-      <FormField id="create-category-name" name="name" label="Name der Kategorie" type="text"
+      <FormField id="create-category-name" name="name" label={texts.nameLabel} type="text"
         maxLength={maximumCategoryNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="create-category-error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{common.cancel}</Button>
         <Button variant="primary" type="submit" disabled={state.kind === 'saving'}>
-          {state.kind === 'saving' ? 'Wird angelegt…' : 'Anlegen'}
+          {state.kind === 'saving' ? texts.creating : texts.createSubmit}
         </Button>
       </Actions>
     </form>
@@ -57,14 +60,17 @@ function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: ()
 }
 
 export function RenameCategoryDialog({ category, onClose, onChanged }: CategoryDialogProps) {
+  const texts = useTexts().adminContent.categories;
   return (
-    <Dialog open={category !== null} title="Kategorie umbenennen" onClose={onClose}>
+    <Dialog open={category !== null} title={texts.renameTitle} onClose={onClose}>
       {category && <RenameBody category={category} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
 }
 
 function RenameBody({ category, onClose, onChanged }: { category: Category; onClose: () => void; onChanged: () => void }) {
+  const texts = useTexts().adminContent.categories;
+  const common = useTexts().common;
   const { state, run } = useAction<unknown>(categoryUrl(category.id), onChanged);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,27 +81,28 @@ function RenameBody({ category, onClose, onChanged }: { category: Category; onCl
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Die Kategorie wurde umbenannt.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.renamed}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
   return (
     <form onSubmit={submit} aria-describedby={state.kind === 'error' ? 'rename-category-error' : undefined}>
-      <FormField id="rename-category-name" name="name" label="Neuer Name" type="text" defaultValue={category.name}
+      <FormField id="rename-category-name" name="name" label={texts.newName} type="text" defaultValue={category.name}
         maxLength={maximumCategoryNameLength} required />
       {state.kind === 'error' && <Notice kind="error" id="rename-category-error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
-        <Button variant="primary" type="submit" disabled={state.kind === 'saving'}>Speichern</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{common.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={state.kind === 'saving'}>{texts.save}</Button>
       </Actions>
     </form>
   );
 }
 
 export function CategoryGrantsDialog({ category, groups, onClose, onChanged }: CategoryDialogProps & { groups: readonly CategoryGroup[] }) {
+  const texts = useTexts().adminContent.categories;
   return (
-    <Dialog open={category !== null} title="Freigaben" onClose={onClose}>
+    <Dialog open={category !== null} title={texts.grantsTitle} onClose={onClose}>
       {category && <GrantsBody category={category} groups={groups} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -106,6 +113,8 @@ function GrantsBody({ category, groups, onClose, onChanged }: {
   category: Category; groups: readonly CategoryGroup[]; onClose: () => void; onChanged: () => void;
 }) {
   const language = useLanguage();
+  const texts = useTexts().adminContent.categories;
+  const common = useTexts().common;
   const options = categoryAccessLevels(language).map(({ key, label }) => ({ value: key, label }));
   const [chosen, setChosen] = useState<Record<string, CategoryAccess>>(() =>
     Object.fromEntries(category.grants.map((grant) => [grant.groupId, grant.access])));
@@ -124,31 +133,31 @@ function GrantsBody({ category, groups, onClose, onChanged }: {
     const { ok, data } = await postForm(categoryUrl(category.id), form);
     setSaving(false);
     if (ok) {
-      setMessage({ kind: 'success', text: `Die Freigabe für „${group.name}“ wurde gespeichert.` });
+      setMessage({ kind: 'success', text: texts.grantSaved(group.name) });
       onChanged();
     } else {
       setChosen((current) => ({ ...current, [group.id]: before }));
-      setMessage({ kind: 'error', text: data.error ?? 'Die Freigabe konnte nicht gespeichert werden.' });
+      setMessage({ kind: 'error', text: data.error ?? texts.grantFailed });
     }
   }
 
   return (
     <>
-      <p>Wer darf in <strong>{category.name}</strong> herunter- oder hochladen? Die Freigaben aller Gruppen eines Kontos
-        addieren sich.</p>
+      <p>{texts.grantsIntro(category.name)}</p>
       {groups.map((group) => (
         <Select key={group.id} id={`category-grant-${group.id}`} label={group.name} options={options} disabled={saving}
           value={chosen[group.id] ?? 'none'} onChange={(value) => void change(group, value as CategoryAccess)} />
       ))}
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
-      <Actions><Button type="button" disabled={saving} onClick={onClose}>Schließen</Button></Actions>
+      <Actions><Button type="button" disabled={saving} onClick={onClose}>{common.close}</Button></Actions>
     </>
   );
 }
 
 export function DeleteCategoryDialog({ category, onClose, onChanged }: CategoryDialogProps) {
+  const texts = useTexts().adminContent.categories;
   return (
-    <Dialog open={category !== null} title={category ? `Kategorie „${category.name}“ löschen` : 'Kategorie löschen'} size="sm"
+    <Dialog open={category !== null} title={texts.deleteTitle(category?.name ?? '')} size="sm"
       onClose={onClose}>
       {category && <DeleteBody category={category} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
@@ -157,12 +166,14 @@ export function DeleteCategoryDialog({ category, onClose, onChanged }: CategoryD
 
 function DeleteBody({ category, onClose, onChanged }: { category: Category; onClose: () => void; onChanged: () => void }) {
   const language = useLanguage();
+  const texts = useTexts().adminContent.categories;
+  const common = useTexts().common;
   const { state, run } = useAction<unknown>(categoryUrl(category.id), onChanged);
   if (state.kind === 'done') {
     return (
       <>
-        <Notice kind="success">Die Kategorie wurde gelöscht.</Notice>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <Notice kind="success">{texts.deleted}</Notice>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
@@ -170,20 +181,19 @@ function DeleteBody({ category, onClose, onChanged }: { category: Category; onCl
   if (category.fileCount > 0) {
     return (
       <>
-        <p>Die Kategorie <strong>{category.name}</strong> enthält {formatFileCount(language, category.fileCount)} und kann nicht
-          gelöscht werden. Gelöscht werden nur leere Kategorien.</p>
-        <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+        <p>{texts.notEmpty(category.name, formatFileCount(language, category.fileCount))}</p>
+        <Actions><Button type="button" onClick={onClose}>{common.close}</Button></Actions>
       </>
     );
   }
   return (
     <>
-      <p>Leere Kategorie <strong>{category.name}</strong> löschen? Ihre Freigaben werden ebenfalls entfernt.</p>
+      <p>{texts.deleteQuestion(category.name)}</p>
       {state.kind === 'error' && <Notice kind="error" id="delete-category-error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>Abbrechen</Button>
+        <Button type="button" disabled={state.kind === 'saving'} onClick={onClose}>{common.cancel}</Button>
         <Button variant="danger" type="button" disabled={state.kind === 'saving'} onClick={() => void run(intentForm('delete'))}>
-          Endgültig löschen
+          {texts.deleteConfirm}
         </Button>
       </Actions>
     </>

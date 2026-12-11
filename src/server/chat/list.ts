@@ -1,5 +1,7 @@
 // The chat list of one account: readable rooms and own 1:1 conversations with their last message.
 import 'server-only';
+import type { Language } from '@/domain/i18n/languages';
+import { roomLabel } from '@/domain/room-name';
 import { sortChats, type ChatListEntry, type ChatPreview } from '@/domain/chat-list';
 import { getDatabasePool, utcTimestamp } from '../database';
 import { listReadableChats } from './access';
@@ -28,7 +30,8 @@ type ConversationRow = PersonRow & { lastMessage: ChatPreview; favorite: boolean
 const isFavorite = (condition: string) =>
   `EXISTS (SELECT 1 FROM chat_favorites f WHERE f.account_id = $2 AND ${condition}) AS favorite`;
 
-export async function listChats(actor: Parameters<typeof listReadableChats>[0]): Promise<ChatListEntry[]> {
+// The system room appears under the name of the language.
+export async function listChats(actor: Parameters<typeof listReadableChats>[0], language: Language): Promise<ChatListEntry[]> {
   // Which chats appear is decided by the chat permissions alone.
   const readable = await listReadableChats(actor);
   const idsOf = (kind: 'room' | 'direct') => readable.filter((chat) => chat.kind === kind).map((chat) => chat.id);
@@ -53,7 +56,7 @@ export async function listChats(actor: Parameters<typeof listReadableChats>[0]):
     ),
   ]);
   return sortChats([
-    ...rooms.rows.map((room): ChatListEntry => ({ kind: 'room', ...room, access: roomAccess.get(room.id)! })),
+    ...rooms.rows.map((room): ChatListEntry => ({ kind: 'room', ...room, name: roomLabel(language, room), access: roomAccess.get(room.id)! })),
     ...conversations.rows.map((row): ChatListEntry => ({
       kind: 'direct', partner: toPerson(row), lastMessage: row.lastMessage, favorite: row.favorite,
     })),
