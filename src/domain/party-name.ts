@@ -9,5 +9,3 @@ export function normalizePartyName(input: unknown): string | null {
   return name;
 }
 
-// Shown wherever the stored name cannot be read.
-export const unavailablePartyName = 'LAN-Name nicht verfügbar';

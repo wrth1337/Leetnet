@@ -1,5 +1,5 @@
 // A form sent without JavaScript returns to its page with one of these codes in the address, never with free text.
-export const formFailureCodes = ['forbidden', 'not-found', 'conflict', 'invalid', 'failed'] as const;
+const formFailureCodes = ['forbidden', 'not-found', 'conflict', 'invalid', 'failed'] as const;
 
 export type FormFailureCode = (typeof formFailureCodes)[number];
 

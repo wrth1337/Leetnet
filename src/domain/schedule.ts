@@ -14,7 +14,7 @@ export const maximumScheduleLocationLength = 80;
 export const maximumScheduleDescriptionLength = 2_000;
 
 // An item without an end runs until the next one starts, but never longer than this.
-export const longestOpenEndedItem = 4 * 60 * 60 * 1000;
+const longestOpenEndedItem = 4 * 60 * 60 * 1000;
 
 export type ScheduleItem = {
   id: string;
@@ -87,7 +87,7 @@ export function normalizeScheduleInput(fields: {
 
 export type ScheduleState = 'past' | 'running' | 'upcoming';
 
-export function scheduleState(startsAt: number, endsAt: number, now: number): ScheduleState {
+function scheduleState(startsAt: number, endsAt: number, now: number): ScheduleState {
   if (now < startsAt) return 'upcoming';
   return now < endsAt ? 'running' : 'past';
 }
@@ -97,7 +97,7 @@ export const inScheduleOrder = (items: readonly ScheduleItem[]): ScheduleItem[] 
 
 // When an item is over: at its end, or else when something later starts, at the latest after the longest duration.
 // A tournament only ends items of its own and is only ended by them; the programme of the organisers likewise.
-export function effectiveEnd(item: ScheduleItem, items: readonly ScheduleItem[]): number {
+function effectiveEnd(item: ScheduleItem, items: readonly ScheduleItem[]): number {
   if (item.endsAt) return Date.parse(item.endsAt);
   const start = Date.parse(item.startsAt);
   return items.reduce((end, other) => {
@@ -147,7 +147,7 @@ export function groupScheduleByDay(language: Language, items: readonly ScheduleI
   return days;
 }
 
-export const upcomingItemsOnHomePage = 3;
+const upcomingItemsOnHomePage = 3;
 
 // What the home page shows of the programme: everything running now and the next few items, in the order of their start.
 // The items of the organisers and those of tournaments are counted apart, so many tournaments do not push the

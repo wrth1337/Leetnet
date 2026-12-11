@@ -11,7 +11,7 @@ export const earlierLimit = 20;
 // The most entries one request may mark as read; the browser sends more in several requests.
 export const readBatchLimit = 100;
 
-export type DirectNotification = {
+type DirectNotification = {
   kind: 'direct';
   partner: ChatPerson;
   // Unread messages of the conversation; 0 under "Früher".
@@ -23,7 +23,7 @@ export type DirectNotification = {
   createdAt: string;
 };
 
-export type AnnouncementNotification = {
+type AnnouncementNotification = {
   kind: 'announcement';
   id: string;
   title: string;
@@ -129,7 +129,7 @@ export function arrivedEntries(seen: SeenEntries | null, { fresh, earlier }: Not
   return { arrived, seen: next };
 }
 
-export const toastLimit = 3;
+const toastLimit = 3;
 
 // The shown toasts, front first, after `arrived` (oldest first) came in. A toast the user points at or has the
 // focus in (`held`) stays in front, so what is about to be clicked does not move away.

@@ -219,7 +219,7 @@ export function currentSeeding(
   return [...entries].sort((a, b) => a.seed! - b.seed!).map((entry) => entry.id);
 }
 
-export const sameOrder = (a: readonly string[], b: readonly string[]) =>
+const sameOrder = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id, index) => id === b[index]);
 
 // The order with one entry moved up or down by one seed, or null if it cannot move that way.

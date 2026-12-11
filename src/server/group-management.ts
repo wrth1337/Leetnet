@@ -31,7 +31,7 @@ async function groupRightsChanged(accountIds: string[]) {
   for (const accountId of accountIds) publishToAccount(accountId, 'tournaments:changed', {});
 }
 
-export type GroupMember = { id: string; nickname: string; firstName: string; lastName: string; isBuiltInAdmin: boolean };
+type GroupMember = { id: string; nickname: string; firstName: string; lastName: string; isBuiltInAdmin: boolean };
 export type ManagedGroup = {
   id: string;
   name: string;

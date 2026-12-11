@@ -180,3 +180,36 @@ test('An exception to the text rule or any other lint rule names its reason.', (
   walk(join(root, 'src'));
   assert.deepEqual(missing, [], `An eslint-disable comment needs " -- reason": ${missing.join(', ')}`);
 });
+
+test('The dead-code rule allows used code and reports unused CSS, tokens, text keys and exports.', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lantern-deadcode-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const file of ['package.json', 'tsconfig.json', 'knip.json', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'Dockerfile', 'Dockerfile.initializer', 'compose.yaml', 'compose.local.yaml']) {
+    copyFileSync(join(root, file), join(dir, file));
+  }
+  symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'x', private: true, scripts: {}, devDependencies: {} }));
+  source(dir, 'server/main.ts', "import { used } from './used';\nconsole.log(used, 'live');\n");
+  source(dir, 'server/used.ts', "export const used = 'a-live-box';\n");
+  source(dir, 'ui/skins/base/tokens.css', ':root { --space-2: 8px; }');
+  source(dir, 'ui/skins/base/view.css', '.live-box { padding: var(--space-2); }');
+  source(dir, 'domain/i18n/texts/demo.de.ts', "export const demo = {\n  title: 'Titel',\n};\n");
+  mkdirSync(join(dir, 'tests'), { recursive: true });
+  mkdirSync(join(dir, 'scripts'), { recursive: true });
+  const check = () => {
+    const result = spawnSync(execPath, [join(root, 'scripts/check-deadcode.mjs')], { cwd: dir, encoding: 'utf8' });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  source(dir, 'server/main.ts', "import { used } from './used';\nimport { demo } from '../domain/i18n/texts/demo.de';\nconsole.log(used, 'live-box', demo.title);\n");
+  const valid = check();
+  assert.equal(valid.status, 0, valid.output);
+
+  source(dir, 'ui/skins/base/view.css', '.live-box { padding: var(--space-2); } .dead-box { --dead-token: 1; }');
+  source(dir, 'domain/i18n/texts/demo.de.ts', "export const demo = {\n  title: 'Titel',\n  orphan: 'Waise',\n};\n");
+  source(dir, 'server/used.ts', "export const used = 'a-live-box';\nexport const unusedExport = 1;\n");
+  const invalid = check();
+  assert.ok(invalid.status > 0, invalid.output);
+  for (const finding of ['.dead-box', '--dead-token', 'orphan', 'unusedExport']) {
+    assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
+  }
+});

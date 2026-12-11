@@ -1,6 +1,6 @@
 import { adminDashboardAction, canPerformGlobalAction } from './permissions';
 
-export const publishPageAction = 'pages.publish';
+const publishPageAction = 'pages.publish';
 
 type Actor = Parameters<typeof canPerformGlobalAction>[0] & { id: number | string };
 

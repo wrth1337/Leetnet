@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/server/main.ts",
+    "src/server/installation/cli.ts",
+    "scripts/*.mjs",
+    "eslint-rules/*.mjs",
+    "tests/**/*.{test.ts,test.tsx,test.mjs}",
+    "tests/perf/measure.ts",
+    "tests/ui-review/capture.ts",
+    "tests/fixtures/app/src/app/**/{page,route}.{ts,tsx}"
+  ],
+  "ignoreDependencies": ["tsx"],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.mjs", "eslint-rules/*.mjs"]
+}

@@ -17,7 +17,7 @@ export function checkParent({ pageId, parent, hasSubpages }: {
 type HierarchyPage = { id: string; parentId: string | null; position: number; inNavigation: boolean };
 
 // Which neighbours a page can swap places with: menu entries among themselves, subpages within their parent.
-export type Placed<T> = T & { canMoveUp: boolean; canMoveDown: boolean };
+type Placed<T> = T & { canMoveUp: boolean; canMoveDown: boolean };
 export type PageNode<T> = Placed<T> & { subpages: Placed<T>[] };
 
 const byPosition = (a: HierarchyPage, b: HierarchyPage) => a.position - b.position || Number(a.id) - Number(b.id);

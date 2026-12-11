@@ -1,7 +1,7 @@
 import { isEntityId } from './entity-id';
 import { adminDashboardAction, canPerformGlobalAction } from './permissions';
 
-export const publishAnnouncementAction = 'announcements.publish';
+const publishAnnouncementAction = 'announcements.publish';
 
 type Actor = Parameters<typeof canPerformGlobalAction>[0];
 

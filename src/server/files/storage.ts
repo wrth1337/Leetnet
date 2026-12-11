@@ -13,7 +13,7 @@ function filesDirectory() {
   return directory;
 }
 
-export const contentDirectory = () => join(filesDirectory(), 'content');
+const contentDirectory = () => join(filesDirectory(), 'content');
 export const partialDirectory = () => join(filesDirectory(), 'partial');
 export const contentPath = (storageKey: string) => join(contentDirectory(), storageKey);
 export const partialPath = (storageKey: string) => join(partialDirectory(), storageKey);

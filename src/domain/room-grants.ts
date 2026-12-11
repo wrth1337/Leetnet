@@ -2,7 +2,7 @@ import type { Language } from './i18n/languages';
 import { textsFor } from './i18n/texts';
 
 // The access one group can have to one room; write includes read.
-export const roomAccessKeys = ['none', 'read', 'write'] as const;
+const roomAccessKeys = ['none', 'read', 'write'] as const;
 
 export type RoomAccess = (typeof roomAccessKeys)[number];
 

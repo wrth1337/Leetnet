@@ -4,7 +4,7 @@ import { textsFor } from './i18n/texts';
 import type { CategoryAccess } from './file-permissions';
 import type { GroupColor } from './group-colors';
 
-export const categoryAccessKeys: readonly CategoryAccess[] = ['none', 'download', 'upload'];
+const categoryAccessKeys: readonly CategoryAccess[] = ['none', 'download', 'upload'];
 
 export const isCategoryAccess = (value: unknown): value is CategoryAccess => categoryAccessKeys.includes(value as CategoryAccess);
 

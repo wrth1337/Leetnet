@@ -2,8 +2,8 @@ import type { ComponentProps } from 'react';
 import { AppLink } from '@/ui/components/app-link';
 import { Tooltip } from '@/ui/components/tooltip';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
 type Look = { variant?: ButtonVariant; size?: ButtonSize };
 
 // The class names of a button; links that look like buttons use it through ButtonLink.

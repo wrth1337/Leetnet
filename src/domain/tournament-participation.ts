@@ -33,7 +33,7 @@ export type OwnGame = {
   startsAt: string | null;
 };
 
-export const gamesOnHomePage = 3;
+const gamesOnHomePage = 3;
 
 function gamesOf(tournament: Participation, accountId: string, now: number, texts: Texts['tournaments']): OwnGame[] {
   const state = tournamentState(tournament, now);

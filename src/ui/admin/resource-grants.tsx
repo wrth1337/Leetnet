@@ -7,7 +7,7 @@ import { AppLink } from '@/ui/components/app-link';
 import { LockIcon } from '@/ui/icons';
 
 // One column per kind of resource whose access is granted per group.
-export type ResourceGrantColumn = {
+type ResourceGrantColumn = {
   key: string;
   label: string;
   // The area of these resources is switched off; its grants are kept.

@@ -24,7 +24,7 @@ export function enabledFeatures(disabledKeys: readonly string[]): ReadonlySet<Fe
 }
 
 // Parts that connect areas, or serve several. No area requires another one to be switched on.
-export const featureParts = [
+const featureParts = [
   { key: 'tournament-times', needs: { all: ['schedule', 'tournaments'] } },
   { key: 'file-cards', needs: { all: ['chat', 'files'] } },
   // The bell disappears once nothing is left that notifies.

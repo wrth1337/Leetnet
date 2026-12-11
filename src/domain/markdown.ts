@@ -19,7 +19,7 @@ export type Block =
 
 const safeLink = /^(?:https?:\/\/[^\s]+|mailto:[^\s]+|\/(?!\/)[^\s]*)$/i;
 
-export function isSafeLink(href: string): boolean {
+function isSafeLink(href: string): boolean {
   return safeLink.test(href);
 }
 
@@ -83,7 +83,7 @@ export function parseMarkdown(source: string): Block[] {
 }
 
 // A line break inside a paragraph stays a line break, so pages typed as plain text keep their shape.
-export function parseInline(text: string, autolink = true): Inline[] {
+function parseInline(text: string, autolink = true): Inline[] {
   const result: Inline[] = [];
   let literal = '';
   const flush = () => {

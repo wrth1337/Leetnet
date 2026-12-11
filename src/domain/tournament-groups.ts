@@ -10,8 +10,8 @@ import type { TournamentFormat, TournamentState } from './tournaments';
 
 export const groupCounts = [2, 4, 8] as const;
 export const advancingOptions = [{ key: 1, text: 'one' }, { key: 2, text: 'two' }] as const;
-export const minimumGroupSize = 3;
-export const maximumGroupSize = 8;
+const minimumGroupSize = 3;
+const maximumGroupSize = 8;
 export const minimumRoundRobinEntries = 3;
 export const maximumRoundRobinEntries = 16;
 
@@ -79,7 +79,7 @@ export function assignGroups<T>(seeding: readonly T[], groupCount: number): T[][
   return groups;
 }
 
-export const groupLetter = (group: number) => String.fromCharCode(64 + group);
+const groupLetter = (group: number) => String.fromCharCode(64 + group);
 export const groupName = (group: number, texts: Texts['tournaments']) => texts.labels.groupName(groupLetter(group));
 export const matchdayKey = (matchday: number): RoundKey => `matchday_${matchday}`;
 

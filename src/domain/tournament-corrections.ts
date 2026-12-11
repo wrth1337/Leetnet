@@ -49,7 +49,7 @@ function settledMatch<T extends SettleableMatch>(
 
 // Group matches do not depend on each other: what was played stays, and whoever dropped out loses the rest without
 // playing. A match of two who dropped out counts for neither.
-export function settleGroups<T extends SettleableMatch>(
+function settleGroups<T extends SettleableMatch>(
   matches: readonly T[], withdrawn: ReadonlySet<string>, override?: Override,
 ): SettledMatch<T>[] {
   return inPlayOrder(matches).map((match) => {

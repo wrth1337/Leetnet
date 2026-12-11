@@ -427,9 +427,11 @@ npm run check:harness
 
 Der Harness läuft nach der Installation lokal. Er prüft den Code mit ESLint und testet seine Regeln an kleinen, temporären TypeScript-Projekten. Dabei müssen gültige Modulimporte bestehen und ein Serverimport aus der UI, ein Importzyklus, ein Typfehler und ein bedingt aufgerufener React-Hook auffallen.
 
+`npm run check:deadcode` ([Prüfung](../scripts/check-deadcode.mjs), Konfiguration in [`knip.json`](../knip.json), Teil von `check:harness`) meldet mit knip ungenutzte Dateien, Exporte, Typen und Abhängigkeiten und selbst ungenutzte CSS-Klassen, Design-Tokens, Textschlüssel und Skripte. Ein Name gilt als benutzt, wenn er irgendwo im Code vorkommt, auch als fester Teil einer zusammengesetzten Klasse (`button-${variant}`); Textschlüssel zählen als benutzt bei `.schluessel` oder als Zeichenkette. `--breakpoint-*`-Tokens sind ausgenommen (sie stehen dokumentarisch in Medienabfragen). Neue Einstiegspunkte (Skripte, Testläufer) trägt man unter `entry` in `knip.json` ein; Werkzeuge, die nur über `node --import` geladen werden (`tsx`), unter `ignoreDependencies`.
+
 | Entwicklungsstand | Befehl | Was er prüft |
 | --- | --- | --- |
-| Jetzt, auch ohne App | `npm run check:harness` | Linting, Stylesheet-Regel (`npm run check:styles`) und ausführbare Selbsttests der Konfiguration |
+| Jetzt, auch ohne App | `npm run check:harness` | Linting, Stylesheet-Regel (`npm run check:styles`), Regel gegen toten Code (`npm run check:deadcode`) und ausführbare Selbsttests der Konfiguration |
 | Ab dem ersten Anwendungscode in `0.1-01` | `npm run typecheck` und `npm run check:architecture` | Strikte TypeScript-Prüfung und Abhängigkeiten unter `src/` |
 | Unit-Tests | `npm run test:unit` | Komponententests und später fachliche Unit-Tests |
 | Integrationstests | `npm run test:integration` | Erstinstallation, Rechte und HTTP-Einstiege mit isolierten PostgreSQL-Testdatenbanken |
