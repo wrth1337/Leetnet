@@ -435,6 +435,7 @@ Der Harness läuft nach der Installation lokal. Er prüft den Code mit ESLint un
 | Integrationstests | `npm run test:integration` | Erstinstallation, Rechte und HTTP-Einstiege mit isolierten PostgreSQL-Testdatenbanken |
 | Browsertest | `npm run test:browser` | Bedienung per Tastatur, Layout und Skins im Browser prüfen |
 | Systemtests | `npm run test:system` | Compose-Start, Offline-Betrieb, Sicherung/Wiederherstellung, Abnahmen der Dateiablage und der Benachrichtigungen und `scripts/test-migrations.sh` |
+| Messung der Leistung | `npm run perf` | Seed einer großen Datenbank, Serverzeit und Abfragen je Seite und Einstieg, Pläne der teuersten Abfragen; Bericht unter `.cache/perf/`, Verfahren und Budgets in [`docs/performance.md`](performance.md) |
 | Prüfung ohne Datenbank | `npm run check` | Harness, Typen, Architektur und Unit-Tests |
 | Vollständige Prüfung | `npm run check:full` | Zusätzlich Integrations-, Browser- und Systemtests und Build |
 

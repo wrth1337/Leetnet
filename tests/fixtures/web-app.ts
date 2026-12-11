@@ -174,7 +174,7 @@ async function webApp<Setup extends { sql: Installation['sql'] }>(
   return {
     // After restart() the server has another origin; read it again.
     get origin() { return app.origin; },
-    installation, request, login, filesDir: app.filesDir, output: app.output, pid: app.pid, restart: app.restart,
+    installation, request, login, database, filesDir: app.filesDir, output: app.output, pid: app.pid, restart: app.restart,
   };
 }
 
