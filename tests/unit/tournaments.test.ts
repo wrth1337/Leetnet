@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { textsFor } from '../../src/domain/i18n/texts';
+
+const de = textsFor('de').tournaments;
 
 import { parseBerlinLocalTime } from '../../src/domain/schedule';
 import {
@@ -116,10 +119,11 @@ test('closing and cancelling happen once; the maximum never drops below the entr
 });
 
 test('a full tournament says so while registration is open', () => {
-  assert.equal(stateLabel('open', free).text, 'Anmeldung offen');
-  assert.equal(stateLabel('open', full).text, 'Voll');
-  assert.equal(stateLabel('closed', full).text, 'Anmeldung geschlossen');
-  assert.equal(stateLabel('cancelled', free).text, 'Abgesagt');
+  assert.equal(stateLabel('open', free, de).text, 'Anmeldung offen');
+  assert.equal(stateLabel('open', free, textsFor('en').tournaments).text, 'Registration open');
+  assert.equal(stateLabel('open', full, de).text, 'Voll');
+  assert.equal(stateLabel('closed', full, de).text, 'Anmeldung geschlossen');
+  assert.equal(stateLabel('cancelled', free, de).text, 'Abgesagt');
 });
 
 test('the list is split into sections and leaves empty ones out', () => {
@@ -130,10 +134,10 @@ test('the list is split into sections and leaves empty ones out', () => {
   const now = at('2026-12-11T12:00').getTime();
   const list = [tournament('past', '2026-12-11T10:00'), tournament('a', '2026-12-11T14:00', true),
     tournament('later', '2026-12-11T16:00'), tournament('b', '2026-12-12T14:00', true)];
-  assert.deepEqual(groupTournaments(list, now).map((section) => [section.heading, section.tournaments.map(({ id }) => id)]), [
+  assert.deepEqual(groupTournaments(list, now, de).map((section) => [section.heading, section.tournaments.map(({ id }) => id)]), [
     ['Anmeldung offen', ['later']], ['Demnächst', ['past']], ['Beendet', ['b', 'a']],
   ]);
-  assert.deepEqual(groupTournaments([], now), []);
+  assert.deepEqual(groupTournaments([], now, de), []);
 });
 
 test('admins and groups with the right lead tournaments, others do not', () => {

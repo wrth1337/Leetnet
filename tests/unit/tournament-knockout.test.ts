@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { textsFor } from '../../src/domain/i18n/texts';
 import {
   bracketSize, currentSeeding, drawProblem, drawSeeding, inPlayOrder, knockoutPlan, loserSlot, matchState, moveSeed,
   parseScore, placementLabel, placements, resultProblem, roundCount, roundKey, roundKeyLabel, roundOutOfOrder,
@@ -8,7 +9,7 @@ import {
 
 const labels = (entries: number, thirdPlace = false) => {
   const total = roundCount(entries);
-  return [...new Set(inPlayOrder(knockoutPlan(entries, thirdPlace)).map((match) => roundKeyLabel(roundKey(match, total))))];
+  return [...new Set(inPlayOrder(knockoutPlan(entries, thirdPlace)).map((match) => roundKeyLabel(roundKey(match, total), textsFor('de').tournaments)))];
 };
 const pairs = (entries: number, round: number) => knockoutPlan(entries, false)
   .filter((match) => match.round === round)
@@ -43,7 +44,7 @@ function playOut(entries: number, thirdPlace: boolean): Match[] {
 
 const places = (entries: number, thirdPlace: boolean) => {
   const settled = placements(playOut(entries, thirdPlace), entries);
-  return Array.from({ length: entries }, (_, index) => placementLabel(settled.get(String(index + 1))!));
+  return Array.from({ length: entries }, (_, index) => placementLabel(settled.get(String(index + 1))!, textsFor('de').tournaments));
 };
 
 test('the seeding order keeps the two best seeds apart until the final', () => {
@@ -106,8 +107,9 @@ test('the winner moves on, and the losers of the semi-finals meet for third plac
   assert.equal(loserSlot({ round: 2, position: 0, thirdPlace: false }, 3, false), null);
   assert.equal(winnerSlot({ round: 3, position: 0, thirdPlace: false }, 3), null);
   assert.equal(winnerSlot({ round: 3, position: 0, thirdPlace: true }, 3), null);
-  assert.equal(winnerLeadsTo({ round: 2, position: 0, thirdPlace: false }, 3), 'Sieger ins Finale');
-  assert.equal(winnerLeadsTo({ round: 3, position: 0, thirdPlace: false }, 3), null);
+  assert.equal(winnerLeadsTo({ round: 2, position: 0, thirdPlace: false }, 3, textsFor('de').tournaments), 'Sieger ins Finale');
+  assert.equal(winnerLeadsTo({ round: 2, position: 0, thirdPlace: false }, 3, textsFor('en').tournaments), 'Winner to the final');
+  assert.equal(winnerLeadsTo({ round: 3, position: 0, thirdPlace: false }, 3, textsFor('de').tournaments), null);
 });
 
 test('a result needs two opponents, two scores and a winner, and stays once entered', () => {

@@ -1,11 +1,13 @@
 // Reads what the programme needs of the tournaments; the items are formed by domain/tournament-programme.
 import 'server-only';
+import type { Language } from '@/domain/i18n/languages';
+import { textsFor } from '@/domain/i18n/texts';
 import type { ScheduleItem } from '@/domain/schedule';
 import { tournamentScheduleItems, type ProgrammeTournament } from '@/domain/tournament-programme';
 import { getDatabasePool } from './database';
 import { finishedSql } from './tournament-change';
 
-export async function listTournamentScheduleItems(): Promise<ScheduleItem[]> {
+export async function listTournamentScheduleItems(language: Language): Promise<ScheduleItem[]> {
   const { rows } = await getDatabasePool().query<
     Omit<ProgrammeTournament, 'startsAt' | 'startedAt' | 'cancelledAt'> & { startsAt: Date; startedAt: Date | null }
   >(
@@ -26,5 +28,5 @@ export async function listTournamentScheduleItems(): Promise<ScheduleItem[]> {
     roundTimes: Object.fromEntries(
       Object.entries(row.roundTimes).map(([key, time]) => [key, new Date(time!).toISOString()]),
     ),
-  })));
+  })), textsFor(language).tournaments);
 }

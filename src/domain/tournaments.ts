@@ -1,4 +1,5 @@
 // The rules of tournaments, free of clock and database: the current time is always passed in.
+import type { Texts } from './i18n/texts';
 import { maximumBodyLength } from './content-input';
 import { canPerformGlobalAction } from './permissions';
 import {
@@ -19,15 +20,15 @@ export function canManageTournaments(account: Parameters<typeof canPerformGlobal
 // Only the formats that work are offered; later steps add theirs here.
 // The limits of a group stage also depend on the number of its groups, see `participantLimits`.
 export const tournamentFormats = [
-  { key: 'knockout', label: 'K.-o.', minimum: 2, maximum: 64 },
-  { key: 'round_robin', label: 'Jeder gegen jeden', minimum: minimumRoundRobinEntries, maximum: maximumRoundRobinEntries },
-  { key: 'groups', label: 'Gruppenphase mit K.-o.', minimum: 6, maximum: 64 },
-  { key: 'leaderboard', label: 'Rangliste', minimum: 2, maximum: 64 },
+  { key: 'knockout', minimum: 2, maximum: 64 },
+  { key: 'round_robin', minimum: minimumRoundRobinEntries, maximum: maximumRoundRobinEntries },
+  { key: 'groups', minimum: 6, maximum: 64 },
+  { key: 'leaderboard', minimum: 2, maximum: 64 },
 ] as const;
 export type TournamentFormat = (typeof tournamentFormats)[number]['key'];
 
 const formatOf = (key: unknown) => tournamentFormats.find((format) => format.key === key);
-export const formatLabel = (key: TournamentFormat) => formatOf(key)!.label;
+export const formatLabel = (key: TournamentFormat, texts: Texts['tournaments']) => texts.labels.formats[key];
 export const participantLimits = (format: TournamentFormat, groupCount: number | null) =>
   format === 'groups' && groupCount ? groupStageLimits(groupCount) : formatOf(format)!;
 
@@ -37,7 +38,7 @@ export const maximumGameModeLength = 40;
 export const maximumRulesLength = maximumBodyLength;
 
 // Whether single accounts or teams take part.
-export const entryKinds = [{ key: 'solo', label: 'Einzel' }, { key: 'team', label: 'Teams' }] as const;
+export const entryKinds = [{ key: 'solo' }, { key: 'team' }] as const;
 export type EntryKind = (typeof entryKinds)[number]['key'];
 export const teamSizeRange = { minimum: 2, maximum: 10 } as const;
 export const substitutesRange = { minimum: 0, maximum: 3 } as const;
@@ -196,14 +197,15 @@ export const canDelete = (startedAt: string | null) => startedAt === null;
 export const maximumIsBelowEntries = ({ entryCount, maxParticipants }: Occupancy) =>
   maxParticipants !== null && maxParticipants < entryCount;
 
-export function stateLabel(state: TournamentState, occupancy: Occupancy) {
-  if (state === 'cancelled') return { text: 'Abgesagt', tone: 'danger' } as const;
-  if (state === 'running') return { text: 'Läuft', tone: 'success' } as const;
-  if (state === 'finished') return { text: 'Beendet', tone: 'neutral' } as const;
-  if (state === 'closed') return { text: 'Anmeldung geschlossen', tone: 'neutral' } as const;
+export function stateLabel(state: TournamentState, occupancy: Occupancy, texts: Texts['tournaments']) {
+  const labels = texts.labels.states;
+  if (state === 'cancelled') return { text: labels.cancelled, tone: 'danger' } as const;
+  if (state === 'running') return { text: labels.running, tone: 'success' } as const;
+  if (state === 'finished') return { text: labels.finished, tone: 'neutral' } as const;
+  if (state === 'closed') return { text: labels.closed, tone: 'neutral' } as const;
   return isFull(occupancy)
-    ? { text: 'Voll', tone: 'warning' } as const
-    : { text: 'Anmeldung offen', tone: 'success' } as const;
+    ? { text: labels.full, tone: 'warning' } as const
+    : { text: labels.open, tone: 'success' } as const;
 }
 
 export type TournamentSummary = {
@@ -306,25 +308,28 @@ export type TournamentDetail = TournamentSummary & {
 export type TournamentData = { now: string; viewerId: string; canManage: boolean; tournament: TournamentDetail };
 
 const sections = [
-  { key: 'running', heading: 'Läuft', states: ['running'] },
-  { key: 'open', heading: 'Anmeldung offen', states: ['open'] },
-  { key: 'closed', heading: 'Demnächst', states: ['closed'] },
-  { key: 'over', heading: 'Beendet', states: ['finished', 'cancelled'] },
+  { key: 'running', states: ['running'] },
+  { key: 'open', states: ['open'] },
+  { key: 'closed', states: ['closed'] },
+  { key: 'over', states: ['finished', 'cancelled'] },
 ] as const;
 
 // The list in sections; empty ones are left out. Past tournaments show the latest first.
-export function groupTournaments(tournaments: readonly TournamentSummary[], now: number) {
+export function groupTournaments(tournaments: readonly TournamentSummary[], now: number, texts: Texts['tournaments']) {
   return sections
-    .map(({ key, heading, states }) => {
+    .map(({ key, states }) => {
       const items = tournaments.filter((tournament) =>
         (states as readonly TournamentState[]).includes(tournamentState(tournament, now)));
-      return { key, heading, tournaments: key === 'over' ? items.reverse() : items };
+      return { key, heading: texts.labels.sections[key], tournaments: key === 'over' ? items.reverse() : items };
     })
     .filter((section) => section.tournaments.length > 0);
 }
 
-// "5/16 Teilnehmer" or "3/8 Teams"; without a maximum just "5 Teilnehmer".
-export function participantCount({ entryCount, maxParticipants, entryKind }: Occupancy & { entryKind: EntryKind }) {
-  const noun = entryKind !== 'team' ? 'Teilnehmer' : maxParticipants === null && entryCount === 1 ? 'Team' : 'Teams';
+// "5/16 participants" or "3/8 teams"; without a maximum just "5 participants".
+export function participantCount(
+  { entryCount, maxParticipants, entryKind }: Occupancy & { entryKind: EntryKind }, texts: Texts['tournaments'],
+) {
+  const nouns = texts.labels.nouns;
+  const noun = entryKind !== 'team' ? nouns.participants : maxParticipants === null && entryCount === 1 ? nouns.team : nouns.teams;
   return `${entryCount}${maxParticipants === null ? '' : `/${maxParticipants}`} ${noun}`;
 }

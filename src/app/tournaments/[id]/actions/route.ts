@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import { requestLanguage } from '@/app/language-http';
 import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http';
 import { tournamentFailure, tournamentFields } from '@/app/tournaments/tournaments-http';
 import { draw, enterResult, moveInSeeding, setRoundTimes, start, startKnockout } from '@/server/tournament-bracket';
@@ -76,13 +77,13 @@ const actions = {
 };
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  return withSignedInAccount(request, { feature: 'tournaments', log: 'Could not change the tournament:' }, async (account) => {
+  return withSignedInAccount(request, { feature: 'tournaments', log: 'Could not change the tournament:' }, async (account, texts) => {
     const { id } = await params;
     const form = await readForm(request);
     const intent = form?.get('intent');
-    if (!form || typeof intent !== 'string' || !Object.hasOwn(actions, intent)) return failure(400, 'Ungültige Anfrage.');
+    if (!form || typeof intent !== 'string' || !Object.hasOwn(actions, intent)) return failure(400, texts.common.invalidRequest);
 
     const result = await actions[intent as keyof typeof actions](account, id, form);
-    return result === 'saved' ? answer({ result }) : tournamentFailure(result);
+    return result === 'saved' ? answer({ result }) : tournamentFailure(result, texts, requestLanguage(request, account));
   });
 }

@@ -10,6 +10,8 @@ import { Button } from '@/ui/components/button';
 import { Dialog } from '@/ui/components/dialog';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
+import { useTexts } from '@/ui/i18n/language-provider';
+import type { Texts } from '@/domain/i18n/texts';
 
 // A change that can empty later matches: a corrected result, or a drop-out taken back.
 export type TreeChange =
@@ -43,21 +45,24 @@ type Props = { tournament: TournamentDetail; onClose: () => void; onChanged: () 
 
 // Names the matches that lose a report or a result before anything happens. The list follows the live data.
 export function DependentsDialog({ change, ...props }: Props & { change: TreeChange | null }) {
+  const texts = useTexts().tournamentsBracket.dependents;
   return (
     <Dialog open={change !== null}
-      title={change?.kind === 'reinstate' ? 'Ausscheiden zurücknehmen' : 'Ergebnis korrigieren'} onClose={props.onClose}>
+      title={change?.kind === 'reinstate' ? texts.reinstateTitle : texts.correctTitle} onClose={props.onClose}>
       {change && <DependentsBody change={change} {...props} />}
     </Dialog>
   );
 }
 
 function DependentsBody({ change, tournament, onClose, onChanged }: Props & { change: TreeChange }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsBracket.dependents;
   const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
   });
   const { settled, dependents } = previewChange(tournament, change);
-  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount);
+  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount, allTexts.tournaments);
   const nameOf = (entryId: string | null) => bracket.competitorOf(entryId)?.name;
   const busy = state.kind === 'saving' || state.kind === 'done';
 
@@ -69,25 +74,25 @@ function DependentsBody({ change, tournament, onClose, onChanged }: Props & { ch
 
   let summary: string;
   if (change.kind === 'reinstate') {
-    summary = `${nameOf(change.entryId)} ist wieder dabei. Kampflose Siege der Gegner werden zurückgenommen.`;
+    summary = texts.reinstated(nameOf(change.entryId));
   } else {
     const target = settled.find(({ match }) => match.id === change.matchId)!;
     const [before, after] = [nameOf(winnerOf(target.match)), nameOf(winnerOf(target.next))];
-    if (target.match.group !== null) summary = 'Die Tabelle wird neu gerechnet. Dadurch ändert sich, wer weiterkommt.';
-    else summary = before === after ? `${after} bleibt Sieger.` : `${after} kommt anstelle von ${before} weiter.`;
+    if (target.match.group !== null) summary = texts.recalculated;
+    else summary = before === after ? texts.stays(after) : texts.advances(after, before);
   }
 
   return (
     <>
       <p>{summary}</p>
-      {dependents.length === 0 ? <p>Kein anderes Spiel verliert eine Meldung oder ein Ergebnis.</p> : (
+      {dependents.length === 0 ? <p>{texts.none}</p> : (
         <>
-          <p>Meldung und Ergebnis dieser Spiele werden gelöscht:</p>
+          <p>{texts.lose}</p>
           <ul className="dependent-matches">
             {dependents.map(({ match }) => (
               <li key={match.id}>
-                <strong>Spiel {bracket.numberOf(match)} · {bracket.roundNameOf(match)}</strong>
-                <span>{bracket.nameOf(match, 'home')} gegen {bracket.nameOf(match, 'away')} · {describeOutcome(match)}</span>
+                <strong>{texts.matchTitle(bracket.numberOf(match), bracket.roundNameOf(match))}</strong>
+                <span>{texts.versus(bracket.nameOf(match, 'home'), bracket.nameOf(match, 'away'), describeOutcome(match, texts))}</span>
               </li>
             ))}
           </ul>
@@ -95,17 +100,19 @@ function DependentsBody({ change, tournament, onClose, onChanged }: Props & { ch
       )}
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>Abbrechen</Button>
+        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
         <Button variant={dependents.length > 0 ? 'danger' : 'primary'} type="button" disabled={busy} onClick={() => void submit()}>
-          {change.kind === 'reinstate' ? 'Zurücknehmen' : 'Korrigieren'}
+          {change.kind === 'reinstate' ? texts.reinstate : texts.correct}
         </Button>
       </Actions>
     </>
   );
 }
 
-function describeOutcome({ homeScore, awayScore, walkover, report }: TournamentMatch) {
-  if (walkover) return 'kampflos entschieden';
-  if (homeScore !== null) return `Ergebnis ${homeScore} : ${awayScore}`;
-  return `gemeldet ${report!.homeScore} : ${report!.awayScore}`;
+function describeOutcome(
+  { homeScore, awayScore, walkover, report }: TournamentMatch, texts: Texts['tournamentsBracket']['dependents'],
+) {
+  if (walkover) return texts.walkover;
+  if (homeScore !== null) return texts.result(homeScore, awayScore);
+  return texts.reported(report!.homeScore, report!.awayScore);
 }

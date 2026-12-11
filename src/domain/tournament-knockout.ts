@@ -1,4 +1,5 @@
 // The rules of knockout tournaments, free of clock, chance and database: random numbers are passed in.
+import type { Texts } from './i18n/texts';
 import type { TournamentFormat, TournamentState } from './tournaments';
 
 export const minimumKnockoutEntries = 2;
@@ -86,28 +87,23 @@ export const inPlayOrder = <T extends Place>(matches: readonly T[]): T[] => [...
 
 // From the final backwards.
 const rounds = [
-  { key: 'final', label: 'Finale', into: 'ins Finale' },
-  { key: 'semifinal', label: 'Halbfinale', into: 'ins Halbfinale' },
-  { key: 'quarterfinal', label: 'Viertelfinale', into: 'ins Viertelfinale' },
-  { key: 'round_of_16', label: 'Achtelfinale', into: 'ins Achtelfinale' },
-  { key: 'round_of_32', label: 'Runde der 32', into: 'in die Runde der 32' },
-  { key: 'round_of_64', label: 'Runde der 64', into: 'in die Runde der 64' },
+  { key: 'final' }, { key: 'semifinal' }, { key: 'quarterfinal' }, { key: 'round_of_16' }, { key: 'round_of_32' }, { key: 'round_of_64' },
 ] as const;
-const thirdPlaceRound = { key: 'third_place', label: 'Spiel um Platz 3' } as const;
+const thirdPlaceRound = { key: 'third_place' } as const;
 
 export type RoundKey = (typeof rounds)[number]['key'] | typeof thirdPlaceRound.key | `matchday_${number}`;
 
 const roundOf = (round: number, total: number) => rounds[total - round]!;
 export const roundKey = (place: Pick<Place, 'round' | 'thirdPlace'>, total: number): RoundKey =>
   place.thirdPlace ? thirdPlaceRound.key : roundOf(place.round, total).key;
-export const roundKeyLabel = (key: RoundKey) => {
-  if (key.startsWith('matchday_')) return `${key.slice('matchday_'.length)}. Spieltag`;
-  return key === thirdPlaceRound.key ? thirdPlaceRound.label : rounds.find((round) => round.key === key)!.label;
+export const roundKeyLabel = (key: RoundKey, texts: Texts['tournaments']) => {
+  if (key.startsWith('matchday_')) return texts.labels.rounds.matchday(key.slice('matchday_'.length));
+  return texts.labels.rounds[key as Exclude<RoundKey, `matchday_${number}`>];
 };
-// "Sieger ins Finale", or null for the last matches.
-export function winnerLeadsTo(place: Place, total: number): string | null {
+// "Winner to the final", or null for the last matches.
+export function winnerLeadsTo(place: Place, total: number, texts: Texts['tournaments']): string | null {
   const next = winnerSlot(place, total);
-  return next && `Sieger ${roundOf(next.round, total).into}`;
+  return next && texts.labels.winnerTo[roundOf(next.round, total).key];
 }
 
 export type MatchSides = { homeEntryId: string | null; awayEntryId: string | null };
@@ -131,13 +127,9 @@ export function matchState(match: MatchResult & { report?: { dispute: object | n
   return match.report.dispute ? 'disputed' : 'reported';
 }
 
-export const matchStateLabels = {
-  waiting: { text: 'Wartet', tone: 'neutral' },
-  ready: { text: 'Spielbereit', tone: 'success' },
-  reported: { text: 'Gemeldet', tone: 'warning' },
-  disputed: { text: 'Strittig', tone: 'danger' },
-  done: { text: 'Beendet', tone: 'neutral' },
-} as const;
+const matchStateTones = { waiting: 'neutral', ready: 'success', reported: 'warning', disputed: 'danger', done: 'neutral' } as const;
+export const matchStateLabel = (state: MatchState, texts: Texts['tournaments']) =>
+  ({ text: texts.labels.matchStates[state], tone: matchStateTones[state] });
 
 export function winnerOf(match: MatchResult): string | null {
   if (match.walkover === 'none') return null;
@@ -206,7 +198,8 @@ export function placements(
   return settled;
 }
 
-export const placementLabel = ({ from, to }: Placement) => (from === to ? `${from}. Platz` : `${from}.–${to}. Platz`);
+export const placementLabel = ({ from, to }: Placement, texts: Texts['tournaments']) =>
+  (from === to ? texts.labels.place(from) : texts.labels.placeRange(from, to));
 
 // A shuffle; `random(n)` returns a whole number from 0 to n - 1.
 export function drawSeeding(entryIds: readonly string[], random: (maximum: number) => number): string[] {

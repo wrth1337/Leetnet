@@ -16,6 +16,7 @@ import { EmptyState } from '@/ui/components/empty-state';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { SearchField } from '@/ui/components/search-field';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 export type Confirmation = {
   intent: 'close' | 'start' | 'cancel' | 'delete' | 'remove' | 'leave-team' | 'remove-member' | 'transfer-captain' | 'dissolve-team'
@@ -40,6 +41,7 @@ export function ConfirmDialog({ id, confirmation, onClose, onChanged }: Callback
 }
 
 function ConfirmBody({ id, confirmation, onClose, onChanged }: Callbacks & { id: string; confirmation: Confirmation }) {
+  const texts = useTexts().tournamentsView.dialogs;
   // After deleting there is nothing left to load again.
   const { state, run } = useAction<unknown>(`/tournaments/${id}/actions`, () => {
     if (confirmation.done) confirmation.done();
@@ -59,7 +61,7 @@ function ConfirmBody({ id, confirmation, onClose, onChanged }: Callbacks & { id:
       <p>{confirmation.question}</p>
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>Abbrechen</Button>
+        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
         <Button variant={confirmation.danger ? 'danger' : 'primary'} type="button" disabled={busy} onClick={submit}>
           {confirmation.confirmLabel}
         </Button>
@@ -72,8 +74,9 @@ const localInput = (time: string | undefined) => (time ? toBerlinLocalInput(new 
 
 // The start times of the rounds after the first; an empty field means no time.
 export function RoundTimesDialog({ open, tournament, onClose, onChanged }: Callbacks & { open: boolean; tournament: TournamentDetail }) {
+  const texts = useTexts().tournamentsView.dialogs;
   return (
-    <Dialog open={open} title="Rundenzeiten" onClose={onClose}>
+    <Dialog open={open} title={texts.roundTimes} onClose={onClose}>
       {open && <RoundTimesForm tournament={tournament} onClose={onClose} onChanged={onChanged} />}
     </Dialog>
   );
@@ -85,6 +88,8 @@ export const timedRounds = (tournament: TournamentDetail) => timedRoundKeys(
 );
 
 function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tournament: TournamentDetail }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsView.dialogs;
   const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
@@ -99,18 +104,18 @@ function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tourna
   return (
     <form className="round-times" onSubmit={submit} noValidate>
       <p>
-        {tournament.format === 'knockout' ? 'Die erste Runde' : 'Der erste Spieltag'} beginnt mit dem Turnier.
-        {!tournament.startedAt && ' Zeiten für Runden, die es nach dem Start nicht gibt, entfallen.'}
+        {tournament.format === 'knockout' ? texts.firstRound : texts.firstMatchday}{texts.beginsWithTournament}
+        {!tournament.startedAt && texts.noRoundsAfterStart}
       </p>
       {timedRounds(tournament).map((key) => (
-        <FormField key={key} id={`round-time-${key}`} name={key} label={`${roundKeyLabel(key)} (optional)`} type="datetime-local"
+        <FormField key={key} id={`round-time-${key}`} name={key} label={texts.optionalRound(roundKeyLabel(key, allTexts.tournaments))} type="datetime-local"
           defaultValue={localInput(tournament.roundTimes[key])}
           aria-invalid={state.kind === 'error' && state.reason === key ? true : undefined} />
       ))}
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>Abbrechen</Button>
-        <Button type="submit" variant="primary" disabled={busy}>Speichern</Button>
+        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{texts.save}</Button>
       </Actions>
     </form>
   );
@@ -118,11 +123,13 @@ function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tourna
 
 // The leader adds accounts one after another; the dialog stays open.
 export function AdmitDialog({ open, tournament, onClose, onChanged }: Callbacks & { open: boolean; tournament: TournamentDetail }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsView.dialogs;
   return (
-    <Dialog open={open} title="Teilnehmer aufnehmen" onClose={onClose}>
+    <Dialog open={open} title={texts.admitTitle} onClose={onClose}>
       <PeoplePicker tournamentId={tournament.id} people={tournament.candidates} intent="admit"
-        verb="aufnehmen" label="Aufnehmen" done={(nickname) => `${nickname} wurde aufgenommen.`}
-        blocked={isFull(tournament) ? 'Das Turnier ist voll.' : null} onClose={onClose} onChanged={onChanged} />
+        verb={texts.admitVerb} label={texts.admit} done={texts.admitted}
+        blocked={isFull(tournament) ? allTexts.tournamentsView.reasons.full : null} onClose={onClose} onChanged={onChanged} />
     </Dialog>
   );
 }
@@ -140,6 +147,7 @@ export function PeoplePicker({ tournamentId, people, intent, fields, verb, label
   // Why nobody can be picked right now.
   blocked: string | null;
 }) {
+  const texts = useTexts().tournamentsView.dialogs;
   const { state, run } = useAction<unknown>(`/tournaments/${tournamentId}/actions`, onChanged);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState('');
@@ -155,28 +163,28 @@ export function PeoplePicker({ tournamentId, people, intent, fields, verb, label
 
   return (
     <>
-      <SearchField id="tournament-people-search" label="Personen suchen" value={query}
+      <SearchField id="tournament-people-search" label={texts.search} value={query}
         onChange={(event) => setQuery(event.target.value)} />
       {blocked && <Notice kind="info">{blocked}</Notice>}
       {state.kind === 'done' && <Notice kind="success">{done(picked)}</Notice>}
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
-      {matches.length === 0 ? <EmptyState compact role="status">Keine Personen gefunden.</EmptyState> : (
+      {matches.length === 0 ? <EmptyState compact role="status">{texts.noPeople}</EmptyState> : (
         <ul className="tournament-list tournament-candidates">
           {matches.map((person) => (
             <li className="tournament-row" key={person.accountId}>
               <Avatar id={person.accountId}>{initialsOf(person.firstName, person.lastName, person.nickname)}</Avatar>
               <div className="tournament-row-text">
                 <p>{person.nickname}</p>
-                <p>{fullName(person)}{person.seat !== null && ` · Platz ${person.seat}`}</p>
+                <p>{fullName(person)}{person.seat !== null && ` · ${texts.seat(person.seat)}`}</p>
               </div>
               <Button size="sm" type="button" disabled={blocked !== null || state.kind === 'saving'}
-                aria-label={`${person.nickname} ${verb}`}
+                aria-label={texts.personAction(person.nickname, verb)}
                 onClick={() => pick(person.accountId, person.nickname)}>{label}</Button>
             </li>
           ))}
         </ul>
       )}
-      <Actions><Button type="button" onClick={onClose}>Schließen</Button></Actions>
+      <Actions><Button type="button" onClick={onClose}>{texts.close}</Button></Actions>
     </>
   );
 }

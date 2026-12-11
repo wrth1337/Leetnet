@@ -1,6 +1,7 @@
 import { FeatureOffPage } from '@/app/feature-off';
 import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
+import { currentTexts } from '@/app/language-http';
 import { requireAccount } from '@/app/auth-http';
 import { headerUserOf } from '@/app/header-user';
 import { listNavigationPages } from '@/server/pages';
@@ -9,7 +10,7 @@ import { listTournaments } from '@/server/tournaments';
 import { SiteShell } from '@/ui/components/site-shell';
 import { TournamentListView } from '@/ui/tournaments/tournament-list';
 
-export const metadata: Metadata = { title: 'Turniere' };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await currentTexts()).tournaments.list.title });
 
 export default async function Page() {
   if (!await isFeatureEnabled('tournaments')) return <FeatureOffPage />;

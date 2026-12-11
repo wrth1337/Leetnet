@@ -7,6 +7,8 @@ import { placementLabel } from '@/domain/tournament-knockout';
 import { otherSide, type NextStep } from '@/domain/tournament-results';
 import type { TournamentDetail, TournamentState } from '@/domain/tournaments';
 import { ButtonLink } from '@/ui/components/button';
+import { useTexts } from '@/ui/i18n/language-provider';
+import type { Texts } from '@/domain/i18n/texts';
 
 type MatchStep = Extract<NextStep, { match: unknown }>;
 
@@ -19,29 +21,31 @@ export function MyMatchBar({ tournament, state, step, primary, matchLink }: {
   primary: boolean;
   matchLink: (id: string) => { href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void };
 }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsBracket.myMatch;
   let text: string;
   let detail: string | null = null;
   let action: { label: string; match: string; own: boolean } | null = null;
   if (step.kind === 'placed') {
-    const place = placementLabel(step.placement);
-    text = state === 'finished' ? `Dein Ergebnis: ${place}` : `Ausgeschieden · ${place}`;
+    const place = placementLabel(step.placement, allTexts.tournaments);
+    text = state === 'finished' ? texts.result(place) : texts.out(place);
   } else if (step.kind === 'group-placed') {
-    text = `Ausgeschieden · ${step.place}. in ${groupName(step.group)}`;
+    text = texts.out(allTexts.tournaments.labels.placeInGroup(step.place, groupName(step.group, allTexts.tournaments)));
   } else if (step.kind === 'wait-table') {
-    text = 'Du hast alle Spiele gespielt.';
-    detail = 'Dein Platz steht fest, wenn alle Spiele beendet sind.';
+    text = texts.allPlayed;
+    detail = texts.allPlayedDetail;
   } else if (step.kind === 'wait-knockout') {
-    text = 'Deine Gruppenspiele sind gespielt.';
-    detail = 'Wer weiterkommt, steht mit dem Start der K.-o.-Phase fest.';
+    text = texts.groupsPlayed;
+    detail = texts.groupsPlayedDetail;
   } else if (step.kind === 'withdrawn') {
-    text = tournament.entryKind === 'team' ? 'Dein Team ist ausgeschieden.' : 'Du bist ausgeschieden.';
+    text = tournament.entryKind === 'team' ? texts.teamOut : texts.youOut;
   } else {
-    ({ text, detail, action } = describeStep(tournament, step));
+    ({ text, detail, action } = describeStep(tournament, step, allTexts));
   }
   return (
-    <section className="my-match" aria-label="Dein Spiel">
+    <section className="my-match" aria-label={texts.title}>
       <div className="my-match-text">
-        <h2>Dein Spiel</h2>
+        <h2>{texts.title}</h2>
         <p>{text}</p>
         {detail && <p className="my-match-detail">{detail}</p>}
       </div>
@@ -52,33 +56,34 @@ export function MyMatchBar({ tournament, state, step, primary, matchLink }: {
   );
 }
 
-function describeStep(tournament: TournamentDetail, step: MatchStep) {
-  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount);
+function describeStep(tournament: TournamentDetail, step: MatchStep, allTexts: Texts) {
+  const texts = allTexts.tournamentsBracket.myMatch;
+  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount, allTexts.tournaments);
   const { match } = step;
   const own = tournament.competitors.find((competitor) => competitor.mine)!;
   const opponent = bracket.nameOf(match, otherSide(match.homeEntryId === own.entryId ? 'home' : 'away'));
-  const where = `Spiel ${bracket.numberOf(match)} · ${bracket.roundNameOf(match)}`;
+  const where = texts.where(bracket.numberOf(match), bracket.roundNameOf(match));
   const reported = match.report &&
     `${bracket.nameOf(match, 'home')} ${match.report.homeScore}\u00a0:\u00a0${match.report.awayScore} ${bracket.nameOf(match, 'away')}`;
-  const look = (label = 'Spiel ansehen') => ({ label, match: match.id, own: false });
+  const look = (label = texts.view) => ({ label, match: match.id, own: false });
   const act = (label: string) => ({ label, match: match.id, own: true });
   switch (step.kind) {
     case 'report':
-      return { text: `Du spielst gegen ${opponent}.`, detail: where, action: act('Ergebnis melden') };
+      return { text: texts.playing(opponent), detail: where, action: act(texts.report) };
     case 'confirm':
-      return { text: `Gemeldet: ${reported}`, detail: `${where}. Stimmt das?`, action: act('Ergebnis bestätigen') };
+      return { text: texts.reported(reported!), detail: texts.isThatRight(where), action: act(texts.confirm) };
     case 'change':
-      return { text: `${opponent} widerspricht deiner Meldung.`, detail: where, action: act('Meldung ändern') };
+      return { text: texts.disputes(opponent), detail: where, action: act(texts.change) };
     case 'wait-confirmation':
-      return { text: `Wartet auf die Bestätigung von ${opponent}.`, detail: `Gemeldet: ${reported}`, action: look() };
+      return { text: texts.waitsFor(opponent), detail: texts.reported(reported!), action: look() };
     case 'disputed':
-      return { text: 'Das Ergebnis ist strittig. Die Turnierleitung entscheidet.', detail: where, action: look() };
+      return { text: texts.disputed, detail: where, action: look() };
     case 'captain':
       return {
-        text: `Ihr spielt gegen ${opponent}.`, detail: `${where}. Ergebnisse meldet und bestätigt euer Kapitän.`,
+        text: texts.captain(opponent), detail: texts.captainDetail(where),
         action: look(),
       };
     case 'wait-opponent':
-      return { text: 'Du wartest auf deinen nächsten Gegner.', detail: where, action: null };
+      return { text: texts.waitOpponent, detail: where, action: null };
   }
 }

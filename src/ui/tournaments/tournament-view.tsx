@@ -38,8 +38,9 @@ import { LeaderboardTab } from './leaderboard-tab';
 import { DependentsDialog } from './dependents-dialog';
 import { DropOutItems } from './drop-out-items';
 import { AdmitDialog, ConfirmDialog, RoundTimesDialog, timedRounds, type Confirmation } from './tournament-dialogs';
+import { boldValues } from '@/ui/i18n/template';
 import { startTime } from './start-time';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 export type TournamentTab = 'bracket' | 'table' | 'groups' | 'leaderboard' | 'info' | 'participants';
 
@@ -56,13 +57,15 @@ type OpenDialog =
 // Without a `tab` in the address it shows the infos before the start and afterwards the tab of the current phase.
 export function TournamentView({ id, tab: requested, initial }: { id: string; tab?: TournamentTab; initial: TournamentData }) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsView;
   const { data, failed, missing, reload } = useLiveData<TournamentData>(`/tournaments/${id}/data`);
   useRealtimeEvent(['tournaments:changed'], () => void reload());
   const { canManage, viewerId, tournament, now: serverNow } = data ?? initial;
   const teams = tournament.entryKind === 'team';
   const now = useServerClock(serverNow);
   const state = tournamentState(tournament, now);
-  const label = stateLabel(state, tournament);
+  const label = stateLabel(state, tournament, allTexts.tournaments);
   const leaderboard = tournament.format === 'leaderboard';
   // A running leaderboard still takes participants and teams.
   const registration = registrationState(tournament.format, state);
@@ -76,10 +79,10 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
   const base = `/tournaments/${id}`;
   // The tabs of the system: the table, the groups before the tree, or the tree alone. The draw is shown on the first.
   const playTabs = {
-    knockout: [{ key: 'bracket', label: 'Turnierbaum' }],
-    round_robin: [{ key: 'table', label: 'Tabelle' }],
-    groups: [{ key: 'groups', label: 'Gruppen' }, { key: 'bracket', label: 'Turnierbaum' }],
-    leaderboard: [{ key: 'leaderboard', label: 'Rangliste' }],
+    knockout: [{ key: 'bracket', label: texts.tabs.bracket }],
+    round_robin: [{ key: 'table', label: texts.tabs.table }],
+    groups: [{ key: 'groups', label: texts.tabs.groups }, { key: 'bracket', label: texts.tabs.bracket }],
+    leaderboard: [{ key: 'leaderboard', label: texts.tabs.leaderboard }],
   } as const;
   const tabs: readonly { key: TournamentTab; label: string }[] = playTabs[tournament.format];
   const drawTab = tabs[0]!.key;
@@ -109,16 +112,16 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
     setDrawing(false);
     changed();
     if (result.ok) router.push(`${base}/${drawTab}`);
-    else setDrawError(result.data.error ?? 'Die Auslosung konnte nicht gespeichert werden.');
+    else setDrawError(result.data.error ?? texts.drawFailed);
   }
 
   // Deleted by someone else while the view was open: nothing of it can be used any more.
   if (missing) {
     return (
       <>
-        <ViewHeader crumbs={[{ label: 'Turniere', href: '/tournaments' }, { label: tournament.title }]} title={tournament.title} />
-        <EmptyState action={<ButtonLink href="/tournaments">Zu den Turnieren</ButtonLink>}>
-          Dieses Turnier gibt es nicht mehr.
+        <ViewHeader crumbs={[{ label: texts.crumb, href: '/tournaments' }, { label: tournament.title }]} title={tournament.title} />
+        <EmptyState action={<ButtonLink href="/tournaments">{texts.toList}</ButtonLink>}>
+          {texts.gone}
         </EmptyState>
       </>
     );
@@ -126,72 +129,72 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
 
   return (
     <>
-      <ViewHeader crumbs={[{ label: 'Turniere', href: '/tournaments' }, { label: tournament.title }]} title={tournament.title}
+      <ViewHeader crumbs={[{ label: texts.crumb, href: '/tournaments' }, { label: tournament.title }]} title={tournament.title}
         action={canManage && (
           <>
             {/* The next step of the leader. While registration is open it stays secondary: the one primary action
                 of the view is then the own registration. */}
             {!leaderboard && canCloseRegistration(state) && (
               <Button type="button" onClick={() => confirm({
-                intent: 'close', title: 'Anmeldung schließen', confirmLabel: 'Anmeldung schließen',
-                question: <>Anmeldung für <strong>{tournament.title}</strong> jetzt schließen? Ein späterer Anmeldeschluss öffnet sie wieder.</>,
-              })}>Anmeldung schließen</Button>
+                intent: 'close', title: texts.actions.close.title, confirmLabel: texts.actions.close.title,
+                question: <>{boldValues(texts.actions.close.question, tournament.title)}</>,
+              })}>{texts.actions.close.title}</Button>
             )}
             {state === 'closed' && !tournament.seeding && (
-              <Button type="button" variant="primary" disabled={drawing} onClick={() => void draw()}>Auslosen</Button>
+              <Button type="button" variant="primary" disabled={drawing} onClick={() => void draw()}>{texts.draw}</Button>
             )}
             {state === 'closed' && tournament.seeding && (tab === drawTab ? (
               <Button type="button" variant="primary" onClick={() => confirm({
-                intent: 'start', fields: { seeding: tournament.seeding!.join(',') }, title: 'Turnier starten',
-                confirmLabel: 'Starten',
-                question: <><strong>{tournament.title}</strong> mit dieser Setzliste starten? Danach stehen Teilnehmer und Setzliste fest.</>,
+                intent: 'start', fields: { seeding: tournament.seeding!.join(',') }, title: texts.actions.start.title,
+                confirmLabel: texts.actions.start.confirm,
+                question: <>{boldValues(texts.actions.start.question, tournament.title)}</>,
                 done: () => { close(); changed(); router.push(`${base}/${drawTab}`); },
-              })}>Starten</Button>
+              })}>{texts.actions.start.confirm}</Button>
             ) : (
               // Starting holds for the seeding on screen, so it is offered next to it.
-              <ButtonLink href={`${base}/${drawTab}`} variant="primary">Setzliste ansehen</ButtonLink>
+              <ButtonLink href={`${base}/${drawTab}`} variant="primary">{texts.viewSeeding}</ButtonLink>
             ))}
             {knockoutDue && (
               <Button type="button" variant="primary" onClick={() => confirm({
-                intent: 'start-knockout', title: 'K.-o.-Phase starten', confirmLabel: 'K.-o.-Phase starten',
-                question: <>K.-o.-Phase von <strong>{tournament.title}</strong> mit diesen Tabellen starten?</>,
+                intent: 'start-knockout', title: texts.actions.startKnockout.title, confirmLabel: texts.actions.startKnockout.title,
+                question: <>{boldValues(texts.actions.startKnockout.question, tournament.title)}</>,
                 done: () => { close(); changed(); router.push(`${base}/bracket`); },
-              })}>K.-o.-Phase starten</Button>
+              })}>{texts.actions.startKnockout.title}</Button>
             )}
             {leaderboard && state === 'running' && (
               <Button type="button" onClick={() => confirm({
-                intent: 'close-leaderboard', title: 'Rangliste abschließen', confirmLabel: 'Abschließen',
-                question: <><strong>{tournament.title}</strong> abschließen? Danach kann sich niemand mehr anmelden und keine Versuche melden. Du kannst die Rangliste wieder öffnen.</>,
-              })}>Rangliste abschließen</Button>
+                intent: 'close-leaderboard', title: texts.actions.closeLeaderboard.title, confirmLabel: texts.actions.closeLeaderboard.confirm,
+                question: <>{boldValues(texts.actions.closeLeaderboard.question, tournament.title)}</>,
+              })}>{texts.actions.closeLeaderboard.title}</Button>
             )}
             {leaderboard && state === 'finished' && (
               <Button type="button" onClick={() => confirm({
-                intent: 'reopen-leaderboard', title: 'Rangliste wieder öffnen', confirmLabel: 'Wieder öffnen',
-                question: <><strong>{tournament.title}</strong> wieder öffnen? Anmeldungen und Versuche sind dann wieder möglich.</>,
-              })}>Wieder öffnen</Button>
+                intent: 'reopen-leaderboard', title: texts.actions.reopenLeaderboard.title, confirmLabel: texts.actions.reopenLeaderboard.confirm,
+                question: <>{boldValues(texts.actions.reopenLeaderboard.question, tournament.title)}</>,
+              })}>{texts.actions.reopenLeaderboard.confirm}</Button>
             )}
             <RowMenu name={tournament.title}>
-              <li><AppLink href={`${base}/edit`}><EditIcon />Bearbeiten</AppLink></li>
+              <li><AppLink href={`${base}/edit`}><EditIcon />{texts.actions.edit}</AppLink></li>
               {state !== 'cancelled' && state !== 'finished' && timedRounds(tournament).length > 0 && (
                 <li>
-                  <button type="button" onClick={() => setDialog({ kind: 'round-times' })}><ScheduleIcon />Rundenzeiten</button>
+                  <button type="button" onClick={() => setDialog({ kind: 'round-times' })}><ScheduleIcon />{texts.actions.roundTimes}</button>
                 </li>
               )}
               {canCancel(state) && (
                 <li>
                   <button type="button" onClick={() => confirm({
-                    intent: 'cancel', title: 'Turnier absagen', confirmLabel: 'Endgültig absagen', danger: true,
-                    question: <>Turnier <strong>{tournament.title}</strong> absagen? Das lässt sich nicht rückgängig machen. Danach kann sich niemand mehr an- oder abmelden.</>,
-                  })}><CloseIcon />Absagen</button>
+                    intent: 'cancel', title: texts.actions.cancel.title, confirmLabel: texts.actions.cancel.confirm, danger: true,
+                    question: <>{boldValues(texts.actions.cancel.question, tournament.title)}</>,
+                  })}><CloseIcon />{texts.actions.cancel.item}</button>
                 </li>
               )}
               {canDelete(tournament.startedAt) && (
                 <li>
                   <button type="button" className="menu-danger" onClick={() => confirm({
-                    intent: 'delete', title: 'Turnier löschen', confirmLabel: 'Endgültig löschen', danger: true,
-                    question: <>Turnier <strong>{tournament.title}</strong> mit allen Anmeldungen endgültig löschen? Das lässt sich nicht rückgängig machen.</>,
+                    intent: 'delete', title: texts.actions.delete.title, confirmLabel: texts.actions.delete.confirm, danger: true,
+                    question: <>{boldValues(texts.actions.delete.question, tournament.title)}</>,
                     done: () => router.push('/tournaments'),
-                  })}><TrashIcon />Löschen</button>
+                  })}><TrashIcon />{texts.actions.delete.item}</button>
                 </li>
               )}
             </RowMenu>
@@ -199,25 +202,25 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
         )}>
         <p className="tournament-facts">
           <StatusDot tone={label.tone}>{label.text}</StatusDot>
-          <span>{formatLabel(tournament.format)}</span>
+          <span>{formatLabel(tournament.format, allTexts.tournaments)}</span>
           {tournament.gameMode && <span>{tournament.gameMode}</span>}
-          <span>{participantCount(tournament)}</span>
-          <span>Beginn {startTime(language, tournament.startsAt, now)}</span>
+          <span>{participantCount(tournament, allTexts.tournaments)}</span>
+          <span>{texts.starts(startTime(language, tournament.startsAt, now))}</span>
         </p>
       </ViewHeader>
-      {failed && <Notice kind="error">Das Turnier konnte nicht aktualisiert werden. Lade die Seite erneut.</Notice>}
+      {failed && <Notice kind="error">{texts.refreshFailed}</Notice>}
       {drawError && <Notice kind="error">{drawError}</Notice>}
       {waiting > 0 && (
         <Notice kind="info">
           <AppLink href={waitingHref}>
-            {waiting === 1 ? '1 Ergebnis wartet auf dich' : `${waiting} Ergebnisse warten auf dich`}
+            {texts.waiting(waiting)}
           </AppLink>
         </Notice>
       )}
-      <TabLinks label="Turnier" current={tab} links={[
+      <TabLinks label={texts.tabs.label} current={tab} links={[
         ...tabs.map(({ key, label }) => ({ key, label, href: `${base}/${key}` })),
-        { key: 'participants', href: `${base}/participants`, label: teams ? 'Teams' : 'Teilnehmer' },
-        { key: 'info', href: `${base}/info`, label: 'Infos und Regeln' },
+        { key: 'participants', href: `${base}/participants`, label: teams ? texts.tabs.teams : texts.tabs.participants },
+        { key: 'info', href: `${base}/info`, label: texts.tabs.info },
       ]} />
       {tab === 'bracket' ? (
         <BracketTab tournament={tournament} state={state} canManage={canManage} viewerId={viewerId} now={now}
@@ -242,11 +245,11 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
           canRemove={canRemoveEntries(registration)} canAdmit={registration === 'open' || registration === 'closed'} onConfirm={confirm} onReinstate={reinstate}
           onAdmit={() => setDialog({ kind: 'admit' })}
           onRemove={(entry) => confirm({
-            intent: 'remove', fields: { entryId: entry.id }, title: 'Teilnehmer entfernen', confirmLabel: 'Entfernen', danger: true,
+            intent: 'remove', fields: { entryId: entry.id }, title: texts.participants.removeTitle, confirmLabel: texts.participants.remove, danger: true,
             question: (
               <>
-                <strong>{entry.nickname}</strong> aus <strong>{tournament.title}</strong> entfernen?
-                {tournament.attempts.some((attempt) => attempt.entryId === entry.id) && ' Alle Versuche dieser Anmeldung werden gelöscht.'}
+                {boldValues(texts.participants.removeQuestion, entry.nickname, tournament.title)}
+                {tournament.attempts.some((attempt) => attempt.entryId === entry.id) && texts.participants.deletesAttempts}
               </>
             ),
           })} />
@@ -268,28 +271,26 @@ export function TournamentView({ id, tab: requested, initial }: { id: string; ta
 function Info({ tournament, state, now, card, onChanged }: {
   tournament: TournamentDetail; state: TournamentState; now: number; card: ReactNode; onChanged: () => void;
 }) {
+  const texts = useTexts().tournamentsView.info;
   return (
     <>
       {card || <Registration tournament={tournament} state={state} now={now} onChanged={onChanged} />}
-      {tournament.location && <p>Ort: {tournament.location}</p>}
+      {tournament.location && <p>{texts.location(tournament.location)}</p>}
       {tournament.rules
         ? <div className="content-body"><Markdown source={tournament.rules} /></div>
-        : <EmptyState>Noch keine Infos und Regeln.</EmptyState>}
+        : <EmptyState>{texts.noRules}</EmptyState>}
     </>
   );
 }
-
-const reasons = {
-  cancelled: 'Das Turnier wurde abgesagt.',
-  closed: 'Die Anmeldung ist geschlossen.',
-  full: 'Das Turnier ist voll.',
-} as const;
 
 // The own registration: sign up, sign off, or why neither works.
 function Registration({ tournament, state, now, onChanged }: {
   tournament: TournamentDetail; state: TournamentState; now: number; onChanged: () => void;
 }) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsView.registration;
+  const reasons = allTexts.tournamentsView.reasons;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const joinProblem = registrationProblem(state, tournament, tournament.joined);
@@ -306,33 +307,33 @@ function Registration({ tournament, state, now, onChanged }: {
     form.set('intent', intent);
     const result = await postForm(`/tournaments/${tournament.id}/actions`, form);
     setSaving(false);
-    if (!result.ok) setError(result.data.error ?? 'Die Änderung konnte nicht gespeichert werden.');
+    if (!result.ok) setError(result.data.error ?? allTexts.common.changeFailed);
     onChanged();
   }
 
   return (
-    <Card title="Deine Anmeldung" titleId="tournament-registration">
+    <Card title={texts.title} titleId="tournament-registration">
       {tournament.joined ? (
         <>
-          <p>Du bist angemeldet.</p>
+          <p>{texts.joined}</p>
           <p className="card-hint">
             {leaveProblem !== null ? reasons[state === 'cancelled' ? 'cancelled' : 'closed']
-              : attempted ? 'Nach deinem ersten Versuch meldet dich nur noch die Turnierleitung ab.'
-                : deadline ? `Abmelden geht bis ${deadline}.` : 'Abmelden geht bis zu deinem ersten Versuch.'}
+              : attempted ? texts.afterAttempt
+                : deadline ? texts.withdrawUntil(deadline) : texts.withdrawUntilAttempt}
           </p>
         </>
       ) : joinProblem && joinProblem !== 'already' ? (
         <p>{reasons[joinProblem]}</p>
       ) : (
-        <p>{deadline ? `Anmelden geht bis ${deadline}.` : 'Anmelden geht, bis die Rangliste abgeschlossen ist.'}</p>
+        <p>{deadline ? texts.registerUntil(deadline) : texts.registerUntilClosed}</p>
       )}
       {error && <Notice kind="error">{error}</Notice>}
       {(joinProblem === null || (leaveProblem === null && !attempted)) && (
         <div className="tournament-registration-action">
           {joinProblem === null ? (
-            <Button variant="primary" type="button" disabled={saving} onClick={() => void send('register')}>Anmelden</Button>
+            <Button variant="primary" type="button" disabled={saving} onClick={() => void send('register')}>{texts.register}</Button>
           ) : (
-            <Button type="button" disabled={saving} onClick={() => void send('withdraw')}>Abmelden</Button>
+            <Button type="button" disabled={saving} onClick={() => void send('withdraw')}>{texts.withdraw}</Button>
           )}
         </div>
       )}
@@ -345,18 +346,20 @@ function Participants({ tournament, state, canManage, canAdmit, canRemove, onAdm
   onAdmit: () => void; onRemove: (entry: TournamentEntry) => void;
   onConfirm: (confirmation: Confirmation) => void; onReinstate: (entryId: string) => void;
 }) {
-  const settled = settledPlaces(tournament, state);
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsView.participants;
+  const settled = settledPlaces(tournament, state, allTexts.tournaments);
   // A leaderboard has no matches to drop out of.
   const drops = tournament.format !== 'leaderboard';
   const knockoutStarted = tournament.knockoutStartedAt !== null;
   return (
-    <section aria-label="Teilnehmer" className="tournament-participants">
+    <section aria-label={texts.label} className="tournament-participants">
       {canManage && canAdmit && (
         <div>
-          <Button type="button" onClick={onAdmit}><PlusIcon />Teilnehmer aufnehmen</Button>
+          <Button type="button" onClick={onAdmit}><PlusIcon />{texts.admit}</Button>
         </div>
       )}
-      {tournament.entries.length === 0 ? <EmptyState>Noch niemand angemeldet.</EmptyState> : (
+      {tournament.entries.length === 0 ? <EmptyState>{texts.none}</EmptyState> : (
         <ul className="tournament-list">
           {tournament.entries.map((entry) => {
             const competitor = tournament.competitors.find((other) => other.entryId === entry.id);
@@ -370,20 +373,20 @@ function Participants({ tournament, state, canManage, canAdmit, canRemove, onAdm
               </PersonLink>
               <div className="tournament-row-text">
                 <p><PersonLink id={entry.accountId}>{entry.nickname}</PersonLink></p>
-                <p>{fullName(entry)}{entry.seat !== null && ` · Platz ${entry.seat}`}</p>
+                <p>{fullName(entry)}{entry.seat !== null && ` · ${texts.seat(entry.seat)}`}</p>
               </div>
               {(settled.has(entry.id) || competitor?.withdrawn || entry.disabled) && (
                 <p className="tournament-row-state">
                   {settled.has(entry.id) && <span className="tournament-placement">{settled.get(entry.id)}</span>}
-                  {competitor?.withdrawn && <StatusDot tone="warning">Ausgeschieden</StatusDot>}
-                  {entry.disabled && <StatusDot>Deaktiviert</StatusDot>}
+                  {competitor?.withdrawn && <StatusDot tone="warning">{texts.droppedOut}</StatusDot>}
+                  {entry.disabled && <StatusDot>{texts.disabled}</StatusDot>}
                 </p>
               )}
               {canManage && (canRemove || canDropOut) && (
                 <RowMenu name={entry.nickname}>
                   {canRemove && (
                     <li>
-                      <button type="button" className="menu-danger" onClick={() => onRemove(entry)}><TrashIcon />Entfernen</button>
+                      <button type="button" className="menu-danger" onClick={() => onRemove(entry)}><TrashIcon />{texts.remove}</button>
                     </li>
                   )}
                   {drops && competitor && (

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { textsFor } from '../../src/domain/i18n/texts';
 
 import {
   admitMemberProblem, captainActionProblem, dissolveProblem, foundProblem, freeInvitationSlots, inviteProblem, isComplete, joinProblem, leaveProblem,
@@ -15,8 +16,9 @@ test('a team is complete with enough players; further members are substitutes', 
   assert.equal(isComplete(2, 3), false);
   assert.equal(isComplete(3, 3), true);
   assert.deepEqual(teamLineup(['a', 'b', 'c', 'd'], 3), { players: ['a', 'b', 'c'], substitutes: ['d'] });
-  assert.equal(teamStatusLabel(2, 3), '2 von 3 Spielern · noch nicht angemeldet');
-  assert.equal(teamStatusLabel(4, 3), 'Angemeldet');
+  assert.equal(teamStatusLabel(2, 3, textsFor('de').tournaments), '2 von 3 Spielern · noch nicht angemeldet');
+  assert.equal(teamStatusLabel(2, 3, textsFor('en').tournaments), '2 of 3 players · not registered yet');
+  assert.equal(teamStatusLabel(4, 3, textsFor('de').tournaments), 'Angemeldet');
 });
 
 test('a team loses its place only when it drops below its size', () => {
@@ -110,7 +112,7 @@ test('a team tournament needs a team size and the number of substitutes', () => 
   const solo = normalizeTournamentInput({ ...fields, teamSize: '5', substitutes: '1' });
   assert.ok(!('problem' in solo));
   assert.deepEqual([solo.entryKind, solo.teamSize, solo.substitutes], ['solo', null, null]);
-  assert.equal(participantCount({ entryCount: 3, maxParticipants: 8, entryKind: 'team' }), '3/8 Teams');
+  assert.equal(participantCount({ entryCount: 3, maxParticipants: 8, entryKind: 'team' }, textsFor('de').tournaments), '3/8 Teams');
 });
 
 test('after the start a member only joins a team that holds a place, which cannot be dissolved', () => {

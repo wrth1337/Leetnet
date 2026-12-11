@@ -16,7 +16,7 @@ import { freeSlots, type TeamPicker } from './team-dialogs';
 import { dissolveQuestion, leaveQuestion, MemberList, useTeamAction } from './team-parts';
 import { startTime } from './start-time';
 import type { Confirmation } from './tournament-dialogs';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 type Props = {
   tournament: TournamentDetail;
@@ -29,11 +29,10 @@ type Props = {
   onConfirm: (confirmation: Confirmation) => void;
 };
 
-const closedReason = { cancelled: 'Das Turnier wurde abgesagt.', closed: 'Die Anmeldung ist geschlossen.' } as const;
-
 // "Dein Team": the own team with what its member or captain can do, or how to get into one.
 export function TeamCard(props: Props) {
   const { tournament, viewerId } = props;
+  const texts = useTexts().tournamentsTeams.card;
   const team = tournament.teams.find((entry) => entry.members.some((member) => member.accountId === viewerId));
 
   // Seeing the invitations here reads them, as opening an announcement does.
@@ -43,7 +42,7 @@ export function TeamCard(props: Props) {
   }, [unread]);
 
   return (
-    <Card title="Dein Team" titleId="tournament-team">
+    <Card title={texts.title} titleId="tournament-team">
       {team ? <OwnTeam {...props} team={team} /> : <NoTeam {...props} />}
     </Card>
   );
@@ -51,34 +50,36 @@ export function TeamCard(props: Props) {
 
 function NoTeam({ tournament, state, now, onChanged, onFound }: Props) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsTeams.card;
   const { saving, error, send } = useTeamAction(tournament.id, onChanged);
   const problem = foundProblem(state, false);
   const deadline = tournament.format === 'leaderboard' ? null : startTime(language, tournament.registrationClosesAt, now);
-  if (problem && problem !== 'already') return <p>{closedReason[problem]}</p>;
+  if (problem && problem !== 'already') return <p>{allTexts.tournamentsView.reasons[problem]}</p>;
   const invitations = tournament.myInvitations;
   return (
     <>
       <p>
-        Du bist in keinem Team. Gründe eines oder tritt unter{' '}
-        <AppLink href={`/tournaments/${tournament.id}/participants`}>Teams</AppLink> einem offenen bei.
+        {texts.noTeamBefore}
+        <AppLink href={`/tournaments/${tournament.id}/participants`}>{texts.noTeamLink}</AppLink>{texts.noTeamAfter}
       </p>
-      <p className="card-hint">{deadline ? `Das geht bis ${deadline}.` : 'Das geht, bis die Rangliste abgeschlossen ist.'}</p>
+      <p className="card-hint">{deadline ? texts.until(deadline) : texts.untilClosed}</p>
       {invitations.length > 0 && (
-        <ul className="tournament-list" aria-label="Einladungen">
+        <ul className="tournament-list" aria-label={texts.invitations}>
           {invitations.map((invitation, index) => (
             <li className="tournament-row team-invitation" key={invitation.teamId}>
               <div className="tournament-row-text">
                 <p>
-                  <PersonLink id={invitation.inviterId}>{invitation.inviter}</PersonLink> lädt dich ins Team{' '}
-                  <strong>{invitation.teamName}</strong> ein.
+                  <PersonLink id={invitation.inviterId}>{invitation.inviter}</PersonLink>{texts.invites.before}
+                  <strong>{invitation.teamName}</strong>{texts.invites.after}
                 </p>
               </div>
               <Button size="sm" type="button" variant={index === 0 ? 'primary' : undefined} disabled={saving}
-                aria-label={`Einladung von ${invitation.teamName} annehmen`}
-                onClick={() => void send('accept', { teamId: invitation.teamId })}>Annehmen</Button>
+                aria-label={texts.acceptAria(invitation.teamName)}
+                onClick={() => void send('accept', { teamId: invitation.teamId })}>{texts.accept}</Button>
               <Button size="sm" type="button" variant="ghost" disabled={saving}
-                aria-label={`Einladung von ${invitation.teamName} ablehnen`}
-                onClick={() => void send('decline', { teamId: invitation.teamId })}>Ablehnen</Button>
+                aria-label={texts.declineAria(invitation.teamName)}
+                onClick={() => void send('decline', { teamId: invitation.teamId })}>{texts.decline}</Button>
             </li>
           ))}
         </ul>
@@ -86,7 +87,7 @@ function NoTeam({ tournament, state, now, onChanged, onFound }: Props) {
       {error && <Notice kind="error">{error}</Notice>}
       <div className="tournament-registration-action">
         {/* One primary action: an invitation comes before founding a team of one's own. */}
-        <Button variant={invitations.length === 0 ? 'primary' : undefined} type="button" onClick={onFound}>Team gründen</Button>
+        <Button variant={invitations.length === 0 ? 'primary' : undefined} type="button" onClick={onFound}>{texts.found}</Button>
       </div>
     </>
   );
@@ -94,6 +95,8 @@ function NoTeam({ tournament, state, now, onChanged, onFound }: Props) {
 
 function OwnTeam({ tournament, viewerId, state, now, onChanged, onPick, onConfirm, team }: Props & { team: TournamentTeam }) {
   const language = useLanguage();
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsTeams.card;
   const { saving, error, send } = useTeamAction(tournament.id, onChanged);
   const captain = team.captainId === viewerId;
   const open = state === 'open';
@@ -106,21 +109,21 @@ function OwnTeam({ tournament, viewerId, state, now, onChanged, onPick, onConfir
   return (
     <>
       <h3 className="team-name">{team.name}</h3>
-      <p><StatusDot tone={complete ? 'success' : 'warning'}>{teamStatusLabel(team.members.length, tournament.teamSize!)}</StatusDot></p>
+      <p><StatusDot tone={complete ? 'success' : 'warning'}>{teamStatusLabel(team.members.length, tournament.teamSize!, allTexts.tournaments)}</StatusDot></p>
       <MemberList tournament={tournament} team={team} onConfirm={runsTeam ? onConfirm : undefined} keepsMembers={attempted} />
       {runsTeam && team.invited.length > 0 && (
         <>
-          <h3 className="team-subheading">Eingeladen</h3>
-          <ul className="tournament-list" aria-label="Offene Einladungen">
+          <h3 className="team-subheading">{texts.invited}</h3>
+          <ul className="tournament-list" aria-label={texts.openInvitations}>
             {team.invited.map((person) => (
               <li className="tournament-row" key={person.accountId}>
                 <div className="tournament-row-text">
                   <p><PersonLink id={person.accountId}>{person.nickname}</PersonLink></p>
                 </div>
                 <Button size="sm" type="button" variant="ghost" disabled={saving}
-                  aria-label={`Einladung an ${person.nickname} zurückziehen`}
+                  aria-label={texts.withdrawAria(person.nickname)}
                   onClick={() => void send('withdraw-invitation', { teamId: team.id, accountId: person.accountId })}>
-                  Zurückziehen
+                  {texts.withdraw}
                 </Button>
               </li>
             ))}
@@ -129,23 +132,23 @@ function OwnTeam({ tournament, viewerId, state, now, onChanged, onPick, onConfir
       )}
       {runsTeam && (
         <div className="team-setting">
-          <Switch label="Jeder kann beitreten" checked={team.open} disabled={saving}
+          <Switch label={texts.everyoneCanJoin} checked={team.open} disabled={saving}
             onChange={(next) => void send('team-open', { teamId: team.id, open: String(next) })} />
         </div>
       )}
       {open
         ? (
           <p className="card-hint">
-            {attempted ? 'Nach dem ersten Versuch verlässt niemand mehr das Team. Das ändert nur noch die Turnierleitung.'
-              : deadline ? `Änderungen am Team gehen bis ${deadline}.` : 'Verlassen und Auflösen geht bis zum ersten Versuch.'}
+            {attempted ? texts.afterAttempt
+              : deadline ? texts.changesUntil(deadline) : texts.leaveUntilAttempt}
           </p>
         )
-        : <p className="card-hint">{closedReason[state === 'cancelled' ? 'cancelled' : 'closed']} Änderungen macht jetzt nur noch die Turnierleitung.</p>}
+        : <p className="card-hint">{allTexts.tournamentsView.reasons[state === 'cancelled' ? 'cancelled' : 'closed']} {texts.leadersOnly}</p>}
       {runsTeam && !attempted && team.members.length > 1 && (
-        <p className="card-hint">Verlassen kannst du das Team, nachdem du die Kapitänsrolle übergeben hast.</p>
+        <p className="card-hint">{texts.handOverFirst}</p>
       )}
       {runsTeam && freeSlots(tournament, team) === 0 && (
-        <p className="card-hint" id="team-no-slot">Einladen geht nicht: Mitglieder und offene Einladungen füllen das Team.</p>
+        <p className="card-hint" id="team-no-slot">{texts.noSlot}</p>
       )}
       {error && <Notice kind="error">{error}</Notice>}
       {open && (
@@ -154,13 +157,13 @@ function OwnTeam({ tournament, viewerId, state, now, onChanged, onPick, onConfir
             <>
               <Button variant="primary" type="button" disabled={freeSlots(tournament, team) === 0}
                 aria-describedby={freeSlots(tournament, team) === 0 ? 'team-no-slot' : undefined}
-                onClick={() => onPick({ mode: 'invite', teamId: team.id })}><PlusIcon />Einladen</Button>
+                onClick={() => onPick({ mode: 'invite', teamId: team.id })}><PlusIcon />{texts.invite}</Button>
               {!attempted && (
-                <Button type="button" onClick={() => onConfirm(dissolveQuestion(tournament, team))}>Team auflösen</Button>
+                <Button type="button" onClick={() => onConfirm(dissolveQuestion(tournament, team, allTexts.tournamentsTeams.parts))}>{texts.dissolve}</Button>
               )}
             </>
           ) : !attempted && (
-            <Button type="button" onClick={() => onConfirm(leaveQuestion(tournament, team))}>Team verlassen</Button>
+            <Button type="button" onClick={() => onConfirm(leaveQuestion(tournament, team, allTexts.tournamentsTeams.parts))}>{texts.leave}</Button>
           )}
         </div>
       )}

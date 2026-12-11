@@ -9,17 +9,21 @@ import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { Switch } from '@/ui/components/switch';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { PeoplePicker, type Callbacks } from './tournament-dialogs';
 
 export function FoundTeamDialog({ open, tournamentId, onClose, onChanged }: Callbacks & { open: boolean; tournamentId: string }) {
+  const texts = useTexts().tournamentsTeams.dialogs;
   return (
-    <Dialog open={open} title="Team gründen" size="sm" onClose={onClose}>
+    <Dialog open={open} title={texts.foundTitle} size="sm" onClose={onClose}>
       <FoundTeamForm tournamentId={tournamentId} onClose={onClose} onChanged={onChanged} />
     </Dialog>
   );
 }
 
 function FoundTeamForm({ tournamentId, onClose, onChanged }: Callbacks & { tournamentId: string }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsTeams.dialogs;
   const { state, run } = useAction<unknown>(`/tournaments/${tournamentId}/actions`, () => {
     onChanged();
     onClose();
@@ -37,14 +41,14 @@ function FoundTeamForm({ tournamentId, onClose, onChanged }: Callbacks & { tourn
 
   return (
     <form onSubmit={submit} noValidate>
-      <FormField id="team-name" name="name" label="Name des Teams" type="text" maxLength={maximumTeamNameLength} required
+      <FormField id="team-name" name="name" label={texts.name} type="text" maxLength={maximumTeamNameLength} required
         autoComplete="off" />
-      <Switch label="Jeder kann beitreten" checked={open} onChange={setOpen} describedBy="team-open-help" />
-      <p id="team-open-help" className="form-help">Sonst kommt nur dazu, wen du einlädst.</p>
+      <Switch label={allTexts.tournamentsTeams.card.everyoneCanJoin} checked={open} onChange={setOpen} describedBy="team-open-help" />
+      <p id="team-open-help" className="form-help">{texts.openHelp}</p>
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>Abbrechen</Button>
-        <Button type="submit" variant="primary" disabled={busy}>Team gründen</Button>
+        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{texts.foundTitle}</Button>
       </Actions>
     </form>
   );
@@ -57,23 +61,24 @@ export function TeamPeopleDialog({ picker, tournament, onClose, onChanged }: Cal
   picker: TeamPicker | null;
   tournament: TournamentDetail;
 }) {
+  const texts = useTexts().tournamentsTeams.dialogs;
   const team = tournament.teams.find((entry) => entry.id === picker?.teamId);
   const invite = picker?.mode === 'invite';
   return (
-    <Dialog open={team !== undefined} title={invite ? 'Ins Team einladen' : `Mitglied in ${team?.name ?? ''} aufnehmen`}
+    <Dialog open={team !== undefined} title={invite ? texts.inviteTitle : texts.admitTitle(team?.name ?? '')}
       onClose={onClose}>
       {team && (
         <PeoplePicker tournamentId={tournament.id} fields={{ teamId: team.id }} onClose={onClose} onChanged={onChanged}
           {...(invite ? {
-            intent: 'invite' as const, verb: 'einladen', label: 'Einladen',
-            done: (nickname: string) => `${nickname} wurde eingeladen.`,
+            intent: 'invite' as const, verb: texts.inviteVerb, label: texts.invite,
+            done: texts.invited,
             people: tournament.candidates.filter((person) => !team.invited.some((entry) => entry.accountId === person.accountId)),
-            blocked: freeSlots(tournament, team) === 0 ? 'Im Team ist kein Platz für eine weitere Einladung.' : null,
+            blocked: freeSlots(tournament, team) === 0 ? texts.noSlot : null,
           } : {
-            intent: 'admit-member' as const, verb: 'aufnehmen', label: 'Aufnehmen',
-            done: (nickname: string) => `${nickname} wurde aufgenommen.`,
+            intent: 'admit-member' as const, verb: texts.admitVerb, label: texts.admit,
+            done: texts.admitted,
             people: tournament.candidates,
-            blocked: team.members.length >= teamCapacity(rulesOf(tournament)) ? 'Das Team ist voll.' : null,
+            blocked: team.members.length >= teamCapacity(rulesOf(tournament)) ? texts.teamFull : null,
           })} />
       )}
     </Dialog>

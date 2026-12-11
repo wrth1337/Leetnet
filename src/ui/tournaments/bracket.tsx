@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
-  isDecided, loserOf, matchState, matchStateLabels, roundKey, roundKeyLabel, winnerLeadsTo, winnerOf, type Side,
+  isDecided, loserOf, matchState, matchStateLabel, roundKey, roundKeyLabel, winnerLeadsTo, winnerOf, type Side,
 } from '@/domain/tournament-knockout';
 import { describeMatches } from '@/domain/tournament-matches';
 import type { TournamentDetail, TournamentMatch } from '@/domain/tournaments';
@@ -11,7 +11,7 @@ import { Select } from '@/ui/components/select';
 import { StatusDot } from '@/ui/components/status-dot';
 import { CheckIcon } from '@/ui/icons';
 import { startTime } from './start-time';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 export type MatchLink = (id: string) => { href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void };
 
@@ -28,13 +28,15 @@ export function Bracket({ tournament, matches, entryCount, now, selectedId, matc
   matchLink?: MatchLink;
 }) {
   const language = useLanguage();
-  const bracket = describeMatches(tournament, matches, entryCount);
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsBracket;
+  const bracket = describeMatches(tournament, matches, entryCount, allTexts.tournaments);
   const rounds: Round[] = [];
   for (const match of bracket.ordered) {
     const key = roundKey(match, bracket.total);
     let round = rounds.find((entry) => entry.key === key);
     if (!round) {
-      round = { key, label: roundKeyLabel(key), round: match.round, thirdPlace: match.thirdPlace, matches: [] };
+      round = { key, label: roundKeyLabel(key, allTexts.tournaments), round: match.round, thirdPlace: match.thirdPlace, matches: [] };
       rounds.push(round);
     }
     round.matches.push(match);
@@ -63,10 +65,10 @@ export function Bracket({ tournament, matches, entryCount, now, selectedId, matc
     <>
       <div className="bracket-picker">
         {options.length > 3
-          ? <Select id="bracket-round" label="Runde" options={options} value={shown} onChange={setPicked} />
-          : <Segmented label="Runde" options={options} value={shown} onChange={setPicked} />}
+          ? <Select id="bracket-round" label={texts.round} options={options} value={shown} onChange={setPicked} />
+          : <Segmented label={texts.round} options={options} value={shown} onChange={setPicked} />}
       </div>
-      <div className="bracket" ref={tree} tabIndex={0} role="group" aria-label="Turnierbaum">
+      <div className="bracket" ref={tree} tabIndex={0} role="group" aria-label={texts.tree}>
         {rounds.map((round) => {
           const time = bracket.timeOf(round.matches[0]!);
           // Byes leave their place empty, so every match stands between the two that lead to it.
@@ -104,10 +106,12 @@ export function Bracket({ tournament, matches, entryCount, now, selectedId, matc
 function MatchCard({ match, bracket, link, selected }: {
   match: TournamentMatch; bracket: ReturnType<typeof describeMatches>; link?: ReturnType<MatchLink>; selected: boolean;
 }) {
-  const state = matchStateLabels[matchState(match)];
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsBracket;
+  const state = matchStateLabel(matchState(match), allTexts.tournaments);
   const winner = winnerOf(match);
   const loser = loserOf(match);
-  const leadsTo = winnerLeadsTo(match, bracket.total);
+  const leadsTo = winnerLeadsTo(match, bracket.total, allTexts.tournaments);
   const side = (which: Side) => {
     const entryId = which === 'home' ? match.homeEntryId : match.awayEntryId;
     const score = which === 'home' ? match.homeScore : match.awayScore;
@@ -116,18 +120,18 @@ function MatchCard({ match, bracket, link, selected }: {
       <span className="match-side" data-winner={(entryId !== null && entryId === winner) || undefined}
         data-loser={(entryId !== null && entryId === loser) || undefined} data-open={!competitor || undefined}>
         <span className="match-name">{bracket.nameOf(match, which)}</span>
-        {competitor?.mine && <span className="match-mine">Du</span>}
-        {competitor?.withdrawn && <span className="match-note">Ausgeschieden</span>}
-        {entryId !== null && entryId === winner && <><CheckIcon /><span className="visually-hidden">Sieger</span></>}
+        {competitor?.mine && <span className="match-mine">{texts.you}</span>}
+        {competitor?.withdrawn && <span className="match-note">{texts.droppedOut}</span>}
+        {entryId !== null && entryId === winner && <><CheckIcon /><span className="visually-hidden">{texts.winner}</span></>}
         {score !== null && <span className="match-score">{score}</span>}
-        {match.walkover === which && <span className="match-note">Kampflos</span>}
+        {match.walkover === which && <span className="match-note">{texts.walkover}</span>}
       </span>
     );
   };
   const content = (
     <>
       <span className="match-head">
-        <span>Spiel {bracket.numberOf(match)}</span>
+        <span>{texts.match(bracket.numberOf(match))}</span>
         <StatusDot tone={state.tone}>{state.text}</StatusDot>
       </span>
       {side('home')}

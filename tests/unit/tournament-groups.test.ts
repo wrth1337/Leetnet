@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { textsFor } from '../../src/domain/i18n/texts';
 import {
   dependentsOf, knockoutStartProblem, reinstateProblem, settleTournament, type Course, type SettleableMatch,
 } from '../../src/domain/tournament-corrections';
@@ -228,7 +229,7 @@ test('Wer die Gruppe nicht übersteht, zeigt seinen Gruppenplatz.', () => {
   const matches = apply(settleTournament(course(), [...playGroups(), ...emptyTree()]));
   const places = settledPlaces({
     format: 'groups', groupCount: 2, advancing: 2, entryCount: 6, knockoutStartedAt: 'x', competitors: entries, matches,
-  }, 'running');
+  }, 'running', textsFor('de').tournaments);
   assert.equal(places.get('5'), '3. in Gruppe A');
   assert.equal(places.get('6'), '3. in Gruppe B');
   assert.equal(places.has('1'), false);

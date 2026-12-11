@@ -20,12 +20,16 @@ import { postForm } from '@/ui/components/post-form';
 import { Select } from '@/ui/components/select';
 import { ViewHeader } from '@/ui/components/view-header';
 import { ErrorIcon } from '@/ui/icons';
+import { useTexts } from '@/ui/i18n/language-provider';
 
 const localInput = (time: string | undefined) => (time ? toBerlinLocalInput(new Date(time)) : '');
 
 // Creates a tournament, or edits `tournament`.
 export function TournamentForm({ tournament }: { tournament?: TournamentDetail }) {
   const router = useRouter();
+  const allTexts = useTexts();
+  const texts = allTexts.tournaments.form;
+  const labels = allTexts.tournaments.labels;
   const [format, setFormat] = useState<TournamentFormat>(tournament?.format ?? tournamentFormats[0].key);
   const [groupCount, setGroupCount] = useState(String(tournament?.groupCount ?? groupCounts[0]));
   const [advancing, setAdvancing] = useState(String(tournament?.advancing ?? 2));
@@ -47,8 +51,8 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
   const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
   const back = tournament ? `/tournaments/${tournament.id}` : '/tournaments';
   const limits = participantLimits(format, Number(groupCount));
-  const maxHelp = started ? 'Steht ab dem Start fest.' : leaderboard ? 'Leer: keine Grenze.'
-    : format === 'knockout' ? undefined : `${limits.minimum} bis ${limits.maximum}`;
+  const maxHelp = started ? texts.fixedFromStart : leaderboard ? texts.noLimit
+    : format === 'knockout' ? undefined : texts.range(limits.minimum, limits.maximum);
   const length = characterCount(normalizeLineBreaks(rules));
 
   useLeaveGuard(dirty, (go) => setLeaving({ go }));
@@ -78,7 +82,7 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
       return;
     }
     setSaving(false);
-    setError({ message: data.error ?? 'Das Turnier konnte nicht gespeichert werden.', field: data.reason });
+    setError({ message: data.error ?? texts.saveFailed, field: data.reason });
   }
 
   const errorOf = (...fields: string[]) => (error?.field && fields.includes(error.field) ? error.message : undefined);
@@ -87,22 +91,22 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
 
   return (
     <>
-      <ViewHeader title={tournament ? 'Turnier bearbeiten' : 'Turnier anlegen'}
+      <ViewHeader title={tournament ? texts.editTitle : texts.createTitle}
         crumbs={[
-          { label: 'Turniere', href: '/tournaments' },
+          { label: texts.crumbList, href: '/tournaments' },
           ...(tournament ? [{ label: tournament.title, href: back }] : []),
-          { label: tournament ? 'Bearbeiten' : 'Neues Turnier' },
+          { label: tournament ? texts.crumbEdit : texts.crumbNew },
         ]} />
       <form className="tournament-form" onSubmit={submit} onChange={() => setDirty(true)} noValidate>
-        <FormField id="tournament-title" name="title" label="Titel" type="text" defaultValue={tournament?.title}
+        <FormField id="tournament-title" name="title" label={texts.title} type="text" defaultValue={tournament?.title}
           maxLength={maximumTournamentTitleLength} required error={errorOf('title')} />
         <div className="tournament-fields">
-          <Select id="tournament-format" name="format" label="Turniersystem" value={format} disabled={started}
-            help={started ? 'Steht ab dem Start fest.' : undefined}
-            options={tournamentFormats.map(({ key, label }) => ({ value: key, label }))}
+          <Select id="tournament-format" name="format" label={texts.format} value={format} disabled={started}
+            help={started ? texts.fixedFromStart : undefined}
+            options={tournamentFormats.map(({ key }) => ({ value: key, label: labels.formats[key] }))}
             onChange={(value) => { setFormat(value as TournamentFormat); setDirty(true); }} />
           <FormField key={leaderboard ? 'optional' : 'required'} id="tournament-max" name="maxParticipants"
-            label={`${teams ? 'Höchstzahl der Teams' : 'Höchstzahl der Teilnehmer'}${leaderboard ? ' (optional)' : ''}`}
+            label={`${teams ? texts.maxTeams : texts.maxParticipants}${leaderboard ? texts.optional : ''}`}
             type="number" min={limits.minimum} max={limits.maximum}
             defaultValue={tournament?.maxParticipants ?? (leaderboard ? '' : 16)} required={!leaderboard}
             readOnly={started} help={maxHelp}
@@ -110,26 +114,26 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
         </div>
         {grouped && (
           <div className="tournament-fields">
-            <Select id="tournament-group-count" name="groupCount" label="Gruppen" value={groupCount} disabled={started}
-              options={groupCounts.map((count) => ({ value: String(count), label: `${count} Gruppen` }))}
+            <Select id="tournament-group-count" name="groupCount" label={texts.groups} value={groupCount} disabled={started}
+              options={groupCounts.map((count) => ({ value: String(count), label: texts.groupCountOption(count) }))}
               onChange={(value) => { setGroupCount(value); setDirty(true); }} />
-            <Select id="tournament-advancing" name="advancing" label="Aus jeder Gruppe kommt weiter" value={advancing}
+            <Select id="tournament-advancing" name="advancing" label={texts.advancing} value={advancing}
               disabled={started}
-              options={advancingOptions.map(({ key, label }) => ({ value: String(key), label }))}
+              options={advancingOptions.map(({ key, text }) => ({ value: String(key), label: labels.advancing[text === 'one' ? 'one' : 'two'] }))}
               onChange={(value) => { setAdvancing(value); setDirty(true); }} />
           </div>
         )}
         {leaderboard && (
           <div className="tournament-fields">
-            <Select id="tournament-scoring" name="scoring" label="Wertung" value={scoring} disabled={started}
-              help={started ? 'Steht ab dem Start fest.' : undefined}
-              options={scorings.map(({ key, label }) => ({ value: key, label }))}
+            <Select id="tournament-scoring" name="scoring" label={texts.scoring} value={scoring} disabled={started}
+              help={started ? texts.fixedFromStart : undefined}
+              options={scorings.map(({ key }) => ({ value: key, label: labels.scorings[key].label }))}
               onChange={(value) => { setScoring(value); setDirty(true); }} />
-            <Select id="tournament-attempt-limit" name="attemptLimit" label="Versuche je Teilnehmer" value={attemptLimit}
+            <Select id="tournament-attempt-limit" name="attemptLimit" label={texts.attemptLimit} value={attemptLimit}
               disabled={started}
               options={[
                 ...Array.from({ length: maximumAttemptLimit }, (_, index) => ({ value: String(index + 1), label: String(index + 1) })),
-                { value: '', label: 'Unbegrenzt' },
+                { value: '', label: texts.unlimited },
               ]}
               onChange={(value) => { setAttemptLimit(value); setDirty(true); }} />
           </div>
@@ -137,75 +141,75 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
         {format !== 'round_robin' && !leaderboard && <div className="tournament-option">
           <label>
             <input type="checkbox" name="thirdPlace" defaultChecked={tournament?.thirdPlace} disabled={started} />
-            Spiel um Platz 3
+            {texts.thirdPlace}
           </label>
           <p className="form-help">
-            {started ? 'Steht ab dem Start fest.'
-              : grouped ? 'Wird ab 4 Qualifizierten gespielt.' : 'Wird ab 4 Teilnehmern gespielt.'}
+            {started ? texts.fixedFromStart
+              : grouped ? texts.thirdPlaceGrouped : texts.thirdPlaceKnockout}
           </p>
           {/* A disabled box is not sent, so the stored choice travels along. */}
           {started && tournament?.thirdPlace && <input type="hidden" name="thirdPlace" value="on" />}
         </div>}
         <div className="tournament-fields">
-          <Select id="tournament-entry-kind" name="entryKind" label="Teilnahme" value={entryKind} disabled={kindLocked}
-            help={kindLocked ? 'Steht fest, sobald jemand dabei ist.' : undefined}
-            options={entryKinds.map(({ key, label }) => ({ value: key, label }))}
+          <Select id="tournament-entry-kind" name="entryKind" label={texts.entryKind} value={entryKind} disabled={kindLocked}
+            help={kindLocked ? texts.kindLocked : undefined}
+            options={entryKinds.map(({ key }) => ({ value: key, label: labels.entryKinds[key] }))}
             onChange={(value) => { setEntryKind(value); setDirty(true); }} />
           {teams && (
             <>
-              <FormField id="tournament-team-size" name="teamSize" label="Spieler je Team" type="number"
+              <FormField id="tournament-team-size" name="teamSize" label={texts.teamSize} type="number"
                 min={teamSizeRange.minimum} max={teamSizeRange.maximum} defaultValue={tournament?.teamSize ?? 5}
                 readOnly={kindLocked} required error={errorOf('team-size')} />
-              <FormField id="tournament-substitutes" name="substitutes" label="Ersatzspieler" type="number"
+              <FormField id="tournament-substitutes" name="substitutes" label={texts.substitutes} type="number"
                 min={substitutesRange.minimum} max={substitutesRange.maximum} defaultValue={tournament?.substitutes ?? 1}
                 readOnly={kindLocked} required error={errorOf('substitutes')} />
             </>
           )}
         </div>
         <div className="tournament-fields">
-          <FormField id="tournament-start" name="startsAt" label="Beginn" type="datetime-local"
+          <FormField id="tournament-start" name="startsAt" label={texts.start} type="datetime-local"
             defaultValue={localInput(tournament?.startsAt)} required error={errorOf('start')}
-            help={leaderboard ? 'Ab dann können Versuche gemeldet werden. Anmelden geht bis zum Abschluss.' : undefined} />
-          {!leaderboard && <FormField id="tournament-deadline" name="registrationClosesAt" label="Anmeldeschluss (optional)" type="datetime-local"
+            help={leaderboard ? texts.startHelp : undefined} />
+          {!leaderboard && <FormField id="tournament-deadline" name="registrationClosesAt" label={texts.deadline} type="datetime-local"
             // A deadline equal to the start is the default, so it follows a moved start.
             defaultValue={tournament && tournament.registrationClosesAt !== tournament.startsAt
               ? localInput(tournament.registrationClosesAt) : ''}
-            help="Leer: Anmelden geht bis zum Beginn." error={errorOf('deadline', 'deadline-after-start')} />}
+            help={texts.deadlineHelp} error={errorOf('deadline', 'deadline-after-start')} />}
         </div>
         <div className="tournament-fields">
-          <FormField id="tournament-location" name="location" label="Ort (optional)" type="text"
+          <FormField id="tournament-location" name="location" label={texts.location} type="text"
             defaultValue={tournament?.location ?? ''} maxLength={maximumTournamentLocationLength} error={errorOf('location')} />
-          <FormField id="tournament-mode" name="gameMode" label="Spielmodus (optional)" type="text"
-            defaultValue={tournament?.gameMode ?? ''} maxLength={maximumGameModeLength} help="Zum Beispiel „Best of 3“."
+          <FormField id="tournament-mode" name="gameMode" label={texts.gameMode} type="text"
+            defaultValue={tournament?.gameMode ?? ''} maxLength={maximumGameModeLength} help={texts.gameModeHelp}
             error={errorOf('game-mode')} />
         </div>
         <div className="form-field">
-          <label htmlFor="tournament-rules">Infos und Regeln (optional)</label>
+          <label htmlFor="tournament-rules">{texts.rules}</label>
           <textarea className="form-input" id="tournament-rules" name="rules" rows={12} value={rules}
             maxLength={maximumRulesLength} aria-invalid={errorOf('rules') ? true : undefined}
             aria-describedby="tournament-rules-help" onChange={(event) => setRules(event.target.value)} />
           <p id="tournament-rules-help" className="form-help">
-            **fett**, *kursiv*, [Text](https://…) und Listen mit „- “ · {length} / {maximumRulesLength} Zeichen
+            {texts.rulesHelp(length, maximumRulesLength)}
           </p>
           {errorOf('rules') && <p className="form-error"><ErrorIcon /><span>{errorOf('rules')}</span></p>}
         </div>
         {error && !knownField && <Notice kind="error">{error.message}</Notice>}
-        {error && knownField && <Notice kind="error">Das Turnier wurde nicht gespeichert. {error.message}</Notice>}
+        {error && knownField && <Notice kind="error">{texts.notSaved} {error.message}</Notice>}
         <div className="tournament-form-actions">
           <Button type="button" variant="ghost" disabled={saving}
-            onClick={() => (dirty ? setLeaving({ go: () => router.push(back) }) : router.push(back))}>Abbrechen</Button>
+            onClick={() => (dirty ? setLeaving({ go: () => router.push(back) }) : router.push(back))}>{texts.cancel}</Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Wird gespeichert…' : tournament ? 'Speichern' : 'Anlegen'}
+            {saving ? texts.saving : tournament ? texts.save : texts.create}
           </Button>
         </div>
       </form>
-      <Dialog open={leaving !== null} title="Änderungen verwerfen?" size="sm" onClose={() => setLeaving(null)}>
-        <p>Es gibt ungespeicherte Änderungen. Wenn du die Seite verlässt, gehen sie verloren.</p>
+      <Dialog open={leaving !== null} title={texts.discardTitle} size="sm" onClose={() => setLeaving(null)}>
+        <p>{texts.discardText}</p>
         <Actions>
-          <Button type="button" onClick={() => setLeaving(null)}>Weiter bearbeiten</Button>
+          <Button type="button" onClick={() => setLeaving(null)}>{texts.keepEditing}</Button>
           <Button type="button" variant="danger"
             onClick={() => { const go = leaving?.go; setLeaving(null); setDirty(false); if (go) setTimeout(go); }}>
-            Verwerfen
+            {texts.discard}
           </Button>
         </Actions>
       </Dialog>

@@ -11,6 +11,7 @@ import { readBracket } from './tournament-bracket';
 import { readAttempts } from './tournament-leaderboard';
 import { selectTournaments, summaryOf, type TournamentRow } from './tournaments';
 import type { Language } from '@/domain/i18n/languages';
+import { textsFor } from '@/domain/i18n/texts';
 
 // `ongoing` leaves out what is cancelled or finished.
 async function readParticipations(accountId: string, ongoing = false): Promise<Participation[]> {
@@ -44,14 +45,15 @@ export type HomeGame = { key: string; href: string; title: string; detail: strin
 
 // "Deine Spiele" on the home page; empty if the account has nothing ahead.
 export async function loadHomeGames(language: Language, accountId: string, now = new Date()): Promise<HomeGame[]> {
-  const games = ownGames(await readParticipations(accountId, true), accountId, now.getTime());
+  const texts = textsFor(language).tournaments;
+  const games = ownGames(await readParticipations(accountId, true), accountId, now.getTime(), texts);
   return games.map(({ tournamentId, tournamentTitle, match, startsAt }) => {
     const time = startsAt ? formatScheduleTimeFrom(language, new Date(startsAt), null, now) : null;
     return {
       key: match ? `match-${match.id}` : `tournament-${tournamentId}`,
       href: match ? `/tournaments/${tournamentId}/${match.tab}?match=${match.id}` : `/tournaments/${tournamentId}`,
-      title: match ? `Gegen ${match.opponent}` : tournamentTitle,
-      detail: (match ? [tournamentTitle, match.round, time] : [time && `Beginn ${time}`]).filter(Boolean).join(' · '),
+      title: match ? texts.home.against(match.opponent) : tournamentTitle,
+      detail: (match ? [tournamentTitle, match.round, time] : [time && texts.home.starts(time)]).filter(Boolean).join(' · '),
       confirm: match?.confirm ?? false,
     };
   });
@@ -60,6 +62,6 @@ export async function loadHomeGames(language: Language, accountId: string, now =
 export async function loadProfileTournaments(
   language: Language, accountId: string, now = new Date(),
 ): Promise<(ProfileTournament & { date: string })[]> {
-  return profileTournaments(await readParticipations(accountId), now.getTime())
+  return profileTournaments(await readParticipations(accountId), now.getTime(), textsFor(language).tournaments)
     .map((tournament) => ({ ...tournament, date: formatDay(language, new Date(tournament.startsAt)) }));
 }

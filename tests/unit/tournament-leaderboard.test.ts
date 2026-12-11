@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { textsFor } from '../../src/domain/i18n/texts';
 import { settledPlaces } from '../../src/domain/tournament-groups';
 import {
   attemptProblem, closeProblem, decisionProblem, formatAttempt, maximumTime, parseAttempt, ranking, usedAttempts,
@@ -36,18 +37,20 @@ test('a time is read as m:ss,hh and shown the same way', () => {
   assert.equal(parseAttempt('time', '1:05,30'), 6530);
   assert.equal(parseAttempt('time', ' 0:00,01 '), 1);
   assert.equal(parseAttempt('time', '999:59,99'), maximumTime);
-  for (const wrong of ['0:00,00', '1000:00,00', '1:60,00', '1:5,00', '1:05', '1:05.30', '65,30', '', null]) {
+  for (const wrong of ['0:00,00', '1000:00,00', '1:60,00', '1:5,00', '1:05', '1:05:30', '65,30', '', null]) {
     assert.equal(parseAttempt('time', wrong), null, String(wrong));
   }
-  assert.equal(formatAttempt('time', 6530), '1:05,30');
-  assert.equal(formatAttempt('time', 1), '0:00,01');
+  assert.equal(parseAttempt('time', '1:05.30'), 6530);
+  assert.equal(formatAttempt('time', 6530, 'de'), '1:05,30');
+  assert.equal(formatAttempt('time', 6530, 'en'), '1:05.30');
+  assert.equal(formatAttempt('time', 1, 'de'), '0:00,01');
 });
 
 test('points are whole numbers up to 999,999', () => {
   assert.equal(parseAttempt('points', '0'), 0);
   assert.equal(parseAttempt('points', '999999'), 999_999);
   for (const wrong of ['1000000', '-1', '1,5', '1.000', '', 5]) assert.equal(parseAttempt('points', wrong), null, String(wrong));
-  assert.equal(formatAttempt('points', 12_500), '12.500');
+  assert.equal(formatAttempt('points', 12_500, 'de'), '12.500');
 });
 
 test('open and valid attempts count towards the limit, rejected ones do not', () => {
@@ -105,7 +108,8 @@ test('a leaderboard needs a scoring; maximum and attempt limit are optional, a d
   assert.equal(problemOf({ attemptLimit: '0' }), 'attempt-limit');
   assert.equal(problemOf({ maxParticipants: '1' }), 'max');
   assert.equal(problemOf({ format: 'knockout' }), 'max');
-  assert.equal(participantCount({ entryCount: 5, maxParticipants: null, entryKind: 'solo' }), '5 Teilnehmer');
+  assert.equal(participantCount({ entryCount: 5, maxParticipants: null, entryKind: 'solo' }, textsFor('de').tournaments), '5 Teilnehmer');
+  assert.equal(participantCount({ entryCount: 5, maxParticipants: null, entryKind: 'solo' }, textsFor('en').tournaments), '5 participants');
 });
 
 test('places are shown once the leaderboard is finished', () => {
@@ -115,6 +119,7 @@ test('places are shown once the leaderboard is finished', () => {
     matches: [], scoring: 'points' as const,
     attempts: [{ ...attempt('1', 'ben', 5, 0), reporter: { id: '1', nickname: 'Ben' }, decidedAt: null, decidedBy: null }],
   };
-  assert.deepEqual([...settledPlaces(tournament, 'running')], []);
-  assert.deepEqual([...settledPlaces(tournament, 'finished')], [['ben', '1. Platz']]);
+  assert.deepEqual([...settledPlaces(tournament, 'running', textsFor('de').tournaments)], []);
+  assert.deepEqual([...settledPlaces(tournament, 'finished', textsFor('de').tournaments)], [['ben', '1. Platz']]);
+  assert.deepEqual([...settledPlaces(tournament, 'finished', textsFor('en').tournaments)], [['ben', '1st place']]);
 });

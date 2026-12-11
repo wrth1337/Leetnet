@@ -1,10 +1,9 @@
 // The rules of leaderboards: values, order, and what can be done with an attempt. Free of clock and database.
+import { localeOf, type Language } from './i18n/languages';
+import type { Texts } from './i18n/texts';
 import type { TournamentState } from './tournaments';
 
-export const scorings = [
-  { key: 'points', label: 'Punkte (die höchsten gewinnen)', field: 'Punkte' },
-  { key: 'time', label: 'Zeit (die kürzeste gewinnt)', field: 'Zeit (m:ss,hh)' },
-] as const;
+export const scorings = [{ key: 'points' }, { key: 'time' }] as const;
 export type Scoring = (typeof scorings)[number]['key'];
 export const scoringOf = (key: unknown) => scorings.find((scoring) => scoring.key === key);
 
@@ -13,12 +12,12 @@ export const maximumPoints = 999_999;
 export const maximumTime = 999 * 6000 + 5999;
 export const maximumAttemptLimit = 10;
 
-// Points are a whole number; a time is written "m:ss,hh" and kept in hundredths of a second. Null if it is neither.
+// Points are a whole number; a time is written "m:ss,hh" (or "m:ss.hh") and kept in hundredths of a second. Null if it is neither.
 export function parseAttempt(scoring: Scoring, value: unknown): number | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
   if (scoring === 'points') return /^\d{1,6}$/.test(text) ? Number(text) : null;
-  const parts = /^(\d{1,3}):([0-5]\d),(\d{2})$/.exec(text);
+  const parts = /^(\d{1,3}):([0-5]\d)[,.](\d{2})$/.exec(text);
   if (!parts) return null;
   const time = Number(parts[1]) * 6000 + Number(parts[2]) * 100 + Number(parts[3]);
   return time > 0 ? time : null;
@@ -26,17 +25,16 @@ export function parseAttempt(scoring: Scoring, value: unknown): number | null {
 
 const two = (value: number) => String(value).padStart(2, '0');
 
-export function formatAttempt(scoring: Scoring, value: number): string {
-  if (scoring === 'points') return value.toLocaleString('de-DE');
-  return `${Math.floor(value / 6000)}:${two(Math.floor(value / 100) % 60)},${two(value % 100)}`;
+export function formatAttempt(scoring: Scoring, value: number, language: Language): string {
+  if (scoring === 'points') return value.toLocaleString(localeOf(language));
+  const separator = language === 'en' ? '.' : ',';
+  return `${Math.floor(value / 6000)}:${two(Math.floor(value / 100) % 60)}${separator}${two(value % 100)}`;
 }
 
-export const attemptStatusLabels = {
-  open: { text: 'Offen', tone: 'warning' },
-  accepted: { text: 'Gültig', tone: 'success' },
-  rejected: { text: 'Abgelehnt', tone: 'danger' },
-} as const;
-export type AttemptStatus = keyof typeof attemptStatusLabels;
+const attemptStatusTones = { open: 'warning', accepted: 'success', rejected: 'danger' } as const;
+export type AttemptStatus = keyof typeof attemptStatusTones;
+export const attemptStatusLabel = (status: AttemptStatus, texts: Texts['tournaments']) =>
+  ({ text: texts.labels.attemptStatuses[status], tone: attemptStatusTones[status] });
 
 export type Attempt = {
   id: string;

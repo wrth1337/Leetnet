@@ -1,4 +1,5 @@
 // What the tournaments of one account mean for the home page ("Deine Spiele") and for its profile.
+import type { Texts } from './i18n/texts';
 import { matchTab, settledPlaces, type MatchTab } from './tournament-groups';
 import { isDecided } from './tournament-knockout';
 import { describeMatches } from './tournament-matches';
@@ -34,7 +35,7 @@ export type OwnGame = {
 
 export const gamesOnHomePage = 3;
 
-function gamesOf(tournament: Participation, accountId: string, now: number): OwnGame[] {
+function gamesOf(tournament: Participation, accountId: string, now: number, texts: Texts['tournaments']): OwnGame[] {
   const state = tournamentState(tournament, now);
   const own = tournament.competitors.find((competitor) => competitor.mine);
   if (!own || own.withdrawn || state === 'cancelled' || state === 'finished') return [];
@@ -42,7 +43,7 @@ function gamesOf(tournament: Participation, accountId: string, now: number): Own
   // A leaderboard has no matches; it is something ahead only until it begins.
   const ahead = tournament.format === 'leaderboard' ? state === 'open' : !tournament.startedAt;
   if (ahead) return [{ ...of, match: null, startsAt: tournament.startsAt }];
-  const described = describeMatches(tournament, tournament.matches, tournament.entryCount);
+  const described = describeMatches(tournament, tournament.matches, tournament.entryCount, texts);
   return described.ordered
     .filter((match) => !isDecided(match) && (match.homeEntryId === own.entryId || match.awayEntryId === own.entryId))
     .map((match) => ({
@@ -59,10 +60,12 @@ function gamesOf(tournament: Participation, accountId: string, now: number): Own
 }
 
 // What waits for a confirmation first, then by the announced start; rounds without a time come last.
-export function ownGames(tournaments: readonly Participation[], accountId: string, now: number): OwnGame[] {
+export function ownGames(
+  tournaments: readonly Participation[], accountId: string, now: number, texts: Texts['tournaments'],
+): OwnGame[] {
   const time = (game: OwnGame) => (game.startsAt ? Date.parse(game.startsAt) : Number.MAX_SAFE_INTEGER);
   return tournaments
-    .flatMap((tournament) => gamesOf(tournament, accountId, now))
+    .flatMap((tournament) => gamesOf(tournament, accountId, now, texts))
     .sort((a, b) => Number(b.match?.confirm ?? false) - Number(a.match?.confirm ?? false) || time(a) - time(b))
     .slice(0, gamesOnHomePage);
 }
@@ -76,23 +79,25 @@ export type ProfileTournament = {
   status: { text: string; tone: 'success' | 'warning' | 'danger' | 'neutral' };
 };
 
-function statusOf(tournament: Participation, now: number): ProfileTournament['status'] {
+function statusOf(tournament: Participation, now: number, texts: Texts['tournaments']): ProfileTournament['status'] {
   const state = tournamentState(tournament, now);
   const own = tournament.competitors.find((competitor) => competitor.mine);
   if (state !== 'cancelled' && own) {
-    const place = settledPlaces(tournament, state).get(own.entryId);
+    const place = settledPlaces(tournament, state, texts).get(own.entryId);
     if (place) return { text: place, tone: 'neutral' };
-    if (own.withdrawn) return { text: 'Ausgeschieden', tone: 'neutral' };
+    if (own.withdrawn) return { text: texts.labels.droppedOut, tone: 'neutral' };
   }
-  return stateLabel(state, tournament);
+  return stateLabel(state, tournament, texts);
 }
 
 // The latest first.
-export function profileTournaments(tournaments: readonly Participation[], now: number): ProfileTournament[] {
+export function profileTournaments(
+  tournaments: readonly Participation[], now: number, texts: Texts['tournaments'],
+): ProfileTournament[] {
   return [...tournaments]
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
     .map((tournament) => ({
       id: tournament.id, title: tournament.title, startsAt: tournament.startsAt, teamName: tournament.teamName,
-      status: statusOf(tournament, now),
+      status: statusOf(tournament, now, texts),
     }));
 }

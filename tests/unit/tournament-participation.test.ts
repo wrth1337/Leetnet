@@ -5,6 +5,9 @@ import { currentAndNextItems, groupScheduleByDay, inScheduleOrder, parseBerlinLo
 import { ownGames, profileTournaments, type Participation } from '../../src/domain/tournament-participation';
 import { tournamentScheduleItems, tournamentsOfDay, type ProgrammeTournament } from '../../src/domain/tournament-programme';
 import type { Competitor, TournamentMatch } from '../../src/domain/tournaments';
+import { textsFor } from '../../src/domain/i18n/texts';
+
+const texts = textsFor('de').tournaments;
 
 // Times are written as the wall clock in Berlin.
 const at = (local: string) => parseBerlinLocalTime(local)!.toISOString();
@@ -23,21 +26,21 @@ const states = (items: ScheduleItem[], now: string) => Object.fromEntries(
 );
 
 test('a tournament appears with its start and every further round that has a time', () => {
-  assert.deepEqual(tournamentScheduleItems([programmed()]).map((item) => [item.title, item.startsAt, item.location]), [
+  assert.deepEqual(tournamentScheduleItems([programmed()], texts).map((item) => [item.title, item.startsAt, item.location]), [
     ['Kicker', at('2026-12-11T14:00'), 'Foyer'],
     ['Kicker · Halbfinale', at('2026-12-11T16:00'), 'Foyer'],
     ['Kicker · Finale', at('2026-12-11T22:00'), 'Foyer'],
   ]);
   // Started with two entries there is only the final, which begins with the tournament.
-  assert.deepEqual(tournamentScheduleItems([programmed({ startedAt: at('2026-12-11T14:00'), entryCount: 2 })])
+  assert.deepEqual(tournamentScheduleItems([programmed({ startedAt: at('2026-12-11T14:00'), entryCount: 2 })], texts)
     .map((item) => item.title), ['Kicker']);
-  assert.deepEqual(tournamentScheduleItems([programmed({ cancelledAt: at('2026-12-11T10:00') })]), []);
+  assert.deepEqual(tournamentScheduleItems([programmed({ cancelledAt: at('2026-12-11T10:00') })], texts), []);
 });
 
 test('tournaments and the programme of the organisers do not end each other', () => {
   const items = [
-    ...tournamentScheduleItems([programmed()]),
-    ...tournamentScheduleItems([programmed({ id: '2', title: 'Schach', startsAt: at('2026-12-11T14:15'), roundTimes: {} })]),
+    ...tournamentScheduleItems([programmed()], texts),
+    ...tournamentScheduleItems([programmed({ id: '2', title: 'Schach', startsAt: at('2026-12-11T14:15'), roundTimes: {} })], texts),
     planned('Pizza', '2026-12-11T14:30'),
     planned('Quiz', '2026-12-11T13:00'),
   ];
@@ -55,12 +58,12 @@ test('tournaments and the programme of the organisers do not end each other', ()
 
 test('the tournaments of a day are bundled per tournament', () => {
   const items = inScheduleOrder([
-    ...tournamentScheduleItems([programmed()]),
-    ...tournamentScheduleItems([programmed({ id: '2', title: 'Schach', startsAt: at('2026-12-11T15:00'), roundTimes: {} })]),
+    ...tournamentScheduleItems([programmed()], texts),
+    ...tournamentScheduleItems([programmed({ id: '2', title: 'Schach', startsAt: at('2026-12-11T15:00'), roundTimes: {} })], texts),
     planned('Pizza', '2026-12-11T14:30'),
   ]);
   const [day] = groupScheduleByDay('de', items, time('2026-12-11T16:30'));
-  assert.deepEqual(tournamentsOfDay(day!.items).map((tournament) =>
+  assert.deepEqual(tournamentsOfDay(day!.items, texts).map((tournament) =>
     [tournament.title, tournament.state, tournament.times.map((entry) => `${entry.label} ${entry.state}`)]), [
     ['Kicker', 'running', ['Beginn past', 'Halbfinale running', 'Finale upcoming']],
     ['Schach', 'running', ['Beginn running']],
@@ -69,13 +72,13 @@ test('the tournaments of a day are bundled per tournament', () => {
 
 test('on the home page many tournaments do not push the programme of the organisers away', () => {
   const tournaments = ['1', '2', '3', '4'].flatMap((id) =>
-    tournamentScheduleItems([programmed({ id, title: `T${id}`, startsAt: at(`2026-12-11T1${id}:00`), roundTimes: {} })]));
+    tournamentScheduleItems([programmed({ id, title: `T${id}`, startsAt: at(`2026-12-11T1${id}:00`), roundTimes: {} })], texts));
   const items = inScheduleOrder([...tournaments, planned('Pizza', '2026-12-11T20:00')]);
   assert.deepEqual(currentAndNextItems(items, time('2026-12-11T10:00')).map((item) => item.title), ['T1', 'T2', 'T3', 'Pizza']);
 });
 
 test('everything of a finished tournament is over', () => {
-  const items = tournamentScheduleItems([programmed({ finished: true, startedAt: at('2026-12-11T14:00'), entryCount: 8 })]);
+  const items = tournamentScheduleItems([programmed({ finished: true, startedAt: at('2026-12-11T14:00'), entryCount: 8 })], texts);
   assert.deepEqual(Object.values(states(items, '2026-12-11T15:00')), ['past', 'past', 'past']);
 });
 
@@ -106,7 +109,7 @@ const upcoming = participation({
   id: '2', title: 'Schach', startsAt: at('2026-12-11T17:00'), registrationClosesAt: at('2026-12-11T16:00'),
   startedAt: null, matches: [],
 });
-const games = (list: Participation[], now = '2026-12-11T15:00') => ownGames(list, 'account-1', time(now))
+const games = (list: Participation[], now = '2026-12-11T15:00') => ownGames(list, 'account-1', time(now), texts)
   .map((game) => [game.tournamentTitle, game.match?.opponent ?? null, game.startsAt, game.match?.confirm ?? false]);
 
 test('the own games come by their start, rounds without a time last, three at most', () => {
@@ -153,7 +156,7 @@ test('the profile lists the latest tournament first, with the place once it is s
     id: '3', title: 'Abbruch', startsAt: at('2026-12-10T14:00'), cancelledAt: at('2026-12-10T15:00'),
   });
   assert.deepEqual(
-    profileTournaments([cancelled, finished, { ...upcoming, teamName: 'Null Pointer' }], time('2026-12-11T15:00'))
+    profileTournaments([cancelled, finished, { ...upcoming, teamName: 'Null Pointer' }], time('2026-12-11T15:00'), texts)
       .map((entry) => [entry.title, entry.teamName, entry.status.text]),
     [['Schach', 'Null Pointer', 'Voll'], ['Liga', null, '1. Platz'], ['Abbruch', null, 'Abgesagt']],
   );

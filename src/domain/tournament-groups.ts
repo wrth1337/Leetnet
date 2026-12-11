@@ -1,5 +1,6 @@
 // The rules of round robins and group stages: matchdays, groups, tables and who reaches the knockout. A round robin is
 // one group without a knockout. Free of clock, chance and database.
+import type { Texts } from './i18n/texts';
 import {
   hasThirdPlaceMatch, isDecided, placementLabel, placements, roundCount, roundKey, roundTimeKeys, seedOrder, winnerOf,
   type MatchResult, type Place, type RoundKey,
@@ -8,7 +9,7 @@ import { ranking, type Attempt, type Scoring } from './tournament-leaderboard';
 import type { TournamentFormat, TournamentState } from './tournaments';
 
 export const groupCounts = [2, 4, 8] as const;
-export const advancingOptions = [{ key: 1, label: 'Der Erste' }, { key: 2, label: 'Die ersten zwei' }] as const;
+export const advancingOptions = [{ key: 1, text: 'one' }, { key: 2, text: 'two' }] as const;
 export const minimumGroupSize = 3;
 export const maximumGroupSize = 8;
 export const minimumRoundRobinEntries = 3;
@@ -79,7 +80,7 @@ export function assignGroups<T>(seeding: readonly T[], groupCount: number): T[][
 }
 
 export const groupLetter = (group: number) => String.fromCharCode(64 + group);
-export const groupName = (group: number) => `Gruppe ${groupLetter(group)}`;
+export const groupName = (group: number, texts: Texts['tournaments']) => texts.labels.groupName(groupLetter(group));
 export const matchdayKey = (matchday: number): RoundKey => `matchday_${matchday}`;
 
 export type Standing = {
@@ -184,8 +185,9 @@ export function groupKnockoutSlots(groupCount: number, advancing: number): { hom
   ];
 }
 
-// "1. Gruppe A", for a place of the knockout that the groups have not filled yet.
-export const qualifierLabel = ({ group, rank }: Qualifier) => `${rank}. ${groupName(group)}`;
+// "1st in Group A", for a place of the knockout that the groups have not filled yet.
+export const qualifierLabel = ({ group, rank }: Qualifier, texts: Texts['tournaments']) =>
+  texts.labels.qualifier(rank, groupName(group, texts));
 
 // Who takes a place of the knockout, or null if too few of the group are left.
 export function qualifierEntry(tables: readonly { group: number; rows: Standing[] }[], { group, rank }: Qualifier) {
@@ -220,13 +222,14 @@ export function settledPlaces(
     attempts?: readonly Attempt[];
   },
   state: TournamentState,
+  texts: Texts['tournaments'],
 ): Map<string, string> {
   const labels = new Map<string, string>();
   if (tournament.format === 'leaderboard') {
     if (state === 'finished') {
       const entryIds = tournament.competitors.map((entry) => entry.entryId);
       for (const { entryId, place } of ranking(tournament.scoring!, entryIds, tournament.attempts ?? [])) {
-        if (place !== null) labels.set(entryId, `${place}. Platz`);
+        if (place !== null) labels.set(entryId, texts.labels.place(place));
       }
     }
     return labels;
@@ -235,7 +238,7 @@ export function settledPlaces(
   if (tournament.format === 'round_robin') {
     if (state === 'finished') {
       for (const table of groupTables(tournament.competitors, tournament.matches)) {
-        for (const row of table.rows) labels.set(row.entryId, `${row.place}. Platz`);
+        for (const row of table.rows) labels.set(row.entryId, texts.labels.place(row.place));
       }
     }
     return labels;
@@ -245,12 +248,12 @@ export function settledPlaces(
     const qualified = new Set(knockout.flatMap((match) => [match.homeEntryId, match.awayEntryId]));
     for (const table of groupTables(tournament.competitors, tournament.matches)) {
       for (const row of table.rows) {
-        if (!qualified.has(row.entryId)) labels.set(row.entryId, `${row.place}. in ${groupName(table.group)}`);
+        if (!qualified.has(row.entryId)) labels.set(row.entryId, texts.labels.placeInGroup(row.place, groupName(table.group, texts)));
       }
     }
   }
   for (const [entryId, placement] of placements(knockout, knockoutSize(tournament, tournament.entryCount))) {
-    labels.set(entryId, placementLabel(placement));
+    labels.set(entryId, placementLabel(placement, texts));
   }
   return labels;
 }

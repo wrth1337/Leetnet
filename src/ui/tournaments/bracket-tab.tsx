@@ -5,6 +5,7 @@ import { inPlayOrder, knockoutPlan } from '@/domain/tournament-knockout';
 import { hasStarted, type TournamentDetail, type TournamentMatch } from '@/domain/tournaments';
 import { EmptyState } from '@/ui/components/empty-state';
 import { Notice } from '@/ui/components/notice';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { Bracket } from './bracket';
 import { MatchSplit, type MatchTabProps } from './match-split';
 import { SeedingPreview } from './seeding-preview';
@@ -25,6 +26,7 @@ function plannedMatches(tournament: TournamentDetail, entryCount: number, order:
 // preview of the draw.
 export function BracketTab(props: MatchTabProps) {
   const { tournament, state, canManage, now, onChanged } = props;
+  const texts = useTexts().tournamentsBracket;
   const matches = tournament.matches.filter((match) => match.group === null);
   if (matches.length > 0) {
     return (
@@ -36,17 +38,17 @@ export function BracketTab(props: MatchTabProps) {
       </MatchSplit>
     );
   }
-  if (state === 'cancelled' && !tournament.startedAt) return <EmptyState>Das Turnier wurde vor dem Start abgesagt.</EmptyState>;
+  if (state === 'cancelled' && !tournament.startedAt) return <EmptyState>{texts.cancelledBeforeStart}</EmptyState>;
   if (tournament.format === 'groups') {
     const size = knockoutSize(tournament, tournament.entryCount);
     return (
       <>
-        <p>Die K.-o.-Phase beginnt, wenn alle Gruppenspiele gespielt sind.</p>
+        <p>{texts.groupsFirst}</p>
         <Bracket tournament={tournament} matches={plannedMatches(tournament, size, null)} entryCount={size} now={now} />
       </>
     );
   }
-  if (!canManage || hasStarted(state)) return <EmptyState>Der Turnierbaum erscheint mit dem Start.</EmptyState>;
+  if (!canManage || hasStarted(state)) return <EmptyState>{texts.appearsAtStart}</EmptyState>;
   if (tournament.seeding && state === 'closed') {
     const order = tournament.seeding;
     return (
@@ -61,6 +63,7 @@ export function BracketTab(props: MatchTabProps) {
 
 // What a leader reads before there is a valid draw.
 export function BeforeDraw({ tournament, open }: { tournament: TournamentDetail; open: boolean }) {
-  if (tournament.seedingOutdated) return <Notice kind="info">Die Teilnehmer haben sich geändert. Lose neu aus.</Notice>;
-  return <EmptyState>{open ? 'Ausgelost wird, sobald die Anmeldung geschlossen ist.' : 'Noch nicht ausgelost.'}</EmptyState>;
+  const texts = useTexts().tournamentsBracket;
+  if (tournament.seedingOutdated) return <Notice kind="info">{texts.outdated}</Notice>;
+  return <EmptyState>{open ? texts.drawWhenClosed : texts.notDrawn}</EmptyState>;
 }

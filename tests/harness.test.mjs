@@ -144,8 +144,8 @@ test('The text rule finds text typed into the interface and leaves identifiers a
   assert.equal(await findings('export const options = { log: "Could not save the page:" }; throw new Error("Something went wrong in here");', 'src/app/x/route.ts'), 0);
   // Outside the interface the rule does not apply.
   assert.equal(await findings('export const label = "Mein Konto";', 'src/server/label.ts'), 0);
-  // A file on the list of untranslated files is not checked until it leaves the list.
-  assert.equal(await findings('export const label = "Mein Konto";', untranslatedList[0]), 0);
+  // A file on the list of untranslated files is not checked until it leaves the list; the list may be empty.
+  if (untranslatedList.length > 0) assert.equal(await findings('export const label = "Mein Konto";', untranslatedList[0]), 0);
 });
 
 test('Every file on the list of untranslated files exists and still holds text; translated files leave the list.', async () => {

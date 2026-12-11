@@ -1,5 +1,6 @@
 // The rules of teams in a tournament, free of clock and database. A team holds a place in the tournament only while
 // it has enough players; further members are substitutes.
+import type { Texts } from './i18n/texts';
 import { hasStarted, isFull, type Occupancy, type TournamentState } from './tournaments';
 import { characterCount, cleanText } from './text';
 
@@ -21,9 +22,8 @@ export const teamLineup = <T>(members: readonly T[], teamSize: number) =>
 export const freeInvitationSlots = (rules: TeamRules, memberCount: number, invitationCount: number) =>
   Math.max(0, teamCapacity(rules) - memberCount - invitationCount);
 
-export const teamStatusLabel = (memberCount: number, teamSize: number) => isComplete(memberCount, teamSize)
-  ? 'Angemeldet'
-  : `${memberCount} von ${teamSize} Spielern · noch nicht angemeldet`;
+export const teamStatusLabel = (memberCount: number, teamSize: number, texts: Texts['tournaments']) =>
+  isComplete(memberCount, teamSize) ? texts.labels.teamStatus.complete : texts.labels.teamStatus.incomplete(memberCount, teamSize);
 
 export function normalizeTeamName(value: unknown): string | null {
   if (typeof value !== 'string') return null;

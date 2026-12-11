@@ -7,6 +7,7 @@ import { Button, IconButton } from '@/ui/components/button';
 import { Notice } from '@/ui/components/notice';
 import { postForm } from '@/ui/components/post-form';
 import { ChevronDownIcon, ChevronUpIcon } from '@/ui/icons';
+import { useTexts } from '@/ui/i18n/language-provider';
 import { CompetitorName } from './competitor-name';
 
 // The drawn order with buttons to change it. In a group stage each entry shows the group its seed leads to;
@@ -14,6 +15,8 @@ import { CompetitorName } from './competitor-name';
 export function SeedingPreview({ tournament, onChanged, children }: {
   tournament: TournamentDetail; onChanged: () => void; children?: ReactNode;
 }) {
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsBracket.seeding;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Sent along with every change, so one made in between is noticed.
@@ -28,7 +31,7 @@ export function SeedingPreview({ tournament, onChanged, children }: {
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
     const { ok, data } = await postForm(`/tournaments/${tournament.id}/actions`, form);
     setSaving(false);
-    if (!ok) setError(data.error ?? 'Die Änderung konnte nicht gespeichert werden.');
+    if (!ok) setError(data.error ?? allTexts.common.changeFailed);
     onChanged();
   }
   const move = (entryId: string, direction: 'up' | 'down') =>
@@ -40,10 +43,10 @@ export function SeedingPreview({ tournament, onChanged, children }: {
       <section className="seeding" aria-labelledby="seeding-title">
         <div className="seeding-head">
           <div>
-            <h2 id="seeding-title">Setzliste</h2>
-            <p>Nur die Turnierleitung sieht sie, bis das Turnier startet.</p>
+            <h2 id="seeding-title">{texts.title}</h2>
+            <p>{texts.hint}</p>
           </div>
-          <Button type="button" disabled={saving} onClick={() => void send('draw')}>Neu auslosen</Button>
+          <Button type="button" disabled={saving} onClick={() => void send('draw')}>{texts.redraw}</Button>
         </div>
         <ol className="tournament-list">
           {order.map((entryId, index) => (
@@ -51,13 +54,13 @@ export function SeedingPreview({ tournament, onChanged, children }: {
               <span className="seeding-seed">{index + 1}.</span>
               <span className="tournament-row-text"><CompetitorName tournament={tournament} entryId={entryId} /></span>
               {tournament.format === 'groups' && (
-                <span className="seeding-group">{groupName(groupOfSeed(index + 1, tournament.groupCount!) + 1)}</span>
+                <span className="seeding-group">{groupName(groupOfSeed(index + 1, tournament.groupCount!) + 1, allTexts.tournaments)}</span>
               )}
               {/* Not disabled while saving, so the keyboard focus stays on the button. */}
-              <IconButton variant="ghost" size="sm" label={`${nameOf(entryId)} nach oben`}
+              <IconButton variant="ghost" size="sm" label={texts.up(nameOf(entryId))}
                 aria-disabled={index === 0 || saving || undefined}
                 onClick={() => { if (index > 0 && !saving) move(entryId, 'up'); }}><ChevronUpIcon /></IconButton>
-              <IconButton variant="ghost" size="sm" label={`${nameOf(entryId)} nach unten`}
+              <IconButton variant="ghost" size="sm" label={texts.down(nameOf(entryId))}
                 aria-disabled={index === order.length - 1 || saving || undefined}
                 onClick={() => { if (index < order.length - 1 && !saving) move(entryId, 'down'); }}><ChevronDownIcon /></IconButton>
             </li>

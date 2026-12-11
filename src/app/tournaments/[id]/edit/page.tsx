@@ -2,6 +2,7 @@ import { FeatureOffPage, featureOffMetadata } from '@/app/feature-off';
 import { isFeatureEnabled } from '@/server/features';
 import type { Metadata } from 'next';
 import { forbidden, notFound } from 'next/navigation';
+import { currentTexts } from '@/app/language-http';
 import { currentAccount, requireAccount } from '@/app/auth-http';
 import { headerUserOf } from '@/app/header-user';
 import { forbiddenTitle } from '@/app/status-titles';
@@ -15,7 +16,7 @@ import { TournamentForm } from '@/ui/tournaments/tournament-form';
 export async function generateMetadata(): Promise<Metadata> {
   if (!await isFeatureEnabled('tournaments')) return featureOffMetadata();
   const account = await currentAccount();
-  return { title: account && !canManageTournaments(account) ? await forbiddenTitle() : 'Turnier bearbeiten' };
+  return { title: account && !canManageTournaments(account) ? await forbiddenTitle() : (await currentTexts()).tournaments.form.editTitle };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

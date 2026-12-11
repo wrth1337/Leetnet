@@ -33,16 +33,16 @@ async function listScheduleItems(): Promise<Schedule['items']> {
 }
 
 // The stored items together with those of the tournaments.
-async function listProgramme(): Promise<Schedule['items']> {
+async function listProgramme(language: Language): Promise<Schedule['items']> {
   const [stored, tournaments] = await Promise.all([
     listScheduleItems(),
-    isPartEnabled('tournament-times').then((shown) => shown ? listTournamentScheduleItems() : []),
+    isPartEnabled('tournament-times').then((shown) => shown ? listTournamentScheduleItems(language) : []),
   ]);
   return inScheduleOrder([...stored, ...tournaments]);
 }
 
-export async function readSchedule(account: Actor): Promise<Schedule> {
-  const items = await listProgramme();
+export async function readSchedule(account: Actor, language: Language): Promise<Schedule> {
+  const items = await listProgramme(language);
   return { now: new Date().toISOString(), canManage: canManageSchedule(account), items };
 }
 
@@ -54,7 +54,7 @@ export type HomeScheduleEntry = {
 
 // The section of the home page: `total` tells an empty programme apart from one that is over.
 export async function loadHomeSchedule(language: Language, now = new Date()): Promise<{ total: number; entries: HomeScheduleEntry[] }> {
-  const items = await listProgramme();
+  const items = await listProgramme(language);
   return {
     total: items.length,
     entries: currentAndNextItems(items, now.getTime()).map(({ id, title, startsAt, endsAt, location, state, tournament }) => ({

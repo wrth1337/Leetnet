@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type MouseEvent, type Ref } from 'react';
 import { correctionProblem } from '@/domain/tournament-corrections';
 import { describeMatches } from '@/domain/tournament-matches';
-import { maximumScore, matchState, matchStateLabels, parseScore, type Side } from '@/domain/tournament-knockout';
+import { maximumScore, matchState, matchStateLabel, parseScore, type Side } from '@/domain/tournament-knockout';
 import { actingSide, matchActions, maximumDisputeReasonLength } from '@/domain/tournament-results';
 import type { TournamentDetail, TournamentMatch, TournamentState } from '@/domain/tournaments';
 import { formatExactTime } from '@/domain/time-format';
@@ -19,11 +19,13 @@ import { StatusDot } from '@/ui/components/status-dot';
 import { changeForm, DependentsDialog, previewChange, type TreeChange } from './dependents-dialog';
 import { startTime } from './start-time';
 import type { Language } from '@/domain/i18n/languages';
-import { useLanguage } from '@/ui/i18n/language-provider';
+import type { Texts } from '@/domain/i18n/texts';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
-const by = (language: Language, person: { id: string; nickname: string }, time: string) => (
-  <>von <PersonLink id={person.id}>{person.nickname}</PersonLink>, {formatExactTime(language, new Date(time))}</>
-);
+const by = (language: Language, texts: Texts['tournamentsPlay']['match'], person: { id: string; nickname: string }, time: string) => {
+  const text = texts.by(person.nickname, formatExactTime(language, new Date(time)));
+  return <>{text.before}<PersonLink id={person.id}>{text.person}</PersonLink>{text.after}</>;
+};
 
 // One match: round, state, score, what was reported, what the reading account can do and both line-ups.
 export function MatchPanel({ tournament, match, viewerId, state, canManage, now, headingRef, back, onClose, onChanged }: {
@@ -39,10 +41,12 @@ export function MatchPanel({ tournament, match, viewerId, state, canManage, now,
   onChanged: () => void;
 }) {
   const language = useLanguage();
-  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount);
+  const allTexts = useTexts();
+  const texts = allTexts.tournamentsPlay.match;
+  const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount, allTexts.tournaments);
   const current = tournament.matches.find((entry) => entry.id === match.id)!;
   const currentState = matchState(current);
-  const label = matchStateLabels[currentState];
+  const label = matchStateLabel(currentState, allTexts.tournaments);
   const time = bracket.timeOf(current);
   const grouped = current.group !== null;
   const { report } = current;
@@ -50,25 +54,25 @@ export function MatchPanel({ tournament, match, viewerId, state, canManage, now,
   const actions = matchActions(state, current, side, canManage);
   const [home, away] = [bracket.nameOf(current, 'home'), bracket.nameOf(current, 'away')];
   const properties = [
-    { term: 'Runde', value: bracket.roundNameOf(current) },
-    ...(time ? [{ term: 'Beginn', value: startTime(language, time, now) }] : []),
-    ...(current.homeScore === null ? [] : [{ term: 'Stand', value: `${current.homeScore} : ${current.awayScore}` }]),
+    { term: texts.round, value: bracket.roundNameOf(current) },
+    ...(time ? [{ term: texts.start, value: startTime(language, time, now) }] : []),
+    ...(current.homeScore === null ? [] : [{ term: texts.score, value: `${current.homeScore} : ${current.awayScore}` }]),
     ...(current.walkover ? [{
-      term: 'Ergebnis',
-      value: current.walkover === 'none' ? 'Kein Sieger, beide sind ausgeschieden' : `Kampflos für ${current.walkover === 'home' ? home : away}`,
+      term: texts.result,
+      value: current.walkover === 'none' ? texts.noWinner : texts.walkoverFor(current.walkover === 'home' ? home : away),
     }] : []),
     ...(report ? [{
-      term: 'Gemeldet',
-      value: <>{current.homeScore === null && `${report.homeScore} : ${report.awayScore} `}{by(language, report.reporter, report.reportedAt)}</>,
+      term: texts.reportedTerm,
+      value: <>{current.homeScore === null && `${report.homeScore} : ${report.awayScore} `}{by(language, texts, report.reporter, report.reportedAt)}</>,
     }] : []),
     ...(report?.dispute ? [{
-      term: 'Widerspruch',
-      value: <>{by(language, report.dispute.by, report.dispute.at)}{report.dispute.reason && <><br />„{report.dispute.reason}“</>}</>,
+      term: texts.dispute,
+      value: <>{by(language, texts, report.dispute.by, report.dispute.at)}{report.dispute.reason && <><br />„{report.dispute.reason}“</>}</>,
     }] : []),
     // A result with a report was confirmed by the other side; a leader's entry has none.
-    ...(current.decidedBy && !current.walkover ? [{ term: report ? 'Bestätigt' : 'Eingetragen', value: by(language, current.decidedBy, current.decidedAt!) }] : []),
+    ...(current.decidedBy && !current.walkover ? [{ term: report ? texts.confirmed : texts.entered, value: by(language, texts, current.decidedBy, current.decidedAt!) }] : []),
   ];
-  const title = `Spiel ${bracket.numberOf(current)}: ${home} gegen ${away}`;
+  const title = texts.title(bracket.numberOf(current), home, away);
 
   // Kept with its match: after a rejected action the panel shows the new state together with the reason.
   const [failure, setFailure] = useState<{ matchId: string; message: string } | null>(null);
@@ -82,7 +86,7 @@ export function MatchPanel({ tournament, match, viewerId, state, canManage, now,
     setFailure(null);
     const { ok, data } = await postForm(`/tournaments/${tournament.id}/actions`, form);
     setSaving(false);
-    if (!ok) setFailure({ matchId: current.id, message: data.error ?? 'Das Ergebnis konnte nicht gespeichert werden.' });
+    if (!ok) setFailure({ matchId: current.id, message: data.error ?? texts.saveFailed });
     onChanged();
     return data.reason;
   }
@@ -118,30 +122,30 @@ export function MatchPanel({ tournament, match, viewerId, state, canManage, now,
       {failure?.matchId === current.id && <Notice kind="error">{failure.message}</Notice>}
       {actions.includes('confirm') && (
         <section className="result-form" aria-labelledby="result-answer">
-          <h3 id="result-answer">Stimmt das Ergebnis?</h3>
+          <h3 id="result-answer">{texts.isRight}</h3>
           <p className="result-claim">{home} <strong>{report!.homeScore} : {report!.awayScore}</strong> {away}</p>
           <div className="result-buttons">
-            <Button type="button" variant="primary" disabled={saving} onClick={confirm}>Bestätigen</Button>
+            <Button type="button" variant="primary" disabled={saving} onClick={confirm}>{texts.confirm}</Button>
             <Button type="button" disabled={saving}
-              onClick={() => setDisputing({ matchId: current.id, revision: report!.revision })}>Widersprechen</Button>
+              onClick={() => setDisputing({ matchId: current.id, revision: report!.revision })}>{texts.disputeButton}</Button>
           </div>
         </section>
       )}
       {side && currentState === 'reported' && report!.side === side && (
-        <p className="form-help">Die Gegenseite muss das Ergebnis noch bestätigen.</p>
+        <p className="form-help">{texts.otherMustConfirm}</p>
       )}
       {side && currentState === 'disputed' && (
         <p className="form-help">
           {report!.side === side
-            ? 'Die Gegenseite widerspricht. Ändere deine Meldung, sonst entscheidet die Turnierleitung.'
-            : 'Du hast widersprochen. Ändert die Gegenseite ihre Meldung nicht, entscheidet die Turnierleitung.'}
+            ? texts.otherDisputes
+            : texts.youDisputed}
         </p>
       )}
       {(actions.includes('report') || actions.includes('change')) && (
         <ScoreForm key={`report-${current.id}`} intent="report" home={home} away={away} saving={saving}
           onSend={async (form) => { await send(form); }}
-          title={actions.includes('change') ? 'Meldung ändern' : 'Ergebnis melden'}
-          help="Das Ergebnis gilt, sobald die Gegenseite es bestätigt."
+          title={actions.includes('change') ? texts.changeReport : texts.report}
+          help={texts.reportHelp}
           initial={actions.includes('change') ? report! : undefined}
           primary={actions.includes('report') || currentState === 'disputed'} />
       )}
@@ -152,39 +156,37 @@ export function MatchPanel({ tournament, match, viewerId, state, canManage, now,
             if (report) form.set('revision', String(report.revision));
             await send(form);
           }}
-          title="Ergebnis eintragen"
-          help={grouped ? 'Als Turnierleitung: Das Ergebnis gilt sofort und zählt in der Tabelle.'
-            : 'Als Turnierleitung: Das Ergebnis gilt sofort und der Sieger rückt vor.'}
+          title={texts.enter}
+          help={grouped ? texts.enterGrouped : texts.enterKnockout}
           primary={!isPlayerTurn} />
       )}
       {actions.includes('correct') && (
         <ScoreForm key={`correct-${current.id}-${current.homeScore}-${current.awayScore}`} intent="correct" home={home}
-          away={away} saving={saving} onSend={correct} title="Ergebnis korrigieren" initial={{
+          away={away} saving={saving} onSend={correct} title={texts.correct} initial={{
             homeScore: current.homeScore!, awayScore: current.awayScore!,
           }}
-          help={grouped && tournament.format === 'round_robin' ? 'Die Tabelle wird neu gerechnet.'
-            : 'Kommt dadurch jemand anderes weiter, siehst du vorher, welche Spiele geleert werden.'}
+          help={grouped && tournament.format === 'round_robin' ? texts.correctTable : texts.correctTree}
           primary={false} />
       )}
       {(['home', 'away'] as Side[]).map((which) => {
         const competitor = bracket.competitorOf(which === 'home' ? current.homeEntryId : current.awayEntryId);
         if (!competitor) return null;
         return (
-          <section key={which} className="match-lineup" aria-label={`Aufstellung ${competitor.name}`}>
+          <section key={which} className="match-lineup" aria-label={texts.lineup(competitor.name)}>
             <h3>{competitor.name}</h3>
-            {competitor.withdrawn && <StatusDot tone="warning">Ausgeschieden</StatusDot>}
+            {competitor.withdrawn && <StatusDot tone="warning">{texts.droppedOut}</StatusDot>}
             <ul>
               {competitor.members.map((member) => (
                 <li key={member.accountId}>
                   <PersonLink id={member.accountId}>{member.nickname}</PersonLink>
-                  {member.seat !== null && <span>Platz {member.seat}</span>}
+                  {member.seat !== null && <span>{texts.seat(member.seat)}</span>}
                 </li>
               ))}
             </ul>
           </section>
         );
       })}
-      <Dialog open={disputing?.matchId === current.id} title="Ergebnis widersprechen" size="sm" onClose={() => setDisputing(null)}>
+      <Dialog open={disputing?.matchId === current.id} title={texts.disputeTitle} size="sm" onClose={() => setDisputing(null)}>
         {disputing && (
           <DisputeForm tournamentId={tournament.id} matchId={disputing.matchId} revision={disputing.revision}
             onClose={() => setDisputing(null)} onChanged={onChanged} />
@@ -208,6 +210,7 @@ function ScoreForm({ intent, title, help, home, away, initial, primary, saving, 
     form.set('intent', intent);
     void onSend(form);
   }
+  const texts = useTexts().tournamentsPlay.match;
   const field = { type: 'number', inputMode: 'numeric', min: 0, max: maximumScore, required: true } as const;
 
   return (
@@ -218,7 +221,7 @@ function ScoreForm({ intent, title, help, home, away, initial, primary, saving, 
         <FormField id={`${intent}-away`} name="awayScore" label={away} defaultValue={initial?.awayScore} {...field} />
       </div>
       <p className="form-help">{help}</p>
-      <Button type="submit" variant={primary ? 'primary' : undefined} disabled={saving}>{saving ? 'Wird gespeichert…' : title}</Button>
+      <Button type="submit" variant={primary ? 'primary' : undefined} disabled={saving}>{saving ? texts.saving : title}</Button>
     </form>
   );
 }
@@ -230,6 +233,7 @@ function DisputeForm({ tournamentId, matchId, revision, onClose, onChanged }: {
     onChanged();
     onClose();
   });
+  const texts = useTexts().tournamentsPlay.match;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -243,11 +247,11 @@ function DisputeForm({ tournamentId, matchId, revision, onClose, onChanged }: {
   const busy = state.kind === 'saving' || state.kind === 'done';
   return (
     <form onSubmit={submit} noValidate>
-      <FormField id="dispute-reason" name="reason" label="Begründung (optional)" maxLength={maximumDisputeReasonLength} />
+      <FormField id="dispute-reason" name="reason" label={texts.reason} maxLength={maximumDisputeReasonLength} />
       {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
       <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>Abbrechen</Button>
-        <Button type="submit" variant="primary" disabled={busy}>Widersprechen</Button>
+        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{texts.disputeButton}</Button>
       </Actions>
     </form>
   );
