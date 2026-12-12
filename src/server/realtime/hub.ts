@@ -4,10 +4,17 @@
 // of truth, and a failed delivery never fails the use case.
 import 'server-only';
 import type { Server } from 'socket.io';
+import { bundleSignals } from '@/domain/signal-bundling';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 
 const key = Symbol.for('lantern.realtime');
-const registry = globalThis as typeof globalThis & { [key]?: Server };
+const bundlesKey = Symbol.for('lantern.realtime.bundles');
+const registry = globalThis as typeof globalThis & { [key]?: Server; [bundlesKey]?: Map<string, () => void> };
+
+// Hints to everybody that make every open tab load again. Changes come in bursts, for example while a tournament
+// runs, so these are sent at most once per window.
+const bundled = new Set(['notifications:changed', 'tournaments:changed']);
+const bundleWindowMs = 500;
 
 export function registerRealtime(server: Server) {
   registry[key] = server;
@@ -29,7 +36,12 @@ export function publishToRoom(roomId: string, event: string, payload: unknown) {
 
 // Every connection, for changes that can affect any account. The payload must not depend on rights.
 export function publishToAll(event: string, payload: unknown) {
-  deliver((server) => server.emit(event, payload));
+  const send = () => deliver((server) => server.emit(event, payload));
+  if (!bundled.has(event)) return send();
+  const bundles = registry[bundlesKey] ??= new Map();
+  let signal = bundles.get(event);
+  if (!signal) bundles.set(event, signal = bundleSignals(send, bundleWindowMs));
+  signal();
 }
 
 // All connections of one account, for example after its rights or favorites changed.

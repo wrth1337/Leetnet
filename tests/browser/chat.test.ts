@@ -185,6 +185,61 @@ test('Zwei Fenster schreiben in „Allgemein“ und sehen die Nachrichten des an
   await tina.log.getByText('Zweiter Anlauf').waitFor();
 });
 
+test('Am Ende des Verlaufs behält der Chat nur die neuesten Nachrichten und lädt ältere beim Hochscrollen wieder.', async (t) => {
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const hash = await hashPassword('Passwort-Chat-1');
+  await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}'), ('Pixel', 'Paul', 'Pixel', '${hash}')`);
+  await sql(`INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at)
+    SELECT a.id, r.id, gen_random_uuid(), 'Alt ' || n, CURRENT_TIMESTAMP - interval '1 hour' + n * interval '1 second'
+    FROM accounts a, chat_rooms r, generate_series(1, 230) n WHERE a.nickname = 'Pixel' AND r.is_system`);
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await launchChromium({ executablePath });
+  t.after(() => browser.close());
+
+  const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
+  await signIn(page, origin, 'Tina', 'Passwort-Chat-1');
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  const log = page.getByRole('log', { name: 'Nachrichten in Allgemein' });
+  const oldest = log.getByText('Alt 1', { exact: true });
+  const loadAll = async () => {
+    while (await oldest.count() === 0) {
+      const shown = await log.locator('li').count();
+      await log.evaluate((element) => { element.scrollTop = 0; });
+      await page.waitForFunction((count) => document.querySelectorAll('[role="log"] li').length > count, shown);
+    }
+  };
+  const toEnd = () => log.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  const shownCount = (count: number) =>
+    page.waitForFunction((expected) => document.querySelectorAll('[role="log"] li').length === expected, count);
+
+  await log.getByText('Alt 230', { exact: true }).waitFor();
+  await loadAll();
+  assert.equal(await log.locator('li').count(), 230);
+
+  await toEnd();
+  await shownCount(200);
+  assert.equal(await log.getByText('Alt 31', { exact: true }).count(), 1);
+  assert.equal(await log.getByText('Alt 30', { exact: true }).count(), 0);
+
+  // What was dropped comes back, each message once.
+  await loadAll();
+  assert.equal(await log.locator('li').count(), 230);
+  assert.equal(await log.getByText('Alt 30', { exact: true }).count(), 1);
+
+  // A sent message is shown once, also after older ones left the page.
+  await toEnd();
+  await shownCount(200);
+  const field = page.getByRole('textbox', { name: 'Nachricht an Allgemein' });
+  await field.fill('Frisch getippt');
+  await field.press('Enter');
+  await log.getByText('Wird gesendet …').waitFor({ state: 'detached' });
+  await log.getByText('Frisch getippt').waitFor();
+  assert.equal(await log.getByText('Frisch getippt').count(), 1);
+  await shownCount(200);
+});
+
 test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst mit der ersten Nachricht erscheint.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');

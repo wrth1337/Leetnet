@@ -16,6 +16,10 @@ const groupGapMs = 5 * 60 * 1000;
 // The newest page reaches back to the first unread message at most this far.
 export const messageSyncLimit = 200;
 
+// How many messages an open chat keeps while its reader is at the end of it. Older ones leave the page, so a chat
+// that stays open all day does not grow without bound; scrolling up loads them again.
+export const historyLimit = 200;
+
 // Read messages above the first unread one, when the newest page reaches back to it.
 const messagesBeforeUnread = 5;
 

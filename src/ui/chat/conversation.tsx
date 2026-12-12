@@ -42,7 +42,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   const direct = chat.kind === 'direct' ? chat.partner : null;
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
-  const { status, messages, firstNewId, complete, older, loadOlder, retryLoading, pending, send, resend, remove } =
+  const { status, messages, firstNewId, complete, older, loadOlder, retryLoading, pending, send, resend, remove, trim } =
     useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId, isFollowing);
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const { chats, setFavorite } = useChats();
@@ -117,7 +117,10 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   const onScroll = () => {
     const element = log.current!;
     atBottom.current = isAtBottom(element);
-    if (atBottom.current) setHasNew(false);
+    if (atBottom.current) {
+      setHasNew(false);
+      trim();
+    }
     shown.current.height = element.scrollHeight;
     if (element.scrollTop <= loadDistance && status === 'ready' && !complete && older === 'idle') loadOlder();
   };

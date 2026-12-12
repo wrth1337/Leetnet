@@ -187,3 +187,12 @@ Gemessen mit `npm run perf`, vorher und nachher auf derselben Maschine. JavaScri
 - **Erst bei Bedarf:** Dialoge (`lazyDialog` in `src/ui/components/lazy-dialog.tsx`) laden mit dem ersten Öffnen, der Turnierbaum samt Spieldetail mit dem Reiter, der ihn zeigt. Die gemessene K.-o.-Ansicht zeigt den Baum selbst, deshalb ändert sich ihr routenspezifischer Anteil kaum.
 - **Galerie:** Die Komponentengalerie ist eine eigene Route und wird nur dort geladen; Nachladen brächte nichts.
 - **Speicher:** RSS nach den HTTP-Messungen 265 MB vorher, 452 MB und in einem zweiten Lauf 246 MB nachher (nach der Chat-Last 234, 231 und 218 MB). Die Spitze ist Messschwankung, wie seit 0.8-10a, und bleibt Aufgabe von 0.8-11.
+
+## Chatverlauf und Broadcasts in 0.8-10c
+
+| Änderung | Vorher | Nachher |
+| --- | --- | --- |
+| Nachrichten im DOM eines offenen Chats, Leser am Ende | unbegrenzt (jede empfangene und nachgeladene bleibt) | höchstens 200, mit ihnen die Dateikarten-Abfrage |
+| `notifications:changed` und `tournaments:changed` an alle bei 20 Änderungen innerhalb von 500 ms, je Client | 20 Hinweise | 2 Hinweise (sofort und am Ende des Fensters) |
+
+Die Werte folgen aus den Regeln und sind durch Tests belegt ([`chat.test.ts`](../tests/browser/chat.test.ts), [`signal-bundling.test.ts`](../tests/unit/signal-bundling.test.ts)), nicht mit `npm run perf` gemessen: Dessen Szenarien lösen weder lange Sitzungen noch Änderungsspitzen aus. Bewusst so gelassen: Wer nach oben liest, behält alles Nachgeladene im DOM, weil ein Verwerfen die Leseposition verschieben würde. Die Hinweise gehen weiter an alle statt nur an Betroffene; wer betroffen ist, müsste jede der Sendestellen aus Rechten und Teams ableiten.

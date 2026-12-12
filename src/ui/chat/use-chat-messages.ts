@@ -3,7 +3,8 @@
 // State of the opened chat: history from HTTP, live messages and own messages that are being sent.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  applyRemovals, mergeMessages, restartHistory, stillPending, type ChatMessage, type SendRejection, type SyncPage,
+  applyRemovals, historyLimit, mergeMessages, restartHistory, stillPending,
+  type ChatMessage, type SendRejection, type SyncPage,
 } from '@/domain/chat-messages';
 import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
 import { useRealtime } from '@/ui/realtime/connection';
@@ -48,6 +49,24 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const [unreadOnOpen, setUnreadOnOpen] = useState<string | null>(null);
   const [unreadSince, setUnreadSince] = useState<string | null>(null);
 
+  // The loaded messages as last rendered, for event handlers.
+  const loaded = useRef<ChatMessage[]>([]);
+  useEffect(() => { loaded.current = messages; }, [messages]);
+  // Counts the times the oldest loaded messages changed other than by paging; an older page requested before
+  // then no longer fits.
+  const restarts = useRef(0);
+
+  // Drops all but the newest messages. Only for a reader at the end of the history, who does not see the others.
+  const trim = useCallback((incoming: readonly ChatMessage[] = []) => {
+    const all = mergeMessages(loaded.current, incoming);
+    if (all.length <= historyLimit) return;
+    restarts.current++;
+    setMessages((current) => current.slice(-historyLimit));
+    // Otherwise a confirmed own message that is dropped would count as still being sent.
+    setPending((current) => stillPending(current, all, ownId));
+    setComplete(false);
+  }, [ownId]);
+
   // Subscribed before the history is requested, so nothing falls between the two.
   useEffect(() => {
     if (!socket) return;
@@ -56,10 +75,11 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
       if (!here) return;
       if (message.sender.id !== ownId && !isFollowing()) setUnreadSince((first) => first ?? message.id);
       setMessages((current) => mergeMessages(current, [message]));
+      if (isFollowing()) trim([message]);
     };
     socket.on('chat:message', receive);
     return () => { socket.off('chat:message', receive); };
-  }, [socket, kind, id, ownId, isFollowing]);
+  }, [socket, kind, id, ownId, isFollowing, trim]);
 
   // Also runs once the first connection is up: messages sent before it was are only in the history.
   useEffect(() => {
@@ -79,12 +99,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     return () => { cancelled = true; };
   }, [address, socket, attempt]);
 
-  // The oldest loaded message, for catching up after a lost connection.
-  const oldestLoaded = useRef<string | undefined>(undefined);
-  // Counts restarts with the newest page; an older page requested before one no longer fits.
-  const restarts = useRef(0);
   const oldestId = messages[0]?.id;
-  useEffect(() => { oldestLoaded.current = oldestId; }, [oldestId]);
 
   // The hook receives the socket once it first connected, so "connect" here means it connected again.
   // The server checked session and rights anew; messages and removals of the gap are only in the database.
@@ -96,7 +111,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
       const request = ++latest;
       const current = () => !cancelled && request === latest;
       try {
-        const since = oldestLoaded.current;
+        const since = loaded.current[0]?.id;
         const page = since ? await fetchMessages<SyncPage>(address, `?since=${since}`) : null;
         // Removals replace the content, missed messages are added, each once.
         if (page?.upToDate) {
@@ -196,7 +211,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const shown = useMemo(() => applyRemovals(messages, removed), [messages, removed]);
 
   return {
-    status, complete, older, loadOlder, retryLoading, send, remove,
+    status, complete, older, loadOlder, retryLoading, send, remove, trim,
     messages: shown,
     firstNewId: unreadOnOpen ?? unreadSince,
     // A repeated send keeps its id, so a message that did arrive is not stored twice.
