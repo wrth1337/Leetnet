@@ -139,7 +139,8 @@ test('Beim Öffnen einer Kategorie steht ein Ladehinweis, bis ihre Dateien da si
     assert.equal(await heading('Patches').count(), 0);
     release();
     await heading('Material').waitFor();
-    assert.equal(await loading.count(), 0);
+    // The files of the category follow from the server a moment later.
+    await loading.waitFor({ state: 'detached' });
   }
 
   // The same from the category link of a search result.
@@ -153,7 +154,7 @@ test('Beim Öffnen einer Kategorie steht ein Ladehinweis, bis ihre Dateien da si
   await loading.waitFor();
   release();
   await heading('Material').waitFor();
-  assert.equal(await loading.count(), 0);
+  await loading.waitFor({ state: 'detached' });
 });
 
 test('Ein Ladefehler der Dateien ist ein Fehler mit neuem Versuch, kein fehlendes Recht.', async (t) => {
@@ -405,6 +406,15 @@ test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin v
   await openFiles(page, origin);
   const list = page.getByRole('region', { name: 'Dateiliste' });
   const rowNames = () => list.getByRole('rowheader').allInnerTexts();
+  // The list is loaded from the server after every sort and search, so the rows follow a moment later.
+  const rowsAre = async (expected: string[]) => {
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      if (JSON.stringify(await rowNames()) === JSON.stringify(expected)) return;
+      await page.waitForTimeout(100);
+    }
+    assert.deepEqual(await rowNames(), expected);
+  };
   const chooser = page.waitForEvent('filechooser');
   await (await interactive(list.getByRole('button', { name: 'Hochladen' }).first())).press('Enter');
   await (await chooser).setFiles([
@@ -423,17 +433,17 @@ test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin v
   // Sorting by the column heads; a second press turns the order around.
   const byName = list.getByRole('button', { name: 'Name' });
   await byName.press('Enter');
-  assert.deepEqual(await rowNames(), ['anleitung.txt', 'Karte.png', 'server-patch.zip']);
+  await rowsAre(['anleitung.txt', 'Karte.png', 'server-patch.zip']);
   assert.equal(await list.getByRole('columnheader', { name: 'Name' }).getAttribute('aria-sort'), 'ascending');
   await byName.press('Enter');
-  assert.deepEqual(await rowNames(), ['server-patch.zip', 'Karte.png', 'anleitung.txt']);
+  await rowsAre(['server-patch.zip', 'Karte.png', 'anleitung.txt']);
 
   // The search covers all visible categories and lives in the address.
   const search = page.getByRole('searchbox', { name: 'Dateien durchsuchen' });
   await search.press('Control+a');
   await search.pressSequentially('PATCH');
   await list.getByRole('heading', { level: 2, name: 'Suchergebnisse für „PATCH“' }).waitFor();
-  assert.deepEqual(await rowNames(), ['server-patch.zip']);
+  await rowsAre(['server-patch.zip']);
   assert.equal(new URL(page.url()).searchParams.get('q'), 'PATCH');
   // No category counts as open while results of all of them are shown.
   assert.equal(await page.getByRole('region', { name: 'Kategorien' }).locator('[aria-current]').count(), 0);

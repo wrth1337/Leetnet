@@ -207,6 +207,8 @@ export const adminContent: typeof source = {
     activeEmpty: 'There is no active announcement.',
     withdrawn: 'Withdrawn',
     withdrawnEmpty: 'There is no withdrawn announcement.',
+    showMore: (next: number, left: number) => `Show ${next} more (${left} hidden)`,
+    loadMoreFailed: 'More announcements could not be loaded.',
     columnTitle: 'Title',
     audience: 'Visible to',
     author: 'Author',

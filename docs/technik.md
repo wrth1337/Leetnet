@@ -246,7 +246,7 @@ Das Zeilenmenü einer Datei bietet „Umbenennen“ und „Löschen“ für Uplo
 
 Löschen entfernt erst den Katalogeintrag und dann den Inhalt. Laufende Downloads dieser Datei brechen ab: Die Verbindung endet vor der angekündigten Länge ([Registratur](../src/server/files/running-downloads.ts)). Scheitert nur das Entfernen des Inhalts, bleibt er unter `content/` liegen und der Server meldet das im Protokoll.
 
-Suche (`?q=…`, Teilstring ohne Groß-/Kleinschreibung über alle sichtbaren Kategorien) und Sortierung arbeiten im Browser auf dem geladenen Katalog. Die Bildvorschau lädt die Datei über ihre eigene Adresse, also mit derselben Rechteprüfung wie ein Download.
+Die Seite liefert nur die sichtbaren Kategorien mit Dateizahl und Gesamtgröße; die Dateien lädt jede Tabelle seitenweise über `GET /files/list` ([Route](../src/app/files/list/route.ts), [Abfrage](../src/server/files/catalog.ts), [Ansicht](../src/ui/files/file-results.tsx)): `category=<id>` oder `q=<Suche>` (Teilstring ohne Groß-/Kleinschreibung über alle sichtbaren Kategorien, `%` und `_` sind gewöhnliche Zeichen), `sort` (`name`, `size`, `uploader`, `uploadedAt`), `dir`, `limit` (Standard 100, höchstens 500) und `after` (Marke der vorigen Seite). Die Antwort ist `{ files, next, total }`, `total` nur auf der ersten Seite. Das Paging ist ein Keyset aus Sortierwert und ID (Standard über `files_category_idx`), neue Uploads verschieben also keine Zeile in eine andere Seite; Namen und Uploader sortieren mit der Kollation `file_name_order` (Migration `V037`), also ohne Groß-/Kleinschreibung und mit Zahlenwert („Patch 2“ vor „patch 10“). Eine Marke gehört zu genau einer Sortierung, eine fremde ergibt 400, eine unsichtbare Kategorie 404. Ändert sich im Dateibereich etwas (`files:changed`, Wiederverbindung, fertiger Upload), laden die Tabellen ihre Zeilen erneut, so viele wie schon gezeigt (bis 500). Die Bildvorschau lädt die Datei über ihre eigene Adresse, also mit derselben Rechteprüfung wie ein Download.
 
 Ein vorgeschalteter Proxy braucht nur eine Grenze für Anfragen oberhalb der Abschnittsgröße (bei nginx etwa `client_max_body_size 20m`), keine lange Zeitgrenze. Antworten sollte er nicht zwischenspeichern.
 
@@ -337,6 +337,7 @@ docker compose run --rm flyway validate
 | `V034__disabled_features.sql` | `installation.disabled_features`: Schlüssel der ausgeschalteten Funktionen, Standard leer (alles an). Ausschalten löscht keine Daten. |
 | `V035__account_language.sql` | `accounts.language`: `de`, `en` oder leer (keine eigene Wahl; Cookie und Browsersprache entscheiden). |
 | `V036__group_default_name.sql` | `groups.default_name` (Standard `false`): Kennzeichen, dass eine Systemgruppe ihren Namen in der Sprache des Betrachters zeigt. Gesetzt für die Admingruppe und für die Teilnehmergruppe, wenn sie noch „Teilnehmer“ heißt; erlischt beim Umbenennen. |
+| `V037__file_name_order.sql` | Kollation `file_name_order` (ICU, ohne Groß-/Kleinschreibung, Zahlen nach Wert) für die Sortierung der Dateiliste nach Name und Uploader. |
 
 Mitgliedschaften und Freigaben referenzieren Konto-, Gruppen- und Aktionsschlüssel. Gruppenrechte addieren sich; die Installationsreferenzen bleiben bei Deaktivierung eines Kontos erhalten. Seiten und Ankündigungen bleiben auch bei deaktiviertem Autor erhalten; ein Konto mit eigenen Seiten, Ankündigungen, Kommentaren, Chatnachrichten, 1:1-Gesprächen oder hochgeladenen Dateien lässt sich nicht löschen.
 
@@ -353,6 +354,10 @@ Wer ohne Sitzung eine geschützte Seite aufruft, kommt nach der Anmeldung dorthi
 - **Header**: Jede Antwort trägt `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` und `X-Content-Type-Options: nosniff`; `X-Powered-By` entfällt ([`next.config.mjs`](../next.config.mjs)).
 
 Die [Grenzwerte](../src/domain/rate-limit.ts) gelten prozessweit: Die [Zähler](../src/server/rate-limiter.ts) liegen im Speicher des einen Webprozesses und beginnen nach einem Neustart leer. Die Client-Adresse ist die der TCP-Verbindung ([Server-Einstieg](../src/server/main.ts)), `X-Forwarded-For` wird nicht ausgewertet. Hinter einem vorgeschalteten Proxy teilen sich deshalb alle Clients eine Adresse.
+
+### Abfragen je Anfrage
+
+Die Grundabfragen jeder Seite sind drei: Sitzung ([`readSession`](../src/server/accounts/sessions.ts), mit Gruppen samt Beitrittszeit und dem Lesestand-Anfang des Kontos, die Verlängerung läuft in derselben Anweisung), die Installationszeile (LAN-Name und abgeschaltete Bereiche in einer Abfrage, [`installation.ts`](../src/server/installation.ts); ist nur eine der beiden Spalten unlesbar, liest ein Rückfall sie einzeln, damit ein fehlender Name die Bereiche nicht schließt) und die Navigation. Eine Seite liest die Installationszeile über React `cache()` einmal; ein Route-Handler über `withSignedInAccount`, das die Anfrage in einen [Anfragebereich](../src/server/request-scope.ts) (AsyncLocalStorage) stellt. Außerhalb davon (Socket.IO, Hintergrundarbeit) liest jeder Aufruf neu. Die Budgets je Seite und Einstieg und ihre Messung stehen in [performance.md](performance.md).
 
 ## Sicherung und Wiederherstellung
 

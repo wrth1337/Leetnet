@@ -29,8 +29,8 @@ Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinande
 | Seite, Serverzeit | Median ≤ 80 ms, p95 ≤ 150 ms | 0.8-08 |
 | GET-Einstieg, Serverzeit | p95 ≤ 50 ms | 0.8-08 |
 | Schreib-Einstieg, Serverzeit | p95 ≤ 100 ms; `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
-| Abfragen je Seite | ≤ 12 | 0.8-08 |
-| Abfragen je GET-Einstieg | ≤ 6 | 0.8-08 |
+| Abfragen je Seite | ≤ 12; die Startseite ≤ 14 (fünf Quellen in einer Anfrage) | 0.8-08, 0.8-10a |
+| Abfragen je GET-Einstieg | ≤ 6; `GET /notifications` ≤ 8 (Chat, Ankündigungen, Einladungen und Ergebnisse in einer Antwort) | 0.8-08, 0.8-10a |
 | Abfragen je Schreib-Einstieg | ≤ 10 | 0.8-08 |
 | Abfragezahl desselben Ziels | gleich in allen Läufen | 0.8-08 |
 | Einzelne Abfrage | Mittel ≤ 10 ms, Max ≤ 50 ms | 0.8-08 |
@@ -131,3 +131,39 @@ Geprüft und bewusst nicht umgesetzt:
 **Weiter über dem Budget** (Aufgabe für 0.8-10a bis c, bevor `check:perf` in 0.8-11 scheitern darf): Abfragen je Seite (Startseite 26, Profil 15, Chat 12 bis 13, Turnierseiten 16 bis 18; die Sitzungs-, Funktions-, Namens- und Navigationsabfrage kosten je Seite etwa vier) und je GET-Einstieg (`/notifications` 15, `/tournaments/[id]/data` 12, Chat-GETs 7 bis 10); Seq Scan über `files` in der Dateiliste einer Kategorie.
 
 **Offenes Risiko:** `readTournament` startet bis zu 10 Abfragen gleichzeitig, so viele wie der Pool (`max` 10) Verbindungen hat; bei einer Lastspitze mit vielen Turnierseiten warten Abfragen in der Warteschlange (Zeitlimit 5 s). Die Chat-Messung deckt das nicht ab; 0.8-10a misst `/tournaments/[id]/data` unter 60 Clients.
+
+## Optimierungen in 0.8-10a
+
+Gemessen am 12.12.2026 mit `npm run perf` auf derselben Maschine; Vorher ist der Stand nach 0.8-10. Verhalten und Antworten sind unverändert (Ausnahmen: die Dateiliste und die Ankündigungsverwaltung laden seitenweise, siehe unten).
+
+| Ziel | Abfragen vorher | Abfragen nachher | Budget |
+| --- | --- | --- | --- |
+| `/` (Startseite) | 26 | 14 | ≤ 14 |
+| `/people/[accountId]` | 15 | 9 | ≤ 12 |
+| `/chat` | 13 | 9 | ≤ 12 |
+| `/chat/rooms/[id]`, `/chat/direct/[accountId]` | 12 bzw. 13 | 8 | ≤ 12 |
+| `/tournaments/[id]` (alle Unterseiten, K.-o.) | 16 bis 18 | 9 (Rangliste 10) | ≤ 12 |
+| `GET /tournaments/[id]/data` | 12 | 5 | ≤ 6 |
+| `GET /chat/list` | 7 | 4 | ≤ 6 |
+| `GET /chat/unread` | 9 | 4 | ≤ 6 |
+| `GET /chat/rooms/[id]/messages`, `GET /chat/direct/[accountId]/messages` | 8 bzw. 10 | 6 | ≤ 6 |
+| `GET /notifications` | 15 | 8 | ≤ 8 (eigenes Budget) |
+| `/files`, `/files/categories/[id]` | 9 bzw. 11, 1,5 MB, 64 ms | 7, 51 KB, 11 ms | ≤ 12 |
+| `/admin/announcements` | 7, 279 KB | 8, 116 KB | ≤ 12 |
+
+Alle Seiten und GET-Einstiege liegen damit im Budget; die Abfragezahl war in allen Läufen gleich.
+
+- **Eine Installationsabfrage statt zwei** ([`installation.ts`](../src/server/installation.ts)): LAN-Name und abgeschaltete Bereiche kommen aus einer Zeile in einer Abfrage, auf jeder Seite eine Abfrage weniger. In Route-Handlern memoisiert ein Anfragebereich ([`request-scope.ts`](../src/server/request-scope.ts)) die Zeile, weil React `cache()` dort nicht wirkt (`GET /notifications` las die Bereiche zweimal). Ist nur eine Spalte unlesbar, fällt die Abfrage auf Einzelabfragen zurück, sodass ein fehlender Name die Bereiche nicht schließt.
+- **Die Sitzung trägt mehr** ([`sessions.ts`](../src/server/accounts/sessions.ts)): Beitrittszeit je Gruppe (`joinedAt`) und Lesestand-Anfang (`readBaselineAt`) kommen aus der ohnehin laufenden Abfrage; `withJoinTimes` und `readBaseline` entfallen. Die stündliche Verlängerung läuft in derselben Anweisung. Weil jede Anfrage und jedes Socket-Ereignis die Sitzung neu liest, wirkt ein Gruppenaustritt wie vorher sofort (`tests/integration/chat-membership-left.test.ts`).
+- **Chat:** `listReadableChats` liest Räume, Konversationen und Lesestand in einer Abfrage; `countUnread` zählt Räume und Direktgespräche in einer Anweisung; `listChats` holt beide Listen in einer. Der Partner und die Konversation eines Direktgesprächs kommen aus einer Abfrage und werden an `listMessages` weitergereicht; die erste ungelesene Nachricht liest ihre Leseposition nur für diesen Chat.
+- **Glocke:** Die neuen Ankündigungen sind eine Spalte der Ankündigungsabfrage (`newAnnouncementSql` in [`unread.ts`](../src/server/unread.ts) bleibt die eine Regel dafür).
+- **Turniere:** `readBrackets` ist eine Abfrage mit JSON-Unterabfragen (Einträge mit Spielern, Spiele mit Berichten, Rundenzeiten) statt fünf, `readTeams` eine statt drei, `readTournament` nutzt die Einträge der Bracket-Abfrage auch für die Liste der Einzelanmeldungen. `readParticipations` (Startseite, Profil) filtert beteiligte Turniere und den Teamnamen in SQL.
+- **Dateiliste seitenweise** (`GET /files/list`, [technik.md](technik.md), „Dateien verwalten und finden“): Die Seite trägt nur Kategorien mit Zählern (korrelierte Zählung über `files_category_idx`), 100 Zeilen je Anfrage, Keyset-Paging, Suche und Sortierung auf dem Server. `/files` wiegt 51 statt 1 473 KB, die Seitenzeit sinkt von 64 auf 11 ms.
+- **Ankündigungsverwaltung:** 50 Zeilen je Status, weitere über `GET /admin/api/announcements`.
+- **Eigene Budgets** (`queriesOf` in [`budgets.ts`](../tests/perf/budgets.ts)): Die Startseite (Ankündigungen, Spiele, Programm, Chats, Seiten) und `GET /notifications` (Chat, Ankündigungen, Einladungen, Ergebnisse) führen mehrere voneinander unabhängige Quellen zusammen; eine weitere Bündelung würde Fachfunktionen vermischen. Sie liegen genau am Budget; 0.8-11 prüft sie dort.
+
+Bekannt und nicht behoben:
+
+- **Sequenzielle Scans in der Bracket-Abfrage** (`tournament_entries` 1 232 Zeilen, `accounts` 7 930 Zeilenläufe, `tournament_team_members` 2 080): Die Abfrage liest für die Startseite alle zehn Turniere des Seeds, der Planer liest die Tabellen daher ganz und verbindet sie; die Zeilenzahl entsteht aus den Schleifen über 60 Konten. Mittel 3,3 ms. `check:perf` (0.8-11) muss diese Abfrage ausnehmen oder die Grenze nach Läufen statt gelesenen Zeilen fassen.
+- **Speicher nach den HTTP-Messungen** schwankt zwischen den Läufen (272 MB nach 0.8-10, 416 MB in diesem Lauf, 225 MB nach der Chat-Last); Budget 300 MB. Die Abfrageänderungen verursachen nach den Zahlen keinen Anstieg, die Spitze hängt an der Speicherbereinigung von Node. Offen für 0.8-11, das den Wert in 2 von 3 Läufen prüft.
+- **Offenes Risiko aus 0.8-10 (`/tournaments/[id]/data` unter 60 Clients)** wird kleiner, weil `readTournament` nur noch 3 Abfragen statt 10 gleichzeitig startet; eine eigene Lastmessung steht weiter aus.

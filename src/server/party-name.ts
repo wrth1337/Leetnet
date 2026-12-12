@@ -1,21 +1,17 @@
 import 'server-only';
-import { cache } from 'react';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { normalizePartyName } from '@/domain/party-name';
 import { getDatabasePool } from './database';
+import { readSetting } from './installation';
 
-export const readPartyName = cache(async (): Promise<string | null> => {
+export async function readPartyName(): Promise<string | null> {
   try {
-    const { rows: [installation] } = await getDatabasePool().query<{ party_name: string }>(
-      'SELECT party_name FROM installation WHERE singleton = true',
-    );
-    if (!installation) throw new Error('Installation has not been initialized.');
-    return installation.party_name;
+    return await readSetting('partyName');
   } catch (error) {
     console.error('Could not load the LAN party name:', error);
     return null;
   }
-});
+}
 
 export async function savePartyName(
   account: Parameters<typeof canPerformGlobalAction>[0],

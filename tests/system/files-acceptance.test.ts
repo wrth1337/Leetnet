@@ -233,12 +233,13 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
       const { cards: byId } = await response.json() as { cards: Record<string, { state: string }> };
       return files.map((file) => byId[file.id]!.state);
     };
-    const catalog = async () => (await reader.send('/files')).text();
+    // What the catalog lists of a file: its name comes from the server-side list, searched by that name.
+    const listed = async (name: string) => (await reader.send(`/files/list?q=${encodeURIComponent(name)}`)).text();
 
     await leave(readers);
     assert.equal((await reader.send(files[0]!.url)).status, 200);
     assert.deepEqual(await cards(), ['available', 'available']);
-    for (const file of files) assert.ok((await catalog()).includes(file.name), file.name);
+    for (const file of files) assert.ok((await listed(file.name)).includes(file.name), file.name);
 
     await leave(guests);
     for (const file of files) {
@@ -249,7 +250,6 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
       }
     }
     assert.deepEqual(await cards(), ['forbidden', 'forbidden']);
-    const emptied = await catalog();
-    for (const file of files) assert.ok(!emptied.includes(file.name), file.name);
+    for (const file of files) assert.ok(!(await listed(file.name)).includes(file.name), file.name);
   });
 });

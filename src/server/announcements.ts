@@ -9,7 +9,7 @@ import { isEntityId } from '@/domain/entity-id';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
 import { announcementAudienceSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
-import { getDatabasePool, inTransaction } from './database';
+import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { publishToAll } from './realtime/hub';
 import type { Language } from '@/domain/i18n/languages';
@@ -181,18 +181,71 @@ export async function listWithdrawnAnnouncements(language: Language, viewer: Gro
   return rows.map((row) => ({ ...row, audience: labelGroupTags(language, row.audience) }));
 }
 
-export type AdminAnnouncementRow = {
+type AdminAnnouncementRow = {
   id: string; title: string; authorName: string; updatedAt: Date; withdrawn: boolean; audience: GroupTagData[];
 };
 
-// Only for admins, who see every announcement.
-export async function listAnnouncementsForAdmin(language: Language): Promise<AdminAnnouncementRow[]> {
-  const { rows } = await getDatabasePool().query<Omit<AdminAnnouncementRow, 'audience'> & { audience: StoredGroupTag[] }>(
+const adminAnnouncementsPerPage = 50;
+
+export type AdminAnnouncementStatus = 'active' | 'withdrawn';
+
+// One page of the announcements of a status, newest first, and the mark of the following one (null at the end).
+// `after` is such a mark; a mark that is not one of ours gives 'invalid-mark'.
+export type AdminAnnouncementPage = { rows: AdminAnnouncementRow[]; next: string | null };
+
+const encodeMark = (createdAt: string, id: string) => Buffer.from(JSON.stringify([createdAt, id])).toString('base64url');
+
+function decodeMark(text: string): { createdAt: string; id: string } | null {
+  try {
+    const [createdAt, id] = JSON.parse(Buffer.from(text, 'base64url').toString('utf8')) as unknown[];
+    if (typeof createdAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(createdAt) || !isEntityId(id)) return null;
+    return { createdAt, id: id as string };
+  } catch {
+    return null;
+  }
+}
+
+// Only for admins, who see every announcement. Keyset on the creation time, so that a page is neither skipped nor
+// repeated when announcements are added or removed between two requests.
+export async function listAnnouncementsForAdmin(
+  language: Language, status: AdminAnnouncementStatus, after: string | null = null,
+): Promise<AdminAnnouncementPage | 'invalid-mark'> {
+  const mark = after === null ? null : decodeMark(after);
+  if (after !== null && !mark) return 'invalid-mark';
+  const params: unknown[] = [];
+  const { rows } = await getDatabasePool().query<Omit<AdminAnnouncementRow, 'audience'> & { audience: StoredGroupTag[]; mark: string }>(
     `SELECT n.id::text AS id, n.title, a.nickname AS "authorName", n.updated_at AS "updatedAt", n.withdrawn_at IS NOT NULL AS withdrawn,
-            ${announcementAudienceSql('n.id')} AS audience
-     FROM announcements n JOIN accounts a ON a.id = n.author_id ORDER BY n.created_at DESC, n.id DESC`,
+            ${announcementAudienceSql('n.id')} AS audience, ${utcTimestamp('n.created_at')} AS mark
+     FROM announcements n JOIN accounts a ON a.id = n.author_id
+     WHERE n.withdrawn_at IS ${status === 'withdrawn' ? 'NOT NULL' : 'NULL'}
+       ${mark ? `AND (n.created_at, n.id) < ($${params.push(mark.createdAt)}::timestamptz, $${params.push(mark.id)}::bigint)` : ''}
+     ORDER BY n.created_at DESC, n.id DESC LIMIT ${adminAnnouncementsPerPage + 1}`, params,
   );
-  return rows.map((row) => ({ ...row, audience: labelGroupTags(language, row.audience) }));
+  const shown = rows.slice(0, adminAnnouncementsPerPage);
+  const last = shown.at(-1);
+  return {
+    rows: shown.map(({ mark, ...row }) => (void mark, { ...row, audience: labelGroupTags(language, row.audience) })),
+    next: rows.length > adminAnnouncementsPerPage && last ? encodeMark(last.mark, last.id) : null,
+  };
+}
+
+// What the administration shows when it opens: the first page of each status and how many there are in all.
+export async function loadAdminAnnouncements(language: Language) {
+  const [active, withdrawn, counts] = await Promise.all([
+    listAnnouncementsForAdmin(language, 'active'), listAnnouncementsForAdmin(language, 'withdrawn'), countAnnouncementsForAdmin(),
+  ]);
+  // Without a mark there is nothing to reject.
+  if (active === 'invalid-mark' || withdrawn === 'invalid-mark') throw new Error('The first page of announcements has no mark.');
+  return { active, withdrawn, counts };
+}
+
+// How many announcements there are of each status, for the headings.
+async function countAnnouncementsForAdmin(): Promise<Record<AdminAnnouncementStatus, number>> {
+  const { rows: [row] } = await getDatabasePool().query<Record<AdminAnnouncementStatus, number>>(
+    `SELECT count(*) FILTER (WHERE withdrawn_at IS NULL)::int AS active,
+            count(*) FILTER (WHERE withdrawn_at IS NOT NULL)::int AS withdrawn FROM announcements`,
+  );
+  return row!;
 }
 
 export async function deleteAnnouncement(account: Actor, announcementId: string): Promise<'forbidden' | 'not-found' | 'deleted'> {

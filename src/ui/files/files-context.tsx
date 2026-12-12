@@ -1,14 +1,15 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { defaultFileSort, type CatalogFile, type FileSort, type VisibleCategory } from '@/domain/file-catalog';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { defaultFileSort, type FileSort, type VisibleCategory } from '@/domain/file-catalog';
 
 type Files = {
   // null: loading them failed.
   categories: readonly VisibleCategory[] | null;
-  // The files of all visible categories.
-  files: readonly CatalogFile[];
+  // Counts up whenever the lists of files have to be loaded again, because something changed.
+  reloadKey: number;
+  reload: () => void;
   // The category of the address; at /files the first one that was visible.
   openId: string | undefined;
   // Whether this account saw the category since it opened the file area.
@@ -24,7 +25,7 @@ type Files = {
 };
 
 const FilesContext = createContext<Files>({
-  categories: null, files: [], openId: undefined, wasVisible: () => false, sort: defaultFileSort, setSort: () => {}, isAdmin: false,
+  categories: null, reloadKey: 0, reload: () => {}, openId: undefined, wasVisible: () => false, sort: defaultFileSort, setSort: () => {}, isAdmin: false,
   isOpening: false, setOpening: () => {},
 });
 
@@ -32,14 +33,16 @@ export const useFiles = () => useContext(FilesContext);
 
 export const categoryAddress = (id: string) => `/files/categories/${id}`;
 
-export function FilesProvider({ categories, files, isAdmin, children }: {
+export function FilesProvider({ categories, isAdmin, children }: {
   categories: readonly VisibleCategory[] | null;
-  files: readonly CatalogFile[];
   isAdmin: boolean;
   children: ReactNode;
 }) {
   const [sort, setSort] = useState(defaultFileSort);
   const [opening, setOpening] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  // Stable, because effects that load again depend on it.
+  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
   const pathname = usePathname();
   const first = categories?.[0]?.id;
   // /files keeps showing the same category when admins reorder them, and says so when its access ends.
@@ -52,6 +55,6 @@ export function FilesProvider({ categories, files, isAdmin, children }: {
   // The address changes together with the content, so the hint never covers the category that has arrived.
   const isOpening = opening !== null && pathname !== categoryAddress(opening);
   const wasVisible = (id: string) => seen.has(id);
-  const value = { categories, files, openId, wasVisible, sort, setSort, isAdmin, isOpening, setOpening };
+  const value = { categories, reloadKey, reload, openId, wasVisible, sort, setSort, isAdmin, isOpening, setOpening };
   return <FilesContext value={value}>{children}</FilesContext>;
 }

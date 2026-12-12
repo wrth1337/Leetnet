@@ -2,14 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { summarizeCategory, type VisibleCategory } from '@/domain/file-catalog';
+import type { VisibleCategory } from '@/domain/file-catalog';
 import { formatFileCount, formatFileSize } from '@/domain/file-size';
 import { Badge } from '@/ui/components/badge';
 import { Button } from '@/ui/components/button';
 import { EmptyState } from '@/ui/components/empty-state';
 import { BackIcon } from '@/ui/icons';
 import { useDropTarget } from './drop-target';
-import { FileTable } from './file-table';
+import { FileResults } from './file-results';
 import { useFiles } from './files-context';
 import { UploadButton } from './upload-button';
 import { UploadPanel } from './upload-panel';
@@ -92,7 +92,7 @@ export function CategoryUnavailable() {
 export function CategoryContent({ id, narrowView }: { id: string; narrowView?: 'list' }) {
   const language = useLanguage();
   const t = useTexts().files;
-  const { categories, files } = useFiles();
+  const { categories } = useFiles();
   // A failed load says nothing about the account's access.
   if (categories === null) {
     return (
@@ -106,7 +106,7 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
   }
   const category = categories.find((candidate) => candidate.id === id);
   if (!category) return <Unavailable narrowView={narrowView} lost />;
-  const { fileCount, totalBytes } = summarizeCategory(files, id);
+  const { fileCount, totalBytes } = category;
   const mayUpload = category.access === 'upload';
   return (
     <Column narrowView={narrowView} category={category}>
@@ -118,17 +118,12 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
         </div>
         {mayUpload ? <UploadButton target={category} /> : <Badge>{t.categories.downloadOnly}</Badge>}
       </div>
-      {fileCount === 0
-        ? (
+      <FileResults key={id} caption={t.categories.filesIn(category.name)} source={{ categoryId: id }}
+        empty={(
           <EmptyState role="status" className="files-empty" action={mayUpload ? <UploadButton target={category} variant="secondary" /> : undefined}>
             {mayUpload ? t.categories.emptyCanUpload : t.categories.empty}
           </EmptyState>
-        )
-        : (
-          <div className="files-scroll">
-            <FileTable key={id} caption={t.categories.filesIn(category.name)} files={files.filter((file) => file.categoryId === id)} />
-          </div>
-        )}
+        )} />
     </Column>
   );
 }

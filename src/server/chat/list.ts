@@ -39,25 +39,27 @@ export async function listChats(
   const readable = readableChats ?? await listReadableChats(actor);
   const idsOf = (kind: 'room' | 'direct') => readable.filter((chat) => chat.kind === kind).map((chat) => chat.id);
   const roomAccess = new Map(readable.filter((chat) => chat.kind === 'room').map((chat) => [chat.id, chat.access]));
-  const pool = getDatabasePool();
-  const [rooms, conversations] = await Promise.all([
-    pool.query<RoomRow>(
-      `SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${utcTimestamp('r.created_at')} AS "createdAt",
+  // Rooms and conversations in one statement; each row carries its fields as JSON.
+  const { rows } = await getDatabasePool().query<{ kind: 'room' | 'direct'; data: RoomRow | ConversationRow }>(
+    `SELECT 'room' AS kind, to_json(x) AS data FROM (
+       SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${utcTimestamp('r.created_at')} AS "createdAt",
               latest."lastMessage", ${isFavorite('f.room_id = r.id')}
        FROM chat_rooms r
        LEFT JOIN LATERAL (${latestMessage('m.room_id = r.id')}) latest ON true
-       WHERE r.id = ANY($1::bigint[])`,
-      [idsOf('room'), actor.id],
-    ),
-    pool.query<ConversationRow>(
-      `SELECT ${personColumns}, latest."lastMessage", ${isFavorite('f.conversation_id = c.id')}
+       WHERE r.id = ANY($1::bigint[])
+     ) x
+     UNION ALL
+     SELECT 'direct', to_json(x) FROM (
+       SELECT ${personColumns}, latest."lastMessage", ${isFavorite('f.conversation_id = c.id')}
        FROM direct_conversations c
        JOIN accounts a ON a.id = CASE WHEN c.first_account_id = $2 THEN c.second_account_id ELSE c.first_account_id END
        CROSS JOIN LATERAL (${latestMessage('m.conversation_id = c.id')}) latest
-       WHERE c.id = ANY($1::bigint[])`,
-      [idsOf('direct'), actor.id],
-    ),
-  ]);
+       WHERE c.id = ANY($3::bigint[])
+     ) x`,
+    [idsOf('room'), actor.id, idsOf('direct')],
+  );
+  const rooms = { rows: rows.filter((row) => row.kind === 'room').map((row) => row.data as RoomRow) };
+  const conversations = { rows: rows.filter((row) => row.kind === 'direct').map((row) => row.data as ConversationRow) };
   return sortChats([
     ...rooms.rows.map((room): ChatListEntry => ({ kind: 'room', ...room, name: roomLabel(language, room), access: roomAccess.get(room.id)! })),
     ...conversations.rows.map((row): ChatListEntry => ({

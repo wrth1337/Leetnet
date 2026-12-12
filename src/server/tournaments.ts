@@ -77,17 +77,12 @@ export async function readTournament(account: Actor, id: string): Promise<Tourna
   if (!row) return null;
   const canManage = canManageTournaments(account);
   // The reads do not depend on each other, except the candidates, which only captains and leaders get.
-  const [{ rows: entries }, { teams, myInvitations }, attempts, bracket] = await Promise.all([
-    pool.query<TournamentEntry>(
-      `SELECT e.id::text AS id, ${personColumns}, a.status = 'disabled' AS disabled
-       FROM tournament_entries e JOIN accounts a ON a.id = e.account_id
-       WHERE e.tournament_id = $1 ORDER BY e.registered_at, e.id`,
-      [id],
-    ),
+  const [{ soloEntries, ...bracket }, { teams, myInvitations }, attempts] = await Promise.all([
+    readBracket(account, id, canManage, row.drawnEntries, row.startedAt !== null),
     readTeams(account, id, canManage),
     row.format === 'leaderboard' ? readAttempts(id) : Promise.resolve([]),
-    readBracket(account, id, canManage, row.drawnEntries, row.startedAt !== null),
   ]);
+  const entries: TournamentEntry[] = soloEntries;
   const picksPeople = canManage || teams.some((team) => team.captainId === account.id);
   const candidates = picksPeople
     ? (await pool.query<TournamentPerson>(

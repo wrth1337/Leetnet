@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { summarizeCategory, type CatalogFile } from '../../src/domain/file-catalog';
 import { formatExactBytes } from '../../src/domain/file-size';
 import { describeProgress } from '../../src/domain/transfer-progress';
 
@@ -14,12 +13,7 @@ test('Die Fortschrittszeile nennt Stand, Geschwindigkeit und Restzeit, soweit be
   assert.equal(describeProgress('de', 1000, 1000, 400), '1,0 KB von 1,0 KB · 400 B/s');
 });
 
-test('Anzahl und Gesamtgröße einer Kategorie leiten sich aus ihren Dateien ab.', () => {
-  const file = (id: string, categoryId: string, sizeBytes: number): CatalogFile =>
-    ({ id, categoryId, sizeBytes, name: id, uploaderId: '1', uploader: 'Olga', uploadedAt: '', uploadedAtExact: '', mayChange: false, preview: false });
-  const files = [file('1', '1', 10), file('2', '2', 100), file('3', '1', 5)];
-  assert.deepEqual(summarizeCategory(files, '1'), { fileCount: 2, totalBytes: 15 });
-  assert.deepEqual(summarizeCategory(files, '3'), { fileCount: 0, totalBytes: 0 });
+test('Die genaue Größe nennt die Bytes.', () => {
   assert.equal(formatExactBytes('de', 19_812_345_678), '19.812.345.678 Bytes');
   assert.equal(formatExactBytes('de', 1), '1 Byte');
 });

@@ -9,6 +9,7 @@ import { formFailureLocation } from '@/domain/form-failure';
 import { textsFor, type Texts } from '@/domain/i18n/texts';
 import { loginLocation } from '@/domain/return-path';
 import { isFeatureEnabled, isPartEnabled } from '@/server/features';
+import { runInRequestScope } from '@/server/request-scope';
 
 export type SessionAccount = NonNullable<Awaited<ReturnType<typeof currentAccount>>>;
 
@@ -38,7 +39,12 @@ type Options = {
   part?: FeaturePartKey;
 };
 
-export async function withSignedInAccount(
+// Settings the request reads, such as the switched-off areas, are read once for all of its steps.
+export const withSignedInAccount = (
+  request: NextRequest, options: Options, work: (account: SessionAccount, texts: Texts) => Promise<Response | Failure>,
+): Promise<Response> => runInRequestScope(() => handleSignedIn(request, options, work));
+
+async function handleSignedIn(
   request: NextRequest,
   { log, failed, back, feature, part }: Options,
   work: (account: SessionAccount, texts: Texts) => Promise<Response | Failure>,

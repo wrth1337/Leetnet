@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { summarizeCategory, type VisibleCategory } from '@/domain/file-catalog';
+import type { VisibleCategory } from '@/domain/file-catalog';
 import { formatFileCount } from '@/domain/file-size';
 import { Button, ButtonLink } from '@/ui/components/button';
 import { EmptyState } from '@/ui/components/empty-state';
@@ -42,7 +42,7 @@ export function CategoryList({ isAdmin }: { isAdmin: boolean }) {
 function CategoryEntry({ category }: { category: VisibleCategory }) {
   const language = useLanguage();
   const t = useTexts().files;
-  const { files, openId } = useFiles();
+  const { openId } = useFiles();
   const pathname = usePathname();
   // While searching, the results of all categories are shown, so none of them is the open one.
   const searching = !!useSearchParams().get('q')?.trim();
@@ -57,7 +57,7 @@ function CategoryEntry({ category }: { category: VisibleCategory }) {
         <ReportOpening id={category.id} />
         <FilesIcon />
         <span className="files-category-name">{category.name}</span>
-        <span className="files-category-count">{formatFileCount(language, summarizeCategory(files, category.id).fileCount)}</span>
+        <span className="files-category-count">{formatFileCount(language, category.fileCount)}</span>
         {dropping && <span className="files-category-drop">{t.categories.dropHere(category.name)}</span>}
       </AppLink>
     </li>

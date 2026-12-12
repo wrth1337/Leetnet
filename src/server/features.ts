@@ -1,19 +1,15 @@
 import 'server-only';
-import { cache } from 'react';
 import { enabledFeatures, isFeatureKey, isPartActive, type FeatureKey, type FeaturePartKey } from '@/domain/features';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { getDatabasePool } from './database';
+import { readSetting } from './installation';
 import { publishToAll } from './realtime/hub';
 
 // Throws when the setting cannot be read, so a switched-off area never opens by accident.
-// Cached per page render; outside of one, every call asks the database.
-export const readEnabledFeatures = cache(async (): Promise<ReadonlySet<FeatureKey>> => {
-  const { rows: [installation] } = await getDatabasePool().query<{ disabled_features: string[] }>(
-    'SELECT disabled_features FROM installation WHERE singleton = true',
-  );
-  if (!installation) throw new Error('Installation has not been initialized.');
-  return enabledFeatures(installation.disabled_features);
-});
+// Read once per page render or route handler request; outside of one, every call asks the database.
+export async function readEnabledFeatures(): Promise<ReadonlySet<FeatureKey>> {
+  return enabledFeatures(await readSetting('disabledFeatures'));
+}
 
 // The one check "is this area switched on?" for pages, route handlers and Socket.IO.
 export async function isFeatureEnabled(feature: FeatureKey): Promise<boolean> {

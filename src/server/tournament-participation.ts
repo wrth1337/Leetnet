@@ -15,22 +15,23 @@ import { textsFor } from '@/domain/i18n/texts';
 
 // `ongoing` leaves out what is cancelled or finished.
 async function readParticipations(accountId: string, ongoing = false): Promise<Participation[]> {
-  const pool = getDatabasePool();
-  const { rows } = await pool.query<TournamentRow>(`${selectTournaments} ORDER BY t.starts_at, t.id`, [accountId]);
-  const joined = rows.filter((row) => row.joined && !(ongoing && (row.cancelledAt || row.finished)));
+  // Only what the account takes part in is read, with the name of its team.
+  const { rows: joined } = await getDatabasePool().query<TournamentRow & { teamName: string | null }>(
+    `SELECT sel.*, (
+       SELECT team.name FROM tournament_team_members m JOIN tournament_teams team ON team.id = m.team_id
+       WHERE m.tournament_id = sel.id::bigint AND m.account_id = $1) AS "teamName"
+     FROM (${selectTournaments}) sel
+     WHERE sel.joined AND (NOT $2::boolean OR (sel."cancelledAt" IS NULL AND NOT sel.finished))
+     ORDER BY sel."startsAt", sel.id::bigint`,
+    [accountId, ongoing],
+  );
   if (joined.length === 0) return [];
-  const [brackets, attempts, { rows: teams }] = await Promise.all([
+  const [brackets, attempts] = await Promise.all([
     readBrackets(
       { id: accountId }, joined.map((row) => ({ id: row.id, drawnEntries: row.drawnEntries, started: row.startedAt !== null })),
       false,
     ),
     readAttemptsOf(joined.filter((row) => row.format === 'leaderboard').map((row) => row.id)),
-    pool.query<{ tournamentId: string; name: string }>(
-      `SELECT m.tournament_id::text AS "tournamentId", team.name
-       FROM tournament_team_members m JOIN tournament_teams team ON team.id = m.team_id
-       WHERE m.account_id = $1`,
-      [accountId],
-    ),
   ]);
   return joined.map((row) => {
     const { competitors, matches, roundTimes } = brackets.get(row.id)!;
@@ -41,7 +42,7 @@ async function readParticipations(accountId: string, ongoing = false): Promise<P
       scoring: row.scoring,
       attempts: attempts.get(row.id) ?? [],
       competitors, matches, roundTimes,
-      teamName: teams.find((team) => team.tournamentId === row.id)?.name ?? null,
+      teamName: row.teamName,
     };
   });
 }

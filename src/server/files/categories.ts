@@ -27,12 +27,15 @@ export type ManagedCategory = {
 };
 
 // In the order admins set; also the base of the catalogue, which filters by right.
-export async function listCategories(): Promise<ManagedCategory[]> {
+// `counts: false` leaves the numbers out (zero) and does not read the files, for callers that only need the grants.
+export async function listCategories({ counts = true } = {}): Promise<ManagedCategory[]> {
   const { rows } = await getDatabasePool().query<Omit<ManagedCategory, 'totalBytes'> & { totalBytes: string }>(
-    `SELECT c.id::text AS id, c.name, count(f.id)::int AS "fileCount",
-            COALESCE(sum(f.size_bytes), 0)::text AS "totalBytes", ${selectGrantsOf('c.id')} AS grants
-     FROM file_categories c LEFT JOIN files f ON f.category_id = c.id
-     GROUP BY c.id ORDER BY c.position, c.id`,
+    `SELECT c.id::text AS id, c.name, ${counts
+      ? `(SELECT count(*)::int FROM files f WHERE f.category_id = c.id)`
+      : '0'} AS "fileCount",
+            ${counts ? `(SELECT COALESCE(sum(f.size_bytes), 0)::text FROM files f WHERE f.category_id = c.id)` : "'0'"} AS "totalBytes",
+            ${selectGrantsOf('c.id')} AS grants
+     FROM file_categories c ORDER BY c.position, c.id`,
   );
   return rows.map((row) => ({ ...row, totalBytes: Number(row.totalBytes) }));
 }

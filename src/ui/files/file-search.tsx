@@ -1,13 +1,12 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
-import { searchFiles } from '@/domain/file-catalog';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EmptyState } from '@/ui/components/empty-state';
 import { SearchField } from '@/ui/components/search-field';
 import { useTexts } from '@/ui/i18n/language-provider';
 import { Column, LoadFailed } from './category-content';
-import { FileTable } from './file-table';
+import { FileResults } from './file-results';
 import { useFiles } from './files-context';
 
 // The search lives in the address (?q=…), so that reloading and going back keep it.
@@ -27,7 +26,7 @@ export function FileSearchField() {
 
   function search(value: string) {
     setText(value);
-    // Replaced, not pushed: typing must not fill the history. The server is not asked again.
+    // Replaced, not pushed: typing must not fill the history. The list asks the server again for what was typed.
     window.history.replaceState(null, '', value ? `${pathname}?${new URLSearchParams({ q: value })}` : pathname);
   }
 
@@ -48,10 +47,17 @@ export function SearchOrCategory({ children }: { children: ReactNode }) {
   return query ? <SearchResults query={query} /> : children;
 }
 
+// The server is asked once typing pauses, not for every key.
+const searchDelayMs = 250;
+
 function SearchResults({ query }: { query: string }) {
   const t = useTexts().files;
-  const { categories, files } = useFiles();
-  const found = searchFiles(files, query);
+  const { categories } = useFiles();
+  const [settled, setSettled] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(query), searchDelayMs);
+    return () => clearTimeout(timer);
+  }, [query]);
   return (
     <Column narrowView="search">
       <div className="files-head">
@@ -61,13 +67,10 @@ function SearchResults({ query }: { query: string }) {
       </div>
       {categories === null
         ? <LoadFailed />
-        : found.length === 0
-          ? <EmptyState role="status" className="files-empty">{t.search.none(query)}</EmptyState>
-          : (
-            <div className="files-scroll">
-              <FileTable key={query} caption={t.search.results(query)} files={found} categories={categories} />
-            </div>
-          )}
+        : (
+          <FileResults key={settled} caption={t.search.results(settled)} source={{ search: settled }} categories={categories}
+            empty={<EmptyState role="status" className="files-empty">{t.search.none(settled)}</EmptyState>} />
+        )}
     </Column>
   );
 }

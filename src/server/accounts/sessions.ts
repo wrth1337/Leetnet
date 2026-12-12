@@ -1,7 +1,7 @@
 import 'server-only';
 import type pg from 'pg';
 import { createHash, randomBytes } from 'node:crypto';
-import { getDatabasePool } from '../database';
+import { getDatabasePool, utcTimestamp } from '../database';
 import { selectGroupsWithGrants, type GroupWithGrants } from '../groups';
 import { maximumPasswordLength } from '@/domain/credentials';
 import type { Language } from '@/domain/i18n/languages';
@@ -25,7 +25,10 @@ type SessionAccount = {
   // null: no choice of its own, the cookie and the browser decide.
   language: Language | null;
   notificationSound: boolean;
-  groups: GroupWithGrants[];
+  // Chats count only what arrived after this time as unread for the account.
+  readBaselineAt: string;
+  // `joinedAt`: since when the account is a member, which decides from when it reads a room.
+  groups: (GroupWithGrants & { joinedAt: string })[];
 };
 
 // The session token from a raw Cookie header, for entries that run before Next.js.
@@ -82,7 +85,7 @@ const accountGroups = `
   to_json(ARRAY(
     SELECT member_group
     FROM (
-      ${selectGroupsWithGrants}
+      ${selectGroupsWithGrants(`, ${utcTimestamp('m.joined_at')} AS "joinedAt"`)}
       JOIN group_memberships m ON m.group_id = g.id
       WHERE m.account_id = a.id ORDER BY g.name, g.id
     ) AS member_group
@@ -92,25 +95,23 @@ export async function readSession(token: string | undefined): Promise<SessionAcc
   const tokenHash = readTokenHash(token);
   if (!tokenHash) return null;
 
-  const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
-    `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
-            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
-            a.notification_sound AS "notificationSound", ${accountGroups}
+  // One statement: a session that is due is renewed in the same round trip. An expired or revoked one stays gone,
+  // and the renewal does not change what the SELECT below sees.
+  const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null }>(
+    `WITH renewal AS (
+       UPDATE sessions s SET expires_at = CURRENT_TIMESTAMP + make_interval(secs => $3)
+       FROM accounts a
+       WHERE s.token_hash = $1 AND a.id = s.account_id AND ${usableSession}
+         AND s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2)
+     )
+     SELECT a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
+            a.notification_sound AS "notificationSound", ${utcTimestamp('a.read_baseline_at')} AS "readBaselineAt",
+            ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND ${usableSession}`,
-    [tokenHash, sessionMaxAge - sessionRenewInterval],
+    [tokenHash, sessionMaxAge - sessionRenewInterval, sessionMaxAge],
   );
-  if (!row) return null;
-  const { renewDue, ...account } = row;
-  if (renewDue) {
-    // A session that expired or was revoked in the meantime stays gone.
-    await getDatabasePool().query(
-      `UPDATE sessions SET expires_at = CURRENT_TIMESTAMP + make_interval(secs => $2)
-       WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP`,
-      [tokenHash, sessionMaxAge],
-    );
-  }
-  return { ...account, skin: resolveSkin(account.skin) };
+  return row ? { ...row, skin: resolveSkin(row.skin) } : null;
 }
 
 // The accounts behind many sessions in one query, keyed by token; a token without a usable session is missing.

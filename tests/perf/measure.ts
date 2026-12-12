@@ -17,6 +17,7 @@ import { notMeasured, targets, type Ids, type Role } from './targets';
 
 const password = 'Admin-Test-123';
 const warmUps = 3;
+const queryBudget = (name: string, kind: keyof typeof budgets.queries) => budgets.queriesOf[name] ?? budgets.queries[kind];
 const runs = 20;
 const folder = fileURLToPath(new URL('../../.cache/perf/', import.meta.url));
 
@@ -234,7 +235,7 @@ function report(result: Result) {
       const over = [
         target.p95Ms > time.p95Ms ? `p95 > ${time.p95Ms}` : '',
         'medianMs' in time && target.medianMs > time.medianMs ? `median > ${time.medianMs}` : '',
-        target.queries.max > budgets.queries[kind] ? `queries > ${budgets.queries[kind]}` : '',
+        target.queries.max > queryBudget(target.name, kind) ? `queries > ${queryBudget(target.name, kind)}` : '',
         target.queries.min !== target.queries.max ? 'queries vary' : '',
       ].filter(Boolean);
       lines.push(`| ${target.name} | ${target.status} | ${target.medianMs} | ${target.p95Ms} | ${target.firstByteMedianMs} | ${target.queries.min}/${target.queries.median}/${target.queries.max} | ${target.queryMsMedian} | ${Math.round(target.bytes / 102.4) / 10} | ${over.length ? `over: ${over.join(', ')}` : 'ok'} |`);

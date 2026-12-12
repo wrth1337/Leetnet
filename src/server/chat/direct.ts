@@ -40,11 +40,16 @@ export async function loadDirectChat(
 ): Promise<DirectChat | 'self' | null> {
   if (!isEntityId(accountId)) return null;
   if (accountId === actor.id) return 'self';
-  const { rows: [partner] } = await db.query<PersonRow>(
-    `SELECT ${personColumns} FROM accounts a WHERE a.id = $1 ${lock ? 'FOR SHARE' : ''}`, [accountId],
+  // The partner and their conversation with the actor in one statement.
+  const { rows: [partner] } = await db.query<PersonRow & { conversationId: string | null }>(
+    `SELECT ${personColumns}, (
+       SELECT c.id::text FROM direct_conversations c
+       WHERE c.first_account_id = LEAST(a.id, $2::bigint) AND c.second_account_id = GREATEST(a.id, $2::bigint)
+     ) AS "conversationId"
+     FROM accounts a WHERE a.id = $1 ${lock ? 'FOR SHARE OF a' : ''}`, [accountId, actor.id],
   );
   if (!partner) return null;
-  const conversationId = await findConversationId(db, actor.id, partner.id);
+  const { conversationId } = partner;
   const access = partnerChatAccess(actor, partner, conversationId !== null);
   return access === 'none' ? null : { partner: toPerson(partner), conversationId, access };
 }

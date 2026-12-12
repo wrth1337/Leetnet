@@ -26,13 +26,14 @@ export const defaultNameSql = (groupId: string, flag: string) => `CASE
   WHEN ${isAdminGroupSql(groupId)} THEN 'admin'
   ELSE 'participants' END`;
 
-export const selectGroupsWithGrants = `
+// `extraColumns`: more select items, each starting with a comma, for a query that joins more tables to `g`.
+export const selectGroupsWithGrants = (extraColumns = '') => `
   SELECT g.id::text AS id, g.name, g.color, ${defaultNameSql('g.id', 'g.default_name')} AS "defaultName",
          ARRAY(
            SELECT action_key FROM group_grants
            WHERE group_id = g.id ORDER BY action_key
          ) AS "grantedActions",
-         ${isAdminGroupSql('g.id')} AS "isAdminGroup"
+         ${isAdminGroupSql('g.id')} AS "isAdminGroup"${extraColumns}
   FROM groups AS g`;
 
 // What it takes to show a group as a chip.

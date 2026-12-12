@@ -209,6 +209,8 @@ export const adminContent = {
     activeEmpty: 'Es gibt keine aktive Ankündigung.',
     withdrawn: 'Zurückgenommen',
     withdrawnEmpty: 'Es gibt keine zurückgenommene Ankündigung.',
+    showMore: (next: number, left: number) => `${next} weitere anzeigen (${left} ausgeblendet)`,
+    loadMoreFailed: 'Weitere Ankündigungen konnten nicht geladen werden.',
     columnTitle: 'Titel',
     audience: 'Sichtbar für',
     author: 'Autor',

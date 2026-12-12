@@ -13,7 +13,7 @@ import {
   knockoutStartProblem, settleTournament, type Course, type Override, type SettledMatch,
 } from '@/domain/tournament-corrections';
 import { assignGroups, hasGroups, knockoutSize, roundRobinSchedule, timedRoundKeys } from '@/domain/tournament-groups';
-import { parseRevision, reportChangedSince, type MatchReport } from '@/domain/tournament-results';
+import { parseRevision, reportChangedSince } from '@/domain/tournament-results';
 import {
   canManageTournaments, hasStarted, type Competitor, type TournamentDetail, type TournamentMatch,
   type TournamentPerson,
@@ -36,75 +36,97 @@ type Bracket = Pick<TournamentDetail, 'roundTimes' | 'competitors' | 'matches' |
 
 type BracketSource = { id: string; drawnEntries: number | null; started: boolean };
 
-// Rows of a query over several tournaments, by tournament.
-function groupByTournament<Row extends { tournamentId: string }>(rows: readonly Row[]): Map<string, Row[]> {
-  const grouped = new Map<string, Row[]>();
-  for (const row of rows) {
-    const group = grouped.get(row.tournamentId);
-    if (group) group.push(row);
-    else grouped.set(row.tournamentId, [row]);
-  }
-  return grouped;
-}
+type PlayerJson = TournamentPerson & { disabled: boolean };
 
-// Everything the bracket shows, for several tournaments with five queries in all. The seeding is the leaders' preview
-// until the start.
+type EntryJson = {
+  id: string; seed: number | null; group: number | null; name: string; actorId: string; withdrawn: boolean;
+  withdrawnInGroups: boolean; solo: boolean; players: PlayerJson[];
+};
+
+type ReportJson = {
+  side: Side; homeScore: number; awayScore: number; revision: number; reportedAt: string;
+  reporter: { id: string; nickname: string };
+  dispute: { by: { id: string; nickname: string }; at: string; reason: string | null } | null;
+};
+
+type MatchJson = MatchRow & {
+  decidedAt: string | null; decidedBy: { id: string; nickname: string } | null; report: ReportJson | null;
+};
+
+// JSON spells timestamps in its own way.
+const isoTime = (time: string) => new Date(time).toISOString();
+
+// The entries of a tournament `t`, each with its players: the account of a single entry, or the members of its team.
+const entriesSql = `coalesce((
+  SELECT json_agg(json_build_object(
+    'id', e.id::text, 'seed', e.seed, 'group', e.group_number, 'name', coalesce(team.name, a.nickname),
+    'actorId', coalesce(e.account_id, team.captain_id)::text, 'withdrawn', e.withdrawn_at IS NOT NULL,
+    'withdrawnInGroups', ${withdrawnInGroupsSql('e', 't')}, 'solo', e.account_id IS NOT NULL,
+    'players', (
+      SELECT coalesce(json_agg(json_build_object(
+        'accountId', p.id::text, 'nickname', p.nickname, 'firstName', p.first_name, 'lastName', p.last_name,
+        'seat', p.seat, 'disabled', p.status = 'disabled') ORDER BY p.joined_at NULLS LAST, p.id), '[]')
+      FROM (
+        SELECT x.id, x.nickname, x.first_name, x.last_name, x.seat, x.status, NULL::timestamptz AS joined_at
+        FROM accounts x WHERE x.id = e.account_id
+        UNION ALL
+        SELECT x.id, x.nickname, x.first_name, x.last_name, x.seat, x.status, m.joined_at
+        FROM tournament_team_members m JOIN accounts x ON x.id = m.account_id WHERE m.team_id = e.team_id
+      ) p)
+  ) ORDER BY e.registered_at, e.id)
+  FROM tournament_entries e
+  LEFT JOIN accounts a ON a.id = e.account_id
+  LEFT JOIN tournament_teams team ON team.id = e.team_id
+  WHERE e.tournament_id = t.id), '[]')`;
+
+// The matches of a tournament `t` with their reports, in the order the bracket shows them.
+const matchesSql = `coalesce((
+  SELECT json_agg(json_build_object(
+    'id', m.id::text, 'round', m.round, 'position', m.position, 'thirdPlace', m.third_place,
+    'group', m.group_number, 'homeEntryId', m.home_entry_id::text, 'awayEntryId', m.away_entry_id::text,
+    'homeScore', m.home_score, 'awayScore', m.away_score, 'walkover', m.walkover, 'decidedAt', m.decided_at,
+    'decidedBy', CASE WHEN d.id IS NULL THEN NULL ELSE json_build_object('id', d.id::text, 'nickname', d.nickname) END,
+    'report', (
+      SELECT json_build_object(
+        'side', r.side, 'homeScore', r.home_score, 'awayScore', r.away_score, 'revision', r.revision,
+        'reportedAt', r.reported_at, 'reporter', json_build_object('id', reporter.id::text, 'nickname', reporter.nickname),
+        'dispute', CASE WHEN r.disputed_at IS NULL THEN NULL ELSE json_build_object(
+          'by', json_build_object('id', disputer.id::text, 'nickname', disputer.nickname),
+          'at', r.disputed_at, 'reason', r.dispute_reason) END)
+      FROM tournament_match_reports r
+      JOIN accounts reporter ON reporter.id = r.reported_by
+      LEFT JOIN accounts disputer ON disputer.id = r.disputed_by
+      WHERE r.match_id = m.id)
+  ) ORDER BY m.round, m.third_place DESC, m.position)
+  FROM tournament_matches m LEFT JOIN accounts d ON d.id = m.decided_by
+  WHERE m.tournament_id = t.id), '[]')`;
+
+type Brackets = Map<string, Bracket & {
+  // The accounts that entered alone, in the order of their registration; empty for a team tournament.
+  soloEntries: (TournamentPerson & { id: string; disabled: boolean })[];
+}>;
+
+// Everything the bracket shows, for several tournaments with one query: entries with their players, matches with
+// their reports and the times of the rounds. The seeding is the leaders' preview until the start.
 export async function readBrackets(
   viewer: { id: string }, sources: readonly BracketSource[], canManage: boolean,
-): Promise<Map<string, Bracket>> {
+): Promise<Brackets> {
   if (sources.length === 0) return new Map();
-  const pool = getDatabasePool();
-  const ids = sources.map((source) => source.id);
-  const [{ rows: entryRows }, { rows: playerRows }, { rows: matchRows }, reports, { rows: timeRows }] = await Promise.all([
-    pool.query<{
-      tournamentId: string; id: string; seed: number | null; name: string; actorId: string; withdrawn: boolean;
-      withdrawnInGroups: boolean; group: number | null;
-    }>(
-      `SELECT e.tournament_id::text AS "tournamentId", e.id::text AS id, e.seed, e.group_number AS "group",
-         coalesce(team.name, a.nickname) AS name,
-         coalesce(e.account_id, team.captain_id)::text AS "actorId", e.withdrawn_at IS NOT NULL AS withdrawn,
-         ${withdrawnInGroupsSql('e', 't')} AS "withdrawnInGroups"
-       FROM tournament_entries e
-       JOIN tournaments t ON t.id = e.tournament_id
-       LEFT JOIN accounts a ON a.id = e.account_id
-       LEFT JOIN tournament_teams team ON team.id = e.team_id
-       WHERE e.tournament_id = ANY($1::bigint[]) ORDER BY e.registered_at, e.id`,
-      [ids],
-    ),
-    pool.query<TournamentPerson & { tournamentId: string; entryId: string }>(
-      `SELECT e.tournament_id::text AS "tournamentId", e.id::text AS "entryId", a.id::text AS "accountId", a.nickname,
-         a.first_name AS "firstName", a.last_name AS "lastName", a.seat
-       FROM tournament_entries e
-       LEFT JOIN tournament_team_members m ON m.team_id = e.team_id
-       JOIN accounts a ON a.id = coalesce(e.account_id, m.account_id)
-       WHERE e.tournament_id = ANY($1::bigint[]) ORDER BY m.joined_at, a.id`,
-      [ids],
-    ),
-    pool.query<MatchRow & { tournamentId: string; decidedAt: Date | null; deciderId: string | null; decider: string | null }>(
-      `SELECT m.tournament_id::text AS "tournamentId", ${matchColumns}, m.decided_at AS "decidedAt",
-         a.id::text AS "deciderId", a.nickname AS decider
-       FROM tournament_matches m LEFT JOIN accounts a ON a.id = m.decided_by
-       WHERE m.tournament_id = ANY($1::bigint[]) ORDER BY m.round, m.third_place DESC, m.position`,
-      [ids],
-    ),
-    readReports(ids),
-    pool.query<{ tournamentId: string; key: RoundKey; startsAt: Date }>(
-      `SELECT tournament_id::text AS "tournamentId", round_key AS key, starts_at AS "startsAt"
-       FROM tournament_round_times WHERE tournament_id = ANY($1::bigint[])`,
-      [ids],
-    ),
-  ]);
-  const entriesOf = groupByTournament(entryRows);
-  const playersOf = groupByTournament(playerRows);
-  const matchesOf = groupByTournament(matchRows);
-  const timesOf = groupByTournament(timeRows);
+  const { rows } = await getDatabasePool().query<{
+    tournamentId: string; entries: EntryJson[]; matches: MatchJson[]; roundTimes: Partial<Record<RoundKey, string>>;
+  }>(
+    `SELECT t.id::text AS "tournamentId", ${entriesSql} AS entries, ${matchesSql} AS matches,
+       coalesce((SELECT json_object_agg(r.round_key, r.starts_at) FROM tournament_round_times r
+                 WHERE r.tournament_id = t.id), '{}') AS "roundTimes"
+     FROM tournaments t WHERE t.id = ANY($1::bigint[])`,
+    [sources.map((source) => source.id)],
+  );
+  const loaded = new Map(rows.map((row) => [row.tournamentId, row]));
   return new Map(sources.map(({ id, drawnEntries, started }) => {
-    const entries = entriesOf.get(id) ?? [];
-    const players = playersOf.get(id) ?? [];
+    // A tournament deleted since the caller listed it has nothing left to show.
+    const { entries, matches, roundTimes } = loaded.get(id) ?? { entries: [], matches: [], roundTimes: {} };
     const competitors: Competitor[] = entries.map((entry) => {
-      const members = players
-        .filter((player) => player.entryId === entry.id)
-        .map(({ accountId, nickname, firstName, lastName, seat }) => ({ accountId, nickname, firstName, lastName, seat }));
+      const members = entry.players.map(({ accountId, nickname, firstName, lastName, seat }) => ({ accountId, nickname, firstName, lastName, seat }));
       return {
         entryId: entry.id, name: entry.name, actorId: entry.actorId, withdrawn: entry.withdrawn,
         withdrawnInGroups: entry.withdrawnInGroups, group: entry.group,
@@ -116,52 +138,28 @@ export async function readBrackets(
     const seeding = canManage && !started ? currentSeeding(entries, drawnEntries) : null;
     return [id, {
       competitors,
-      matches: (matchesOf.get(id) ?? []).map(({ tournamentId, decidedAt, deciderId, decider, ...match }) => ({
-        // The tournament is known from where the row was grouped.
-        ...(void tournamentId, match),
-        report: reports.get(match.id) ?? null,
-        decidedAt: decidedAt?.toISOString() ?? null,
-        decidedBy: deciderId ? { id: deciderId, nickname: decider! } : null,
+      matches: matches.map(({ decidedAt, report, ...match }): TournamentMatch => ({
+        ...match,
+        report: report && {
+          ...report,
+          reportedAt: isoTime(report.reportedAt),
+          dispute: report.dispute && { ...report.dispute, at: isoTime(report.dispute.at) },
+        },
+        decidedAt: decidedAt && isoTime(decidedAt),
       })),
-      roundTimes: Object.fromEntries((timesOf.get(id) ?? []).map((time) => [time.key, time.startsAt.toISOString()])),
+      roundTimes: Object.fromEntries(Object.entries(roundTimes).map(([key, time]) => [key, isoTime(time!)])),
       seeding,
       seedingOutdated: canManage && !started && drawnEntries !== null && !seeding,
+      soloEntries: entries.filter((entry) => entry.solo).map(({ id: entryId, players: [player] }) => ({ id: entryId, ...player! })),
     }];
   }));
 }
 
 export async function readBracket(
   viewer: { id: string }, tournamentId: string, canManage: boolean, drawnEntries: number | null, started: boolean,
-): Promise<Bracket> {
+) {
   const brackets = await readBrackets(viewer, [{ id: tournamentId, drawnEntries, started }], canManage);
   return brackets.get(tournamentId)!;
-}
-
-// The reports of tournaments, by match.
-async function readReports(tournamentIds: readonly string[]): Promise<Map<string, MatchReport>> {
-  const { rows } = await getDatabasePool().query<{
-    matchId: string; side: Side; homeScore: number; awayScore: number; revision: number; reportedAt: Date;
-    reporterId: string; reporter: string;
-    disputedAt: Date | null; disputerId: string | null; disputer: string | null; reason: string | null;
-  }>(
-    `SELECT r.match_id::text AS "matchId", r.side, r.home_score AS "homeScore", r.away_score AS "awayScore",
-       r.revision, r.reported_at AS "reportedAt", a.id::text AS "reporterId", a.nickname AS reporter,
-       r.disputed_at AS "disputedAt", d.id::text AS "disputerId", d.nickname AS disputer, r.dispute_reason AS reason
-     FROM tournament_match_reports r
-     JOIN tournament_matches m ON m.id = r.match_id
-     JOIN accounts a ON a.id = r.reported_by
-     LEFT JOIN accounts d ON d.id = r.disputed_by
-     WHERE m.tournament_id = ANY($1::bigint[])`,
-    [tournamentIds],
-  );
-  return new Map(rows.map((row) => [row.matchId, {
-    side: row.side, homeScore: row.homeScore, awayScore: row.awayScore, revision: row.revision,
-    reporter: { id: row.reporterId, nickname: row.reporter },
-    reportedAt: row.reportedAt.toISOString(),
-    dispute: row.disputedAt
-      ? { by: { id: row.disputerId!, nickname: row.disputer! }, at: row.disputedAt.toISOString(), reason: row.reason }
-      : null,
-  }]));
 }
 
 // A change only leaders make.

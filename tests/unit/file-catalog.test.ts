@@ -2,40 +2,37 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { categoryGrantChanges } from '../../src/domain/category-grants';
 import {
-  defaultFileSort, hasPreview, searchFiles, sortFiles, toggledFileSort, type CatalogFile,
+  containsPattern, defaultFileSort, filesPerView, hasPreview, maxFilesPerRequest, parseFileListQuery, toggledFileSort,
 } from '../../src/domain/file-catalog';
 import { canMoveFile } from '../../src/domain/file-permissions';
 
-const file = (name: string, sizeBytes: number, uploader: string, uploadedAt: string): CatalogFile => ({
-  uploaderId: '1',
-  id: name, categoryId: '1', name, sizeBytes, uploader, uploadedAt, uploadedAtExact: '', mayChange: false, preview: false,
+const params = (query: string) => new URLSearchParams(query);
+
+test('Die Anfrage an die Dateiliste hat Standardwerte und lehnt Unbekanntes ab.', () => {
+  assert.deepEqual(parseFileListQuery(params('category=7')), {
+    categoryId: '7', search: '', sort: defaultFileSort, limit: filesPerView, after: null,
+  });
+  assert.deepEqual(parseFileListQuery(params('q=%20patch%20&sort=size&dir=asc&limit=500&after=abc')), {
+    categoryId: null, search: 'patch', sort: { key: 'size', direction: 'asc' }, limit: 500, after: 'abc',
+  });
+  // Neither a category nor a search, a foreign id, an unknown sort, a limit out of range.
+  for (const query of ['', 'q=%20', 'category=0', 'category=a', 'category=1&sort=path', 'category=1&dir=up', 'category=1&limit=0',
+    `category=1&limit=${maxFilesPerRequest + 1}`, 'category=1&limit=1.5', `q=${'x'.repeat(201)}`]) {
+    assert.equal(parseFileListQuery(params(query)), null, query);
+  }
 });
 
-const files = [
-  file('patch 10.zip', 30, 'Olga', '2026-01-02T10:00:00.000Z'),
-  file('Patch 2.zip', 10, 'berta', '2026-01-03T10:00:00.000Z'),
-  file('Übersicht.png', 20, 'Anna', '2026-01-02T10:00:00.000Z'),
-];
-const names = (list: CatalogFile[]) => list.map(({ name }) => name);
-
-test('Standard ist der Zeitpunkt absteigend; bei Gleichstand entscheidet der Name.', () => {
-  assert.deepEqual(names(sortFiles(files, defaultFileSort)), ['Patch 2.zip', 'patch 10.zip', 'Übersicht.png']);
+test('Die Suche behandelt Platzhalter und Maskierung als gewöhnliche Zeichen.', () => {
+  assert.equal(containsPattern('patch'), '%patch%');
+  assert.equal(containsPattern('100%_fertig\\'), '%100\\%\\_fertig\\\\%');
 });
 
-test('Sortiert nach Name, Größe und Uploader; ein zweiter Klick kehrt die Richtung um.', () => {
+test('Ein zweiter Klick auf die sortierte Spalte kehrt die Richtung um.', () => {
   const byName = toggledFileSort(defaultFileSort, 'name');
   assert.deepEqual(byName, { key: 'name', direction: 'asc' });
-  assert.deepEqual(names(sortFiles(files, byName)), ['Patch 2.zip', 'patch 10.zip', 'Übersicht.png']);
-  assert.deepEqual(names(sortFiles(files, toggledFileSort(byName, 'name'))), ['Übersicht.png', 'patch 10.zip', 'Patch 2.zip']);
-  assert.deepEqual(names(sortFiles(files, { key: 'size', direction: 'asc' })), ['Patch 2.zip', 'Übersicht.png', 'patch 10.zip']);
-  assert.deepEqual(names(sortFiles(files, { key: 'uploader', direction: 'asc' })), ['Übersicht.png', 'Patch 2.zip', 'patch 10.zip']);
+  assert.deepEqual(toggledFileSort(byName, 'name'), { key: 'name', direction: 'desc' });
   assert.deepEqual(toggledFileSort(byName, 'uploadedAt'), defaultFileSort);
-});
-
-test('Die Suche findet Teilstrings ohne Unterscheidung von Groß- und Kleinschreibung.', () => {
-  assert.deepEqual(names(searchFiles(files, ' PATCH ')), ['patch 10.zip', 'Patch 2.zip']);
-  assert.deepEqual(names(searchFiles(files, 'übers')), ['Übersicht.png']);
-  assert.deepEqual(searchFiles(files, 'fehlt'), []);
+  assert.deepEqual(toggledFileSort(defaultFileSort, 'uploadedAt'), { key: 'uploadedAt', direction: 'asc' });
 });
 
 test('Eine Vorschau haben nur Rasterbilder bis zur Grenze.', () => {

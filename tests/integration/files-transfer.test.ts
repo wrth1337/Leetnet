@@ -308,9 +308,12 @@ test('Der Katalog und die Dateilinks folgen der aktuellen Freigabe; hochladen ka
     return response.status;
   }));
 
+  // The page names the category and its numbers; the files come from the list, without storage keys.
   const page = await (await get(`/files/categories/${categoryId}`)).text();
-  for (const text of ['Karte.png', 'Patch.zip', '1,2 KB', '2,5 KB', 'Nur herunterladen']) assert.ok(page.includes(text), text);
-  for (const key of (await sql('SELECT storage_key FROM files')).split('\n')) assert.ok(!page.includes(key), 'storage key');
+  for (const text of ['Nur herunterladen', '2 Dateien']) assert.ok(page.includes(text), text);
+  const listed = await (await get(`/files/list?category=${categoryId}`)).text();
+  for (const text of ['Karte.png', 'Patch.zip', '"sizeBytes":1200', '"sizeBytes":2500']) assert.ok(listed.includes(text), text);
+  for (const key of (await sql('SELECT storage_key FROM files')).split('\n')) assert.ok(!listed.includes(key) && !page.includes(key), 'storage key');
 
   // Download only: no new upload and no chunk into someone else's upload.
   assert.equal((await tina.create('Nein.zip', 1)).status, 403);

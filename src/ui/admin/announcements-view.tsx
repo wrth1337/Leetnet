@@ -21,8 +21,11 @@ type AnnouncementRow = DialogAnnouncement & {
   authorName: string; updatedAt: string; withdrawn: boolean; audience: { id: string; name: string; color: GroupColor }[];
 };
 
+// A page of one status; `next` is the mark of the following one, null at the end.
+type Page = { rows: readonly AnnouncementRow[]; next: string | null };
+
 export function AnnouncementsView({ announcements, changeStatus, failure }: {
-  announcements: readonly AnnouncementRow[] | null;
+  announcements: { active: Page; withdrawn: Page; counts: { active: number; withdrawn: number } } | null;
   changeStatus?: 'saved';
   failure?: FormFailureCode;
 }) {
@@ -34,7 +37,7 @@ export function AnnouncementsView({ announcements, changeStatus, failure }: {
 
   return (
     <>
-      <AdminHeader view="announcements" count={announcements?.length}
+      <AdminHeader view="announcements" count={announcements ? announcements.counts.active + announcements.counts.withdrawn : undefined}
         action={locked
           ? <Button variant="primary" type="button" disabled>{texts.create}</Button>
           : <ButtonLink variant="primary" href="/admin/announcements/new">{texts.create}</ButtonLink>} />
@@ -45,9 +48,9 @@ export function AnnouncementsView({ announcements, changeStatus, failure }: {
       ) : (
         <>
           <AnnouncementTable locked={locked} id="admin-announcements-active" title={texts.active} empty={texts.activeEmpty}
-            rows={announcements.filter((item) => !item.withdrawn)} onDelete={setDeleting} />
+            status="active" first={announcements.active} total={announcements.counts.active} onDelete={setDeleting} />
           <AnnouncementTable locked={locked} id="admin-announcements-withdrawn" title={texts.withdrawn} empty={texts.withdrawnEmpty}
-            rows={announcements.filter((item) => item.withdrawn)} onDelete={setDeleting} />
+            status="withdrawn" first={announcements.withdrawn} total={announcements.counts.withdrawn} onDelete={setDeleting} />
         </>
       )}
       <DeleteAnnouncementDialog announcement={deleting} onClose={() => setDeleting(null)} onChanged={() => router.refresh()} />
@@ -55,11 +58,37 @@ export function AnnouncementsView({ announcements, changeStatus, failure }: {
   );
 }
 
-function AnnouncementTable({ id, title, empty, rows, locked, onDelete }: {
+function AnnouncementTable({ id, title, empty, status, first, total, locked, onDelete }: {
   locked: boolean;
-  id: string; title: string; empty: string; rows: readonly AnnouncementRow[]; onDelete: (item: DialogAnnouncement) => void;
+  id: string; title: string; empty: string; status: 'active' | 'withdrawn'; first: Page; total: number;
+  onDelete: (item: DialogAnnouncement) => void;
 }) {
   const texts = useTexts().adminContent.announcements;
+  // The page shows the first rows; the following ones are loaded here and added. A changed first page (after a
+  // refresh) starts over.
+  const [loaded, setLoaded] = useState<{ source: Page; rows: AnnouncementRow[]; next: string | null }>({ source: first, rows: [], next: first.next });
+  if (loaded.source !== first) setLoaded({ source: first, rows: [], next: first.next });
+  const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const rows = [...first.rows, ...loaded.rows.filter((row) => !first.rows.some((known) => known.id === row.id))];
+
+  async function showMore() {
+    if (!loaded.next) return;
+    setState('loading');
+    try {
+      const response = await fetch(`/admin/api/announcements?${new URLSearchParams({ status, after: loaded.next })}`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) {
+        await response.arrayBuffer().catch(() => null);
+        throw new Error(`The announcements answered ${response.status}.`);
+      }
+      const page = await response.json() as Page;
+      setLoaded((previous) => ({ ...previous, rows: [...previous.rows, ...page.rows], next: page.next }));
+      setState('idle');
+    } catch (error) {
+      console.error('Could not load more announcements:', error);
+      setState('failed');
+    }
+  }
+
   return (
     <section className="admin-section" id={id} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
@@ -106,6 +135,14 @@ function AnnouncementTable({ id, title, empty, rows, locked, onDelete }: {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {loaded.next && (
+        <div className="table-more">
+          {state === 'failed' && <Notice kind="error">{texts.loadMoreFailed}</Notice>}
+          <Button type="button" disabled={state === 'loading'} onClick={() => void showMore()}>
+            {texts.showMore(Math.min(first.rows.length, total - rows.length), total - rows.length)}
+          </Button>
         </div>
       )}
     </section>

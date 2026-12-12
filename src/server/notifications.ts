@@ -6,23 +6,24 @@ import type { TournamentFormat } from '@/domain/tournaments';
 import { buildNotifications, earlierLimit, type NotificationEntry, type NotificationFeed, type Notifications,
   type ReadEntryRef, type ResultNotification } from '@/domain/notifications';
 import { excerptOf } from '@/domain/excerpt';
+import { unreadCountCap } from '@/domain/unread';
 import { listReadableChats } from './chat/access';
 import { personColumns, toPerson, type PersonRow } from './chat/direct';
 import { getDatabasePool, utcTimestamp } from './database';
 import { readEnabledFeatures } from './features';
 import { markAnnouncementRead, markChatReadUpTo, markInvitationRead, markResultRead } from './read-state';
 import { publishToAccount } from './realtime/hub';
-import { loadUnread } from './unread';
+import { countUnread, newAnnouncementSql } from './unread';
 import { notifyingAnnouncementSql } from './announcement-access';
 import { openRegistrationSql, openReportSql, reportRecipientSql } from './tournament-change';
 
-type Actor = Parameters<typeof loadUnread>[0];
+type Actor = Parameters<typeof listReadableChats>[0] & { id: string; readBaselineAt: string };
 
 // The list shows one line, so the rest of a long message stays on the server.
 const previewLength = 200;
 
 type DirectRow = PersonRow & { conversationId: string; messageId: string; body: string; createdAt: string };
-type AnnouncementRow = { id: string; title: string; body: string; createdAt: string };
+type AnnouncementRow = { id: string; title: string; body: string; createdAt: string; unread: boolean };
 type InvitationRow = PersonRow & {
   teamId: string; teamName: string; tournamentId: string; tournamentTitle: string; createdAt: string; unread: boolean;
   expiresInMs: number;
@@ -41,10 +42,10 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
   const enabled = await readEnabledFeatures();
   const none = Promise.resolve({ rows: [] });
   const readable = enabled.has('chat') ? await listReadableChats(actor) : [];
-  const unread = await loadUnread(actor, readable);
-  const announcementParams: unknown[] = [unread.announcements];
+  const announcementParams: unknown[] = [actor.id, actor.readBaselineAt];
   const notifying = notifyingAnnouncementSql(actor, 'n', announcementParams);
-  const [directs, announcements, invitations, results] = await Promise.all([
+  const [unreadChats, directs, announcements, invitations, results] = await Promise.all([
+    countUnread(actor, readable),
     // Per readable conversation the last received message; one without such a message notifies of nothing.
     pool.query<DirectRow>(
       `SELECT ${personColumns}, c.id::text AS "conversationId", m.id::text AS "messageId",
@@ -58,12 +59,18 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
        JOIN accounts a ON a.id = m.sender_id`,
       [readable.filter((chat) => chat.kind === 'direct').map((chat) => chat.id), actor.id],
     ),
-    // Every unread announcement and the newest read ones. Own, withdrawn and those addressed to others never notify.
+    // Every new announcement (up to the cap) and the newest read ones. Own, withdrawn and those addressed to others
+    // never notify.
     !enabled.has('announcements') ? none : pool.query<AnnouncementRow>(
-      `WITH shown AS (SELECT n.id, n.title, n.body, n.created_at FROM announcements n WHERE ${notifying})
-       SELECT id::text AS id, title, body, ${utcTimestamp('created_at')} AS "createdAt" FROM shown
-       WHERE id = ANY($1::bigint[])
-          OR id IN (SELECT id FROM shown WHERE NOT id = ANY($1::bigint[]) ORDER BY created_at DESC, id DESC LIMIT ${earlierLimit})`,
+      `WITH shown AS (
+         SELECT n.id, n.title, n.body, n.created_at, ${newAnnouncementSql('$1', '$2')} AS new
+         FROM announcements n WHERE ${notifying}
+       ), newest_new AS (SELECT id FROM shown WHERE new ORDER BY created_at DESC, id DESC LIMIT ${unreadCountCap})
+       SELECT id::text AS id, title, body, ${utcTimestamp('created_at')} AS "createdAt",
+              id IN (SELECT id FROM newest_new) AS unread
+       FROM shown
+       WHERE id IN (SELECT id FROM newest_new)
+          OR id IN (SELECT id FROM shown WHERE id NOT IN (SELECT id FROM newest_new) ORDER BY created_at DESC, id DESC LIMIT ${earlierLimit})`,
       announcementParams,
     ),
     // Open invitations count only while the registration of their tournament is open.
@@ -92,8 +99,7 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
     ),
   ]);
 
-  const unreadCounts = new Map(unread.chats.filter((chat) => chat.kind === 'direct').map((chat) => [chat.id, chat.count]));
-  const newAnnouncements = new Set(unread.announcements);
+  const unreadCounts = new Map(unreadChats.filter((chat) => chat.kind === 'direct').map((chat) => [chat.id, chat.count]));
   const entries: (NotificationEntry & { unread: boolean })[] = [
     ...directs.rows.map(({ conversationId, messageId, body, createdAt, ...person }) => {
       const count = unreadCounts.get(conversationId) ?? 0;
@@ -102,8 +108,8 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
         preview: body.replace(/\s+/g, ' '), createdAt, unread: count > 0,
       };
     }),
-    ...announcements.rows.map(({ id, title, body, createdAt }) => ({
-      kind: 'announcement' as const, id, title, preview: body, createdAt, unread: newAnnouncements.has(id),
+    ...announcements.rows.map(({ id, title, body, createdAt, unread }) => ({
+      kind: 'announcement' as const, id, title, preview: body, createdAt, unread,
     })),
     ...invitations.rows.map((row) => ({
       kind: 'invitation' as const, teamId: row.teamId, teamName: row.teamName, tournamentId: row.tournamentId,

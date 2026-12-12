@@ -9,10 +9,9 @@ import type { Language } from '@/domain/i18n/languages';
 import { unreadEntries } from '@/domain/chat-list';
 import { getDatabasePool, utcTimestamp } from './database';
 
-type Actor = Parameters<typeof listReadableChats>[0] & { id: string };
-type ReadStateRow = ReadPosition & { kind: ChatRef['kind']; chatId: string };
+// `readBaselineAt` comes with the session: nothing from before it counts as unread.
+type Actor = Parameters<typeof listReadableChats>[0] & { id: string; readBaselineAt: string };
 
-const chatKey = (kind: ChatRef['kind'], id: string) => `${kind}:${id}`;
 const chatColumn = (kind: ChatRef['kind']) => kind === 'room' ? 'room_id' : 'conversation_id';
 
 // A message `m` of a readable chat is unread if it was received, still has its content and lies after the
@@ -20,71 +19,51 @@ const chatColumn = (kind: ChatRef['kind']) => kind === 'room' ? 'room_id' : 'con
 const unreadMessage = (accountId: string, upToCreatedAt: string, upToId: string) =>
   `m.sender_id <> ${accountId} AND m.removed_at IS NULL AND (m.created_at, m.id) > (${upToCreatedAt}, ${upToId})`;
 
-async function readBaseline(accountId: string): Promise<string | null> {
-  const { rows: [account] } = await getDatabasePool().query<{ baselineAt: string }>(
-    `SELECT ${utcTimestamp('read_baseline_at')} AS "baselineAt" FROM accounts WHERE id = $1`, [accountId],
-  );
-  return account?.baselineAt ?? null;
-}
+// An announcement `n` that notifies the account is new to it if it was created after the baseline, however often it
+// is withdrawn and published again, and it was not marked read. The arguments are SQL parameters.
+export const newAnnouncementSql = (accountParam: string, baselineParam: string) =>
+  `n.created_at > ${baselineParam}::timestamptz
+   AND NOT EXISTS (SELECT 1 FROM announcement_reads r WHERE r.announcement_id = n.id AND r.account_id = ${accountParam})`;
 
-// These chats with the position they count as read to.
-async function withReadPositions(accountId: string, baselineAt: string, readable: readonly ListedChat[]) {
-  const states = await getDatabasePool().query<ReadStateRow>(
-    `SELECT CASE WHEN room_id IS NULL THEN 'direct' ELSE 'room' END AS kind,
-            COALESCE(room_id, conversation_id)::text AS "chatId",
-            ${utcTimestamp('last_read_created_at')} AS "createdAt", last_read_message_id::text AS id
-     FROM chat_read_states WHERE account_id = $1`, [accountId],
-  );
-  const positions = new Map(states.rows.map(({ kind, chatId, createdAt, id }) => [chatKey(kind, chatId), { createdAt, id }]));
-  return readable.map((chat) => ({
-    ...chat, upTo: readUpTo(baselineAt, chat.since, positions.get(chatKey(chat.kind, chat.id)) ?? null),
-  }));
-}
-
-// The chats with something unread, with the number of messages up to the cap. The ORDER BY does not change the
-// count; it lets PostgreSQL walk the chat's index from the read position instead of scanning every message.
-async function countUnread(
-  accountId: string, baselineAt: string, readable: readonly ListedChat[],
-): Promise<Unread['chats']> {
-  const chats = await withReadPositions(accountId, baselineAt, readable);
-  const counted = await Promise.all((['room', 'direct'] as const).map(async (kind) => {
-    const ofKind = chats.filter((chat) => chat.kind === kind);
-    if (ofKind.length === 0) return [];
-    const { rows } = await getDatabasePool().query<{ id: string; count: number }>(
-      `SELECT c.chat_id::text AS id, backlog.count
-       FROM unnest($1::bigint[], $2::timestamptz[], $3::bigint[]) AS c(chat_id, created_at, message_id)
-       CROSS JOIN LATERAL (
-         SELECT count(*)::int AS count FROM (
-           SELECT 1 FROM chat_messages m
-           WHERE m.${chatColumn(kind)} = c.chat_id AND ${unreadMessage('$4', 'c.created_at', 'c.message_id')}
-           ORDER BY m.created_at, m.id
-           LIMIT ${unreadCountCap}
-         ) AS capped
-       ) AS backlog
-       WHERE backlog.count > 0`,
-      [ofKind.map((chat) => chat.id), ofKind.map((chat) => chat.upTo.createdAt), ofKind.map((chat) => chat.upTo.id), accountId],
-    );
-    return rows.map(({ id, count }) => ({ kind, id, count }));
-  }));
-  return counted.flat();
+// The chats with something unread, with the number of messages up to the cap, in one statement for rooms and
+// direct conversations. The ORDER BY does not change the count; it lets PostgreSQL walk the chat's index from the
+// read position instead of scanning every message.
+export async function countUnread(actor: Pick<Actor, 'id' | 'readBaselineAt'>, readable: readonly ListedChat[]):
+Promise<Unread['chats']> {
+  const params: unknown[] = [actor.id];
+  const counting = (kind: ChatRef['kind']) => {
+    const upTo = readable.filter((chat) => chat.kind === kind)
+      .map((chat) => ({ chatId: chat.id, ...readUpTo(actor.readBaselineAt, chat.since, chat.position) }));
+    const first = params.push(upTo.map((chat) => chat.chatId), upTo.map((chat) => chat.createdAt), upTo.map((chat) => chat.id)) - 2;
+    return `SELECT '${kind}' AS kind, c.chat_id::text AS id, backlog.count
+      FROM unnest($${first}::bigint[], $${first + 1}::timestamptz[], $${first + 2}::bigint[]) AS c(chat_id, created_at, message_id)
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS count FROM (
+          SELECT 1 FROM chat_messages m
+          WHERE m.${chatColumn(kind)} = c.chat_id AND ${unreadMessage('$1', 'c.created_at', 'c.message_id')}
+          ORDER BY m.created_at, m.id
+          LIMIT ${unreadCountCap}
+        ) AS capped
+      ) AS backlog
+      WHERE backlog.count > 0`;
+  };
+  const sql = `${counting('room')} UNION ALL ${counting('direct')}`;
+  if (readable.length === 0) return [];
+  const { rows } = await getDatabasePool().query<Unread['chats'][number]>(sql, params);
+  return rows;
 }
 
 // Everything unread for the acting account, and nothing of anybody else: chats it may read now, with the number of
 // unread messages, and the announcements that are new to it. `readableChats`: for a caller that has just listed them.
 export async function loadUnread(actor: Actor, readableChats?: readonly ListedChat[]): Promise<Unread> {
-  const baselineAt = await readBaseline(actor.id);
-  if (baselineAt === null || !actor.active) return { chats: [], announcements: [] };
-  const params: unknown[] = [actor.id, baselineAt];
+  if (!actor.active) return { chats: [], announcements: [] };
+  const params: unknown[] = [actor.id, actor.readBaselineAt];
   const notifying = notifyingAnnouncementSql(actor, 'n', params);
   const [chats, announcements] = await Promise.all([
-    Promise.resolve(readableChats ?? listReadableChats(actor))
-      .then((readable) => countUnread(actor.id, baselineAt, readable)),
-    // A new announcement counts once, however often it is withdrawn and published again: it is as old as its
-    // creation, and a read mark stays.
+    Promise.resolve(readableChats ?? listReadableChats(actor)).then((readable) => countUnread(actor, readable)),
     getDatabasePool().query<{ id: string }>(
       `SELECT n.id::text AS id FROM announcements n
-       WHERE ${notifying} AND n.created_at > $2::timestamptz
-         AND NOT EXISTS (SELECT 1 FROM announcement_reads r WHERE r.announcement_id = n.id AND r.account_id = $1)
+       WHERE ${notifying} AND ${newAnnouncementSql('$1', '$2')}
        ORDER BY n.created_at DESC, n.id DESC LIMIT ${unreadCountCap}`, params,
     ),
   ]);
@@ -94,10 +73,9 @@ export async function loadUnread(actor: Actor, readableChats?: readonly ListedCh
 // The counters of the chat list: per readable room and per partner of an own direct conversation. `readableChats`: for
 // a caller that has just listed them.
 export async function loadUnreadChats(actor: Actor, readableChats?: readonly ListedChat[]): Promise<ChatUnread[]> {
-  const [baselineAt, readable] = await Promise.all([readBaseline(actor.id), readableChats ?? listReadableChats(actor)]);
-  if (baselineAt === null) return [];
+  const readable = readableChats ?? await listReadableChats(actor);
   const partners = new Map(readable.flatMap((chat) => chat.kind === 'direct' ? [[chat.id, chat.partnerId!] as const] : []));
-  const chats = await countUnread(actor.id, baselineAt, readable);
+  const chats = await countUnread(actor, readable);
   return chats.map(({ kind, id, count }): ChatUnread => kind === 'room'
     ? { kind, id, count }
     : { kind, accountId: partners.get(id)!, count });
@@ -112,10 +90,12 @@ export async function loadUnreadChatOverview(actor: Actor, language: Language, l
 
 // Where an opened conversation marks the new messages: the oldest unread one among the `limit` newest messages of
 // a readable chat, and how many messages lie from it to the newest one. null: nothing is unread there.
-export async function loadFirstUnread(actor: Actor, chat: ListedChat, limit: number) {
-  const baselineAt = await readBaseline(actor.id);
-  if (baselineAt === null) return null;
-  const [positioned] = await withReadPositions(actor.id, baselineAt, [chat]);
+// `chat.position`: where its reading stopped, for a caller that has just listed the chat; otherwise it is read here.
+export async function loadFirstUnread(
+  actor: Pick<Actor, 'id' | 'readBaselineAt'>, chat: ChatRef & { since: string | null; position?: ReadPosition | null }, limit: number,
+) {
+  const position = chat.position !== undefined ? chat.position : await readPosition(actor.id, chat);
+  const upTo = readUpTo(actor.readBaselineAt, chat.since, position);
   const { rows: [first] } = await getDatabasePool().query<{ id: string; fromHere: number }>(
     `WITH newest AS (
        SELECT id, sender_id, removed_at, created_at FROM chat_messages
@@ -127,7 +107,15 @@ export async function loadFirstUnread(actor: Actor, chat: ListedChat, limit: num
      SELECT f.id::text AS id,
             (SELECT count(*)::int FROM newest n WHERE (n.created_at, n.id) >= (f.created_at, f.id)) AS "fromHere"
      FROM first_unread f`,
-    [chat.id, limit, actor.id, positioned!.upTo.createdAt, positioned!.upTo.id],
+    [chat.id, limit, actor.id, upTo.createdAt, upTo.id],
   );
   return first ?? null;
+}
+
+async function readPosition(accountId: string, chat: ChatRef): Promise<ReadPosition | null> {
+  const { rows: [state] } = await getDatabasePool().query<ReadPosition>(
+    `SELECT ${utcTimestamp('last_read_created_at')} AS "createdAt", last_read_message_id::text AS id
+     FROM chat_read_states WHERE account_id = $1 AND ${chatColumn(chat.kind)} = $2`, [accountId, chat.id],
+  );
+  return state ?? null;
 }

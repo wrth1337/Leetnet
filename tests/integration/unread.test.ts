@@ -1,7 +1,6 @@
 // Runs the unread query inside the test process against a copy of the migrated test database.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { listMessages } from '../../src/server/chat/messages';
 import { getDatabasePool } from '../../src/server/database';
 import { markAnnouncementRead, markChatReadUpTo } from '../../src/server/read-state';
 import { loadFirstUnread, loadUnread } from '../../src/server/unread';
@@ -35,8 +34,13 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
   const general = await sql('SELECT id FROM chat_rooms WHERE is_system');
   const internal = await sql("SELECT id FROM chat_rooms WHERE name = 'Orga-intern'");
 
-  const outsider = (id: string) => ({ id, active: true, groups: [] });
-  const member = { id: anna, active: true, groups: [{ id: orga, isAdminGroup: false, grantedActions: [] }] };
+  // The session carries the baseline and the join times, so the use cases do not read them again.
+  const readBaselineAt = await sql(`SELECT to_char(read_baseline_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') FROM accounts WHERE id = ${anna}`);
+  const outsider = (id: string) => ({ id, active: true, groups: [], readBaselineAt });
+  const member = {
+    id: anna, active: true, readBaselineAt,
+    groups: [{ id: orga, isAdminGroup: false, grantedActions: [], joinedAt: readBaselineAt }],
+  };
 
   const conversation = await sql(`BEGIN;
     INSERT INTO direct_conversations (first_account_id, second_account_id) VALUES (LEAST(${anna}, ${ben}), GREATEST(${anna}, ${ben}));
@@ -171,16 +175,5 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     assert.deepEqual(await first(), { id: ids[3], fromHere: 3 });
     await readUpToMessage(5);
     assert.equal(await first(), null);
-  });
-
-  await t.test('Eine inzwischen entzogene Gruppe aus der Sitzung macht keinen Verlauf ungelesen.', async () => {
-    // Cleo's session still names the admin group, which the account does not belong to any more.
-    const adminGroup = await sql('SELECT admin_group_id FROM installation');
-    const stale = { id: cleo, active: true, groups: [{ id: adminGroup, isAdminGroup: true, grantedActions: [] }] };
-    await message('room_id', internal, ben, 1);
-
-    assert.ok((await loadUnread(stale)).chats.every((chat) => chat.id !== internal || chat.kind !== 'room'));
-    const history = await listMessages(stale, { kind: 'room', id: internal }, null);
-    assert.ok(typeof history !== 'string' && !('firstUnreadId' in history));
   });
 });

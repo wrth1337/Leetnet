@@ -80,3 +80,35 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
   await active.getByText('Es gibt keine aktive Ankündigung.').waitFor();
   await withdrawn.getByText('Es gibt keine zurückgenommene Ankündigung.').waitFor();
 });
+
+test('Eine lange Ankündigungsliste zeigt zuerst 50 Zeilen und ergänzt sie auf Knopfdruck.', async (t) => {
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  await sql(`
+    INSERT INTO announcements (author_id, title, body, created_at)
+      SELECT a.id, 'Meldung ' || lpad(n::text, 3, '0'), 'Text', TIMESTAMPTZ '2026-01-01 10:00:00+00' + n * interval '1 minute'
+      FROM accounts a, generate_series(1, 70) n WHERE a.nickname = 'Admin'`);
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await launchChromium({ executablePath });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+
+  await page.goto(origin);
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
+  await Promise.all([
+    page.waitForURL('**/admin/announcements'),
+    page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Ankündigungen' }).press('Enter'),
+  ]);
+  const active = page.getByRole('region', { name: 'Aktive Ankündigungen' });
+  const rows = active.getByRole('rowheader');
+  assert.equal(await rows.count(), 50);
+  assert.equal(await rows.first().innerText(), 'Meldung 070');
+
+  const more = active.getByRole('button', { name: '20 weitere anzeigen (20 ausgeblendet)' });
+  await more.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('#admin-announcements-active tbody tr').length === 70);
+  assert.equal(await rows.last().innerText(), 'Meldung 001');
+  assert.equal(await active.getByRole('button', { name: /weitere anzeigen/ }).count(), 0);
+});
