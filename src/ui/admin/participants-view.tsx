@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type RefObject } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
@@ -26,16 +27,14 @@ import { useTexts } from '@/ui/i18n/language-provider';
 import { AdminHeader } from './admin-header';
 import type { Message } from './group-types';
 import { postMembership, type MembershipIntent } from './membership';
-import {
-  CreateParticipantDialog,
-  DeleteDialog,
-  EditNamesDialog,
-  EditSeatDialog,
-  ResetPasswordDialog,
-  StatusDialog,
-  type DialogParticipant,
-  type StatusChange,
-} from './participant-dialogs';
+import type { DialogParticipant, StatusChange } from './participant-dialogs';
+
+const CreateParticipantDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.CreateParticipantDialog), (props) => props.open);
+const DeleteDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.DeleteDialog), (props) => props.participant !== null);
+const EditNamesDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.EditNamesDialog), (props) => props.participant !== null);
+const EditSeatDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.EditSeatDialog), (props) => props.participant !== null);
+const ResetPasswordDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.ResetPasswordDialog), (props) => props.participant !== null);
+const StatusDialog = lazyDialog(() => import('./participant-dialogs').then((m) => m.StatusDialog), (props) => props.change !== null);
 
 type Participant = DialogParticipant & {
   seat: string | null;

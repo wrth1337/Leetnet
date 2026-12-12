@@ -167,3 +167,23 @@ Bekannt und nicht behoben:
 - **Sequenzielle Scans in der Bracket-Abfrage** (`tournament_entries` 1 232 Zeilen, `accounts` 7 930 Zeilenläufe, `tournament_team_members` 2 080): Die Abfrage liest für die Startseite alle zehn Turniere des Seeds, der Planer liest die Tabellen daher ganz und verbindet sie; die Zeilenzahl entsteht aus den Schleifen über 60 Konten. Mittel 3,3 ms. `check:perf` (0.8-11) muss diese Abfrage ausnehmen oder die Grenze nach Läufen statt gelesenen Zeilen fassen.
 - **Speicher nach den HTTP-Messungen** schwankt zwischen den Läufen (272 MB nach 0.8-10, 416 MB in diesem Lauf, 225 MB nach der Chat-Last); Budget 300 MB. Die Abfrageänderungen verursachen nach den Zahlen keinen Anstieg, die Spitze hängt an der Speicherbereinigung von Node. Offen für 0.8-11, das den Wert in 2 von 3 Läufen prüft.
 - **Offenes Risiko aus 0.8-10 (`/tournaments/[id]/data` unter 60 Clients)** wird kleiner, weil `readTournament` nur noch 3 Abfragen statt 10 gleichzeitig startet; eine eigene Lastmessung steht weiter aus.
+
+## Client-JavaScript in 0.8-10b
+
+Gemessen mit `npm run perf`, vorher und nachher auf derselben Maschine. JavaScript eines Erstbesuchs (gzip), ohne Budgetänderung (≤ 250 KB gesamt, ≤ 60 KB routenspezifisch):
+
+| Route | vorher KB | nachher KB |
+| --- | --- | --- |
+| Gemeinsamer Anteil (alle gemessenen Routen) | etwa 204 | etwa 187 |
+| `/` | 219,7 | 202,8 |
+| `/chat` | 222,2 | 204,8 |
+| `/announcements` | 211,4 | 194,4 |
+| `/files` | 225,1 | 204,4 |
+| `/pages/[id]` | 210,6 | 193,6 |
+| `/tournaments/[id]` (K.-o.) | 236 (32 spezifisch) | 219,3 (32,3 spezifisch) |
+| `/admin/participants` | 221,8 | 203,4 |
+
+- **Texte je Sprache:** `#texts` (`imports` in `package.json`) ist im Browser ein leeres Register (`texts-browser.ts`), auf dem Server und in den Tests beide Sprachen (`texts-server.ts`). Der `LanguageProvider` lädt die Texte der Seite als eigenes Paket. `tests/browser/language.test.ts` prüft, dass die andere Sprache nicht übertragen wird.
+- **Erst bei Bedarf:** Dialoge (`lazyDialog` in `src/ui/components/lazy-dialog.tsx`) laden mit dem ersten Öffnen, der Turnierbaum samt Spieldetail mit dem Reiter, der ihn zeigt. Die gemessene K.-o.-Ansicht zeigt den Baum selbst, deshalb ändert sich ihr routenspezifischer Anteil kaum.
+- **Galerie:** Die Komponentengalerie ist eine eigene Route und wird nur dort geladen; Nachladen brächte nichts.
+- **Speicher:** RSS nach den HTTP-Messungen 265 MB vorher, 452 MB und in einem zweiten Lauf 246 MB nachher (nach der Chat-Last 234, 231 und 218 MB). Die Spitze ist Messschwankung, wie seit 0.8-10a, und bleibt Aufgabe von 0.8-11.

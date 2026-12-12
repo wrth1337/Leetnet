@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
@@ -15,12 +16,15 @@ import { ColorSwatches } from '@/ui/components/color-swatches';
 import { GroupTag } from '@/ui/components/group-chip';
 import { postForm } from '@/ui/components/post-form';
 import { groupsHref, type Candidate, type Group, type Member, type Message } from './group-types';
-import { CreateGroupDialog, DeleteGroupDialog, RenameGroupDialog } from './group-dialogs';
 import { AdminHeader } from './admin-header';
-import { MembersDialog } from './members-dialog';
 import { postMembership, type MembershipIntent } from './membership';
 import { Notice } from '@/ui/components/notice';
 import { EmptyState } from '@/ui/components/empty-state';
+
+const CreateGroupDialog = lazyDialog(() => import('./group-dialogs').then((m) => m.CreateGroupDialog), (props) => props.open);
+const DeleteGroupDialog = lazyDialog(() => import('./group-dialogs').then((m) => m.DeleteGroupDialog), (props) => props.group !== null);
+const RenameGroupDialog = lazyDialog(() => import('./group-dialogs').then((m) => m.RenameGroupDialog), (props) => props.group !== null);
+const MembersDialog = lazyDialog(() => import('./members-dialog').then((m) => m.MembersDialog), (props) => props.group !== null);
 
 type OpenDialog = 'create' | 'rename' | 'delete' | 'members' | null;
 

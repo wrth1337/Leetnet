@@ -1,5 +1,7 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import {
@@ -30,17 +32,25 @@ import { Markdown } from '@/ui/markdown';
 import { useRealtimeEvent } from '@/ui/realtime/connection';
 import { useLiveData } from '@/ui/realtime/use-live-data';
 import { TeamCard } from './team-card';
-import { FoundTeamDialog, TeamPeopleDialog, type TeamPicker } from './team-dialogs';
+import type { TeamPicker } from './team-dialogs';
 import { TeamList } from './team-list';
-import { BracketTab } from './bracket-tab';
 import { StandingsTab } from './standings-tab';
 import { LeaderboardTab } from './leaderboard-tab';
-import { DependentsDialog } from './dependents-dialog';
 import { DropOutItems } from './drop-out-items';
-import { AdmitDialog, ConfirmDialog, RoundTimesDialog, timedRounds, type Confirmation } from './tournament-dialogs';
+import type { Confirmation } from './tournament-dialogs';
 import { boldValues } from '@/ui/i18n/template';
 import { startTime } from './start-time';
+import { timedRounds } from './timed-rounds';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
+
+// The tree with its match panel loads with the tab that shows it.
+const BracketTab = dynamic(() => import('./bracket-tab').then((m) => m.BracketTab));
+const FoundTeamDialog = lazyDialog(() => import('./team-dialogs').then((m) => m.FoundTeamDialog), (props) => props.open);
+const TeamPeopleDialog = lazyDialog(() => import('./team-dialogs').then((m) => m.TeamPeopleDialog), (props) => props.picker !== null);
+const DependentsDialog = lazyDialog(() => import('./dependents-dialog').then((m) => m.DependentsDialog), (props) => props.change !== null);
+const AdmitDialog = lazyDialog(() => import('./tournament-dialogs').then((m) => m.AdmitDialog), (props) => props.open);
+const ConfirmDialog = lazyDialog(() => import('./tournament-dialogs').then((m) => m.ConfirmDialog), (props) => props.confirmation !== null);
+const RoundTimesDialog = lazyDialog(() => import('./tournament-dialogs').then((m) => m.RoundTimesDialog), (props) => props.open);
 
 export type TournamentTab = 'bracket' | 'table' | 'groups' | 'leaderboard' | 'info' | 'participants';
 

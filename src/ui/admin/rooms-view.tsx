@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import type { Language } from '@/domain/i18n/languages';
@@ -19,7 +20,11 @@ import { Notice } from '@/ui/components/notice';
 import { useListSelection } from '@/ui/components/use-list-selection';
 import { ChatRoomsIcon, EditIcon, LockIcon, PermissionsIcon, TrashIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
-import { CreateRoomDialog, DeleteRoomDialog, RenameRoomDialog, RoomGrantsDialog } from './room-dialogs';
+
+const CreateRoomDialog = lazyDialog(() => import('./room-dialogs').then((m) => m.CreateRoomDialog), (props) => props.open);
+const DeleteRoomDialog = lazyDialog(() => import('./room-dialogs').then((m) => m.DeleteRoomDialog), (props) => props.room !== null);
+const RenameRoomDialog = lazyDialog(() => import('./room-dialogs').then((m) => m.RenameRoomDialog), (props) => props.room !== null);
+const RoomGrantsDialog = lazyDialog(() => import('./room-dialogs').then((m) => m.RoomGrantsDialog), (props) => props.room !== null);
 
 export type Room = {
   id: string; name: string; isSystem: boolean; messageCount: number;

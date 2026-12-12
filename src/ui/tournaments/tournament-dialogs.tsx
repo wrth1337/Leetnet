@@ -6,7 +6,6 @@ import { initialsOf } from '@/domain/initials';
 import { matchesName } from '@/domain/participant-search';
 import { toBerlinLocalInput } from '@/domain/schedule';
 import { roundKeyLabel } from '@/domain/tournament-knockout';
-import { timedRoundKeys } from '@/domain/tournament-groups';
 import { isFull, type TournamentDetail, type TournamentPerson } from '@/domain/tournaments';
 import { Avatar } from '@/ui/components/avatar';
 import { Button } from '@/ui/components/button';
@@ -17,6 +16,7 @@ import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { SearchField } from '@/ui/components/search-field';
 import { useTexts } from '@/ui/i18n/language-provider';
+import { timedRounds } from './timed-rounds';
 
 export type Confirmation = {
   intent: 'close' | 'start' | 'cancel' | 'delete' | 'remove' | 'leave-team' | 'remove-member' | 'transfer-captain' | 'dissolve-team'
@@ -81,11 +81,6 @@ export function RoundTimesDialog({ open, tournament, onClose, onChanged }: Callb
     </Dialog>
   );
 }
-
-// The rounds that can have a time: before the start those the maximum allows.
-export const timedRounds = (tournament: TournamentDetail) => timedRoundKeys(
-  tournament, tournament.startedAt ? tournament.entryCount : tournament.maxParticipants ?? 0,
-);
 
 function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tournament: TournamentDetail }) {
   const allTexts = useTexts();

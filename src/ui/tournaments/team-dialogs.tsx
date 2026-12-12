@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { freeInvitationSlots, maximumTeamNameLength, teamCapacity, type TeamRules } from '@/domain/tournament-teams';
-import type { TournamentDetail, TournamentTeam } from '@/domain/tournaments';
+import { maximumTeamNameLength, teamCapacity } from '@/domain/tournament-teams';
+import type { TournamentDetail } from '@/domain/tournaments';
 import { Button } from '@/ui/components/button';
 import { Dialog } from '@/ui/components/dialog';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
@@ -10,6 +10,7 @@ import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { Switch } from '@/ui/components/switch';
 import { useTexts } from '@/ui/i18n/language-provider';
+import { freeSlots, rulesOf } from './team-rules';
 import { PeoplePicker, type Callbacks } from './tournament-dialogs';
 
 export function FoundTeamDialog({ open, tournamentId, onClose, onChanged }: Callbacks & { open: boolean; tournamentId: string }) {
@@ -84,10 +85,3 @@ export function TeamPeopleDialog({ picker, tournament, onClose, onChanged }: Cal
     </Dialog>
   );
 }
-
-// Only used in team tournaments, which always have both numbers.
-export const rulesOf = ({ teamSize, substitutes }: TournamentDetail): TeamRules =>
-  ({ teamSize: teamSize!, substitutes: substitutes! });
-
-export const freeSlots = (tournament: TournamentDetail, team: TournamentTeam) =>
-  freeInvitationSlots(rulesOf(tournament), team.members.length, team.invited.length);

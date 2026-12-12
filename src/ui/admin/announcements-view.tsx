@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useTexts } from '@/ui/i18n/language-provider';
@@ -8,7 +9,7 @@ import { Button, ButtonLink } from '@/ui/components/button';
 import { RowMenu } from '@/ui/components/row-menu';
 import { AnnouncementsIcon, EditIcon, TrashIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
-import { DeleteAnnouncementDialog, type DialogAnnouncement } from './announcement-dialogs';
+import type { DialogAnnouncement } from './announcement-dialogs';
 import type { FormFailureCode } from '@/domain/form-failure';
 import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
@@ -16,6 +17,8 @@ import { EmptyState } from '@/ui/components/empty-state';
 import { AppLink } from '@/ui/components/app-link';
 import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
 import type { GroupColor } from '@/domain/group-colors';
+
+const DeleteAnnouncementDialog = lazyDialog(() => import('./announcement-dialogs').then((m) => m.DeleteAnnouncementDialog), (props) => props.announcement !== null);
 
 type AnnouncementRow = DialogAnnouncement & {
   authorName: string; updatedAt: string; withdrawn: boolean; audience: { id: string; name: string; color: GroupColor }[];

@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useTexts } from '@/ui/i18n/language-provider';
@@ -9,7 +10,7 @@ import { RowMenu } from '@/ui/components/row-menu';
 import { StatusDot } from '@/ui/components/status-dot';
 import { EditIcon, MoveDownIcon, MoveUpIcon, PagesIcon, TrashIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
-import { DeletePageDialog, type DialogPage } from './page-dialogs';
+import type { DialogPage } from './page-dialogs';
 import type { FormFailureCode } from '@/domain/form-failure';
 import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
@@ -17,6 +18,8 @@ import { EmptyState } from '@/ui/components/empty-state';
 import { AppLink } from '@/ui/components/app-link';
 import { PageReaders } from '@/ui/page-readers';
 import type { GroupColor } from '@/domain/group-colors';
+
+const DeletePageDialog = lazyDialog(() => import('./page-dialogs').then((m) => m.DeletePageDialog), (props) => props.page !== null);
 
 type PageRow = DialogPage & {
   authorName: string; updatedAt: string; inNavigation: boolean;

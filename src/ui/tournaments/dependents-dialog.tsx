@@ -1,45 +1,15 @@
 'use client';
 
-import {
-  dependentsOf, settleTournament, type Override, type SettledMatch,
-} from '@/domain/tournament-corrections';
 import { describeMatches } from '@/domain/tournament-matches';
 import { winnerOf } from '@/domain/tournament-knockout';
 import type { TournamentDetail, TournamentMatch } from '@/domain/tournaments';
 import { Button } from '@/ui/components/button';
 import { Dialog } from '@/ui/components/dialog';
-import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
+import { Actions, useAction } from '@/ui/components/dialog-action';
 import { Notice } from '@/ui/components/notice';
 import { useTexts } from '@/ui/i18n/language-provider';
 import type { Texts } from '@/domain/i18n/texts';
-
-// A change that can empty later matches: a corrected result, or a drop-out taken back.
-export type TreeChange =
-  | { kind: 'correct'; matchId: string; homeScore: number; awayScore: number }
-  | { kind: 'reinstate'; entryId: string };
-
-// The same calculation as on the server: what the change would do to the matches as they are shown.
-export function previewChange(tournament: TournamentDetail, change: TreeChange) {
-  const entries = tournament.competitors.map((entry) =>
-    (change.kind === 'reinstate' && entry.entryId === change.entryId
-      ? { ...entry, withdrawn: false, withdrawnInGroups: false } : entry));
-  const override: Override | undefined = change.kind === 'correct' ? change : undefined;
-  const settled = settleTournament({ ...tournament, entries }, tournament.matches, override);
-  return { settled, dependents: dependentsOf(settled, override?.matchId) };
-}
-
-export function changeForm(change: TreeChange, dependents: readonly SettledMatch<TournamentMatch>[]) {
-  const form = intentForm(change.kind);
-  if (change.kind === 'correct') {
-    form.set('matchId', change.matchId);
-    form.set('homeScore', String(change.homeScore));
-    form.set('awayScore', String(change.awayScore));
-  } else {
-    form.set('entryId', change.entryId);
-  }
-  form.set('dependents', dependents.map(({ match }) => match.id).join(','));
-  return form;
-}
+import { changeForm, previewChange, type TreeChange } from './tree-change';
 
 type Props = { tournament: TournamentDetail; onClose: () => void; onChanged: () => void };
 

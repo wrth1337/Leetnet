@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useFeatures } from '@/ui/features';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -18,11 +19,15 @@ import { useListSelection } from '@/ui/components/use-list-selection';
 import { EditIcon, FilesIcon, MoveDownIcon, MoveUpIcon, PermissionsIcon, TrashIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
-import { CategoryGrantsDialog, CreateCategoryDialog, DeleteCategoryDialog, RenameCategoryDialog } from './category-dialogs';
 import { intentForm } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
 import type { Language } from '@/domain/i18n/languages';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
+
+const CategoryGrantsDialog = lazyDialog(() => import('./category-dialogs').then((m) => m.CategoryGrantsDialog), (props) => props.category !== null);
+const CreateCategoryDialog = lazyDialog(() => import('./category-dialogs').then((m) => m.CreateCategoryDialog), (props) => props.open);
+const DeleteCategoryDialog = lazyDialog(() => import('./category-dialogs').then((m) => m.DeleteCategoryDialog), (props) => props.category !== null);
+const RenameCategoryDialog = lazyDialog(() => import('./category-dialogs').then((m) => m.RenameCategoryDialog), (props) => props.category !== null);
 
 export type Category = {
   id: string; name: string; fileCount: number; totalBytes: number;

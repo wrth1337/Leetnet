@@ -108,3 +108,23 @@ test('Ein Konto ohne Wahl speichert auch die Sprache, die der Browser schon zeig
   await Promise.all([page.waitForEvent('load'), (await interactive(option)).press('Space')]);
   assert.equal(await stored(), 'en');
 });
+
+test('Der Browser lädt nur die Texte der Sprache, die die Seite zeigt.', async (t) => {
+  const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const browser = await launchChromium();
+  t.after(() => browser.close());
+  // One sentence of each language as markers; both are part of the module that holds all texts of that language.
+  const markers = { de: 'Willkommen im LAN', en: 'Your portal for the LAN party.' };
+  for (const [locale, shown, other] of [['de-DE', 'de', 'en'], ['en-US', 'en', 'de']] as const) {
+    const page = await browser.newPage({ locale });
+    const scripts: Promise<string>[] = [];
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'script') scripts.push(response.text());
+    });
+    await page.goto(origin, { waitUntil: 'networkidle' });
+    const loaded = (await Promise.all(scripts)).join('\n');
+    assert.ok(loaded.includes(markers[shown]), `${shown}: its own texts are loaded`);
+    assert.ok(!loaded.includes(markers[other]), `${shown}: the texts of ${other} are not loaded`);
+    await page.close();
+  }
+});

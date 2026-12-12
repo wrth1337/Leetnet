@@ -2,14 +2,18 @@
 
 // The dialogs and messages for single files. They sit above the table, which goes away when its last file does,
 // and keep the file as it was when the dialog was opened.
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { CatalogFile } from '@/domain/file-catalog';
 import { copyText } from '@/ui/components/clipboard';
 import { useShowToast } from '@/ui/components/toast';
 import { useTexts } from '@/ui/i18n/language-provider';
-import { DeleteFileDialog, MoveFileDialog, RenameFileDialog } from './file-dialogs';
-import { ShareFileDialog } from './share-file-dialog';
+
+const DeleteFileDialog = lazyDialog(() => import('./file-dialogs').then((m) => m.DeleteFileDialog), (props) => props.file !== null);
+const MoveFileDialog = lazyDialog(() => import('./file-dialogs').then((m) => m.MoveFileDialog), (props) => props.file !== null);
+const RenameFileDialog = lazyDialog(() => import('./file-dialogs').then((m) => m.RenameFileDialog), (props) => props.file !== null);
+const ShareFileDialog = lazyDialog(() => import('./share-file-dialog').then((m) => m.ShareFileDialog), (props) => props.file !== null);
 
 type Dialog = 'share' | 'rename' | 'move' | 'delete';
 

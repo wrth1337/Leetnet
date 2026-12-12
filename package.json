@@ -1,6 +1,12 @@
 {
   "name": "lantern",
   "private": true,
+  "imports": {
+    "#texts": {
+      "browser": "./src/domain/i18n/texts-browser.ts",
+      "default": "./src/domain/i18n/texts-server.ts"
+    }
+  },
   "scripts": {
     "dev": "bash scripts/dev.sh",
     "build": "next build && node scripts/build-server.mjs",

@@ -10,17 +10,20 @@ import { formatExactTime } from '@/domain/time-format';
 import { Button } from '@/ui/components/button';
 import { DetailPanel } from '@/ui/components/detail-panel';
 import { Dialog } from '@/ui/components/dialog';
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { PersonLink } from '@/ui/components/person-link';
 import { postForm } from '@/ui/components/post-form';
 import { StatusDot } from '@/ui/components/status-dot';
-import { changeForm, DependentsDialog, previewChange, type TreeChange } from './dependents-dialog';
+import { changeForm, previewChange, type TreeChange } from './tree-change';
 import { startTime } from './start-time';
 import type { Language } from '@/domain/i18n/languages';
 import type { Texts } from '@/domain/i18n/texts';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
+
+const DependentsDialog = lazyDialog(() => import('./dependents-dialog').then((m) => m.DependentsDialog), (props) => props.change !== null);
 
 const by = (language: Language, texts: Texts['tournamentsPlay']['match'], person: { id: string; nickname: string }, time: string) => {
   const text = texts.by(person.nickname, formatExactTime(language, new Date(time)));

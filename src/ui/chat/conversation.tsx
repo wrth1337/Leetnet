@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findEntry } from '@/domain/chat-list';
 import type { ChatMessage } from '@/domain/chat-messages';
@@ -15,7 +16,6 @@ import { ChatUnavailable } from './chat-unavailable';
 import { FavoriteButton } from './favorite-button';
 import { MessageComposer } from './message-composer';
 import { MessageList } from './message-list';
-import { RemoveMessageDialog } from './remove-message-dialog';
 import { useChatMessages, type PendingMessage } from './use-chat-messages';
 import { useReadTracking } from './use-read-tracking';
 import { Avatar } from '@/ui/components/avatar';
@@ -23,6 +23,8 @@ import { Badge } from '@/ui/components/badge';
 import { EmptyState } from '@/ui/components/empty-state';
 import { PersonLink } from '@/ui/components/person-link';
 import { useTexts } from '@/ui/i18n/language-provider';
+
+const RemoveMessageDialog = lazyDialog(() => import('./remove-message-dialog').then((m) => m.RemoveMessageDialog), (props) => props.message !== null);
 
 // Distance from the end up to which new messages scroll along.
 const bottomTolerance = 80;

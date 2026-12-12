@@ -1,5 +1,6 @@
 'use client';
 
+import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useState } from 'react';
 import { formatScheduleTime, groupScheduleByDay, type Schedule, type ScheduleItem } from '@/domain/schedule';
 import { formatServerTime } from '@/domain/time-format';
@@ -16,8 +17,10 @@ import { Markdown } from '@/ui/markdown';
 import { useRealtimeEvent } from '@/ui/realtime/connection';
 import { useLiveData } from '@/ui/realtime/use-live-data';
 import { DayTournaments } from './day-tournaments';
-import { DeleteScheduleDialog, ScheduleItemDialog } from './schedule-dialogs';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
+
+const DeleteScheduleDialog = lazyDialog(() => import('./schedule-dialogs').then((m) => m.DeleteScheduleDialog), (props) => props.item !== null);
+const ScheduleItemDialog = lazyDialog(() => import('./schedule-dialogs').then((m) => m.ScheduleItemDialog), (props) => props.open);
 
 type OpenDialog = { kind: 'create' } | { kind: 'edit' | 'delete'; item: ScheduleItem } | null;
 
