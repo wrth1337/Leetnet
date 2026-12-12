@@ -15,6 +15,8 @@ type Source = { categoryId: string } | { search: string };
 
 type List = {
   status: 'loading' | 'ready' | 'failed';
+  // The sort the rows and the mark came from; '' before anything is loaded.
+  sortId: string;
   files: CatalogFile[];
   // The mark of the following page; null at the end.
   next: string | null;
@@ -26,7 +28,7 @@ type List = {
   loadingMore: boolean;
 };
 
-const loadingList: List = { status: 'loading', files: [], next: null, total: 0, moreFailed: false, refreshFailed: false, loadingMore: false };
+const loadingList: List = { status: 'loading', sortId: '', files: [], next: null, total: 0, moreFailed: false, refreshFailed: false, loadingMore: false };
 
 async function fetchPage(source: Source, sort: FileSort, limit: number, after: string | null, signal: AbortSignal): Promise<FileListPage> {
   const params = new URLSearchParams('categoryId' in source ? { category: source.categoryId } : { q: source.search });
@@ -58,10 +60,9 @@ export function FileResults({ caption, source, categories, empty }: {
   // The caller gives another `key` for another category or search, which starts over. Another sort keeps the rows
   // (and the focus on the column head) until the new order arrives.
   const sortId = `${sort.key}|${sort.direction}`;
-  const currentSort = useRef(sortId);
   const key = `${'categoryId' in source ? `c${source.categoryId}` : `q${source.search}`}|${sortId}`;
-  const loaded = useRef(0);
-  loaded.current = list.files.length;
+  const loaded = useRef(list);
+  loaded.current = list;
   const currentKey = useRef(key);
   currentKey.current = key;
   const [attempt, setAttempt] = useState(0);
@@ -72,11 +73,10 @@ export function FileResults({ caption, source, categories, empty }: {
     const controller = new AbortController();
     const current: Source = isCategory ? { categoryId: sourceKey } : { search: sourceKey };
     // What is already shown is loaded again as far as one request can, so that "show more" survives a change.
-    const sortChanged = currentSort.current !== sortId;
-    currentSort.current = sortId;
-    const limit = sortChanged ? filesPerView : Math.min(maxFilesPerRequest, Math.max(filesPerView, loaded.current));
+    const limit = loaded.current.sortId !== sortId
+      ? filesPerView : Math.min(maxFilesPerRequest, Math.max(filesPerView, loaded.current.files.length));
     fetchPage(current, sort, limit, null, controller.signal).then(
-      (page) => setList({ status: 'ready', files: page.files, next: page.next, total: page.total ?? page.files.length, moreFailed: false, refreshFailed: false, loadingMore: false }),
+      (page) => setList({ status: 'ready', sortId, files: page.files, next: page.next, total: page.total ?? page.files.length, moreFailed: false, refreshFailed: false, loadingMore: false }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
         console.error('Could not load the files:', error);
@@ -130,7 +130,8 @@ export function FileResults({ caption, source, categories, empty }: {
           {(list.next || list.moreFailed) && (
             <div className="files-more">
               {list.moreFailed && <Notice kind="error">{t.content.loadFailed}</Notice>}
-              <Button type="button" disabled={list.loadingMore} onClick={showMore}>
+              {/* The mark of another sort fits no longer: nothing to add until the new order is there. */}
+              <Button type="button" disabled={list.loadingMore || list.sortId !== sortId} onClick={showMore}>
                 {list.moreFailed ? t.content.retry : t.table.showMore(Math.min(filesPerView, Math.max(left, 1)), Math.max(left, 1))}
               </Button>
             </div>

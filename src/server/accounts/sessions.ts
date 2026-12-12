@@ -95,23 +95,26 @@ export async function readSession(token: string | undefined): Promise<SessionAcc
   const tokenHash = readTokenHash(token);
   if (!tokenHash) return null;
 
-  // One statement: a session that is due is renewed in the same round trip. An expired or revoked one stays gone,
-  // and the renewal does not change what the SELECT below sees.
-  const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null }>(
-    `WITH renewal AS (
-       UPDATE sessions s SET expires_at = CURRENT_TIMESTAMP + make_interval(secs => $3)
-       FROM accounts a
-       WHERE s.token_hash = $1 AND a.id = s.account_id AND ${usableSession}
-         AND s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2)
-     )
-     SELECT a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
+  const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
+    `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
+            a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
             a.notification_sound AS "notificationSound", ${utcTimestamp('a.read_baseline_at')} AS "readBaselineAt",
             ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND ${usableSession}`,
-    [tokenHash, sessionMaxAge - sessionRenewInterval, sessionMaxAge],
+    [tokenHash, sessionMaxAge - sessionRenewInterval],
   );
-  return row ? { ...row, skin: resolveSkin(row.skin) } : null;
+  if (!row) return null;
+  const { renewDue, ...account } = row;
+  if (renewDue) {
+    // A session that expired or was revoked in the meantime stays gone.
+    await getDatabasePool().query(
+      `UPDATE sessions SET expires_at = CURRENT_TIMESTAMP + make_interval(secs => $2)
+       WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP`,
+      [tokenHash, sessionMaxAge],
+    );
+  }
+  return { ...account, skin: resolveSkin(account.skin) };
 }
 
 // The accounts behind many sessions in one query, keyed by token; a token without a usable session is missing.

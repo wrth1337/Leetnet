@@ -2,7 +2,6 @@
 // the chat permissions decide which chats are asked about at all, domain/unread where reading stopped.
 import 'server-only';
 import { readUpTo, unreadCountCap, type ChatUnread, type ReadPosition, type Unread } from '@/domain/unread';
-import { notifyingAnnouncementSql } from './announcement-access';
 import { listReadableChats, type ChatRef, type ListedChat } from './chat/access';
 import { listChats } from './chat/list';
 import type { Language } from '@/domain/i18n/languages';
@@ -53,28 +52,11 @@ Promise<Unread['chats']> {
   return rows;
 }
 
-// Everything unread for the acting account, and nothing of anybody else: chats it may read now, with the number of
-// unread messages, and the announcements that are new to it. `readableChats`: for a caller that has just listed them.
-export async function loadUnread(actor: Actor, readableChats?: readonly ListedChat[]): Promise<Unread> {
-  if (!actor.active) return { chats: [], announcements: [] };
-  const params: unknown[] = [actor.id, actor.readBaselineAt];
-  const notifying = notifyingAnnouncementSql(actor, 'n', params);
-  const [chats, announcements] = await Promise.all([
-    Promise.resolve(readableChats ?? listReadableChats(actor)).then((readable) => countUnread(actor, readable)),
-    getDatabasePool().query<{ id: string }>(
-      `SELECT n.id::text AS id FROM announcements n
-       WHERE ${notifying} AND ${newAnnouncementSql('$1', '$2')}
-       ORDER BY n.created_at DESC, n.id DESC LIMIT ${unreadCountCap}`, params,
-    ),
-  ]);
-  return { chats, announcements: announcements.rows.map((announcement) => announcement.id) };
-}
-
 // The counters of the chat list: per readable room and per partner of an own direct conversation. `readableChats`: for
 // a caller that has just listed them.
 export async function loadUnreadChats(actor: Actor, readableChats?: readonly ListedChat[]): Promise<ChatUnread[]> {
   const readable = readableChats ?? await listReadableChats(actor);
-  const partners = new Map(readable.flatMap((chat) => chat.kind === 'direct' ? [[chat.id, chat.partnerId!] as const] : []));
+  const partners = new Map(readable.flatMap((chat) => chat.kind === 'direct' ? [[chat.id, chat.partnerId] as const] : []));
   const chats = await countUnread(actor, readable);
   return chats.map(({ kind, id, count }): ChatUnread => kind === 'room'
     ? { kind, id, count }
@@ -90,12 +72,10 @@ export async function loadUnreadChatOverview(actor: Actor, language: Language, l
 
 // Where an opened conversation marks the new messages: the oldest unread one among the `limit` newest messages of
 // a readable chat, and how many messages lie from it to the newest one. null: nothing is unread there.
-// `chat.position`: where its reading stopped, for a caller that has just listed the chat; otherwise it is read here.
 export async function loadFirstUnread(
-  actor: Pick<Actor, 'id' | 'readBaselineAt'>, chat: ChatRef & { since: string | null; position?: ReadPosition | null }, limit: number,
+  actor: Pick<Actor, 'id' | 'readBaselineAt'>, chat: ChatRef & { since: string | null }, limit: number,
 ) {
-  const position = chat.position !== undefined ? chat.position : await readPosition(actor.id, chat);
-  const upTo = readUpTo(actor.readBaselineAt, chat.since, position);
+  const upTo = readUpTo(actor.readBaselineAt, chat.since, await readPosition(actor.id, chat));
   const { rows: [first] } = await getDatabasePool().query<{ id: string; fromHere: number }>(
     `WITH newest AS (
        SELECT id, sender_id, removed_at, created_at FROM chat_messages

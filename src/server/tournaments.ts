@@ -79,7 +79,8 @@ export async function readTournament(account: Actor, id: string): Promise<Tourna
   // The reads do not depend on each other, except the candidates, which only captains and leaders get.
   const [{ soloEntries, ...bracket }, { teams, myInvitations }, attempts] = await Promise.all([
     readBracket(account, id, canManage, row.drawnEntries, row.startedAt !== null),
-    readTeams(account, id, canManage),
+    // Only team tournaments can have teams (tournament_teams_tournament_id_entry_kind_fkey).
+    row.entryKind === 'team' ? readTeams(account, id, canManage) : Promise.resolve({ teams: [], myInvitations: [] }),
     row.format === 'leaderboard' ? readAttempts(id) : Promise.resolve([]),
   ]);
   const entries: TournamentEntry[] = soloEntries;

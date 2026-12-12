@@ -56,6 +56,21 @@ test('Eine lange Dateiliste zeigt zuerst 100 Zeilen, ergänzt sie auf Knopfdruck
   assert.equal(await rows.first().innerText(), 'datei-001.zip');
   await list.getByRole('button', { name: '30 weitere anzeigen (30 ausgeblendet)' }).waitFor();
 
+  // When the new order cannot be loaded, the mark of the old one adds nothing.
+  const sortedBySize = (url: URL) => url.pathname === '/files/list' && url.searchParams.get('sort') === 'size';
+  await page.route(sortedBySize, (route) => route.abort());
+  await list.getByRole('button', { name: 'Größe' }).press('Enter');
+  await list.getByText('Die Dateien konnten nicht geladen werden.').waitFor();
+  assert.ok(await list.getByRole('button', { name: /weitere anzeigen/ }).isDisabled());
+  await page.unroute(sortedBySize);
+  await list.getByRole('button', { name: 'Erneut versuchen' }).press('Enter');
+  await list.getByText('Die Dateien konnten nicht geladen werden.').waitFor({ state: 'detached' });
+  assert.equal(await rows.count(), 100);
+  await list.getByRole('button', { name: '30 weitere anzeigen (30 ausgeblendet)' }).press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.files-table tbody tr').length === 130);
+  await list.getByRole('button', { name: 'Name' }).press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('.files-table tbody tr').length === 100);
+
   // The menu of a row is built when it opens, and the keyboard reaches its items.
   const menu = list.getByRole('row').nth(1).getByRole('button', { name: /datei-001\.zip/ });
   await menu.press('ArrowDown');

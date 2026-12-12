@@ -74,6 +74,7 @@ export function targets(ids: Ids): Target[] {
     read('GET /schedule/list', '/schedule/list'),
     read('GET /tournaments/list', '/tournaments/list'),
     read('GET /tournaments/[id]/data (K.-o.)', tournament(ids.knockout, '/data')),
+    read('GET /tournaments/[id]/data (Team)', tournament(ids.team, '/data')),
     read('GET /admin/api/downloads', '/admin/api/downloads', 'admin'),
     { name: 'GET /files/[id]/download-slot', kind: 'read', role: 'participant', path: `/files/${ids.file}/download-slot` },
     read('GET /files/[id] (download, 1 KB, served before Next.js)', `/files/${ids.file}`),

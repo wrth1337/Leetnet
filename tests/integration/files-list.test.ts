@@ -50,7 +50,8 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.ok(first.next);
     const second = await names('Tina', `category=${categoryId}&limit=2&after=${encodeURIComponent(first.next)}`);
     assert.equal(second.total, null);
-    assert.deepEqual(second.files.map((file) => file.name), ['Patch 2.zip', 'Übersicht.png']);
+    // 'patch 10.zip' and 'Übersicht.png' share their time; the name decides.
+    assert.deepEqual(second.files.map((file) => file.name), ['Patch 2.zip', 'patch 10.zip']);
     assert.ok(second.files.every((file) => !('mark' in file) && file.mayChange === false));
   });
 
@@ -59,12 +60,13 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.deepEqual((await all('name', 'asc')).found, ['100%_fertig.zip', 'Notiz.txt', 'Patch 2.zip', 'patch 10.zip', 'Übersicht.png']);
     assert.deepEqual((await all('name', 'desc')).found, ['Übersicht.png', 'patch 10.zip', 'Patch 2.zip', 'Notiz.txt', '100%_fertig.zip']);
     assert.deepEqual((await all('size', 'asc')).found, ['Notiz.txt', '100%_fertig.zip', 'Patch 2.zip', 'Übersicht.png', 'patch 10.zip']);
-    // Equal times are decided by the id: the later insert first when descending.
+    // Equal values are decided by the name, ascending in both directions, also across pages.
     const byTime = await all('uploadedAt', 'desc');
-    assert.equal(byTime.found.length, 5);
-    assert.equal(new Set(byTime.found).size, 5);
+    assert.deepEqual(byTime.found, ['Notiz.txt', '100%_fertig.zip', 'Patch 2.zip', 'patch 10.zip', 'Übersicht.png']);
     assert.equal(byTime.total, 5);
-    assert.equal((await all('uploader', 'asc')).found.length, 5);
+    const byName = ['100%_fertig.zip', 'Notiz.txt', 'Patch 2.zip', 'patch 10.zip', 'Übersicht.png'];
+    assert.deepEqual((await all('uploader', 'asc')).found, byName);
+    assert.deepEqual((await all('uploader', 'desc')).found, byName);
   });
 
   await t.test('Die Suche trifft Teilstrings aller sichtbaren Kategorien; Platzhalter sind gewöhnliche Zeichen.', async () => {

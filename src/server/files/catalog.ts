@@ -34,7 +34,8 @@ type FileRow = Pick<CatalogFile, 'id' | 'categoryId' | 'name' | 'uploader' | 'up
   & { size: string; uploadedAt: Date; mimeType: string; mark: string };
 
 // How each sort is compared in SQL and how its value travels in the mark of the next page. The names sort by the
-// collation of the file list, like the browser did; the id decides between equal ones.
+// collation of the file list, like the browser did. Between equal values the name decides, then the id, both
+// ascending whatever the direction.
 const sorting: Record<FileSortKey, { expression: string; cast: string; mark: string }> = {
   uploadedAt: { expression: 'f.uploaded_at', cast: 'timestamptz', mark: utcTimestamp('f.uploaded_at') },
   name: { expression: 'f.name COLLATE file_name_order', cast: 'text', mark: 'f.name' },
@@ -43,18 +44,19 @@ const sorting: Record<FileSortKey, { expression: string; cast: string; mark: str
 };
 
 // The mark names the sort, so that it fits only the query it came from.
-const encodeMark = ({ key, direction }: FileSort, value: string, id: string) => encodePageMark([key, direction, value, id]);
+const encodeMark = ({ key, direction }: FileSort, value: string, name: string, id: string) =>
+  encodePageMark([key, direction, value, name, id]);
 
 // null: not a mark that this module made for this sort.
-function decodeMark({ key, direction }: FileSort, text: string): { value: string; id: string } | null {
-  const parts = decodePageMark(text, 4);
+function decodeMark({ key, direction }: FileSort, text: string): { value: string; name: string; id: string } | null {
+  const parts = decodePageMark(text, 5);
   if (!parts) return null;
-  const [markKey, markDirection, value, id] = parts;
+  const [markKey, markDirection, value, name, id] = parts;
   if (markKey !== key || markDirection !== direction) return null;
-  if (!isEntityId(id) || value.length > 300) return null;
+  if (!isEntityId(id) || value.length > 300 || name.length > 300) return null;
   if (key === 'size' && !/^\d{1,15}$/.test(value)) return null;
   if (key === 'uploadedAt' && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(value)) return null;
-  return { value, id };
+  return { value, name, id };
 }
 
 // One page of files, or why there is none: 'unknown-category' for a category the account does not see (it looks like
@@ -77,8 +79,12 @@ export async function listCatalogFiles(
   const direction = sort.direction === 'asc' ? 'ASC' : 'DESC';
   const filters = where;
   const filterParams = [...params];
+  // The directions differ, so the rows after the mark are not one row comparison.
+  const tieBreak = sorting.name.expression;
   if (mark) {
-    where += ` AND (${expression}, f.id) ${sort.direction === 'asc' ? '>' : '<'} ($${params.push(mark.value)}::${cast}, $${params.push(mark.id)}::bigint)`;
+    const value = `$${params.push(mark.value)}::${cast}`;
+    where += ` AND (${expression} ${sort.direction === 'asc' ? '>' : '<'} ${value}
+      OR (${expression} = ${value} AND (${tieBreak}, f.id) > ($${params.push(mark.name)}::text, $${params.push(mark.id)}::bigint)))`;
   }
   const pool = getDatabasePool();
   const [{ rows }, total] = await Promise.all([
@@ -88,7 +94,7 @@ export async function listCatalogFiles(
               f.mime_type AS "mimeType", ${markColumn} AS mark
        FROM files f JOIN accounts a ON a.id = f.uploader_id
        WHERE ${where}
-       ORDER BY ${expression} ${direction}, f.id ${direction}
+       ORDER BY ${expression} ${direction}, ${tieBreak}, f.id
        LIMIT ${limit + 1}`,
       params,
     ),
@@ -112,7 +118,7 @@ export async function listCatalogFiles(
       mayChange: canChangeFile(actor, file, grantsOf.get(file.categoryId)!),
       preview: hasPreview(mimeType, Number(size), previewLimit),
     })),
-    next: rows.length > limit && last ? encodeMark(sort, last.mark, last.id) : null,
+    next: rows.length > limit && last ? encodeMark(sort, last.mark, last.name, last.id) : null,
     total,
   };
 }

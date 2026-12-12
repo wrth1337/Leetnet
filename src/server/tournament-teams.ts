@@ -8,7 +8,7 @@ import {
   leaveProblem, normalizeTeamName, teamChangeProblem, type TeamRules,
 } from '@/domain/tournament-teams';
 import { canManageTournaments, hasStarted, type TeamInvitation, type TournamentPerson, type TournamentTeam } from '@/domain/tournaments';
-import { getDatabasePool, utcTimestamp } from './database';
+import { getDatabasePool } from './database';
 import {
   changeTournament, hasAttempts, isActiveAccount, isParticipating, openRegistrationSql, type Locked, type TournamentRejection,
 } from './tournament-change';
@@ -16,50 +16,60 @@ import {
 type Actor = Parameters<typeof canManageTournaments>[0] & { id: string };
 type Result = Promise<TournamentRejection | 'saved'>;
 
-type Invitation = TournamentPerson & { inviterId: string; inviter: string; unread: boolean; createdAt: string };
+const personColumns = `a.id::text AS "accountId", a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.seat`;
 
-// The teams of a tournament as `viewer` may see them, and the invitations addressed to them. One query: each team
-// carries its members and open invitations.
+// The teams of a tournament as `viewer` may see them, and the invitations addressed to them.
 export async function readTeams(
   viewer: { id: string }, tournamentId: string, canManage: boolean,
 ): Promise<{ teams: TournamentTeam[]; myInvitations: TeamInvitation[] }> {
-  const { rows: teams } = await getDatabasePool().query<
-    Omit<TournamentTeam, 'members' | 'invited'> & { members: (TournamentTeam['members'][number])[]; invitations: Invitation[] }
-  >(
-    `SELECT t.id::text AS id, t.name, t.open, t.captain_id::text AS "captainId",
-       coalesce((
-         SELECT json_agg(json_build_object('accountId', a.id::text, 'nickname', a.nickname, 'firstName', a.first_name,
-           'lastName', a.last_name, 'seat', a.seat, 'disabled', a.status = 'disabled') ORDER BY m.joined_at, m.account_id)
-         FROM tournament_team_members m JOIN accounts a ON a.id = m.account_id WHERE m.team_id = t.id), '[]') AS members,
-       coalesce((
-         SELECT json_agg(json_build_object('accountId', a.id::text, 'nickname', a.nickname, 'firstName', a.first_name,
-           'lastName', a.last_name, 'seat', a.seat, 'inviterId', b.id::text, 'inviter', b.nickname,
-           'unread', i.read_at IS NULL, 'createdAt', ${utcTimestamp('i.created_at')}) ORDER BY i.created_at, i.account_id)
-         FROM tournament_team_invitations i
-         JOIN accounts a ON a.id = i.account_id
-         JOIN accounts b ON b.id = i.invited_by
-         WHERE i.team_id = t.id AND ${openRegistrationSql('tournament')}), '[]') AS invitations
-     FROM tournament_teams t JOIN tournaments tournament ON tournament.id = t.tournament_id
-     WHERE t.tournament_id = $1 ORDER BY t.created_at, t.id`,
+  const pool = getDatabasePool();
+  const { rows: teams } = await pool.query<Omit<TournamentTeam, 'members' | 'invited'>>(
+    `SELECT id::text AS id, name, open, captain_id::text AS "captainId"
+     FROM tournament_teams WHERE tournament_id = $1 ORDER BY created_at, id`,
     [tournamentId],
   );
-  const mine = teams.flatMap((team) => team.invitations
-    .filter((invitation) => invitation.accountId === viewer.id)
-    .map((invitation) => ({ team, invitation })))
-    // As the invitations were made, whichever team they come from.
-    .sort((a, b) => a.invitation.createdAt.localeCompare(b.invitation.createdAt));
+  const { rows: members } = await pool.query<TournamentTeam['members'][number] & { teamId: string }>(
+    `SELECT m.team_id::text AS "teamId", ${personColumns}, a.status = 'disabled' AS disabled
+     FROM tournament_team_members m JOIN accounts a ON a.id = m.account_id
+     WHERE m.tournament_id = $1 ORDER BY m.joined_at, m.account_id`,
+    [tournamentId],
+  );
+  const { rows: invitations } = await pool.query<TournamentPerson & {
+    teamId: string; inviterId: string; inviter: string; unread: boolean;
+  }>(
+    `SELECT i.team_id::text AS "teamId", ${personColumns}, b.id::text AS "inviterId", b.nickname AS inviter,
+       i.read_at IS NULL AS unread
+     FROM tournament_team_invitations i
+     JOIN accounts a ON a.id = i.account_id
+     JOIN accounts b ON b.id = i.invited_by
+     JOIN tournaments t ON t.id = i.tournament_id
+     WHERE i.tournament_id = $1 AND ${openRegistrationSql('t')} ORDER BY i.created_at, i.account_id`,
+    [tournamentId],
+  );
   return {
-    teams: teams.map(({ invitations, members, ...team }) => ({
+    teams: teams.map((team) => ({
       ...team,
-      members: members.map((member) => ({ ...member, disabled: canManage && member.disabled })),
+      members: members
+        .filter((member) => member.teamId === team.id)
+        .map((member) => ({
+          accountId: member.accountId, nickname: member.nickname, firstName: member.firstName,
+          lastName: member.lastName, seat: member.seat, disabled: canManage && member.disabled,
+        })),
       invited: canManage || team.captainId === viewer.id
-        ? invitations.map(({ accountId, nickname, firstName, lastName, seat }) => ({ accountId, nickname, firstName, lastName, seat }))
+        ? invitations
+          .filter((invitation) => invitation.teamId === team.id)
+          .map(({ accountId, nickname, firstName, lastName, seat }) => ({ accountId, nickname, firstName, lastName, seat }))
         : [],
     })),
-    myInvitations: mine.map(({ team, invitation }) => ({
-      teamId: team.id, teamName: team.name, inviterId: invitation.inviterId, inviter: invitation.inviter,
-      unread: invitation.unread,
-    })),
+    myInvitations: invitations
+      .filter((invitation) => invitation.accountId === viewer.id)
+      .map((invitation) => ({
+        teamId: invitation.teamId,
+        teamName: teams.find((team) => team.id === invitation.teamId)!.name,
+        inviterId: invitation.inviterId,
+        inviter: invitation.inviter,
+        unread: invitation.unread,
+      })),
   };
 }
 

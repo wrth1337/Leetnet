@@ -46,7 +46,7 @@ Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinande
 | GET-Einstieg, Serverzeit | p95 ≤ 50 ms | 0.8-08 |
 | Schreib-Einstieg, Serverzeit | p95 ≤ 100 ms; `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
 | Abfragen je Seite | ≤ 12; die Startseite ≤ 15 (fünf Quellen in einer Anfrage) | 0.8-08, 0.8-10a, 0.8-10d |
-| Abfragen je GET-Einstieg | ≤ 6; `GET /notifications` ≤ 8 (Chat, Ankündigungen, Einladungen und Ergebnisse in einer Antwort) | 0.8-08, 0.8-10a |
+| Abfragen je GET-Einstieg | ≤ 6; `GET /notifications` ≤ 8 (Chat, Ankündigungen, Einladungen und Ergebnisse in einer Antwort); Datenabruf eines Teamturniers ≤ 7 (Teams, Mitglieder und Einladungen als einfache Einzelabfragen) | 0.8-08, 0.8-10a, nach 0.8-11 |
 | Abfragen je Schreib-Einstieg | ≤ 10 | 0.8-08 |
 | Abfragezahl desselben Ziels | gleich in allen Läufen | 0.8-08 |
 | Einzelne Abfrage | Mittel ≤ 10 ms, Max ≤ 50 ms | 0.8-08 |
@@ -275,3 +275,22 @@ Gemessen am 12.12.2026 mit `npm run check:perf` auf derselben Maschine wie der A
 Zeiten sind Mediane, soweit nicht anders angegeben. Alle Seiten liegen bei p95 unter 25 ms.
 
 **Speicher geklärt:** Das Budget „≤ 300 MB nach den HTTP-Messungen“ prüfte einen einzelnen Zeitpunkt, der zwischen 246 und 487 MB schwankte. Die Messung nach jedem Ziel zeigt den Grund: Beim Rendern der Seiten wächst der Speicher stetig auf etwa 460 MB, weil V8 auf einer Maschine mit viel Arbeitsspeicher spät aufräumt; die erste große Speicherbereinigung (in diesem Lauf während der Anmeldungen) bringt ihn auf etwa 210 MB zurück. Es ist also kein Leck, und der Einzelwert zeigte nur, ob die Bereinigung schon gelaufen war. Gewertet wird deshalb jetzt der Höchstwert über alle Ziele mit Budget 600 MB (etwa ein Viertel Reserve, für den Referenz-Laptop unkritisch). Die Grenzen nach der Chat-Last (≤ 300 MB, Zuwachs ≤ 20 MB) bleiben und erkennen wachsenden Speicher.
+
+## Nachbesserungen nach 0.8-11
+
+Ein Review der Optimierungen hat drei Vereinfachungen ergeben, die hier die Stände oben ablösen:
+
+- **Sitzungsverlängerung** ist wieder eine eigene Anweisung: eine Abfrage mehr, höchstens einmal je Sitzung und Stunde. Beitrittszeiten und Lesestand kommen weiter aus der Sitzungsabfrage.
+- **`readTeams`** liest wieder mit drei Abfragen statt einer JSON-Abfrage.
+- **Einzelturniere** rufen `readTeams` nicht mehr auf; Teams kann es dort nicht geben (Fremdschlüssel auf `entry_kind`).
+
+Gemessen am 12.12.2026 auf derselben Maschine, `npm run perf:load` mit zwei Läufen (Mittelwerte, Anfragen je Sekunde / p95 in ms). Die übrigen Ziele liegen im Rahmen der Schwankung.
+
+| Ziel | nach 0.8-10d | jetzt | Abfragen vorher → jetzt |
+| --- | --- | --- | --- |
+| `GET /tournaments/[id]/data` (K.-o.) | 473 / 151 | 553 / 132 | 5 → 4 |
+| `/tournaments/[id]` | 153 / 452 | 161 / 425 | 9 → 8 |
+| `GET /tournaments/[id]/data` (Team) | 543 / 137 (Stand 0.8-10c) | 522 / 137 | 5 → 7 |
+| `/tournaments/[id]/participants` (Team) | – | – | 9 → 11 (Budget ≤ 12) |
+
+**Eigenes Budget:** Der Datenabruf eines Teamturniers braucht 7 Abfragen statt höchstens 6 wie andere GET-Einstiege. `check:perf` misst ihn als `GET /tournaments/[id]/data (Team)` mit dem Budget 7 (`queriesOf`). Begründung: Die drei Abfragen für Teams, Mitglieder und Einladungen sind lesbarer und typsicherer als eine gebündelte JSON-Abfrage; die Zahl der Abfragen ist eine selbst gesetzte Grenze und kein Grund, Code unsauberer zu machen.

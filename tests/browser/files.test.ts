@@ -515,6 +515,20 @@ test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin v
   assert.equal(await sql("SELECT c.name FROM files f JOIN file_categories c ON c.id = f.category_id WHERE f.name = 'Karte.png'"), 'Material');
   // The other window follows without reloading.
   await list.getByRole('rowheader', { name: 'Karte.png' }).waitFor({ state: 'detached' });
+
+  // Without the live connection the own change shows as well.
+  const offline = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await offline.routeWebSocket(/socket\.io/, (socket) => socket.close());
+  await offline.route('**/socket.io/**', (route) => route.abort());
+  await signIn(offline, origin, 'Olga', 'Passwort-Dateien-1');
+  await openFiles(offline, origin);
+  const offlineList = offline.getByRole('region', { name: 'Dateiliste' });
+  await (await interactive(offlineList.getByRole('button', { name: 'Aktionen: anleitung.txt' }))).press('Enter');
+  await offlineList.getByRole('button', { name: 'Umbenennen' }).press('Enter');
+  const renameOffline = offline.getByRole('dialog', { name: 'Datei umbenennen' });
+  await renameOffline.getByLabel('Neuer Name').fill('lies-mich.txt');
+  await renameOffline.getByLabel('Neuer Name').press('Enter');
+  await offlineList.getByRole('rowheader', { name: 'lies-mich.txt' }).waitFor();
 });
 
 test('Eine Datei lässt sich in den Chat teilen; die Karte folgt dem Recht jedes Lesers.', async (t) => {

@@ -95,6 +95,9 @@ test('Turniere leitet nur, wer das Recht hat; angemeldet wird bis zum Schluss un
   assert.equal((await tina.list()).tournaments[0]!.title, 'Mario Kart');
   assert.deepEqual((await tina.read(id)).tournament.candidates, []);
   assert.equal((await otto.read(id)).tournament.candidates.length, 5);
+  // A tournament of single players has no teams and invites into none.
+  const solo = (await otto.read(id)).tournament;
+  assert.deepEqual([solo.teams, solo.myInvitations], [[], []]);
   assert.equal((await request(`/tournaments/999/data`, { headers: { Cookie: tina.Cookie } })).status, 404);
 
   // Leading actions need the right.

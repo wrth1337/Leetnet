@@ -16,13 +16,15 @@ export const chatActor = <Account extends Omit<ChatActor, 'active'>>(account: Ac
 
 type RoomRow = { id: string; name: string; isSystem: boolean; grants: { groupId: string; access: 'read' | 'write'; grantedAt: string }[] };
 
+// The grants of the room `r`, as chatAccess() takes them.
+const roomGrantsSql = `COALESCE((
+  SELECT json_agg(json_build_object('groupId', g.group_id::text, 'access', g.access,
+    'grantedAt', ${utcTimestamp('g.granted_at')}))
+  FROM chat_room_grants g WHERE g.room_id = r.id
+), '[]')`;
+
 const selectRooms = `
-  SELECT r.id::text AS id, r.name, r.is_system AS "isSystem",
-         COALESCE((
-           SELECT json_agg(json_build_object('groupId', g.group_id::text, 'access', g.access,
-             'grantedAt', ${utcTimestamp('g.granted_at')}))
-           FROM chat_room_grants g WHERE g.room_id = r.id
-         ), '[]') AS grants
+  SELECT r.id::text AS id, r.name, r.is_system AS "isSystem", ${roomGrantsSql} AS grants
   FROM chat_rooms r`;
 
 type ConversationRow = { id: string; first: string; second: string };
@@ -59,7 +61,8 @@ export type ReadableChat = ChatRef & { access: Exclude<ChatAccess, 'none'> };
 
 // A readable chat with the time since when the account may read it; null: always. `partnerId` is the other account
 // of a direct conversation.
-export type ListedChat = ReadableChat & { since: string | null; position: ReadPosition | null; partnerId?: string };
+export type ListedChat = { id: string; access: ReadableChat['access']; since: string | null; position: ReadPosition | null }
+  & ({ kind: 'room' } | { kind: 'direct'; partnerId: string });
 
 // The chats among these that the account may read, with what it may do there.
 const readableAmong = <Chat extends ChatRef & { target: ChatTarget }>(chats: Chat[], actor: ChatActor) =>
@@ -76,10 +79,8 @@ export async function loadReadableRooms() {
     readableAmong(rooms, actor).map(({ kind, id, access }) => ({ kind, id, access }));
 }
 
-type ListedRow = {
-  kind: 'room' | 'direct'; id: string; isSystem: boolean; first: string | null; second: string | null;
-  grants: RoomRow['grants']; position: ReadPosition | null;
-};
+type ListedRow = { id: string; isSystem: boolean; grants: RoomRow['grants']; position: ReadPosition | null }
+  & ({ kind: 'room'; first: null; second: null } | { kind: 'direct'; first: string; second: string });
 
 // Where the read state `s` stopped, as JSON; null: nothing was read there yet.
 const readPositionSql = (state: string) => `CASE WHEN ${state}.account_id IS NULL THEN NULL
@@ -90,11 +91,7 @@ const readPositionSql = (state: string) => `CASE WHEN ${state}.account_id IS NUL
 export async function listReadableChats(actor: ChatActor): Promise<ListedChat[]> {
   const { rows } = await getDatabasePool().query<ListedRow>(
     `SELECT 'room' AS kind, r.id::text AS id, r.is_system AS "isSystem", NULL AS first, NULL AS second,
-            COALESCE((
-              SELECT json_agg(json_build_object('groupId', g.group_id::text, 'access', g.access,
-                'grantedAt', ${utcTimestamp('g.granted_at')}))
-              FROM chat_room_grants g WHERE g.room_id = r.id
-            ), '[]') AS grants,
+            ${roomGrantsSql} AS grants,
             ${readPositionSql('s')} AS position
      FROM chat_rooms r
      LEFT JOIN chat_read_states s ON s.account_id = $1 AND s.room_id = r.id
@@ -106,12 +103,13 @@ export async function listReadableChats(actor: ChatActor): Promise<ListedChat[]>
      WHERE c.first_account_id = $1 OR c.second_account_id = $1`,
     [actor.id],
   );
-  const chats = rows.map((row) => ({
-    kind: row.kind, id: row.id, position: row.position,
-    target: row.kind === 'room' ? roomTarget(row) : directTarget({ id: row.id, first: row.first!, second: row.second! }),
-  }));
-  return readableAmong(chats, actor).map(({ kind, id, access, target, position }) => ({
-    kind, id, access, since: readableSince(actor, target), position,
-    ...(target.kind === 'direct' ? { partnerId: target.participantIds.map(String).find((accountId) => accountId !== String(actor.id)) } : {}),
-  }));
+  return rows.flatMap((row): ListedChat[] => {
+    const target = row.kind === 'room' ? roomTarget(row) : directTarget(row);
+    const access = chatAccess(actor, target);
+    if (access === 'none') return [];
+    const chat = { id: row.id, access, since: readableSince(actor, target), position: row.position };
+    return row.kind === 'room'
+      ? [{ ...chat, kind: row.kind }]
+      : [{ ...chat, kind: row.kind, partnerId: row.first === String(actor.id) ? row.second : row.first }];
+  });
 }

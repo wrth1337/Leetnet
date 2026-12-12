@@ -9,6 +9,7 @@ import type { CatalogFile } from '@/domain/file-catalog';
 import { copyText } from '@/ui/components/clipboard';
 import { useShowToast } from '@/ui/components/toast';
 import { useTexts } from '@/ui/i18n/language-provider';
+import { useFiles } from './files-context';
 
 const DeleteFileDialog = lazyDialog(() => import('./file-dialogs').then((m) => m.DeleteFileDialog), (props) => props.file !== null);
 const MoveFileDialog = lazyDialog(() => import('./file-dialogs').then((m) => m.MoveFileDialog), (props) => props.file !== null);
@@ -28,6 +29,7 @@ export const useFileActions = () => useContext(FileActionsContext);
 
 export function FileActionsProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { reload } = useFiles();
   const show = useShowToast();
   const t = useTexts().files.table;
   const [opened, setOpened] = useState<{ dialog: Dialog; file: CatalogFile } | null>(null);
@@ -40,7 +42,12 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
   }
 
   const fileFor = (dialog: Dialog) => opened?.dialog === dialog ? opened.file : null;
-  const dialogProps = { onClose: () => setOpened(null), onChanged: () => router.refresh() };
+  // The counts come with the page, the list is loaded by the table; both without waiting for the live connection.
+  const onChanged = () => {
+    router.refresh();
+    reload();
+  };
+  const dialogProps = { onClose: () => setOpened(null), onChanged };
   return (
     <FileActionsContext value={{ open: (dialog, file) => setOpened({ dialog, file }), copyLink }}>
       {children}

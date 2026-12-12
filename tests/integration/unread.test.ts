@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getDatabasePool } from '../../src/server/database';
 import { markAnnouncementRead, markChatReadUpTo } from '../../src/server/read-state';
-import { loadFirstUnread, loadUnread } from '../../src/server/unread';
+import { loadNotifications } from '../../src/server/notifications';
+import { loadFirstUnread, loadUnreadChats } from '../../src/server/unread';
 import { unreadLabel } from '../../src/domain/unread';
 import { copiedDatabase } from '../fixtures/web-app';
 
@@ -63,17 +64,21 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
   await announcement('Alt', 90);
   const pizza = await announcement('Pizza', 10);
 
-  const sorted = async (actor: Parameters<typeof loadUnread>[0]) => {
-    const { chats, announcements } = await loadUnread(actor);
-    return { chats: chats.map(({ kind, id, count }) => `${kind}:${id}=${count}`).sort(), announcements };
+  // Through the use cases of the chat list and of the bell.
+  const sorted = async (actor: Parameters<typeof loadUnreadChats>[0]) => {
+    const [chats, { fresh }] = await Promise.all([loadUnreadChats(actor), loadNotifications(actor)]);
+    return {
+      chats: chats.map((chat) => `${chat.kind}:${chat.kind === 'room' ? chat.id : chat.accountId}=${chat.count}`).sort(),
+      announcements: fresh.flatMap((entry) => entry.kind === 'announcement' ? [entry.id] : []),
+    };
   };
 
   await t.test('Jedes Konto sieht nur sein Ungelesenes.', async () => {
     assert.deepEqual(await sorted(member), {
-      chats: [`direct:${conversation}=2`, `room:${general}=1`, `room:${internal}=2`], announcements: [pizza],
+      chats: [`direct:${ben}=2`, `room:${general}=1`, `room:${internal}=2`], announcements: [pizza],
     });
     // Ben wrote everything but the one reply, and the announcement.
-    assert.deepEqual(await sorted(outsider(ben)), { chats: [`direct:${conversation}=1`], announcements: [] });
+    assert.deepEqual(await sorted(outsider(ben)), { chats: [`direct:${anna}=1`], announcements: [] });
     assert.deepEqual(await sorted(outsider(cleo)), { chats: [`room:${general}=1`], announcements: [pizza] });
   });
 
@@ -81,7 +86,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     await sql(`UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE id = ${moderated}`);
     assert.ok((await sorted(member)).chats.includes(`room:${internal}=1`));
     // Anna without the group: the room and its unread messages are gone.
-    assert.deepEqual((await sorted(outsider(anna))).chats, [`direct:${conversation}=2`, `room:${general}=1`]);
+    assert.deepEqual((await sorted(outsider(anna))).chats, [`direct:${ben}=2`, `room:${general}=1`]);
   });
 
   await t.test('Der Lesestand und gelesene Ankündigungen zählen je Konto.', async () => {
@@ -118,7 +123,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
       return result;
     }) as unknown as typeof pool.query;
     try {
-      const { chats } = await loadUnread(outsider(cleo));
+      const chats = await loadUnreadChats(outsider(cleo));
       assert.deepEqual(chats, [{ kind: 'room', id: general, count: 100 }]);
       assert.equal(unreadLabel(chats[0]!.count), '99+');
     } finally {
@@ -138,7 +143,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
         SELECT CASE WHEN n = 1 THEN ${cleo} ELSE ${ben} END, ${general}, gen_random_uuid(), 'Neu ' || n
         FROM generate_series(1, 101) AS n;
       UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE room_id = ${general} AND body = 'Neu 2'`);
-    assert.deepEqual((await loadUnread(outsider(cleo))).chats, [{ kind: 'room', id: general, count: 99 }]);
+    assert.deepEqual(await loadUnreadChats(outsider(cleo)), [{ kind: 'room', id: general, count: 99 }]);
   });
 
   await t.test('Die Leseposition gilt bei gleicher Zeit nach der ID, und ein deaktiviertes Konto zählt nichts.', async () => {
@@ -150,8 +155,8 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
         FROM generate_series(1, 3);
       INSERT INTO chat_read_states (account_id, room_id, last_read_created_at, last_read_message_id)
         SELECT ${cleo}, ${general}, created_at, id FROM chat_messages WHERE room_id = ${general} ORDER BY id LIMIT 1`);
-    assert.deepEqual((await loadUnread(outsider(cleo))).chats, [{ kind: 'room', id: general, count: 2 }]);
-    assert.deepEqual(await loadUnread({ ...outsider(cleo), active: false }), { chats: [], announcements: [] });
+    assert.deepEqual(await loadUnreadChats(outsider(cleo)), [{ kind: 'room', id: general, count: 2 }]);
+    assert.deepEqual(await loadUnreadChats({ ...outsider(cleo), active: false }), []);
   });
 
   await t.test('Die erste ungelesene Nachricht liegt unter den neuesten; eigene und entfernte beginnen nichts.', async () => {
