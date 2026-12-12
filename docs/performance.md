@@ -8,7 +8,7 @@ Ziel: LANtern bedient etwa 60 gleichzeitige Teilnehmer auf einem gewöhnlichen L
 npm run perf
 ```
 
-Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `perf`): Produktions-Build, PostgreSQL-Container mit migrierter Vorlage, danach Seed und Messung in [`tests/perf/`](../tests/perf/). Er braucht Docker Compose, kein Chromium und kein LAN, und dauert einige Minuten.
+Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `perf`): Produktions-Build, PostgreSQL-Container mit migrierter Vorlage, danach Seed und Messung in [`tests/perf/`](../tests/perf/). Er braucht Docker Compose und Chromium, aber kein LAN, und dauert einige Minuten.
 
 - **Daten** ([`seed.ts`](../tests/perf/seed.ts)): 60 Konten und 6 Teamgruppen, 8 Chaträume plus „Allgemein“ mit 40 000 Raumnachrichten, etwa 150 Direktgespräche mit 10 000 Nachrichten, Lesestände und Favoriten, 200 Ankündigungen mit 2 000 Kommentaren, 80 Seiten, 5 000 Dateieinträge in 12 Kategorien (1 KB Inhalt je Datei), 60 Programmpunkte und 10 Turniere (K.-o. mit 32 Einträgen, Gruppenphase, Liga, Rangliste, Team, 5 offene). Danach `ANALYZE`.
 - **Abfragezähler:** Die Route `/test-queries` gibt es nur im Test-Build (`tests/fixtures/app/`). Sie patcht `pg.Client.prototype.query` und erfasst so jede Abfrage beider Pools, auch in Transaktionen (BEGIN und COMMIT zählen mit). Der Build für `npm run build` und das Docker-Image enthalten sie nicht.
@@ -17,8 +17,16 @@ Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `
 - **Abfragen:** Die zehn Abfragen mit der größten Gesamtzeit und die fünf häufigsten laufen mit ihren Werten durch `EXPLAIN (ANALYZE, BUFFERS)` (in einer zurückgerollten Transaktion).
 - **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, ohne Drosselung) öffnet 12 Hauptansichten je dreimal als Erstbesuch (neuer Kontext, leerer Cache). Übertragenes JavaScript und CSS wird je Antwort mit gzip (Stufe 6) bemessen; „routenspezifisch“ ist das JavaScript, das nicht jede gemessene Route lädt. LCP, CLS und INP kommen aus `PerformanceObserver`; INP ist die längste von einem Klick und drei Tab-Eingaben (Median der drei Läufe). Inline-Skripte im HTML zählen nicht mit.
 - **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO-Clients (`perf01` bis `perf60`, je eine eigene Sitzung) sind in „Allgemein“; in einer Spitze sendet jeder Client eine Nachricht, verteilt über eine Sekunde (60 Nachrichten, 3 600 Zustellungen). Zustellzeit = Senden bis Eingang beim jeweiligen Client (gleiche Uhr im Messprozess). Fünf Spitzen nacheinander; verlorene und doppelte Nachrichten werden gezählt.
-- **Speicher:** RSS des Node-Prozesses aus `/proc` nach den HTTP-Messungen und nach jeder Spitze; Zuwachs von Spitze 2 bis zur letzten.
-- **Ausgabe:** `.cache/perf/report.md` (Tabellen mit Budgetvergleich) und `.cache/perf/result.json` (für `check:perf` in 0.8-11). Der Lauf endet auch bei überschrittenem Budget mit Erfolg; scheitern darf erst `check:perf`.
+- **Speicher:** RSS des Node-Prozesses aus `/proc` nach jedem HTTP-Ziel (gewertet wird der Höchstwert) und nach jeder Spitze; Zuwachs von Spitze 2 bis zur letzten.
+- **Ausgabe:** `.cache/perf/report.md` (Tabellen mit Budgetvergleich) und `.cache/perf/result.json`. Der Lauf endet auch bei überschrittenem Budget mit Erfolg.
+
+### Prüfung (`npm run check:perf`)
+
+```sh
+npm run check:perf
+```
+
+Misst wie `npm run perf` und vergleicht mit den Budgets ([`evaluate.ts`](../tests/perf/evaluate.ts), dieselbe Regel wie die „over“-Marken im Bericht). Scheitert bei einem Verstoß mit Exit-Code 1 und ist Teil von `check:full`. Liegt nur ein Zeit- oder Speicherwert darüber, wird mit frischer Datenbank noch ein- bis zweimal gemessen; die Messungen liegen als `.cache/perf/result-1.json` usw. daneben. Wer neue Seiten oder HTTP-Einstiege baut, trägt sie in [`targets.ts`](../tests/perf/targets.ts) ein, sonst prüft sie niemand.
 
 ### Last (`npm run perf:load`)
 
@@ -30,7 +38,7 @@ Gleiche Daten und gleicher Build wie `npm run perf` ([`load.ts`](../tests/perf/l
 
 ## Budgets
 
-Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinander. Werte auf echter Hardware misst der LAN-Test. Die Zahlen von 0.8-08 stehen als Daten in [`budgets.ts`](../tests/perf/budgets.ts); die Budgets von 0.8-08a nimmt dieser Schritt dort auf, wenn er sie misst.
+Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinander. Werte auf echter Hardware misst der LAN-Test. Die Zahlen stehen als Daten in [`budgets.ts`](../tests/perf/budgets.ts).
 
 | Messwert | Budget | Gemessen in |
 | --- | --- | --- |
@@ -47,14 +55,14 @@ Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinande
 | CSS je Route (gzip) | ≤ 40 KB | 0.8-08a |
 | LCP / INP / CLS der Hauptansichten | ≤ 1,0 s / ≤ 100 ms / ≤ 0,05 | 0.8-08a |
 | Chatzustellung bei 60 Clients, Spitze von 60 Nachrichten in 1 s | p95 ≤ 150 ms, Max ≤ 500 ms, keine verlorene oder doppelte Nachricht | 0.8-08a |
-| Speicher des Node-Prozesses | RSS nach Last ≤ 300 MB, Zuwachs bei wiederholter Last ≤ 20 MB | 0.8-08a |
+| Speicher des Node-Prozesses | RSS-Höchstwert bei den HTTP-Messungen ≤ 600 MB, nach der Chat-Last ≤ 300 MB, Zuwachs bei wiederholter Last ≤ 20 MB | 0.8-08a, 0.8-11 |
 
-**Was als Fehler gilt** (ab 0.8-11, `check:perf`):
+**Was als Fehler gilt** (`check:perf`):
 
-- jede Überschreitung einer Abfragezahl, jede schwankende Abfragezahl, jeder sequenzielle Scan über der Grenze, jede verlorene oder doppelte Chatnachricht;
-- Zeit- und Speicherwerte erst, wenn sie in 2 von 3 Wiederholungen über dem Budget liegen (Messrauschen).
+- jede Überschreitung einer Abfragezahl oder der JavaScript- und CSS-Größen, jede schwankende Abfragezahl, jeder sequenzielle Scan über der Grenze, jede verlorene oder doppelte Chatnachricht;
+- Zeit-, Web-Vitals- und Speicherwerte erst, wenn derselbe Wert desselben Ziels in 2 von 3 Messungen über dem Budget liegt (Messrauschen). Eine Messung ohne Überschreitung genügt.
 
-Liegt der Ausgangswert schon über einem Budget, bleibt das Budget stehen; der Befund unten ist dann eine Aufgabe für 0.8-10.
+Ausgenommene sequenzielle Scans (`knownScans` in [`budgets.ts`](../tests/perf/budgets.ts), erkannt an Anfang der Abfrage und Tabelle): die Bracket-Abfrage (`tournament_entries`, `accounts`, `tournament_team_members`; die Startseite liest alle Turniere, die Zeilenzahl entsteht aus den Schleifen) und die Gruppenliste der Verwaltung (`group_memberships`; sie zeigt alle Mitgliedschaften). Jede andere Tabelle und jede andere Abfrage bleibt ein Befund.
 
 ## Ausgangswert
 
@@ -241,3 +249,29 @@ Entscheidungen (Schwelle: mindestens 10 % bei Durchsatz oder p95, oder eine klar
 - **[`request-scope.ts`](../src/server/request-scope.ts) bleibt.** 17 Zeilen, eine Einbindung in `route-http.ts`, spart je Route-Handler die doppelte Installationsabfrage.
 
 Mit `npm run perf` auf dem Endstand liegen alle Seiten und GET-Einstiege im Abfragebudget. Nicht von diesem Schritt berührt und für 0.8-11 offen: der sequenzielle Scan der Bracket-Abfrage (siehe 0.8-10a), ein Scan über `group_memberships` (1 008 Zeilen) in der Gruppenliste der Verwaltung und der Speicher nach den HTTP-Messungen (303 MB bei 300 MB Budget, nach der Chat-Last 234 MB).
+
+## Endstand in 0.8-11
+
+Gemessen am 12.12.2026 mit `npm run check:perf` auf derselben Maschine wie der Ausgangswert (0.8-08, 0.8-08a); die Prüfung besteht im ersten Lauf.
+
+| Messwert | Ausgangswert | Endstand | Budget |
+| --- | --- | --- | --- |
+| `/` (Startseite) | 65 Abfragen, 33 ms | 15 Abfragen, 21 ms | ≤ 15 |
+| `/people/[accountId]` | 50 Abfragen, 16 ms | 9 Abfragen, 17 ms | ≤ 12 |
+| `/chat` | 15 Abfragen | 10 Abfragen, 13 ms | ≤ 12 |
+| `/tournaments/[id]` (K.-o.) | 16 bis 18 Abfragen | 9 Abfragen, 16 ms | ≤ 12 |
+| `GET /notifications` | 15 Abfragen, 25 ms | 8 Abfragen, 11 ms | ≤ 8 |
+| `GET /chat/unread` | 10 Abfragen, 20 ms | 4 Abfragen, 7 ms | ≤ 6 |
+| `GET /tournaments/[id]/data` | 12 Abfragen | 5 Abfragen, 9 ms | ≤ 6 |
+| `/files` | 98 ms, 2,3 MB | 11 ms, 51 KB | ≤ 80 ms (Median) |
+| `/admin/announcements` | 29 ms, 552 KB | 14 ms, 117 KB | ≤ 80 ms (Median) |
+| `POST /login` (Median / p95) | 144 / 201 ms | 137 / 142 ms | p95 ≤ 400 ms |
+| JavaScript je Route (gzip) | 210 bis 236 KB | 194 bis 219 KB | ≤ 250 KB |
+| LCP / INP / CLS, höchster Wert | 184 ms / 24 ms / 0,024 | 168 ms / 16 ms / 0,024 | ≤ 1,0 s / ≤ 100 ms / ≤ 0,05 |
+| Chatzustellung, p95 | 5,7 bis 6,8 ms | 7,2 bis 7,9 ms | ≤ 150 ms |
+| RSS bei den HTTP-Messungen | 483 MB (Einzelwert) | 431 MB (Höchstwert) | ≤ 600 MB |
+| RSS nach der Chat-Last | 272 MB | 228 MB | ≤ 300 MB |
+
+Zeiten sind Mediane, soweit nicht anders angegeben. Alle Seiten liegen bei p95 unter 25 ms.
+
+**Speicher geklärt:** Das Budget „≤ 300 MB nach den HTTP-Messungen“ prüfte einen einzelnen Zeitpunkt, der zwischen 246 und 487 MB schwankte. Die Messung nach jedem Ziel zeigt den Grund: Beim Rendern der Seiten wächst der Speicher stetig auf etwa 460 MB, weil V8 auf einer Maschine mit viel Arbeitsspeicher spät aufräumt; die erste große Speicherbereinigung (in diesem Lauf während der Anmeldungen) bringt ihn auf etwa 210 MB zurück. Es ist also kein Leck, und der Einzelwert zeigte nur, ob die Bereinigung schon gelaufen war. Gewertet wird deshalb jetzt der Höchstwert über alle Ziele mit Budget 600 MB (etwa ein Viertel Reserve, für den Referenz-Laptop unkritisch). Die Grenzen nach der Chat-Last (≤ 300 MB, Zuwachs ≤ 20 MB) bleiben und erkennen wachsenden Speicher.

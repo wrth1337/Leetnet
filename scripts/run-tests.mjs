@@ -1,5 +1,6 @@
 import { error, log } from 'node:console';
-import { globSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, globSync, rmSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { relative, resolve } from 'node:path';
 import process from 'node:process';
@@ -11,7 +12,7 @@ const [suite, ...requested] = process.argv.slice(2);
 // Not a suite: takes the pictures for the ui-review agent in the same environment; its arguments are views.
 const capture = suite === 'screenshots';
 // Not a suite either: measures the app against a large database (see docs/performance.md).
-const measure = suite === 'perf' || suite === 'perf-load';
+const measure = suite === 'perf' || suite === 'perf-load' || suite === 'check-perf';
 if (!capture && !measure && !suites.includes(suite)) {
   error(`Usage: node scripts/run-tests.mjs <${suites.join('|')}> [test files...]`);
   process.exit(1);
@@ -45,6 +46,22 @@ function concurrency() {
   return Math.max(1, Math.min(limit, Math.floor(availableParallelism() / 2)));
 }
 
+// Measures and compares with the budgets (tests/perf/check.ts). A time or memory value above its budget is measured
+// again, at most three times in all. Every measurement starts from a fresh database.
+async function checkPerformance(measureOnce) {
+  const latest = resolve(root, '.cache/perf/result.json');
+  const results = [];
+  let status = 2;
+  while (status === 2) {
+    rmSync(latest, { force: true });
+    await measureOnce();
+    results.push(resolve(root, `.cache/perf/result-${results.length + 1}.json`));
+    copyFileSync(latest, results.at(-1));
+    status = spawnSync(process.execPath, ['--import', 'tsx', 'tests/perf/check.ts', ...results], { cwd: root, stdio: 'inherit' }).status;
+  }
+  if (status !== 0) process.exitCode = 1;
+}
+
 const usesDocker = suite !== 'unit';
 const interrupted = handleInterrupts();
 const runId = createRunId();
@@ -57,8 +74,10 @@ try {
     if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId) };
   }
   if (capture) env = { ...env, LANTERN_UI_VIEWS: JSON.stringify(requested) };
-  const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? [suite === 'perf' ? 'tests/perf/measure.ts' : 'tests/perf/load.ts'] : files;
-  await run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
+  const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? [suite === 'perf-load' ? 'tests/perf/load.ts' : 'tests/perf/measure.ts'] : files;
+  const test = () => run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
+  if (suite === 'check-perf') await checkPerformance(test);
+  else await test();
   if (capture) log('Screenshots and their list: .cache/ui-review/index.md');
 } catch (failure) {
   // The test runner has already printed its own report.

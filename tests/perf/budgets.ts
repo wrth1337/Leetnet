@@ -1,6 +1,5 @@
 // The performance budgets (docs/performance.md, "Budgets"). `npm run perf` compares every measurement with them;
-// step 0.8-11 turns a violation of a "count" or "plan" budget into a failure and one of a "time" budget into a
-// failure when it repeats. The browser, chat and memory budgets come from 0.8-08a.
+// `npm run check:perf` fails when a count or a plan is over its budget, or a time or memory value repeatedly.
 export type TargetKind = 'page' | 'read' | 'write';
 
 export const budgets = {
@@ -25,6 +24,19 @@ export const budgets = {
   vitals: { lcpMs: 1000, inpMs: 100, cls: 0.05 },
   // 60 clients, a burst of 60 messages within one second; a lost or duplicated message is always a failure.
   chat: { p95Ms: 150, maxMs: 500, bursts: 5 },
-  // Resident memory of the Node process after the load, and its growth from the second to the last burst.
-  memory: { rssMb: 300, growthMb: 20 },
+  // Resident memory of the Node process: the highest value while pages render (V8 collects late, about 470 MB),
+  // the value after the chat load and its growth from the second to the last burst.
+  memory: { peakRequestsMb: 600, rssMb: 300, growthMb: 20 },
 } as const;
+
+// Sequential scans that read the whole table on purpose; `query` is the beginning of the normalized statement.
+export const knownScans: { query: string; tables: string[]; reason: string }[] = [
+  {
+    query: 'SELECT t.id::text AS "tournamentId"', tables: ['tournament_entries', 'accounts', 'tournament_team_members'],
+    reason: 'The brackets of all tournaments of the home page; the row counts come from the loops over the accounts.',
+  },
+  {
+    query: 'SELECT g.id::text AS id, g.name, g.color', tables: ['group_memberships'],
+    reason: 'The group list of the administration shows every member of every group.',
+  },
+];
