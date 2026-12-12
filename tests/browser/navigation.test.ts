@@ -7,7 +7,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 // An admin whose upload to "Patches" is held after its first chunk until `release` is called.
 async function startUpload(t: Parameters<typeof startInstalledWebApp>[0]) {
-  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LANTERN_UPLOAD_CHUNK_MB: '1' } });
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_UPLOAD_CHUNK_MB: '1' } });
   await sql("INSERT INTO file_categories (name) VALUES ('Patches')");
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());

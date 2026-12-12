@@ -1,6 +1,6 @@
-# Arbeiten an LANtern
+# Arbeiten an Leetnet
 
-Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Abschnitt im Produktplan. Der Produktplan beschreibt das Verhalten, der Arbeitsplan die Abnahme. Setze den kleinsten vollständigen Ablauf durch Oberfläche, Backend und Speicherung um, den dieser Schritt braucht. Die vorhandene Lösung für Login und Gruppenrechte dient ab v0.1 als Referenz für spätere Features. [Produktplan](LANtern-Produktplan.md) · [Arbeitsplan](LANtern-Arbeitsplan.md)
+Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Abschnitt im Produktplan. Der Produktplan beschreibt das Verhalten, der Arbeitsplan die Abnahme. Setze den kleinsten vollständigen Ablauf durch Oberfläche, Backend und Speicherung um, den dieser Schritt braucht. Die vorhandene Lösung für Login und Gruppenrechte dient ab v0.1 als Referenz für spätere Features. [Produktplan](Leetnet-Produktplan.md) · [Arbeitsplan](Leetnet-Arbeitsplan.md)
 
 ## Wo gehört eine Änderung hin?
 
@@ -18,7 +18,7 @@ Verwende Englisch für technische Bezeichner, Dateinamen, Routen, Kommentare und
 ### Frontend
 
 - Halte Zustand beim Feature, das ihn verändert. Leite Filter, Zähler und Sichtbarkeit aus den vorhandenen Daten ab. Kapsle Socket-Abonnements und deren Aufräumen an einer Stelle. Nach erneutem Öffnen darf eine Nachricht nur einmal erscheinen.
-- Jeder Oberflächentext entsteht in Deutsch und Englisch: als Eintrag in den Textmodulen unter `src/domain/i18n/texts/` (je Bereich `<bereich>.de.ts` und `.en.ts`), nie fest in JSX oder in einer Komponente. Das gilt für sichtbare Texte, `aria-label`, Tooltips, Platzhalter, Fenstertitel, Meldungen und Fehlertexte der Server. Die ESLint-Regel `lantern/no-untranslated-text` prüft `src/ui/` und `src/app/`; die noch nicht übersetzten Dateien stehen in `eslint-rules/untranslated-files.json`, und jeder Übersetzungsschritt streicht seine Dateien daraus. Aufbau und Schlüsselregeln: `docs/technik.md`, „Sprachen“.
+- Jeder Oberflächentext entsteht in Deutsch und Englisch: als Eintrag in den Textmodulen unter `src/domain/i18n/texts/` (je Bereich `<bereich>.de.ts` und `.en.ts`), nie fest in JSX oder in einer Komponente. Das gilt für sichtbare Texte, `aria-label`, Tooltips, Platzhalter, Fenstertitel, Meldungen und Fehlertexte der Server. Die ESLint-Regel `leetnet/no-untranslated-text` prüft `src/ui/` und `src/app/`; die noch nicht übersetzten Dateien stehen in `eslint-rules/untranslated-files.json`, und jeder Übersetzungsschritt streicht seine Dateien daraus. Aufbau und Schlüsselregeln: `docs/technik.md`, „Sprachen“.
 - Verwende semantische Bedienelemente, beschriftete Felder und sichtbaren Tastaturfokus. Ladezustand, leeres Ergebnis, fehlendes Recht und Speicherfehler sollen für den Nutzer unterscheidbar sein. Prüfe den betroffenen Ablauf mit der Tastatur.
 - Jedes Feature mit Oberfläche hat einen sichtbaren Einstieg über Navigation, Verwaltung oder einen Knopf an passender Stelle. Eine Seite, die nur über ihre direkte Adresse erreichbar ist, gilt als nicht fertig. Browsertests erreichen das Feature über diesen Klickweg.
 - Formulare, Dialoge und Navigation verwenden gemeinsame Komponenten und den lokalen Skin. CSS, Schriften und Bilder müssen beim ersten Aufruf ohne Internet verfügbar sein.

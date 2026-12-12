@@ -3,15 +3,23 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import type { NextRequest, NextResponse } from 'next/server';
 import { currentAccount } from '@/app/auth-http';
-import { isLanguage, languageCookieMaxAge, languageCookieName, resolveLanguage, type Language } from '@/domain/i18n/languages';
+import {
+  chosenLanguageCookie, isLanguage, languageCookieMaxAge, languageCookieName, legacyLanguageCookieName, resolveLanguage,
+  type Language,
+} from '@/domain/i18n/languages';
 import { textsFor } from '@/domain/i18n/texts';
+
+async function storedCookie() {
+  const jar = await cookies();
+  return chosenLanguageCookie((name) => jar.get(name)?.value);
+}
 
 // For server components and route handlers alike; both can read the cookies and headers of the request.
 export const currentLanguage = cache(async (): Promise<Language> => {
   const account = await currentAccount();
   return resolveLanguage({
     account: account?.language,
-    cookie: (await cookies()).get(languageCookieName)?.value,
+    cookie: await storedCookie(),
     acceptLanguage: (await headers()).get('accept-language'),
   });
 });
@@ -21,7 +29,7 @@ export const currentLanguage = cache(async (): Promise<Language> => {
 export async function storedLanguage(): Promise<Language | null> {
   const account = await currentAccount();
   if (account) return account.language;
-  const cookie = (await cookies()).get(languageCookieName)?.value;
+  const cookie = await storedCookie();
   return isLanguage(cookie) ? cookie : null;
 }
 
@@ -29,7 +37,7 @@ export async function storedLanguage(): Promise<Language | null> {
 export function requestLanguage(request: NextRequest, account?: { language: Language | null } | null): Language {
   return resolveLanguage({
     account: account?.language,
-    cookie: request.cookies.get(languageCookieName)?.value,
+    cookie: chosenLanguageCookie((name) => request.cookies.get(name)?.value),
     acceptLanguage: request.headers.get('accept-language'),
   });
 }
@@ -43,4 +51,5 @@ export function setLanguageCookie(response: NextResponse, request: NextRequest, 
     path: '/',
     maxAge: languageCookieMaxAge,
   });
+  if (request.cookies.has(legacyLanguageCookieName)) response.cookies.delete({ name: legacyLanguageCookieName, path: '/' });
 }

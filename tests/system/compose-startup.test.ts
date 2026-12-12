@@ -16,11 +16,11 @@ test('Der Compose-Webdienst ist auf den Hostschnittstellen erreichbar.', async (
   assert.match(address, /^0\.0\.0\.0:\d+$/);
   const homepage = await fetch(origin);
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /<title>LANtern<\/title>/);
+  assert.match(await homepage.text(), /<title>Leetnet<\/title>/);
 });
 
 test('Eine fehlerhafte Migration verhindert den Start der Webapp.', async (t) => {
-  const migrationsDirectory = await mkdtemp(`${root}.lantern-invalid-migrations.`);
+  const migrationsDirectory = await mkdtemp(`${root}.leetnet-invalid-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory, isolatedNetwork: true });
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));
@@ -44,7 +44,7 @@ test('Eine fehlerhafte Migration verhindert den Start der Webapp.', async (t) =>
 });
 
 test('Vorbereitete Images starten isoliert und erhalten Konto, Mitgliedschaft und LAN-Namen nach einem Neustart.', async (t) => {
-  const migrationsDirectory = await mkdtemp(`${root}.lantern-upgrade-migrations.`);
+  const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory, isolatedNetwork: true });
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));

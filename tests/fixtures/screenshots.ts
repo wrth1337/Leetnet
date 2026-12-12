@@ -6,11 +6,11 @@ const folder = new URL('../browser/screenshots/', import.meta.url);
 
 // Compares a screenshot of `target` with the reference picture in tests/browser/screenshots/. Both are
 // decoded by the browser, so no image library is needed. A few pixels may differ (anti-aliasing).
-// LANTERN_UPDATE_SCREENSHOTS=1 writes new references; a missing reference is written and fails once.
+// LEETNET_UPDATE_SCREENSHOTS=1 writes new references; a missing reference is written and fails once.
 export async function assertSameLook(browser: Browser, target: Locator, name: string) {
   const actual = await target.screenshot({ animations: 'disabled', caret: 'hide' });
   const file = new URL(`${name}.png`, folder);
-  const update = process.env.LANTERN_UPDATE_SCREENSHOTS === '1';
+  const update = process.env.LEETNET_UPDATE_SCREENSHOTS === '1';
   if (update || !existsSync(file)) {
     mkdirSync(folder, { recursive: true });
     writeFileSync(file, actual);

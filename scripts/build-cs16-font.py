@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "public/fonts/ArialPixel.ttf"
-OUTPUT = ROOT / "public/fonts/ArialPixel-LANtern.ttf"
+OUTPUT = ROOT / "public/fonts/ArialPixel-Leetnet.ttf"
 PIXEL = 64
 
 

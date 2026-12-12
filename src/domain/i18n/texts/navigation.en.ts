@@ -3,7 +3,7 @@ import type { navigation as source } from './navigation.de';
 export const navigation: typeof source = {
   homeLink: (partyName) => `${partyName} – go to home`,
   caption: 'The LAN portal',
-  poweredBy: 'Powered by LANtern',
+  poweredBy: 'Powered by Leetnet',
   menu: 'Menu',
   mainNavigation: 'Main navigation',
   subpagesOf: (title) => `Subpages of “${title}”`,

@@ -1,4 +1,4 @@
-// No other page may embed LANtern in a frame, and browsers must not guess content types.
+// No other page may embed Leetnet in a frame, and browsers must not guess content types.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },

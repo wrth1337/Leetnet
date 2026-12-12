@@ -23,11 +23,11 @@ function fromRunner(name: string) {
 // A connection of the test's own, to hold locks across requests. Closed when the test ends.
 export async function databaseClient(t: TestContext, database: Database) {
   const client = new pg.Client({
-    host: database.LANTERN_DB_HOST,
-    port: Number(database.LANTERN_DB_PORT),
-    database: database.LANTERN_DB_NAME,
-    user: database.LANTERN_DB_USER,
-    password: database.LANTERN_DB_PASSWORD,
+    host: database.LEETNET_DB_HOST,
+    port: Number(database.LEETNET_DB_PORT),
+    database: database.LEETNET_DB_NAME,
+    user: database.LEETNET_DB_USER,
+    password: database.LEETNET_DB_PASSWORD,
   });
   await client.connect();
   // The database may be dropped before this runs.
@@ -38,11 +38,11 @@ export async function databaseClient(t: TestContext, database: Database) {
 
 async function withClient<T>(database: Database, action: (client: pg.Client) => Promise<T>) {
   const client = new pg.Client({
-    host: database.LANTERN_DB_HOST,
-    port: Number(database.LANTERN_DB_PORT),
-    database: database.LANTERN_DB_NAME,
-    user: database.LANTERN_DB_USER,
-    password: database.LANTERN_DB_PASSWORD,
+    host: database.LEETNET_DB_HOST,
+    port: Number(database.LEETNET_DB_PORT),
+    database: database.LEETNET_DB_NAME,
+    user: database.LEETNET_DB_USER,
+    password: database.LEETNET_DB_PASSWORD,
     // Keep PostgreSQL's text representation, as psql prints it.
     types: { getTypeParser: () => (value: string) => value },
   });
@@ -64,18 +64,18 @@ const psqlOutput = (database: Database) => (statement: string) => withClient(dat
 // server modules in their own process; call drop() when done.
 export async function copiedDatabase(initialPassword: string) {
   const server: Database = {
-    LANTERN_DB_HOST: '127.0.0.1',
-    LANTERN_DB_PORT: fromRunner('LANTERN_TEST_DB_PORT'),
-    LANTERN_DB_USER: fromRunner('LANTERN_TEST_DB_USER'),
-    LANTERN_DB_PASSWORD: fromRunner('LANTERN_TEST_DB_PASSWORD'),
-    LANTERN_DB_NAME: 'postgres',
+    LEETNET_DB_HOST: '127.0.0.1',
+    LEETNET_DB_PORT: fromRunner('LEETNET_TEST_DB_PORT'),
+    LEETNET_DB_USER: fromRunner('LEETNET_TEST_DB_USER'),
+    LEETNET_DB_PASSWORD: fromRunner('LEETNET_TEST_DB_PASSWORD'),
+    LEETNET_DB_NAME: 'postgres',
   };
-  const name = `lantern_test_${randomBytes(8).toString('hex')}`;
-  await withClient(server, (client) => client.query(`CREATE DATABASE ${name} TEMPLATE ${fromRunner('LANTERN_TEST_TEMPLATE')}`));
-  const database = { ...server, LANTERN_DB_NAME: name };
+  const name = `leetnet_test_${randomBytes(8).toString('hex')}`;
+  await withClient(server, (client) => client.query(`CREATE DATABASE ${name} TEMPLATE ${fromRunner('LEETNET_TEST_TEMPLATE')}`));
+  const database = { ...server, LEETNET_DB_NAME: name };
   const drop = () => withClient(server, (client) => client.query(`DROP DATABASE ${name} WITH (FORCE)`));
   const sql = psqlOutput(database);
-  if (initialPassword !== fromRunner('LANTERN_TEST_ADMIN_PASSWORD')) {
+  if (initialPassword !== fromRunner('LEETNET_TEST_ADMIN_PASSWORD')) {
     const hash = await hashPassword(initialPassword);
     await withClient(database, (client) => client.query(
       'UPDATE accounts SET password_hash = $1 WHERE id = (SELECT initial_admin_id FROM installation)', [hash],
@@ -92,13 +92,13 @@ async function ownContainerDatabase(t: TestContext, initialPassword: string) {
   const { stdout: address } = await installation.compose(['port', 'db', '5432']);
   const port = new URL(`http://${address.trim()}`).port;
   assert.ok(port);
-  return { installation, database: { ...installation.database, LANTERN_DB_HOST: '127.0.0.1', LANTERN_DB_PORT: port } };
+  return { installation, database: { ...installation.database, LEETNET_DB_HOST: '127.0.0.1', LEETNET_DB_PORT: port } };
 }
 
 async function startWebApp(t: TestContext, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string>) {
-  const buildDir = fromRunner('LANTERN_TEST_BUILD_DIR');
+  const buildDir = fromRunner('LEETNET_TEST_BUILD_DIR');
   // Each server stores its files in a directory of its own, which outlives a restart.
-  const filesDir = await mkdtemp(join(tmpdir(), 'lantern-files-'));
+  const filesDir = await mkdtemp(join(tmpdir(), 'leetnet-files-'));
   let output = '';
   let server: ChildProcessWithoutNullStreams;
 
@@ -107,7 +107,7 @@ async function startWebApp(t: TestContext, database: Database, dispose?: () => P
       cwd: buildDir,
       env: {
         ...process.env, ...database, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
-        LANTERN_FILES_DIR: filesDir, LANTERN_FILES_RESERVE_MB: '0', ...env,
+        LEETNET_FILES_DIR: filesDir, LEETNET_FILES_RESERVE_MB: '0', ...env,
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -158,7 +158,7 @@ async function startWebApp(t: TestContext, database: Database, dispose?: () => P
 
   const app = {
     origin: await spawnServer(),
-    filesDir: env?.LANTERN_FILES_DIR ?? filesDir,
+    filesDir: env?.LEETNET_FILES_DIR ?? filesDir,
     output: () => output,
     pid: () => server.pid!,
     // Kills the server without a chance to clean up, as a crash or power cut would, and starts it again with the
@@ -213,9 +213,9 @@ export async function startInstalledWebApp(
 
 // Starts a server that is expected to refuse to run, and returns what it printed.
 export async function webAppStartFailure(t: TestContext, env: Record<string, string>) {
-  const { database, drop } = await copiedDatabase(fromRunner('LANTERN_TEST_ADMIN_PASSWORD'));
+  const { database, drop } = await copiedDatabase(fromRunner('LEETNET_TEST_ADMIN_PASSWORD'));
   const server = spawn(process.execPath, ['build/server.mjs', '--hostname', '127.0.0.1', '--port', '0'], {
-    cwd: fromRunner('LANTERN_TEST_BUILD_DIR'),
+    cwd: fromRunner('LEETNET_TEST_BUILD_DIR'),
     env: { ...process.env, ...database, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

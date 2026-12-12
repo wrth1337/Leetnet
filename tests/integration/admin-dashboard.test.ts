@@ -52,7 +52,7 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
   const participantAccount = await request('/account', { headers: participantHeaders });
   assert.equal(participantAccount.status, 200);
   const participantHtml = await participantAccount.text();
-  assert.match(participantHtml, /<title>Mein Konto – LANtern<\/title>/);
+  assert.match(participantHtml, /<title>Mein Konto – Leetnet<\/title>/);
   // Neither the account page nor the sidebar leads a participant into the admin area.
   assert.doesNotMatch(participantHtml, /href="\/admin[/"]|Seiten veröffentlichen/);
 
@@ -78,7 +78,7 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
     assert.equal(response.status, 200, view.path);
     const html = await response.text();
     assert.match(html, new RegExp(`<h1>${view.label}</h1>`), view.path);
-    assert.match(html, new RegExp(`<title>${view.label} – LANtern</title>`), view.path);
+    assert.match(html, new RegExp(`<title>${view.label} – Leetnet</title>`), view.path);
     // Only the admin navigation counts here; views with their own tabs (Rechte) mark their tab as well.
     const navigation = html.slice(html.indexOf('aria-label="Verwaltung"'), html.indexOf('</nav>', html.indexOf('aria-label="Verwaltung"')));
     const current = [...navigation.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map(([link]) => /href="([^"]+)"/.exec(link)?.[1]);

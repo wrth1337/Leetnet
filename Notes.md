@@ -1,9 +1,9 @@
-# LANtern – Projektbasis
+# Leetnet – Projektbasis
 
 ## Idee und Name
 - WebApp für Lan-Partys
     - Chat und co
-- Name: LANtern. Zusammensetzung aus LAN + Lantern oder auch LAN und intern
+- Name: Leetnet (früher LANtern, siehe Produktplan, „Name im Einzelnen“)
 - Claim: Eine zentrale Anlaufstelle für alle Teilnehmer einer Lan-Party - Alles an einem Ort
 
 ## Allgemeines

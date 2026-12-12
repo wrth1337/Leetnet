@@ -299,9 +299,9 @@ function parse(view: string) {
 }
 
 test('screenshots for the UI review', async (t) => {
-  const views = (JSON.parse(process.env.LANTERN_UI_VIEWS ?? '[]') as string[]).map(parse);
+  const views = (JSON.parse(process.env.LEETNET_UI_VIEWS ?? '[]') as string[]).map(parse);
   assert.ok(views.length, 'No views given.');
-  const { origin, installation, filesDir } = await startInstalledWebApp(t, password, { env: { LANTERN_COMPONENT_GALLERY: '1' } });
+  const { origin, installation, filesDir } = await startInstalledWebApp(t, password, { env: { LEETNET_COMPONENT_GALLERY: '1' } });
   await installation.sql(seed);
   await installation.sql(notifications);
   // Only now the address of the app is known, which a file link has to name.
@@ -425,7 +425,7 @@ test('screenshots for the UI review', async (t) => {
       language = languageViews[path];
       await installation.sql(`UPDATE accounts SET language = '${language}'`);
     }
-    await context.addCookies([{ name: 'lantern-language', value: language, url: origin }]);
+    await context.addCookies([{ name: 'leetnet-language', value: language, url: origin }]);
     if (path === '/admin/files/downloads' || path === '/files/categories/1') await startDownloads();
     if (path === '/announcements?many') await addOlderAnnouncements();
     if (path.startsWith('/files?many')) await addManyFiles();

@@ -17,7 +17,7 @@ test('Admins pflegen Namen, setzen Ersatzpasswörter und deaktivieren Konten; Te
   const rejected = async (nickname: string, password: string) => {
     const response = await login(nickname, password);
     assert.equal(response.headers.get('location'), '/?login=invalid-credentials#login');
-    assert.equal(response.headers.get('set-cookie')?.includes('lantern_session=;') ?? true, true);
+    assert.equal(response.headers.get('set-cookie')?.includes('leetnet_session=;') ?? true, true);
   };
   const guest = await cookieFor('Gast', 'Teilnehmer-Test-123');
   const admin = await cookieFor('Admin', 'Admin-Test-123');
@@ -43,7 +43,7 @@ test('Admins pflegen Namen, setzen Ersatzpasswörter und deaktivieren Konten; Te
 
   // Names: validation and success; admins appear in the list and keep editable names.
   assert.equal((await act(admin, victimId, { ...names, firstName: '  ' })).status, 422);
-  assert.equal((await act(admin, adminId, { intent: 'names', firstName: 'LANtern', lastName: 'Orga' })).status, 200);
+  assert.equal((await act(admin, adminId, { intent: 'names', firstName: 'Leetnet', lastName: 'Orga' })).status, 200);
   // Neither the built-in admin nor the acting account can be disabled.
   assert.equal((await act(admin, adminId, { intent: 'disable' })).status, 409);
   assert.equal(await installation.sql("SELECT status || last_name FROM accounts WHERE nickname = 'Admin'"), 'activeOrga');

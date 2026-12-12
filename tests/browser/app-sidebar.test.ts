@@ -39,7 +39,7 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
     ['Einstellungen', 'Teilnehmer', 'Rechte', 'Chaträume', 'Dateiablage', 'Seiten', 'Ankündigungen']);
   assert.equal(await page.getByRole('button', { name: 'Menü', exact: true }).count(), 0); // narrow screens only
   assert.equal(await page.getByRole('banner').count(), 0);
-  assert.equal(await sidebar.locator('footer').innerText(), 'Powered by LANtern');
+  assert.equal(await sidebar.locator('footer').innerText(), 'Powered by Leetnet');
   assert.equal(await page.locator('footer').count(), 1);
 
   // The content surface takes the whole width next to the sidebar.

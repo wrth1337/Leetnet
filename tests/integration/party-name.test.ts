@@ -28,15 +28,15 @@ test('Nur Admins können den LAN-Party-Namen über HTTP ändern.', async (t) => 
     body: new URLSearchParams({ partyName }),
   });
 
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'LANtern');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Leetnet');
   assert.equal((await save(participant, 'Unerlaubt')).status, 403);
   assert.equal((await save(admin, 'Unerlaubt', 'http://example.invalid')).status, 403);
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'LANtern');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Leetnet');
 
   const invalid = await save(admin, '  \t  ');
   assert.equal(invalid.status, 303);
   assert.equal(invalid.headers.get('location'), '/admin/settings?party=invalid#party-settings');
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'LANtern');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Leetnet');
 
   const updated = await save(admin, '  Northcon  ');
   assert.equal(updated.status, 303);
@@ -54,7 +54,7 @@ test('Nur Admins können den LAN-Party-Namen über HTTP ändern.', async (t) => 
   const beforeRestart = (await installation.compose(['port', 'db', '5432'])).stdout.trim();
   const stablePort = new URL(`http://${beforeRestart}`).port;
   assert.ok(stablePort);
-  await installation.compose(['up', '-d', '--wait', '--force-recreate', 'db'], { LANTERN_DB_PORT: stablePort });
+  await installation.compose(['up', '-d', '--wait', '--force-recreate', 'db'], { LEETNET_DB_PORT: stablePort });
   const afterRestart = (await installation.compose(['port', 'db', '5432'])).stdout.trim();
   assert.equal(afterRestart, beforeRestart, 'The test database port changed during the restart.');
   assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');

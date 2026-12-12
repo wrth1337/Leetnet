@@ -143,7 +143,7 @@ export function stackToasts(current: readonly string[], arrived: readonly string
 export type TabState = { id: string; visible: boolean; activeAt: number; path: string };
 
 // Whether `own` shows the toast for `address`: it is the visible tab used last, and no visible tab has the
-// target open (LANtern-Produktplan.md, "Tabs und Geräte").
+// target open (Leetnet-Produktplan.md, "Tabs und Geräte").
 export function showsToast(own: TabState, others: readonly TabState[], address: string): boolean {
   return own.visible && playsSound(own, others, address);
 }

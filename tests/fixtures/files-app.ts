@@ -13,7 +13,7 @@ const password = 'Passwort-Dateien-1';
 // Abandoned uploads are swept every second.
 export async function setUpFiles(t: TestContext, env: Record<string, string> = {}) {
   const app = await startInstalledWebApp(t, 'Admin-Test-123', {
-    env: { LANTERN_UPLOAD_CHUNK_MB: '1', LANTERN_SESSION_SWEEP_SECONDS: '1', ...env },
+    env: { LEETNET_UPLOAD_CHUNK_MB: '1', LEETNET_SESSION_SWEEP_SECONDS: '1', ...env },
   });
   const { installation: { sql }, request, login } = app;
   const hash = await hashPassword(password);

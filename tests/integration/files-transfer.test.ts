@@ -257,7 +257,7 @@ test('Abschnitte zählen nur vollständig, in der richtigen Reihenfolge und mit 
 test('Upload-Einstiege weisen fremde Herkunft, fehlende Sitzung und deaktivierte Konten ab.', async (t) => {
   // No periodic sweep during this test: it would free the upload of the disabled account, and the row that shows
   // the refused writes stored nothing would be gone.
-  const { sql, origin, cookieOf, client, as } = await setUpFiles(t, { LANTERN_SESSION_SWEEP_SECONDS: '3600' });
+  const { sql, origin, cookieOf, client, as } = await setUpFiles(t, { LEETNET_SESSION_SWEEP_SECONDS: '3600' });
   const olga = await as('Olga');
   const { id } = await (await olga.create('Mod.zip', 4)).json() as { id: string };
   const olgaCookie = await cookieOf('Olga');
@@ -279,7 +279,7 @@ test('Upload-Einstiege weisen fremde Herkunft, fehlende Sitzung und deaktivierte
 });
 
 test('Ohne nutzbares Speicherverzeichnis startet der Server nicht.', async (t) => {
-  const readOnly = await mkdtemp(join(tmpdir(), 'lantern-files-'));
+  const readOnly = await mkdtemp(join(tmpdir(), 'leetnet-files-'));
   await chmod(readOnly, 0o555);
   t.after(async () => {
     await chmod(readOnly, 0o755);
@@ -288,9 +288,9 @@ test('Ohne nutzbares Speicherverzeichnis startet der Server nicht.', async (t) =
   for (const directory of ['', join(readOnly, 'fehlt'), readOnly]) {
     // Root ignores file permissions.
     if (directory === readOnly && process.getuid?.() === 0) continue;
-    const { code, output } = await webAppStartFailure(t, { LANTERN_FILES_DIR: directory });
+    const { code, output } = await webAppStartFailure(t, { LEETNET_FILES_DIR: directory });
     assert.equal(code, 1, output);
-    assert.match(output, /File storage is not usable \(LANTERN_FILES_DIR\)/);
+    assert.match(output, /File storage is not usable \(LEETNET_FILES_DIR\)/);
     assert.doesNotMatch(output, /Ready on/);
   }
 });
@@ -409,7 +409,7 @@ test('Eine Freigabe, die während des Abschlusses geändert wird, wartet auf ihn
 
 test('Reicht der freie Speicher nicht, wird der Upload vor dem ersten Byte abgewiesen.', async (t) => {
   // The reserve alone is larger than any disk of the test machine.
-  const { sql, filesDir, as } = await setUpFiles(t, { LANTERN_FILES_RESERVE_MB: String(1024 * 1024 * 1024) });
+  const { sql, filesDir, as } = await setUpFiles(t, { LEETNET_FILES_RESERVE_MB: String(1024 * 1024 * 1024) });
   const refused = await (await as('Olga')).create('Klein.zip', 1);
   assert.equal(refused.status, 507);
   const { error, reason } = await refused.json() as { error: string; reason: string };
@@ -421,7 +421,7 @@ test('Reicht der freie Speicher nicht, wird der Upload vor dem ersten Byte abgew
 
 test('Nach einem Neustart setzt ein Upload fort; Abgelaufenes und Verwaistes wird frei.', async (t) => {
   // Several uploads stay open at once here.
-  const { app, sql, filesDir, as, upload } = await setUpFiles(t, { LANTERN_UPLOAD_MAX_OPEN: '10' });
+  const { app, sql, filesDir, as, upload } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '10' });
   const olga = await as('Olga');
   const content = randomBytes(3 * megabyte - 7);
   const { id } = await (await olga.create('Spiel.zip', content.length)).json() as { id: string };
@@ -432,7 +432,7 @@ test('Nach einem Neustart setzt ein Upload fort; Abgelaufenes und Verwaistes wir
   assert.equal((await olga.chunk(expired, 0, content.subarray(0, 4))).status, 200);
   await sql(`UPDATE upload_sessions SET last_activity_at = CURRENT_TIMESTAMP - interval '25 hours' WHERE id = '${expired}'`);
   // Contents nothing refers to, as a crash or a restored backup leaves them. A fresh partial content may belong to
-  // an upload being opened; names that are no storage key are not LANtern's.
+  // an upload being opened; names that are no storage key are not Leetnet's.
   const orphan = (directory: string, name: string, data = 'x') => writeFile(join(filesDir, directory, name), data);
   const [oldPartial, freshPartial, oldContent] = [randomUUID(), randomUUID(), randomUUID()];
   await orphan('partial', oldPartial);
@@ -483,7 +483,7 @@ test('Nach einem Neustart setzt ein Upload fort; Abgelaufenes und Verwaistes wir
 });
 
 test('Ein Upload von mehreren hundert MB belegt Arbeitsspeicher unabhängig von der Dateigröße.', async (t) => {
-  const { app, sql, as } = await setUpFiles(t, { LANTERN_UPLOAD_CHUNK_MB: '16', NODE_OPTIONS: '--max-old-space-size=128' });
+  const { app, sql, as } = await setUpFiles(t, { LEETNET_UPLOAD_CHUNK_MB: '16', NODE_OPTIONS: '--max-old-space-size=128' });
   const olga = await as('Olga');
   const chunkBytes = 16 * megabyte;
   const size = 20 * chunkBytes + 12_345;

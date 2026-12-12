@@ -2,17 +2,17 @@
 set -euo pipefail
 
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-test_dir=$(mktemp -d "$project_root/.lantern-backup-test.XXXXXX")
-project_name="lantern-backup-test-$(basename "$test_dir" | tr '[:upper:].' '[:lower:]-')"
-export LANTERN_DB_NAME=lantern_backup_test
-export LANTERN_DB_USER=lantern_backup_test
-export LANTERN_DB_PASSWORD=lantern_backup_test_only
-export LANTERN_ADMIN_PASSWORD=lantern_admin_test_only
-export LANTERN_MIGRATIONS_DIR="$project_root/db/migrations"
-export LANTERN_INITIALIZER_IMAGE="$project_name:test"
-export LANTERN_WEB_IMAGE="$project_name-web:test"
-export LANTERN_WEB_BIND_ADDRESS=127.0.0.1
-export LANTERN_WEB_PORT=0
+test_dir=$(mktemp -d "$project_root/.leetnet-backup-test.XXXXXX")
+project_name="leetnet-backup-test-$(basename "$test_dir" | tr '[:upper:].' '[:lower:]-')"
+export LEETNET_DB_NAME=leetnet_backup_test
+export LEETNET_DB_USER=leetnet_backup_test
+export LEETNET_DB_PASSWORD=leetnet_backup_test_only
+export LEETNET_ADMIN_PASSWORD=leetnet_admin_test_only
+export LEETNET_MIGRATIONS_DIR="$project_root/db/migrations"
+export LEETNET_INITIALIZER_IMAGE="$project_name:test"
+export LEETNET_WEB_IMAGE="$project_name-web:test"
+export LEETNET_WEB_BIND_ADDRESS=127.0.0.1
+export LEETNET_WEB_PORT=0
 compose=(docker compose --env-file /dev/null --project-name "$project_name" --file "$project_root/compose.yaml")
 started=0
 image_built=0
@@ -28,14 +28,14 @@ cleanup() {
     fi
   fi
   if (( image_built )); then
-    if ! docker image rm "$LANTERN_INITIALIZER_IMAGE"; then
-      echo "Could not remove the backup test image: $LANTERN_INITIALIZER_IMAGE" >&2
+    if ! docker image rm "$LEETNET_INITIALIZER_IMAGE"; then
+      echo "Could not remove the backup test image: $LEETNET_INITIALIZER_IMAGE" >&2
       result=1
     fi
   fi
   if (( web_image_built )); then
-    if ! docker image rm "$LANTERN_WEB_IMAGE"; then
-      echo "Could not remove the backup test image: $LANTERN_WEB_IMAGE" >&2
+    if ! docker image rm "$LEETNET_WEB_IMAGE"; then
+      echo "Could not remove the backup test image: $LEETNET_WEB_IMAGE" >&2
       result=1
     fi
   fi
@@ -46,14 +46,14 @@ trap cleanup EXIT
 
 sql() {
   local database=$1
-  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$database" -Atqc "$2"
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$database" -Atqc "$2"
 }
 
 "${compose[@]}" build initialize
 image_built=1
 started=1
 "${compose[@]}" run --rm initialize
-sql "$LANTERN_DB_NAME" "
+sql "$LEETNET_DB_NAME" "
   INSERT INTO groups (name) VALUES ('Redaktion');
   INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)
     VALUES ('Gast', 'Gast', 'Beispiel', 'test-only-hash', 'disabled');
@@ -70,10 +70,10 @@ accounts_query="SELECT id || ':' || nickname || ':' || password_hash || ':' || s
 groups_query="SELECT g.id || ':' || g.name || ':' || coalesce(gg.action_key, '') FROM groups g LEFT JOIN group_grants gg ON gg.group_id = g.id ORDER BY g.id, gg.action_key"
 installation_query="SELECT initial_admin_id || ':' || participant_group_id || ':' || admin_group_id || ':' || party_name FROM installation"
 expected_memberships=$'Admin:Teilnehmer:active\nAdmin:Admin:active\nGast:Teilnehmer:disabled\nGast:Redaktion:disabled'
-source_memberships=$(sql "$LANTERN_DB_NAME" "$memberships_query")
-source_accounts=$(sql "$LANTERN_DB_NAME" "$accounts_query")
-source_groups=$(sql "$LANTERN_DB_NAME" "$groups_query")
-source_installation=$(sql "$LANTERN_DB_NAME" "$installation_query")
+source_memberships=$(sql "$LEETNET_DB_NAME" "$memberships_query")
+source_accounts=$(sql "$LEETNET_DB_NAME" "$accounts_query")
+source_groups=$(sql "$LEETNET_DB_NAME" "$groups_query")
+source_installation=$(sql "$LEETNET_DB_NAME" "$installation_query")
 if [[ "$source_memberships" != "$expected_memberships" ]]; then
   echo 'Backup fixture does not contain the expected accounts and memberships.' >&2
   exit 1
@@ -85,27 +85,27 @@ web_image_built=1
 "${compose[@]}" up --pull never --no-build -d
 "${compose[@]}" stop web
 umask 077
-( set -o noclobber; "${compose[@]}" exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' > "$test_dir/lantern-backup.dump" )
-test -s "$test_dir/lantern-backup.dump"
-"${compose[@]}" exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" lantern_restore_test'
-"${compose[@]}" exec -T db sh -c 'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d lantern_restore_test' < "$test_dir/lantern-backup.dump"
+( set -o noclobber; "${compose[@]}" exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' > "$test_dir/leetnet-backup.dump" )
+test -s "$test_dir/leetnet-backup.dump"
+"${compose[@]}" exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" leetnet_restore_test'
+"${compose[@]}" exec -T db sh -c 'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d leetnet_restore_test' < "$test_dir/leetnet-backup.dump"
 
-if [[ "$(sql lantern_restore_test "$memberships_query")" != "$source_memberships" ]] ||
-   [[ "$(sql lantern_restore_test "$accounts_query")" != "$source_accounts" ]] ||
-   [[ "$(sql lantern_restore_test "$groups_query")" != "$source_groups" ]]; then
+if [[ "$(sql leetnet_restore_test "$memberships_query")" != "$source_memberships" ]] ||
+   [[ "$(sql leetnet_restore_test "$accounts_query")" != "$source_accounts" ]] ||
+   [[ "$(sql leetnet_restore_test "$groups_query")" != "$source_groups" ]]; then
   echo 'Restored accounts, groups, passwords or relationships differ from the source.' >&2
   exit 1
 fi
 if [[ "$source_installation" != *':Northcon' ]] ||
-   [[ "$(sql lantern_restore_test "$installation_query")" != "$source_installation" ]]; then
+   [[ "$(sql leetnet_restore_test "$installation_query")" != "$source_installation" ]]; then
   echo 'The restored installation or LAN name differs from the source.' >&2
   exit 1
 fi
-if "${compose[@]}" exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" lantern_restore_test' >"$test_dir/existing-database.log" 2>&1; then
+if "${compose[@]}" exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" leetnet_restore_test' >"$test_dir/existing-database.log" 2>&1; then
   echo 'The restore target should not overwrite an existing database.' >&2
   exit 1
 fi
-if sql lantern_restore_test 'INSERT INTO group_memberships (account_id, group_id) VALUES (-1, -1)' >"$test_dir/foreign-key.log" 2>&1; then
+if sql leetnet_restore_test 'INSERT INTO group_memberships (account_id, group_id) VALUES (-1, -1)' >"$test_dir/foreign-key.log" 2>&1; then
   echo 'The restored foreign keys did not reject an invalid membership.' >&2
   exit 1
 fi
@@ -113,11 +113,11 @@ if ! grep -qi 'foreign key' "$test_dir/foreign-key.log"; then
   echo 'The invalid membership failed for an unexpected reason.' >&2
   exit 1
 fi
-"${compose[@]}" run --no-deps --rm -e 'FLYWAY_URL=jdbc:postgresql://db:5432/lantern_restore_test' flyway validate
-"${compose[@]}" run --no-deps --rm -e LANTERN_DB_NAME=lantern_restore_test initialize
+"${compose[@]}" run --no-deps --rm -e 'FLYWAY_URL=jdbc:postgresql://db:5432/leetnet_restore_test' flyway validate
+"${compose[@]}" run --no-deps --rm -e LEETNET_DB_NAME=leetnet_restore_test initialize
 
 # Repoint a separate test installation at the restored database and sign in.
-export LANTERN_DB_NAME=lantern_restore_test
+export LEETNET_DB_NAME=leetnet_restore_test
 "${compose[@]}" up --pull never --no-build -d
 address=$("${compose[@]}" port web 3000)
 node --input-type=module - "http://$address" <<'NODE'
@@ -138,7 +138,7 @@ while (Date.now() < deadline) {
 assert.ok(ready, 'The restored webapp did not start.');
 const login = await fetch(`${origin}/login`, {
   method: 'POST', headers: { Origin: origin },
-  body: new URLSearchParams({ nickname: 'Admin', password: 'lantern_admin_test_only' }),
+  body: new URLSearchParams({ nickname: 'Admin', password: 'leetnet_admin_test_only' }),
   redirect: 'manual',
 });
 assert.equal(login.status, 303);
@@ -151,7 +151,7 @@ const html = await account.text();
 assert.match(html, /Teilnehmer/);
 assert.match(html, /Northcon/);
 NODE
-if [[ "$(sql lantern_backup_test "$memberships_query")" != "$source_memberships" ]]; then
+if [[ "$(sql leetnet_backup_test "$memberships_query")" != "$source_memberships" ]]; then
   echo 'The original database changed during the restore.' >&2
   exit 1
 fi

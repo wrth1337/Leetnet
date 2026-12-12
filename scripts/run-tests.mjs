@@ -31,15 +31,15 @@ if (!capture && !measure && (files.length === 0 || unknown.length)) {
   process.exit(1);
 }
 
-// LANTERN_TEST_REPORTER=dot keeps agent output short; failures are still reported in full.
-const reporter = process.env.LANTERN_TEST_REPORTER ? [`--test-reporter=${process.env.LANTERN_TEST_REPORTER}`] : [];
+// LEETNET_TEST_REPORTER=dot keeps agent output short; failures are still reported in full.
+const reporter = process.env.LEETNET_TEST_REPORTER ? [`--test-reporter=${process.env.LEETNET_TEST_REPORTER}`] : [];
 const conditions = suite === 'unit' ? [] : ['--conditions=react-server'];
 
 // Number of test files running at once. System tests each start a whole installation.
 function concurrency() {
-  const configured = process.env.LANTERN_TEST_CONCURRENCY;
+  const configured = process.env.LEETNET_TEST_CONCURRENCY;
   if (configured !== undefined) {
-    if (!/^[1-9]\d*$/.test(configured)) throw new Error('LANTERN_TEST_CONCURRENCY must be a positive number.');
+    if (!/^[1-9]\d*$/.test(configured)) throw new Error('LEETNET_TEST_CONCURRENCY must be a positive number.');
     return Number(configured);
   }
   const limit = suite === 'system' ? 2 : 6;
@@ -70,10 +70,10 @@ try {
   let env = process.env;
   if (usesDocker) {
     await removeAbandonedRuns();
-    env = { ...env, LANTERN_TEST_RUN: runId };
+    env = { ...env, LEETNET_TEST_RUN: runId };
     if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId) };
   }
-  if (capture) env = { ...env, LANTERN_UI_VIEWS: JSON.stringify(requested) };
+  if (capture) env = { ...env, LEETNET_UI_VIEWS: JSON.stringify(requested) };
   const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? [suite === 'perf-load' ? 'tests/perf/load.ts' : 'tests/perf/measure.ts'] : files;
   const test = () => run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
   if (suite === 'check-perf') await checkPerformance(test);

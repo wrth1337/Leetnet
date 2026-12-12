@@ -1,23 +1,24 @@
 import 'server-only';
 import pg from 'pg';
+import { operatingSetting } from './environment.ts';
 
 // The custom server and Next.js load their own copy of this module; the pool lives on globalThis so that both use one
 // (the same way as realtime/hub.ts).
-const poolKey = Symbol.for('lantern.databasePool');
+const poolKey = Symbol.for('leetnet.databasePool');
 const shared = globalThis as { [poolKey]?: pg.Pool };
 
 // Connections one process opens at most. Requests wait for a free one; a LAN party's load is far below this.
 const databasePoolSize = 10;
 
 export function createDatabasePool() {
-  const password = process.env.LANTERN_DB_PASSWORD;
-  if (!password) throw new Error('LANTERN_DB_PASSWORD must be set.');
+  const password = operatingSetting('DB_PASSWORD');
+  if (!password) throw new Error('LEETNET_DB_PASSWORD must be set.');
 
   return new pg.Pool({
-    host: process.env.LANTERN_DB_HOST || '127.0.0.1',
-    port: Number(process.env.LANTERN_DB_PORT || '5432'),
-    database: process.env.LANTERN_DB_NAME || 'lantern',
-    user: process.env.LANTERN_DB_USER || 'lantern',
+    host: operatingSetting('DB_HOST') || '127.0.0.1',
+    port: Number(operatingSetting('DB_PORT') || '5432'),
+    database: operatingSetting('DB_NAME') || 'lantern',
+    user: operatingSetting('DB_USER') || 'lantern',
     password,
     max: databasePoolSize,
     connectionTimeoutMillis: 5_000,

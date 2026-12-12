@@ -70,7 +70,7 @@ test('Die Ankündigungsverwaltung ist Admins vorbehalten: erneut veröffentliche
   assert.equal((await page(`/admin/announcements/${id}/edit`, admin)).status, 200);
   const missing = await page(`/admin/announcements/${pageId}/edit`, admin);
   assert.equal(missing.status, 404);
-  assert.match(await missing.text(), /<title>Nicht gefunden – LANtern<\/title>/);
+  assert.match(await missing.text(), /<title>Nicht gefunden – Leetnet<\/title>/);
   for (const path of ['/admin/announcements', '/admin/announcements/new', `/admin/announcements/${id}/edit`]) {
     assert.equal((await page(path, gast)).status, 403, path);
     assert.equal((await page(path, koch)).status, 403, path);

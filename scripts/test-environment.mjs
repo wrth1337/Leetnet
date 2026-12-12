@@ -8,7 +8,7 @@ import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { URL } from 'node:url';
 
-const RUN_PREFIX = 'lantern-test-run-';
+const RUN_PREFIX = 'leetnet-test-run-';
 const BUILD_INPUTS = ['package.json', 'package-lock.json', 'next.config.mjs', 'tsconfig.json', 'scripts/build-server.mjs', 'src', 'public', 'tests/fixtures/app'];
 // Concurrent runs may still serve an older build, so a few of them are kept.
 const KEPT_BUILDS = 3;
@@ -106,11 +106,11 @@ export const removeAbandonedRuns = () => removeTestResources((name) => {
 
 async function startTemplateDatabase(root, runId) {
   const database = {
-    LANTERN_DB_NAME: 'lantern_template',
-    LANTERN_DB_USER: 'lantern_test',
-    LANTERN_DB_PASSWORD: 'lantern_test_only',
+    LEETNET_DB_NAME: 'leetnet_template',
+    LEETNET_DB_USER: 'leetnet_test',
+    LEETNET_DB_PASSWORD: 'leetnet_test_only',
   };
-  const env = { ...process.env, ...database, LANTERN_DB_PORT: '0', LANTERN_MIGRATIONS_DIR: join(root, 'db/migrations') };
+  const env = { ...process.env, ...database, LEETNET_DB_PORT: '0', LEETNET_MIGRATIONS_DIR: join(root, 'db/migrations') };
   const compose = (args) => run('docker', [
     'compose', '--env-file', '/dev/null', '-p', runId,
     '-f', join(root, 'compose.yaml'), '-f', join(root, 'compose.local.yaml'),
@@ -122,7 +122,7 @@ async function startTemplateDatabase(root, runId) {
   // The same command the initializer image runs, without building that image.
   await run(process.execPath, ['--conditions=react-server', 'src/server/installation/cli.ts'], {
     cwd: root,
-    env: { ...process.env, ...database, LANTERN_DB_HOST: '127.0.0.1', LANTERN_DB_PORT: port, LANTERN_ADMIN_PASSWORD: TEMPLATE_ADMIN_PASSWORD },
+    env: { ...process.env, ...database, LEETNET_DB_HOST: '127.0.0.1', LEETNET_DB_PORT: port, LEETNET_ADMIN_PASSWORD: TEMPLATE_ADMIN_PASSWORD },
     capture: true,
   });
   return { ...database, port };
@@ -144,7 +144,7 @@ function hashBuildInputs(root) {
 
 // A production build in its own directory. The project's .next and the Docker image stay untouched.
 async function buildApp(root) {
-  const cache = join(root, '.cache/lantern-test-build');
+  const cache = join(root, '.cache/leetnet-test-build');
   const target = join(cache, hashBuildInputs(root));
   if (existsSync(target)) {
     utimesSync(target, new Date(), new Date());
@@ -193,11 +193,11 @@ export async function prepareTestEnvironment(root, runId) {
   const buildDir = await buildApp(root);
   const database = await startTemplateDatabase(root, runId);
   return {
-    LANTERN_TEST_BUILD_DIR: buildDir,
-    LANTERN_TEST_DB_PORT: database.port,
-    LANTERN_TEST_DB_USER: database.LANTERN_DB_USER,
-    LANTERN_TEST_DB_PASSWORD: database.LANTERN_DB_PASSWORD,
-    LANTERN_TEST_TEMPLATE: database.LANTERN_DB_NAME,
-    LANTERN_TEST_ADMIN_PASSWORD: TEMPLATE_ADMIN_PASSWORD,
+    LEETNET_TEST_BUILD_DIR: buildDir,
+    LEETNET_TEST_DB_PORT: database.port,
+    LEETNET_TEST_DB_USER: database.LEETNET_DB_USER,
+    LEETNET_TEST_DB_PASSWORD: database.LEETNET_DB_PASSWORD,
+    LEETNET_TEST_TEMPLATE: database.LEETNET_DB_NAME,
+    LEETNET_TEST_ADMIN_PASSWORD: TEMPLATE_ADMIN_PASSWORD,
   };
 }

@@ -2,17 +2,17 @@
 import pg from 'pg';
 
 type Entry = { text: string; values: unknown[]; ms: number };
-type Recorder = typeof globalThis & { lanternQueries?: Entry[]; lanternInFlight?: number };
+type Recorder = typeof globalThis & { leetnetQueries?: Entry[]; leetnetInFlight?: number };
 const recorder = globalThis as Recorder;
 
 // Patches pg.Client, which both pools of the process (Next.js and the server bundle) and every transaction use.
 // Pool.query ends up in Client.query, so patching only the client counts each query once. Queries given as
 // submittables (cursors, streams) are not recorded; the app uses none.
 function record() {
-  if (recorder.lanternQueries) return recorder.lanternQueries;
+  if (recorder.leetnetQueries) return recorder.leetnetQueries;
   const entries: Entry[] = [];
-  recorder.lanternQueries = entries;
-  recorder.lanternInFlight = 0;
+  recorder.leetnetQueries = entries;
+  recorder.leetnetInFlight = 0;
   const original = pg.Client.prototype.query as (...args: unknown[]) => unknown;
   (pg.Client.prototype as unknown as { query: unknown }).query = function (this: pg.Client, ...args: unknown[]) {
     const [first, second] = args;
@@ -20,9 +20,9 @@ function record() {
     const text = typeof first === 'string' ? first : config?.text ?? '';
     const values = Array.isArray(second) ? second : config?.values ?? [];
     const started = performance.now();
-    recorder.lanternInFlight = (recorder.lanternInFlight ?? 0) + 1;
+    recorder.leetnetInFlight = (recorder.leetnetInFlight ?? 0) + 1;
     const done = () => {
-      recorder.lanternInFlight = (recorder.lanternInFlight ?? 1) - 1;
+      recorder.leetnetInFlight = (recorder.leetnetInFlight ?? 1) - 1;
       entries.push({ text, values, ms: performance.now() - started });
     };
     const last = args.length - 1;
@@ -47,5 +47,5 @@ export async function POST() {
 
 export async function GET() {
   const entries = record();
-  return Response.json({ entries, inFlight: recorder.lanternInFlight ?? 0 });
+  return Response.json({ entries, inFlight: recorder.leetnetInFlight ?? 0 });
 }

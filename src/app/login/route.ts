@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { redirectAfterPost, setSessionCookie } from '@/app/auth-http';
 import { setLanguageCookie } from '@/app/language-http';
 import { rejectForeignOrigin } from '@/app/route-http';
-import { languageCookieName } from '@/domain/i18n/languages';
+import { chosenLanguageCookie } from '@/domain/i18n/languages';
 import { loginLocation, safeReturnPath } from '@/domain/return-path';
 import { signIn } from '@/server/accounts/sessions';
 import { adoptLanguageAtSignIn } from '@/server/accounts/settings';
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const response = redirectAfterPost(next ?? '/account');
     setSessionCookie(response, request, result.token);
     // The session exists already; a language that cannot be taken over must not make the sign-in fail.
-    const language = await adoptLanguageAtSignIn(result.accountId, request.cookies.get(languageCookieName)?.value)
+    const language = await adoptLanguageAtSignIn(result.accountId, chosenLanguageCookie((name) => request.cookies.get(name)?.value))
       .catch((error: unknown) => {
         console.error('Could not take over the language at sign-in:', error);
         return null;

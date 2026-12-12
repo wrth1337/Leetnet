@@ -15,12 +15,12 @@ export function useTabs(accountId: string) {
   const ask = useRef<() => Promise<{ own: TabState; others: TabState[] }>>(null);
 
   useEffect(() => {
-    // Not crypto.randomUUID: LANtern also runs over plain HTTP, where browsers withhold it.
+    // Not crypto.randomUUID: Leetnet also runs over plain HTTP, where browsers withhold it.
     const id = Math.random().toString(36).slice(2);
     let activeAt = document.visibilityState === 'visible' ? Date.now() : 0;
     const own = (): TabState =>
       ({ id, visible: document.visibilityState === 'visible', activeAt, path: window.location.pathname });
-    const channel = new BroadcastChannel(`lantern-tabs:${accountId}`);
+    const channel = new BroadcastChannel(`leetnet-tabs:${accountId}`);
     const answers = new Set<(tab: TabState) => void>();
     channel.onmessage = ({ data }: MessageEvent<Message>) => {
       if ('ask' in data) channel.postMessage({ to: data.ask, tab: own() } satisfies Message);

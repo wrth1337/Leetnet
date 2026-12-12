@@ -10,7 +10,7 @@ import { ESLint } from 'eslint';
 const root = dirname(import.meta.dirname);
 
 function project(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'lantern-harness-'));
+  const dir = mkdtempSync(join(tmpdir(), 'leetnet-harness-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const file of ['package.json', 'tsconfig.json', '.dependency-cruiser.cjs']) {
     copyFileSync(join(root, file), join(dir, file));
@@ -87,7 +87,7 @@ test('Frontend linting catches conditional React hook calls.', async () => {
 });
 
 test('The stylesheet rule allows tokens and rejects colour and pixel literals.', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lantern-styles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'leetnet-styles-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const check = () => {
     const result = spawnSync(execPath, [join(root, 'scripts/check-styles.mjs')], { cwd: dir, encoding: 'utf8' });
@@ -126,7 +126,7 @@ test('The stylesheet rule allows tokens and rejects colour and pixel literals.',
 
 });
 
-const untranslatedRule = 'lantern/no-untranslated-text';
+const untranslatedRule = 'leetnet/no-untranslated-text';
 const untranslatedList = JSON.parse(readFileSync(join(root, 'eslint-rules/untranslated-files.json'), 'utf8'));
 
 test('The text rule finds text typed into the interface and leaves identifiers and developer messages alone.', async () => {
@@ -182,7 +182,7 @@ test('An exception to the text rule or any other lint rule names its reason.', (
 });
 
 test('The dead-code rule allows used code and reports unused CSS, tokens, text keys and exports.', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lantern-deadcode-'));
+  const dir = mkdtempSync(join(tmpdir(), 'leetnet-deadcode-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const file of ['package.json', 'tsconfig.json', 'knip.json', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'Dockerfile', 'Dockerfile.initializer', 'compose.yaml', 'compose.local.yaml']) {
     copyFileSync(join(root, file), join(dir, file));

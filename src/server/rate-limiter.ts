@@ -1,4 +1,4 @@
-// Counters of the abuse protection. They exist in this process only (LANtern runs exactly one web process)
+// Counters of the abuse protection. They exist in this process only (Leetnet runs exactly one web process)
 // and start empty after a restart. Next.js bundles its server code apart from the server entry, so both
 // sides meet through a global registry instead of a module variable.
 import 'server-only';
@@ -7,7 +7,7 @@ import { admitEvent, type RateLimit } from '@/domain/rate-limit';
 type Counter = { events: number[]; windowMs: number };
 type State = { counters: Map<string, Counter>; sweptAt: number; skewMs: number };
 
-const key = Symbol.for('lantern.rate-limiter');
+const key = Symbol.for('leetnet.rate-limiter');
 const registry = globalThis as typeof globalThis & { [key]?: State };
 const state = registry[key] ??= { counters: new Map(), sweptAt: 0, skewMs: 0 };
 

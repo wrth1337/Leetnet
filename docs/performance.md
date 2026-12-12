@@ -1,6 +1,6 @@
 # Leistung: Messgrundlage und Budgets
 
-Ziel: LANtern bedient etwa 60 gleichzeitige Teilnehmer auf einem gewöhnlichen Laptop flüssig. Optimiert wird nur, was gemessen ist; jede Optimierung nennt Wert vorher und nachher (Schritt 0.8-10). Dieses Dokument hält das Messverfahren, die Budgets und den Ausgangswert fest.
+Ziel: Leetnet bedient etwa 60 gleichzeitige Teilnehmer auf einem gewöhnlichen Laptop flüssig. Optimiert wird nur, was gemessen ist; jede Optimierung nennt Wert vorher und nachher (Schritt 0.8-10). Dieses Dokument hält das Messverfahren, die Budgets und den Ausgangswert fest.
 
 ## Messverfahren (`npm run perf`)
 

@@ -11,7 +11,7 @@ import { resetSlots, takeSlot } from '../rate-limiter';
 import { endSession } from './connections';
 import { verifyPassword } from './password';
 
-export const sessionCookieName = 'lantern_session';
+export const sessionCookieName = 'leetnet_session';
 // Sliding expiry: a session ends this long after its last use. Uses renew it at most once per interval.
 const sessionMaxAge = 24 * 60 * 60;
 const sessionRenewInterval = 60 * 60;

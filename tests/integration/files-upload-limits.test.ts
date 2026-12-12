@@ -44,7 +44,7 @@ test('Je Konto ist die Zahl offener Uploads begrenzt, andere Konten bleiben unbe
 });
 
 test('Ab dem zweiten Upload darf ein Konto nur seinen Anteil des Speichers reservieren.', async (t) => {
-  const { sql, filesDir, as } = await setUpFiles(t, { LANTERN_UPLOAD_ACCOUNT_SHARE_PERCENT: '1', LANTERN_FILES_RESERVE_MB: '0' });
+  const { sql, filesDir, as } = await setUpFiles(t, { LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT: '1', LEETNET_FILES_RESERVE_MB: '0' });
   await addUploader(sql);
   const olga = await as('Olga');
   const { bavail, bsize } = await statfs(filesDir);
@@ -65,7 +65,7 @@ test('Ab dem zweiten Upload darf ein Konto nur seinen Anteil des Speichers reser
 });
 
 test('Ein Upload ohne jeden Abschnitt verfällt früher als ein begonnener.', async (t) => {
-  const { app, sql, filesDir, as } = await setUpFiles(t, { LANTERN_UPLOAD_MAX_OPEN: '10' });
+  const { app, sql, filesDir, as } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '10' });
   const olga = await as('Olga');
   const stale = await idOf(await olga.create('Nie.zip', 10));
   const recent = await idOf(await olga.create('Gleich.zip', 10));
@@ -86,7 +86,7 @@ test('Ein Upload ohne jeden Abschnitt verfällt früher als ein begonnener.', as
 });
 
 test('Admins brechen den offenen Upload eines Kontos ab und geben seinen Speicher frei.', async (t) => {
-  const { sql, filesDir, request, origin, cookieOf, as, client } = await setUpFiles(t, { LANTERN_UPLOAD_MAX_OPEN: '1' });
+  const { sql, filesDir, request, origin, cookieOf, as, client } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '1' });
   const olga = await as('Olga');
   const content = randomBytes(10);
   const id = await idOf(await olga.create('Spiel.zip', content.length));

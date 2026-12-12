@@ -1,6 +1,6 @@
-# LANtern-Designsystem „Klar“
+# Leetnet-Designsystem „Klar“
 
-Verbindliche Grundlage für jede neue Oberfläche ab v0.2.5. Es setzt Richtung B „Klar“ aus dem [Design-Canvas „LANtern v0.5 – Designrichtungen“](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) um (Artboards „B „Klar“ · Chat“ und „B „Klar“ · Verwaltung“) und gilt für alle Skins. Das Verhalten steht im [Produktplan](../LANtern-Produktplan.md) unter v0.2.5, die Schritte im [Arbeitsplan](../LANtern-Arbeitsplan.md).
+Verbindliche Grundlage für jede neue Oberfläche ab v0.2.5. Es setzt Richtung B „Klar“ aus dem [Design-Canvas „LANtern v0.5 – Designrichtungen“](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) um (Artboards „B „Klar“ · Chat“ und „B „Klar“ · Verwaltung“) und gilt für alle Skins. Das Verhalten steht im [Produktplan](../Leetnet-Produktplan.md) unter v0.2.5, die Schritte im [Arbeitsplan](../Leetnet-Arbeitsplan.md).
 
 Die Tokens stehen in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.css) (für alle Skins gleich) und im Token-Block `[data-skin='<id>']` der Skin-Dateien [`catppuccin-mocha.css`](../src/ui/skins/catppuccin-mocha.css), [`cs16.css`](../src/ui/skins/cs16.css) und [`mmo.css`](../src/ui/skins/mmo.css). Die Tabellen dieses Dokuments sind die Quelle: Ein Unit-Test ([`skins.test.ts`](../tests/unit/skins.test.ts)) prüft, dass Namen und Werte in Dokument und Stylesheets übereinstimmen.
 
@@ -298,7 +298,7 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 - Seiten mit Unterseiten haben einen Aufklappknopf (Chevron, `aria-expanded`), die Unterseiten erscheinen darunter um `--space-6` eingerückt. Die Seite selbst bleibt ein Link.
 - Der Abschnitt „Verwaltung“ erscheint nur für Admins und enthält seine Unterpunkte direkt.
 - Der aktuelle Eintrag hat `--state-selected`, `--text-primary`, `--weight-semibold` und `aria-current="page"`.
-- Unten das Benutzerfeld: Avatar `--space-7`, Nickname fett, Name in `--text-muted`; öffnet das Benutzermenü (Mein Konto, Abmelden) nach oben. Darunter die Zeile „Powered by LANtern“ (`--text-xs`, `--text-muted`). Nur die Einträge darüber scrollen.
+- Unten das Benutzerfeld: Avatar `--space-7`, Nickname fett, Name in `--text-muted`; öffnet das Benutzermenü (Mein Konto, Abmelden) nach oben. Darunter die Zeile „Powered by Leetnet“ (`--text-xs`, `--text-muted`). Nur die Einträge darüber scrollen.
 - Abgemeldet zeigt die Leiste „Startseite“ und „Anmeldung“; schmal entfallen Menüknopf und Navigation, Marke und „Anmeldung“ bleiben in der Kopfleiste.
 - Unter `--breakpoint-narrow` verschwindet die Leiste; eine schmale Kopfleiste mit Menüknopf, LAN-Name und Glocke blendet sie als Überlagerung von links ein (`--surface-ground`, `--shadow-overlay`, Escape und Klick außerhalb schließen, Fokus wandert hinein und zurück).
 

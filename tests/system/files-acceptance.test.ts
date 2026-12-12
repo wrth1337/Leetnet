@@ -32,7 +32,7 @@ type Credentials = { nickname: string; password: string };
 test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstellung aus.', async (t) => {
   const installation = isolatedInstallation(t, { initialPassword: adminPassword, isolatedNetwork: true });
   const { compose, composeWithFile, sql } = installation;
-  const backups = await mkdtemp(join(tmpdir(), 'lantern-files-backup-'));
+  const backups = await mkdtemp(join(tmpdir(), 'leetnet-files-backup-'));
   t.after(() => rm(backups, { recursive: true, force: true }));
   await installation.build();
   await installation.buildWeb();
@@ -110,9 +110,9 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
   const rita = await participant('Rita', [readers, guests]);
 
   const partialFiles = async () =>
-    (await compose(['exec', '-T', 'web', 'ls', '-A', '/var/lib/lantern/files/partial'])).stdout.split('\n').filter(Boolean).sort();
+    (await compose(['exec', '-T', 'web', 'ls', '-A', '/var/lib/leetnet/files/partial'])).stdout.split('\n').filter(Boolean).sort();
   const storedFiles = async () =>
-    (await compose(['exec', '-T', 'web', 'ls', '-A', '/var/lib/lantern/files/content'])).stdout.split('\n').filter(Boolean).sort();
+    (await compose(['exec', '-T', 'web', 'ls', '-A', '/var/lib/leetnet/files/content'])).stdout.split('\n').filter(Boolean).sort();
 
   // A small image in one piece, and the first half of a large archive.
   let uploader = await signIn(olga);
@@ -200,25 +200,25 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
 
   // Backup and restore with the commands of the README: database first, then the file directory.
   await compose(['stop', 'web']);
-  const dump = join(backups, 'lantern.dump');
-  const archive = join(backups, 'lantern-files.tar');
+  const dump = join(backups, 'leetnet.dump');
+  const archive = join(backups, 'leetnet-files.tar');
   await composeWithFile(['exec', '-T', 'db', 'sh', '-c',
     'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl'], { output: dump });
   await composeWithFile(['run', '--no-deps', '--rm', '-T', '--entrypoint', 'tar', 'web',
-    '-C', '/var/lib/lantern/files', '-cf', '-', '.'], { output: archive });
+    '-C', '/var/lib/leetnet/files', '-cf', '-', '.'], { output: archive });
   assert.ok((await stat(dump)).size > 0);
   assert.ok((await stat(archive)).size > archiveSize);
 
   // Both volumes are lost.
   await compose(['down', '--volumes', '--remove-orphans']);
   await compose(['up', '--pull', 'never', '-d', '--wait', 'db']);
-  await compose(['exec', '-T', 'db', 'sh', '-c', 'exec createdb -U "$POSTGRES_USER" lantern_restore_test']);
+  await compose(['exec', '-T', 'db', 'sh', '-c', 'exec createdb -U "$POSTGRES_USER" leetnet_restore_test']);
   await composeWithFile(['exec', '-T', 'db', 'sh', '-c',
-    'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d lantern_restore_test'],
+    'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d leetnet_restore_test'],
   { input: dump });
   await composeWithFile(['run', '--no-deps', '--rm', '-T', '--entrypoint', 'tar', 'web',
-    '-C', '/var/lib/lantern/files', '-xf', '-'], { input: archive });
-  installation.useDatabase('lantern_restore_test');
+    '-C', '/var/lib/leetnet/files', '-xf', '-'], { input: archive });
+  installation.useDatabase('leetnet_restore_test');
   origin = await installation.startWeb();
 
   const reader = await signIn(rita);

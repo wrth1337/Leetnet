@@ -36,7 +36,7 @@ test('Einstellungen, Teilnehmer, Gruppen und Rechte erscheinen auf Englisch; die
 
   // Settings: the first admin view.
   await openAdminView(page, 'Settings', '/admin/settings');
-  await page.waitForFunction(() => document.title === 'Settings – LANtern');
+  await page.waitForFunction(() => document.title === 'Settings – Leetnet');
   await page.getByRole('heading', { level: 1, name: 'Settings', exact: true }).waitFor();
   await page.getByRole('heading', { level: 2, name: 'Name of the LAN party' }).waitFor();
   await page.getByLabel('LAN name').waitFor();

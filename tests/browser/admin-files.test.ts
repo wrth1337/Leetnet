@@ -106,7 +106,7 @@ test('Über die Verwaltung angelegte Kategorien erscheinen nach ihrer Freigabe l
   await entry.press('Enter');
   await tina.waitForURL(/\/files\/categories\/\d+$/);
   assert.equal(await entry.getAttribute('aria-current'), 'page');
-  assert.equal(await tina.title(), 'Patches – LANtern');
+  assert.equal(await tina.title(), 'Patches – Leetnet');
   await files.getByText('0 Dateien · 0 B').waitFor();
   await files.getByText('Nur herunterladen').waitFor();
   await files.getByText('Noch keine Dateien in dieser Kategorie.').waitFor();

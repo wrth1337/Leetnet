@@ -300,7 +300,8 @@ function AccessSlips({ partyName, accounts }: Result) {
     <div className="access-slips">
       {accounts.map((account) => (
         <section key={account.nickname} className="access-slip">
-          <h2>{partyName ?? 'LANtern'}</h2>
+          {/* eslint-disable-next-line leetnet/no-untranslated-text -- The product name is the same in every language. */}
+          <h2>{partyName ?? 'Leetnet'}</h2>
           <dl>
             <dt>{texts.address}</dt><dd>{window.location.origin}</dd>
             <dt>{texts.columns.nickname}</dt><dd><code>{account.nickname}</code></dd>

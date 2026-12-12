@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export LANTERN_DB_HOST=127.0.0.1
-export LANTERN_DB_NAME=lantern_dev
-export LANTERN_DB_USER=lantern_dev
-export LANTERN_DB_PASSWORD=lantern_dev_only
-export LANTERN_DB_PORT=0
-export LANTERN_MIGRATIONS_DIR=./db/migrations
-export LANTERN_INITIALIZER_IMAGE="${LANTERN_DEV_INITIALIZER_IMAGE:-lantern-dev-initializer:0.1}"
-export LANTERN_ADMIN_PASSWORD="${LANTERN_DEV_ADMIN_PASSWORD:-Admin}"
+export LEETNET_DB_HOST=127.0.0.1
+export LEETNET_DB_NAME=leetnet_dev
+export LEETNET_DB_USER=leetnet_dev
+export LEETNET_DB_PASSWORD=leetnet_dev_only
+export LEETNET_DB_PORT=0
+export LEETNET_MIGRATIONS_DIR=./db/migrations
+export LEETNET_INITIALIZER_IMAGE="${LEETNET_DEV_INITIALIZER_IMAGE:-leetnet-dev-initializer:0.1}"
+export LEETNET_ADMIN_PASSWORD="${LEETNET_DEV_ADMIN_PASSWORD:-Admin}"
 
-compose=(docker compose --env-file /dev/null --project-name "${LANTERN_DEV_PROJECT:-lantern-dev}" -f compose.yaml -f compose.local.yaml)
+compose=(docker compose --env-file /dev/null --project-name "${LEETNET_DEV_PROJECT:-leetnet-dev}" -f compose.yaml -f compose.local.yaml)
 "${compose[@]}" run --build --rm initialize
 
 address=$("${compose[@]}" port db 5432)
-export LANTERN_DB_PORT="${address##*:}"
-unset LANTERN_ADMIN_PASSWORD LANTERN_DEV_ADMIN_PASSWORD
+export LEETNET_DB_PORT="${address##*:}"
+unset LEETNET_ADMIN_PASSWORD LEETNET_DEV_ADMIN_PASSWORD
 node scripts/build-server.mjs
-export LANTERN_FILES_DIR="${LANTERN_DEV_FILES_DIR:-$PWD/.lantern-dev/files}"
-mkdir -p "$LANTERN_FILES_DIR"
+export LEETNET_FILES_DIR="${LEETNET_DEV_FILES_DIR:-$PWD/.leetnet-dev/files}"
+mkdir -p "$LEETNET_FILES_DIR"
 export NODE_ENV=development
 exec node build/server.mjs "$@" --hostname 127.0.0.1

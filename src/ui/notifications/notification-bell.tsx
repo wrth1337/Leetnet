@@ -59,7 +59,7 @@ function Entry({ entry, unread, now, onOpen }: {
   );
 }
 
-// The bell next to the LAN name and its panel (LANtern-Produktplan.md, "Benachrichtigungen im Einzelnen").
+// The bell next to the LAN name and its panel (Leetnet-Produktplan.md, "Benachrichtigungen im Einzelnen").
 // It opens and closes like the user menu. `onOpen` lets the sidebar close its narrow layer.
 export function NotificationBell({ onOpen }: { onOpen?: () => void }) {
   const texts = useTexts().notifications;

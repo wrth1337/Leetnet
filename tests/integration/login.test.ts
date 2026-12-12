@@ -16,7 +16,7 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
     assert.equal(response.headers.get('location'), '/account');
     const cookie = response.headers.get('set-cookie');
     assert.ok(cookie);
-    assert.match(cookie, /^lantern_session=[A-Za-z0-9_-]{43};/);
+    assert.match(cookie, /^leetnet_session=[A-Za-z0-9_-]{43};/);
     assert.match(cookie, /;\s*HttpOnly/i);
     assert.match(cookie, /;\s*SameSite=lax/i);
     assert.match(cookie, /;\s*Max-Age=34560000/i);
@@ -47,7 +47,7 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
   assert.match(account.headers.get('cache-control') ?? '', /no-store/);
   const accountHtml = await account.text();
   assert.match(accountHtml, /<h2 id="profile-card-title" class="profile-name">Organisator<\/h2>/);
-  assert.match(accountHtml, /<p class="profile-fullname">LANtern Admin<\/p>/);
+  assert.match(accountHtml, /<p class="profile-fullname">Leetnet Admin<\/p>/);
   assert.match(accountHtml, /<li class="chip" data-color="neutral">Teilnehmer<\/li>/);
   assert.match(accountHtml, /<li class="chip" data-color="neutral">Redaktion<\/li>/);
   assert.doesNotMatch(accountHtml, /scrypt-v1|Startpasswort-123/);
@@ -62,7 +62,7 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
   const logout = await request('/logout', { method: 'POST', headers: { Origin: origin, Cookie: cookie } });
   assert.equal(logout.status, 303);
   assert.equal(logout.headers.get('location'), '/#login');
-  assert.match(logout.headers.get('set-cookie') ?? '', /^lantern_session=;.*Max-Age=0/i);
+  assert.match(logout.headers.get('set-cookie') ?? '', /^leetnet_session=;.*Max-Age=0/i);
   await requireLogin(cookie);
   assert.equal(await installation.sql('SELECT count(*) FROM sessions'), '0');
 
@@ -87,7 +87,7 @@ test('Die Anmeldung führt an das ursprüngliche Ziel zurück, aber nie auf eine
   });
 
   // A spoofed header of the client does not choose the target.
-  const anonymous = await request('/chat?x=1', { headers: { 'x-lantern-path': '/account' } });
+  const anonymous = await request('/chat?x=1', { headers: { 'x-leetnet-path': '/account' } });
   assert.equal(anonymous.headers.get('location'), '/?login=required&next=%2Fchat%3Fx%3D1#login');
   const loginPage = await (await request(anonymous.headers.get('location')!)).text();
   assert.match(loginPage, /Melde dich an, um fortzufahren\./);

@@ -21,6 +21,8 @@
 /build
 
 # uploaded files of the development server
+/.leetnet-dev/
+# the same under the former name, so that leftover uploads are never committed
 /.lantern-dev/
 
 # misc

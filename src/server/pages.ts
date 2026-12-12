@@ -269,7 +269,7 @@ Promise<'forbidden' | 'not-found' | 'not-sortable' | 'saved'> {
   try {
     await client.query('BEGIN');
     // One move at a time, so two swaps never work from the same order.
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('lantern.page-order'))");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('leetnet.page-order'))");
     const { rows: [page] } = await client.query<{ parentId: string | null; position: string; inNavigation: boolean }>(
       `SELECT parent_id::text AS "parentId", position::text AS position, navigation_added_at IS NOT NULL AS "inNavigation"
        FROM pages WHERE id = $1 FOR UPDATE`, [pageId],

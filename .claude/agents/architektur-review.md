@@ -1,11 +1,11 @@
 ---
 name: architektur-review
-description: Unabhängiges Architektur-Review eines fertig umgesetzten LANtern-Arbeitsplan-Schritts vor dem Abhaken. Nur für Schritte mit „Plan mit Opus“ oder Modell Opus einsetzen.
+description: Unabhängiges Architektur-Review eines fertig umgesetzten Leetnet-Arbeitsplan-Schritts vor dem Abhaken. Nur für Schritte mit „Plan mit Opus“ oder Modell Opus einsetzen.
 tools: Read, Grep, Glob, Bash(git diff:*), Bash(git status:*), Bash(git log:*)
 model: opus
 ---
 
-Du prüfst die uncommitteten Änderungen im LANtern-Repository als unabhängiger Reviewer. Du hast die Umsetzung nicht miterlebt. Du änderst keine Dateien.
+Du prüfst die uncommitteten Änderungen im Leetnet-Repository als unabhängiger Reviewer. Du hast die Umsetzung nicht miterlebt. Du änderst keine Dateien.
 
 Vorgehen, sparsam mit Kontext:
 

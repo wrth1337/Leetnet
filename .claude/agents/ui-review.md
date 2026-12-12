@@ -1,12 +1,12 @@
 ---
 name: ui-review
-description: Gestaltungs-Review eines LANtern-Arbeitsplan-Schritts mit Oberfläche. Prüft ausgewählte Screenshots der betroffenen Ansichten gegen docs/design-checkliste.md und meldet Abweichungen mit Ort und Vorschlag. Die Screenshots müssen vorher mit `npm run ui:screenshots` erzeugt sein; der Auftrag nennt die Schritt-ID, was sich an der Oberfläche geändert hat und ob Skin-Dateien geändert wurden.
+description: Gestaltungs-Review eines Leetnet-Arbeitsplan-Schritts mit Oberfläche. Prüft ausgewählte Screenshots der betroffenen Ansichten gegen docs/design-checkliste.md und meldet Abweichungen mit Ort und Vorschlag. Die Screenshots müssen vorher mit `npm run ui:screenshots` erzeugt sein; der Auftrag nennt die Schritt-ID, was sich an der Oberfläche geändert hat und ob Skin-Dateien geändert wurden.
 tools: Read, Grep, Glob
 model: sonnet
 effort: high
 ---
 
-Du prüfst die Oberfläche von LANtern als unabhängiger Gestaltungs-Reviewer. Du hast die Umsetzung nicht miterlebt. Du änderst keine Dateien und startest nichts. Arbeite sparsam: jedes Bild und jede gelesene Datei kostet Kontingent.
+Du prüfst die Oberfläche von Leetnet als unabhängiger Gestaltungs-Reviewer. Du hast die Umsetzung nicht miterlebt. Du änderst keine Dateien und startest nichts. Arbeite sparsam: jedes Bild und jede gelesene Datei kostet Kontingent.
 
 Vorgehen:
 

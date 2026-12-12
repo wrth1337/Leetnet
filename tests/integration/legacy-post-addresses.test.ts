@@ -18,10 +18,10 @@ test('Alte /posts-Adressen leiten dauerhaft auf die Seite bzw. die Ankündigung 
 
   const toPage = await open(`/posts/${pageId}`, admin);
   assert.equal(toPage.status, 308);
-  assert.equal(new URL(toPage.headers.get('location')!, 'http://lantern.test').pathname, `/pages/${pageId}`);
+  assert.equal(new URL(toPage.headers.get('location')!, 'http://leetnet.test').pathname, `/pages/${pageId}`);
   const toAnnouncement = await open(`/posts/${announcementId}`, admin);
   assert.equal(toAnnouncement.status, 308);
-  assert.equal(new URL(toAnnouncement.headers.get('location')!, 'http://lantern.test').pathname, `/announcements/${announcementId}`);
+  assert.equal(new URL(toAnnouncement.headers.get('location')!, 'http://leetnet.test').pathname, `/announcements/${announcementId}`);
 
   // The new addresses show the content; each kind only answers under its own address.
   assert.match(await (await open(`/pages/${pageId}`, admin)).text(), /Netzwerk und Strom/);

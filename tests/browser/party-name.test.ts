@@ -12,10 +12,10 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   const page = await firstBrowser.newPage();
 
   await page.goto(origin);
-  await page.waitForFunction(() => document.title === 'LANtern');
-  assert.equal(await page.getByRole('link', { name: 'LANtern – zur Startseite' }).count(), 1);
-  assert.match(await page.locator('main').innerText(), /LANtern bringt alles zusammen/);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by LANtern');
+  await page.waitForFunction(() => document.title === 'Leetnet');
+  assert.equal(await page.getByRole('link', { name: 'Leetnet – zur Startseite' }).count(), 1);
+  assert.match(await page.locator('main').innerText(), /Leetnet bringt alles zusammen/);
+  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
 
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
@@ -38,7 +38,7 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   const alert = page.getByRole('alert').and(page.locator(':not(#__next-route-announcer__)'));
   await alert.waitFor();
   assert.match(await alert.innerText(), /nur Leerzeichen reichen nicht/);
-  assert.equal(await page.getByLabel('LAN-Name').inputValue(), 'LANtern');
+  assert.equal(await page.getByLabel('LAN-Name').inputValue(), 'Leetnet');
 
   await page.getByLabel('LAN-Name').focus();
   await page.keyboard.press('ControlOrMeta+A');
@@ -57,7 +57,7 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   await page.goto(origin);
   await page.waitForFunction(() => document.title === 'Northcon');
   assert.equal(await page.getByRole('heading', { level: 1, name: 'Northcon' }).count(), 1);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by LANtern');
+  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
 
   const secondBrowser = await launchChromium({ executablePath });
   t.after(() => secondBrowser.close());
@@ -66,6 +66,6 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
   await secondPage.waitForFunction(() => document.title === 'Northcon');
   assert.equal(await secondPage.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
   assert.match(await secondPage.locator('main').innerText(), /Northcon bringt alles zusammen/);
-  assert.equal((await secondPage.locator('footer').innerText()).trim(), 'Powered by LANtern');
+  assert.equal((await secondPage.locator('footer').innerText()).trim(), 'Powered by Leetnet');
   assert.equal(await secondPage.getByLabel('Nickname').count(), 1);
 });

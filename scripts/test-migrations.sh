@@ -2,9 +2,9 @@
 set -euo pipefail
 
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-test_dir=$(mktemp -d "$project_root/.lantern-migration-test.XXXXXX")
+test_dir=$(mktemp -d "$project_root/.leetnet-migration-test.XXXXXX")
 chmod 755 "$test_dir"
-project_name="lantern-migration-test-$(basename "$test_dir" | tr '[:upper:].' '[:lower:]-')"
+project_name="leetnet-migration-test-$(basename "$test_dir" | tr '[:upper:].' '[:lower:]-')"
 compose=(docker compose --project-name "$project_name" --file "$project_root/compose.yaml")
 started=0
 
@@ -22,15 +22,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export LANTERN_DB_NAME=lantern_migration_test
-export LANTERN_DB_USER=lantern_migration_test
-export LANTERN_DB_PASSWORD=lantern_migration_test_only
-export LANTERN_MIGRATIONS_DIR="$test_dir/applied"
-mkdir "$LANTERN_MIGRATIONS_DIR" "$test_dir/altered"
-cp "$project_root/tests/fixtures/migrations/V001__test_schema.sql" "$LANTERN_MIGRATIONS_DIR/"
+export LEETNET_DB_NAME=leetnet_migration_test
+export LEETNET_DB_USER=leetnet_migration_test
+export LEETNET_DB_PASSWORD=leetnet_migration_test_only
+export LEETNET_MIGRATIONS_DIR="$test_dir/applied"
+mkdir "$LEETNET_MIGRATIONS_DIR" "$test_dir/altered"
+cp "$project_root/tests/fixtures/migrations/V001__test_schema.sql" "$LEETNET_MIGRATIONS_DIR/"
 
 sql() {
-  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$LANTERN_DB_NAME" -Atqc "$1"
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$LEETNET_DB_NAME" -Atqc "$1"
 }
 
 assert_sql() {
@@ -58,7 +58,7 @@ echo 'Validate the applied migration'
 "${compose[@]}" run --rm flyway validate
 
 echo 'Upgrade a populated test database'
-cp "$project_root/tests/fixtures/migrations/V002__test_member_status.sql" "$LANTERN_MIGRATIONS_DIR/"
+cp "$project_root/tests/fixtures/migrations/V002__test_member_status.sql" "$LEETNET_MIGRATIONS_DIR/"
 "${compose[@]}" run --rm flyway migrate
 assert_sql "SELECT g.name || ':' || m.status FROM migration_test_members m JOIN migration_test_groups g ON g.id = m.group_id WHERE m.id = 1" 'Testgruppe:active'
 assert_sql "SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'migration_test_members' AND column_name = 'status'" 'NO'
@@ -66,9 +66,9 @@ assert_sql "SELECT count(*) FROM pg_constraint WHERE conrelid = 'migration_test_
 assert_sql 'SELECT count(*) FROM flyway_schema_history WHERE version IS NOT NULL AND success' '2'
 
 echo 'Detect a checksum mismatch in a modified copy'
-cp "$LANTERN_MIGRATIONS_DIR/"*.sql "$test_dir/altered/"
+cp "$LEETNET_MIGRATIONS_DIR/"*.sql "$test_dir/altered/"
 printf '\n-- Deliberately modified test migration\n' >> "$test_dir/altered/V001__test_schema.sql"
-export LANTERN_MIGRATIONS_DIR="$test_dir/altered"
+export LEETNET_MIGRATIONS_DIR="$test_dir/altered"
 if "${compose[@]}" run --rm flyway validate >"$test_dir/validate.log" 2>&1; then
   echo 'Expected validation to fail because the checksum changed.' >&2
   exit 1
@@ -84,29 +84,29 @@ if ! grep -qi 'migration version 001' "$test_dir/validate.log"; then
 fi
 
 echo 'Check application migrations on a populated database'
-application_db=lantern_schema_test
-"${compose[@]}" exec -T db createdb -U "$LANTERN_DB_USER" "$application_db"
-export LANTERN_MIGRATIONS_DIR="$project_root/db/migrations"
+application_db=leetnet_schema_test
+"${compose[@]}" exec -T db createdb -U "$LEETNET_DB_USER" "$application_db"
+export LEETNET_MIGRATIONS_DIR="$project_root/db/migrations"
 application_flyway=("${compose[@]}" run --rm -e "FLYWAY_URL=jdbc:postgresql://db:5432/$application_db" flyway)
 "${application_flyway[@]}" -target=1 migrate
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -f - < "$project_root/tests/fixtures/accounts-and-groups.sql"
 "${application_flyway[@]}" -target=2 migrate
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "INSERT INTO installation (initial_admin_id, participant_group_id) SELECT a.id, g.id FROM accounts a CROSS JOIN groups g WHERE a.nickname = 'BÉNNY' AND g.name = 'Teilnehmer'"
 "${application_flyway[@]}" -target=3 migrate
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "INSERT INTO sessions (token_hash, account_id, expires_at) SELECT decode(repeat('ab', 32), 'hex'), id, CURRENT_TIMESTAMP + INTERVAL '1 hour' FROM accounts WHERE nickname = 'BÉNNY'"
 "${application_flyway[@]}" -target=7 migrate
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "INSERT INTO posts (author_id, title, body) SELECT id, 'Netzwerk und Strom', 'Text' FROM accounts WHERE nickname = 'BÉNNY'"
 "${application_flyway[@]}" -target=8 migrate
 # State after 0.1-19: a second admin by flag, and a group named like the new admin group with a grant and a non-admin member.
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "INSERT INTO accounts (nickname, first_name, last_name, password_hash, is_admin) VALUES ('Orga', 'Olga', 'Orga', 'test-hash-5', true); INSERT INTO groups (name) VALUES ('admin'); INSERT INTO group_grants (group_id, action_key) SELECT id, 'posts.publish' FROM groups WHERE name = 'admin'; INSERT INTO group_memberships (account_id, group_id) SELECT a.id, g.id FROM accounts a CROSS JOIN groups g WHERE a.nickname = 'BWirth2' AND g.name = 'admin'"
 "${application_flyway[@]}" -target=10 migrate
 app_sql() {
-  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$application_db" -Atqc "$1"
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$application_db" -Atqc "$1"
 }
 # State after 0.1-19n: the post is a menu entry, one announcement is active, one withdrawn, and two groups hold the old page right.
 app_sql "UPDATE posts SET navigation_added_at = '2026-11-01 10:00:00+00';
@@ -168,54 +168,55 @@ if app_sql "UPDATE pages SET parent_id = (SELECT id FROM pages WHERE title = 'Zu
   exit 1
 fi
 
-preserved=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+preserved=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT a.nickname || ':' || a.status || ':' || count(m.group_id) FROM accounts a JOIN group_memberships m ON m.account_id = a.id JOIN groups g ON g.id = m.group_id WHERE a.nickname = 'BÉNNY' AND g.name IN ('Teilnehmer', 'Redaktion') GROUP BY a.id")
 if [[ "$preserved" != 'Bénny:disabled:2' ]]; then
   echo "The upgrade failed to preserve account data or group memberships: $preserved" >&2
   exit 1
 fi
-grants=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+grants=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT count(*) FROM group_grants gg JOIN groups g ON g.id = gg.group_id WHERE g.name = 'Redaktion' AND gg.action_key = 'announcements.publish'")
 if [[ "$grants" != '1' ]]; then
   echo "The upgrade failed to preserve group grants: $grants" >&2
   exit 1
 fi
-settings=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+settings=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT i.party_name || ':' || count(s.token_hash) FROM installation i JOIN sessions s ON s.account_id = i.initial_admin_id GROUP BY i.party_name")
+# This installation was set up under the old name, so the default of that time is its stored LAN name.
 if [[ "$settings" != 'LANtern:1' ]]; then
   echo "The upgrade failed to preserve the session or set the default LAN name: $settings" >&2
   exit 1
 fi
-admin_members=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+admin_members=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT g.name || ':' || count(gg.action_key) || ':' || (SELECT string_agg(a.nickname, ',' ORDER BY a.nickname) FROM group_memberships m JOIN accounts a ON a.id = m.account_id WHERE m.group_id = g.id) FROM installation i JOIN groups g ON g.id = i.admin_group_id LEFT JOIN group_grants gg ON gg.group_id = g.id GROUP BY g.id")
 if [[ "$admin_members" != 'admin:0:Bénny,Orga' ]]; then
   echo "The upgrade failed to take over the admin group with exactly the former admins and no single grants: $admin_members" >&2
   exit 1
 fi
-admin_column=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+admin_column=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT count(*) FROM information_schema.columns WHERE table_name = 'accounts' AND column_name = 'is_admin'")
 if [[ "$admin_column" != '0' ]]; then
   echo 'The upgrade left accounts.is_admin as a second source of admin status.' >&2
   exit 1
 fi
-if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "DELETE FROM group_memberships m USING installation i WHERE m.account_id = i.initial_admin_id AND m.group_id = i.admin_group_id" >"$test_dir/built-in-admin.log" 2>&1; then
   echo 'PostgreSQL should keep the built-in admin in the admin group.' >&2
   exit 1
 fi
-if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "UPDATE installation SET party_name = '   '" >"$test_dir/invalid-name.log" 2>&1; then
   echo 'A blank LAN name should be rejected by PostgreSQL.' >&2
   exit 1
 fi
 
-skins=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+skins=$("${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -Atqc "SELECT count(skin) FROM accounts")
 if [[ "$skins" != '0' ]]; then
   echo "The upgrade failed to leave existing accounts without a skin choice: $skins" >&2
   exit 1
 fi
-if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" \
+if "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" \
   -d "$application_db" -c "UPDATE accounts SET skin = 'Not A Skin'" >"$test_dir/invalid-skin.log" 2>&1; then
   echo 'PostgreSQL should reject a malformed skin id.' >&2
   exit 1
@@ -464,9 +465,9 @@ app_sql 'UPDATE accounts SET language = NULL'
 
 # The default names: the admin group always carries the mark, the participant group only while it still has the name
 # the application gave it. A copy of the database stands for the installation where an admin renamed that group.
-renamed_db=lantern_schema_test_renamed
-"${compose[@]}" exec -T db createdb -U "$LANTERN_DB_USER" -T "$application_db" "$renamed_db"
-"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$renamed_db" \
+renamed_db=leetnet_schema_test_renamed
+"${compose[@]}" exec -T db createdb -U "$LEETNET_DB_USER" -T "$application_db" "$renamed_db"
+"${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$renamed_db" \
   -c "UPDATE groups SET name = 'Stammcrew' WHERE id = (SELECT participant_group_id FROM installation)"
 renamed_flyway=("${compose[@]}" run --rm -e "FLYWAY_URL=jdbc:postgresql://db:5432/$renamed_db" flyway)
 groups_named_before=$(group_state)
@@ -479,7 +480,7 @@ if [[ "$(group_state)" != "$groups_named_before" ]]; then
   exit 1
 fi
 default_name_state() {
-  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LANTERN_DB_USER" -d "$1" -Atqc \
+  "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$1" -Atqc \
     "SELECT string_agg(g.name || ':' || g.default_name, ',' ORDER BY g.id) FROM groups g"
 }
 unchanged=$(default_name_state "$application_db")
@@ -490,6 +491,13 @@ fi
 renamed=$(default_name_state "$renamed_db")
 if [[ "$renamed" == *'Stammcrew:true'* || "$renamed" != *'Stammcrew:false'* || "$renamed" != *'admin:true'* ]]; then
   echo "A renamed participant group must lose the mark and the admin group must keep it: $renamed" >&2
+  exit 1
+fi
+
+# The rename changes only the default for new installations; a stored LAN name stays.
+party_default=$(app_sql "SELECT column_default FROM information_schema.columns WHERE table_name = 'installation' AND column_name = 'party_name'")
+if [[ "$(app_sql 'SELECT party_name FROM installation')" != 'LANtern' || "$party_default" != "'Leetnet'::text" ]]; then
+  echo "The rename upgrade must keep the stored LAN name and set the new default: $(app_sql 'SELECT party_name FROM installation') / $party_default" >&2
   exit 1
 fi
 

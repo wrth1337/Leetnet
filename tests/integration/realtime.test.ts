@@ -69,7 +69,7 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
 
   await t.test('Ohne gültige Sitzung gibt es keine Verbindung.', async () => {
     await assert.rejects(connect(t, origin, { Origin: origin }), /unauthorized/);
-    await assert.rejects(as(`lantern_session=${'a'.repeat(43)}`), /unauthorized/);
+    await assert.rejects(as(`leetnet_session=${'a'.repeat(43)}`), /unauthorized/);
   });
 
   await t.test('Ein deaktiviertes Konto wird trotz bestehender Sitzung abgewiesen.', async () => {
@@ -137,7 +137,7 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
 
 test('Abgelaufene Sitzungen werden gelöscht und ihre Verbindungen getrennt.', async (t) => {
   const { installation: { sql }, origin, login } = await startInstalledWebApp(
-    t, 'Admin-Test-123', { env: { LANTERN_SESSION_SWEEP_SECONDS: '1' } },
+    t, 'Admin-Test-123', { env: { LEETNET_SESSION_SWEEP_SECONDS: '1' } },
   );
   const cookieOf = async () => (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
   const open = async (cookie: string) => {

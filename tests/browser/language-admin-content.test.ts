@@ -32,7 +32,7 @@ test('Chaträume, Dateiablage, Seiten und Ankündigungen der Verwaltung erschein
 
   // Chat rooms: the system room under its English name, and its fixed state.
   await openAdminView(page, 'Chat rooms', '/admin/chat-rooms');
-  await page.waitForFunction(() => document.title === 'Chat rooms – LANtern');
+  await page.waitForFunction(() => document.title === 'Chat rooms – Leetnet');
   const rooms = page.getByRole('list', { name: 'Chat rooms' });
   await rooms.getByText('All accounts read and write').waitFor();
   await rooms.getByText('System room').waitFor();

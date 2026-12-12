@@ -106,8 +106,8 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
 
   // The plans of the most expensive and most frequent queries.
   const database = new pg.Client({
-    host: app.database.LANTERN_DB_HOST, port: Number(app.database.LANTERN_DB_PORT), database: app.database.LANTERN_DB_NAME,
-    user: app.database.LANTERN_DB_USER, password: app.database.LANTERN_DB_PASSWORD,
+    host: app.database.LEETNET_DB_HOST, port: Number(app.database.LEETNET_DB_PORT), database: app.database.LEETNET_DB_NAME,
+    user: app.database.LEETNET_DB_USER, password: app.database.LEETNET_DB_PASSWORD,
   });
   await database.connect();
   const byTotal = [...allQueries].sort((a, b) => b[1].totalMs - a[1].totalMs).slice(0, 10);

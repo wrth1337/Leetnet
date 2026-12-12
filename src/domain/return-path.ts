@@ -4,7 +4,7 @@ export type LoginStatus = 'invalid-credentials' | 'required' | 'throttled' | 'un
 
 const maximumLength = 2048;
 // Never resolves, so any value that leaves it points to another site.
-const base = 'http://lantern.invalid';
+const base = 'http://leetnet.invalid';
 
 export function safeReturnPath(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > maximumLength) return null;

@@ -33,11 +33,11 @@ test('Jede Chatansicht trägt im Seitentitel den Raum- bzw. Gesprächspartnernam
   // The system room is named after its room, not after the chat section.
   const general = await request('/chat', { headers: annaHeaders });
   assert.equal(general.status, 200);
-  assert.match(await general.text(), /<title>Allgemein – LANtern<\/title>/);
+  assert.match(await general.text(), /<title>Allgemein – Leetnet<\/title>/);
 
   const room = await request(`/chat/rooms/${roomId}`, { headers: annaHeaders });
   assert.equal(room.status, 200);
-  assert.match(await room.text(), /<title>Orga-Infos – LANtern<\/title>/);
+  assert.match(await room.text(), /<title>Orga-Infos – Leetnet<\/title>/);
 
   // A room without a grant is not found, and its name stays hidden.
   const hidden = await request(`/chat/rooms/${roomId}`, { headers: benHeaders });
@@ -46,9 +46,9 @@ test('Jede Chatansicht trägt im Seitentitel den Raum- bzw. Gesprächspartnernam
 
   const direct = await request(`/chat/direct/${ben}`, { headers: annaHeaders });
   assert.equal(direct.status, 200);
-  assert.match(await direct.text(), /<title>Ben – LANtern<\/title>/);
+  assert.match(await direct.text(), /<title>Ben – Leetnet<\/title>/);
 
   // A conversation with oneself is not a partner view and keeps the generic title.
   const self = await request(`/chat/direct/${anna}`, { headers: annaHeaders });
-  assert.match(await self.text(), /<title>Chat – LANtern<\/title>/);
+  assert.match(await self.text(), /<title>Chat – Leetnet<\/title>/);
 });

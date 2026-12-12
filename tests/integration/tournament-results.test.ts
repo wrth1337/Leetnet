@@ -222,7 +222,7 @@ test('Ergebnisse melden, bestätigen und widersprechen, mit dem Eintrag in der G
 });
 
 test('Beim Update bleiben laufende Turniere und ihre Spiele bestehen.', async (t) => {
-  const migrationsDirectory = await mkdtemp(`${root}.lantern-upgrade-migrations.`);
+  const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));

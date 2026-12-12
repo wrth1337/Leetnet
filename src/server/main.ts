@@ -6,6 +6,7 @@ import next from 'next';
 import { sweepExpiredSessions } from './accounts/sessions';
 import { clientAddressHeader } from './client-address';
 import { serveDownload } from './files/download';
+import { operatingSetting } from './environment';
 import { prepareFileStorage } from './files/storage';
 import { sweepUploads } from './files/uploads';
 import { attachRealtime } from './realtime/socket-server';
@@ -30,7 +31,7 @@ const server = createServer((request, response) => {
 });
 // A server that cannot store files does not start.
 await prepareFileStorage().catch((error: unknown) => {
-  console.error(`File storage is not usable (LANTERN_FILES_DIR): ${error instanceof Error ? error.message : error}`);
+  console.error(`File storage is not usable (LEETNET_FILES_DIR): ${error instanceof Error ? error.message : error}`);
   process.exit(1);
 });
 // Next.js attaches its own upgrade handler (hot reloading) to the same server.
@@ -40,8 +41,8 @@ const handle = app.getRequestHandler();
 const realtime = attachRealtime(server);
 
 // How often expired sessions are removed; tests shorten it.
-const sweepSeconds = Number(process.env.LANTERN_SESSION_SWEEP_SECONDS || 60);
-if (!(sweepSeconds > 0)) throw new Error(`Invalid LANTERN_SESSION_SWEEP_SECONDS: ${process.env.LANTERN_SESSION_SWEEP_SECONDS}`);
+const sweepSeconds = Number(operatingSetting('SESSION_SWEEP_SECONDS') ?? 60);
+if (!(sweepSeconds > 0)) throw new Error(`Invalid LEETNET_SESSION_SWEEP_SECONDS: ${operatingSetting('SESSION_SWEEP_SECONDS')}`);
 const sweepAbandonedUploads = () => sweepUploads().catch((error: unknown) => console.error('Could not free abandoned uploads:', error));
 // Uploads abandoned before a restart are freed right away.
 await sweepAbandonedUploads();

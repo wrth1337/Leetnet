@@ -39,7 +39,7 @@ test('Dateiablage, Upload, Dialoge und Servermeldungen erscheinen auf Englisch.'
     page.waitForURL('**/files'),
     page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Files', exact: true }).click(),
   ]);
-  assert.equal(await page.title(), 'Files – LANtern');
+  assert.equal(await page.title(), 'Files – Leetnet');
   await page.getByRole('heading', { level: 1, name: 'Files', exact: true }).waitFor();
   await page.getByRole('region', { name: 'Categories' }).waitFor();
   const list = page.getByRole('region', { name: 'File list' });

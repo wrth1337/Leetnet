@@ -57,7 +57,7 @@ type State = {
 
 // The server entry sends downloads and route handlers end them; both load their own copy of this module,
 // so the state is global.
-const key = Symbol.for('lantern.downloads');
+const key = Symbol.for('leetnet.downloads');
 const global = globalThis as typeof globalThis & { [key]?: State };
 const state: State = global[key] ??= { entries: new Set(), limits: null, limitsVersion: 0 };
 

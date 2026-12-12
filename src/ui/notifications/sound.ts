@@ -84,7 +84,7 @@ function play(audio: AudioContext, kind: Kind) {
 }
 
 // When any tab of this browser made a sound last. Without storage each tab only knows its own.
-const lastPlayedKey = 'lantern-sound-at';
+const lastPlayedKey = 'leetnet-sound-at';
 let lastPlayed: number | null = null;
 
 function readLastPlayed() {

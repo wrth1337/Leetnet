@@ -7,8 +7,8 @@ import type { Server } from 'socket.io';
 import { bundleSignals } from '@/domain/signal-bundling';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 
-const key = Symbol.for('lantern.realtime');
-const bundlesKey = Symbol.for('lantern.realtime.bundles');
+const key = Symbol.for('leetnet.realtime');
+const bundlesKey = Symbol.for('leetnet.realtime.bundles');
 const registry = globalThis as typeof globalThis & { [key]?: Server; [bundlesKey]?: Map<string, () => void> };
 
 // Hints to everybody that make every open tab load again. Changes come in bursts, for example while a tournament
@@ -49,7 +49,7 @@ export function publishToAccount(accountId: string, event: string, payload: unkn
   deliver((server) => server.to(accountChannel(accountId)).emit(event, payload));
 }
 
-const versionKey = Symbol.for('lantern.realtime.access');
+const versionKey = Symbol.for('leetnet.realtime.access');
 const versions = globalThis as typeof globalThis & { [versionKey]?: number };
 
 // Counts the changes to who may be connected or read a room. A connection that is still being checked is not yet

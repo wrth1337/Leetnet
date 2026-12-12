@@ -33,12 +33,12 @@ test('Compose initialization is repeatable and preserves a changed admin passwor
 
   const changedHash = await hashPassword('Geändert-456');
   await installation.sql(`UPDATE accounts SET password_hash = '${changedHash}' WHERE nickname = 'Admin'`);
-  await installation.compose(['run', '--rm', 'initialize'], { LANTERN_ADMIN_PASSWORD: 'Anderes-Startpasswort' });
+  await installation.compose(['run', '--rm', 'initialize'], { LEETNET_ADMIN_PASSWORD: 'Anderes-Startpasswort' });
   const savedHash = await installation.sql("SELECT password_hash FROM accounts WHERE nickname = 'Admin'");
   assert.equal(savedHash, changedHash);
   assert.equal(await verifyPassword('Geändert-456', savedHash), true);
   assert.equal(await verifyPassword('Startpasswort-123', savedHash), false);
-  await installation.compose(['run', '--rm', 'initialize'], { LANTERN_ADMIN_PASSWORD: '' });
+  await installation.compose(['run', '--rm', 'initialize'], { LEETNET_ADMIN_PASSWORD: '' });
   assert.equal(await installation.sql("SELECT password_hash FROM accounts WHERE nickname = 'Admin'"), changedHash);
   assert.equal(await installation.sql('SELECT count(*) FROM accounts'), '1');
   assert.equal(await installation.sql('SELECT count(*) FROM groups'), '2');
@@ -64,8 +64,8 @@ test('Concurrent initialization creates exactly one account and one default grou
   const installation = isolatedInstallation(t);
   await installation.migrate();
   await Promise.all([
-    installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LANTERN_ADMIN_PASSWORD: 'Parallel-A' }),
-    installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LANTERN_ADMIN_PASSWORD: 'Parallel-B' }),
+    installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_ADMIN_PASSWORD: 'Parallel-A' }),
+    installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_ADMIN_PASSWORD: 'Parallel-B' }),
   ]);
   assert.equal(await installation.sql('SELECT count(*) FROM group_memberships m JOIN installation i ON i.admin_group_id = m.group_id'), '1');
   assert.equal(await installation.sql("SELECT string_agg(name, ',' ORDER BY name) FROM groups"), 'Admin,Teilnehmer');
@@ -78,13 +78,13 @@ test('Concurrent initialization creates exactly one account and one default grou
 test('A missing initial password or a duplicate admin nickname rolls back initialization.', async (t) => {
   const installation = isolatedInstallation(t, { initialPassword: '' });
   await installation.migrate();
-  await assert.rejects(installation.compose(['run', '--no-deps', '--rm', 'initialize']), /LANTERN_ADMIN_PASSWORD/);
+  await assert.rejects(installation.compose(['run', '--no-deps', '--rm', 'initialize']), /LEETNET_ADMIN_PASSWORD/);
   assert.equal(await installation.sql('SELECT count(*) FROM accounts'), '0');
   assert.equal(await installation.sql('SELECT count(*) FROM groups'), '0');
   assert.equal(await installation.sql('SELECT count(*) FROM installation'), '0');
 
   await installation.sql("INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('admin', 'Vorhanden', 'Konto', 'alter-hash')");
-  await assert.rejects(installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LANTERN_ADMIN_PASSWORD: 'Startpasswort-123' }), /Nickname "Admin" is already in use/);
+  await assert.rejects(installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_ADMIN_PASSWORD: 'Startpasswort-123' }), /Nickname "Admin" is already in use/);
   assert.equal(await installation.sql("SELECT password_hash FROM accounts WHERE nickname = 'Admin'"), 'alter-hash');
   assert.equal(await installation.sql('SELECT count(*) FROM groups'), '0');
   assert.equal(await installation.sql('SELECT count(*) FROM group_memberships'), '0');

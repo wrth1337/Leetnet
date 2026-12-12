@@ -116,7 +116,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
 });
 
 test('Wird eine Datei gelöscht, bricht ihr laufender Download ab; andere laufen weiter.', async (t) => {
-  const { sql, request, origin, output, cookieOf, as, upload } = await setUpFiles(t, { LANTERN_UPLOAD_CHUNK_MB: '16' });
+  const { sql, request, origin, output, cookieOf, as, upload } = await setUpFiles(t, { LEETNET_UPLOAD_CHUNK_MB: '16' });
   const olga = await as('Olga');
   // Larger than what sockets buffer, so the transfer is still running when the file goes.
   const content = randomBytes(48 * megabyte);

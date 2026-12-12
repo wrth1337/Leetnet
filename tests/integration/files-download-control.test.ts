@@ -224,7 +224,7 @@ test('Entzogenes Recht und Verschieben beenden nur die nicht mehr erlaubten Down
 
 test('Ein stillstehender Download gibt seinen Platz nach der Frist frei.', async (t) => {
   const { as, storeFile, download, nicknames } = await setUp(
-    t, { maxPerAccount: 1, bandwidthMb: 20 }, { LANTERN_DOWNLOAD_STALL_SECONDS: '2' },
+    t, { maxPerAccount: 1, bandwidthMb: 20 }, { LEETNET_DOWNLOAD_STALL_SECONDS: '2' },
   );
   const id = await storeFile('Spiel.zip', 400 * megabyte);
   const tina = await as('Tina');

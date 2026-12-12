@@ -4,7 +4,11 @@ export type Language = (typeof languages)[number];
 export const defaultLanguage: Language = 'de';
 
 // The cookie holds the choice made without an account, and keeps the sign-in page in the language of the last account.
-export const languageCookieName = 'lantern-language';
+export const languageCookieName = 'leetnet-language';
+// Browsers that chose their language before the rename still send this one; it counts until a new choice.
+export const legacyLanguageCookieName = 'lantern-language';
+export const chosenLanguageCookie = (read: (name: string) => string | undefined) =>
+  read(languageCookieName) ?? read(legacyLanguageCookieName);
 export const languageCookieMaxAge = 365 * 24 * 60 * 60;
 
 const locales: Record<Language, string> = { de: 'de-DE', en: 'en-US' };

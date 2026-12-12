@@ -24,7 +24,7 @@ test('Benutzermenü, Mein Konto, Statusseiten und Funktionsschalter erscheinen a
   // The browser asks for English; the account has made no choice of its own.
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
   await signIn(page, origin);
-  await page.waitForFunction(() => document.title === 'My account – LANtern');
+  await page.waitForFunction(() => document.title === 'My account – Leetnet');
 
   // "My account" through the user menu, by keyboard.
   await page.goto(`${origin}/`);
@@ -57,7 +57,7 @@ test('Benutzermenü, Mein Konto, Statusseiten und Funktionsschalter erscheinen a
   assert.equal(unknown?.status(), 404);
   await page.getByRole('heading', { level: 1, name: 'Page not found' }).waitFor();
   assert.match(await page.locator('main .notice').innerText(), /There is nothing at this address/);
-  await page.waitForFunction(() => document.title === 'Not found – LANtern');
+  await page.waitForFunction(() => document.title === 'Not found – Leetnet');
   const back = page.getByRole('link', { name: 'Back to the home page', exact: true });
   await back.focus();
   await Promise.all([page.waitForURL(`${origin}/`), page.keyboard.press('Enter')]);
@@ -67,7 +67,7 @@ test('Benutzermenü, Mein Konto, Statusseiten und Funktionsschalter erscheinen a
   await page.goto(`${origin}/chat`);
   await page.getByRole('heading', { level: 1, name: 'This feature is switched off' }).waitFor();
   assert.match(await page.locator('main .notice').innerText(), /The organizers have switched this area off/);
-  await page.waitForFunction(() => document.title === 'This feature is switched off – LANtern');
+  await page.waitForFunction(() => document.title === 'This feature is switched off – Leetnet');
 });
 
 test('Die Funktionsschalter der Verwaltung zeigen Namen, Beschreibungen und den Dialog auf Englisch.', async (t) => {

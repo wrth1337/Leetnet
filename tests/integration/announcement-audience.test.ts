@@ -211,7 +211,7 @@ test('Speichern während eine gewählte Gruppe gelöscht wird, wartet, statt sic
 });
 
 test('Beim Update gelten bestehende Ankündigungen weiter für alle.', async (t) => {
-  const migrationsDirectory = await mkdtemp(`${root}.lantern-upgrade-migrations.`);
+  const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));

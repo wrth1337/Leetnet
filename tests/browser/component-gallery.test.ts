@@ -23,7 +23,7 @@ async function launch(t: { after: (fn: () => unknown) => void }) {
 }
 
 test('Ohne Freigabe gibt es keine Komponenten-Galerie: kein Menüeintrag und Status 404.', async (t) => {
-  const { origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LANTERN_COMPONENT_GALLERY: '' } });
+  const { origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_COMPONENT_GALLERY: '' } });
   const page = await (await launch(t)).newPage();
   await signInAsAdmin(page, origin);
   const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
@@ -33,7 +33,7 @@ test('Ohne Freigabe gibt es keine Komponenten-Galerie: kein Menüeintrag und Sta
 });
 
 test('Die Galerie ist über die Verwaltung erreichbar, zeigt alle Skins mit genug Kontrast, sieht unverändert aus und ist mit der Tastatur bedienbar.', async (t) => {
-  const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LANTERN_COMPONENT_GALLERY: '1' } });
+  const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_COMPONENT_GALLERY: '1' } });
   // Only an admin may open it.
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     SELECT 'Tina', 'Tina', 'Teilnehmer', password_hash FROM accounts WHERE nickname = 'Admin'`);

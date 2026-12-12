@@ -3,14 +3,14 @@
 import pg from 'pg';
 
 type Waits = { waitMs: number[]; maxQueue: number };
-const recorder = globalThis as typeof globalThis & { lanternPoolWaits?: Waits };
+const recorder = globalThis as typeof globalThis & { leetnetPoolWaits?: Waits };
 
 // pool.query() checks a connection out through connect() too, so patching it sees every checkout. This relies on
 // `pg` being an external package: the route and the application then share one module, and so one prototype.
 function record() {
-  if (recorder.lanternPoolWaits) return recorder.lanternPoolWaits;
+  if (recorder.leetnetPoolWaits) return recorder.leetnetPoolWaits;
   const waits: Waits = { waitMs: [], maxQueue: 0 };
-  recorder.lanternPoolWaits = waits;
+  recorder.leetnetPoolWaits = waits;
   const original = pg.Pool.prototype.connect as (...args: unknown[]) => unknown;
   (pg.Pool.prototype as unknown as { connect: unknown }).connect = function (this: pg.Pool, callback?: (...args: unknown[]) => void) {
     const started = performance.now();

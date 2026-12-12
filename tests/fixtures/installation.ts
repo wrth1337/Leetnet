@@ -19,27 +19,27 @@ export function isolatedInstallation(
   } = {},
 ) {
   // The run prefix lets the test runner remove whatever an aborted test left behind.
-  const runId = process.env.LANTERN_TEST_RUN ?? `lantern-test-run-${process.pid}-adhoc`;
+  const runId = process.env.LEETNET_TEST_RUN ?? `leetnet-test-run-${process.pid}-adhoc`;
   const project = `${runId}-${randomBytes(8).toString('hex')}`;
   const image = `${project}:test`;
   const webImage = `${project}-web:test`;
   let imageBuilt = false;
   let webImageBuilt = false;
   const database = {
-    LANTERN_DB_NAME: 'lantern_init_test',
-    LANTERN_DB_USER: 'lantern_init_test',
-    LANTERN_DB_PASSWORD: 'lantern_init_test_only',
+    LEETNET_DB_NAME: 'leetnet_init_test',
+    LEETNET_DB_USER: 'leetnet_init_test',
+    LEETNET_DB_PASSWORD: 'leetnet_init_test_only',
   };
   const environment = {
     ...process.env,
     ...database,
-    LANTERN_DB_PORT: '0',
-    LANTERN_ADMIN_PASSWORD: initialPassword,
-    LANTERN_MIGRATIONS_DIR: migrationsDirectory,
-    LANTERN_INITIALIZER_IMAGE: image,
-    LANTERN_WEB_IMAGE: webImage,
-    LANTERN_WEB_BIND_ADDRESS: webBindAddress,
-    LANTERN_WEB_PORT: '0',
+    LEETNET_DB_PORT: '0',
+    LEETNET_ADMIN_PASSWORD: initialPassword,
+    LEETNET_MIGRATIONS_DIR: migrationsDirectory,
+    LEETNET_INITIALIZER_IMAGE: image,
+    LEETNET_WEB_IMAGE: webImage,
+    LEETNET_WEB_BIND_ADDRESS: webBindAddress,
+    LEETNET_WEB_PORT: '0',
   };
   const base = ['compose', '--env-file', '/dev/null', '-p', project, '-f', `${root}compose.yaml`];
   if (localDatabase) base.push('-f', `${root}compose.local.yaml`);
@@ -73,8 +73,8 @@ export function isolatedInstallation(
   };
   // Points the services and `sql` at another database of the same server, such as a restored one.
   const useDatabase = (name: string) => {
-    database.LANTERN_DB_NAME = name;
-    environment.LANTERN_DB_NAME = name;
+    database.LEETNET_DB_NAME = name;
+    environment.LEETNET_DB_NAME = name;
   };
   t.after(async () => {
     await compose(['down', '--volumes', '--remove-orphans']);
@@ -92,7 +92,7 @@ export function isolatedInstallation(
   const sql = async (statement: string) => {
     const { stdout } = await compose([
       'exec', '-T', 'db', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
-      '-U', database.LANTERN_DB_USER, '-d', database.LANTERN_DB_NAME, '-Atqc', statement,
+      '-U', database.LEETNET_DB_USER, '-d', database.LEETNET_DB_NAME, '-Atqc', statement,
     ]);
     return stdout.trim();
   };

@@ -15,7 +15,7 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
       return false;
     }
     if (!initialPassword) {
-      throw new Error('LANTERN_ADMIN_PASSWORD must be set for the first installation.');
+      throw new Error('LEETNET_ADMIN_PASSWORD must be set for the first installation.');
     }
 
     const passwordHash = await hashPassword(initialPassword);
@@ -43,7 +43,7 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
     }
     const accounts = await client.query<{ id: string }>(
       'INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ($1, $2, $3, $4) RETURNING id',
-      ['Admin', 'LANtern', 'Admin', passwordHash],
+      ['Admin', 'Leetnet', 'Admin', passwordHash],
     );
     const account = accounts.rows[0];
     if (!account) throw new Error('Could not set up the admin account.');

@@ -1,10 +1,13 @@
+# Fixed, so that volumes and containers do not depend on the name of the directory.
+name: leetnet
+
 services:
   db:
     image: postgres:17.11-alpine
     environment:
-      POSTGRES_DB: ${LANTERN_DB_NAME:-lantern}
-      POSTGRES_USER: ${LANTERN_DB_USER:-lantern}
-      POSTGRES_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
+      POSTGRES_DB: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
+      POSTGRES_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
+      POSTGRES_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,13 +20,13 @@ services:
   flyway:
     image: flyway/flyway:11.15.0
     environment:
-      FLYWAY_URL: jdbc:postgresql://db:5432/${LANTERN_DB_NAME:-lantern}
-      FLYWAY_USER: ${LANTERN_DB_USER:-lantern}
-      FLYWAY_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
+      FLYWAY_URL: jdbc:postgresql://db:5432/${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
+      FLYWAY_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
+      FLYWAY_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
       FLYWAY_LOCATIONS: filesystem:/flyway/sql
     volumes:
       - type: bind
-        source: ${LANTERN_MIGRATIONS_DIR:-./db/migrations}
+        source: ${LEETNET_MIGRATIONS_DIR:-${LANTERN_MIGRATIONS_DIR:-./db/migrations}}
         target: /flyway/sql
         read_only: true
         bind:
@@ -35,46 +38,46 @@ services:
     restart: "no"
 
   initialize:
-    image: ${LANTERN_INITIALIZER_IMAGE:-lantern-initializer:0.1}
+    image: ${LEETNET_INITIALIZER_IMAGE:-${LANTERN_INITIALIZER_IMAGE:-leetnet-initializer:0.1}}
     build:
       context: .
       dockerfile: Dockerfile.initializer
     environment:
-      LANTERN_DB_HOST: db
-      LANTERN_DB_NAME: ${LANTERN_DB_NAME:-lantern}
-      LANTERN_DB_USER: ${LANTERN_DB_USER:-lantern}
-      LANTERN_DB_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
-      LANTERN_ADMIN_PASSWORD: ${LANTERN_ADMIN_PASSWORD:-}
+      LEETNET_DB_HOST: db
+      LEETNET_DB_NAME: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
+      LEETNET_DB_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
+      LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
+      LEETNET_ADMIN_PASSWORD: ${LEETNET_ADMIN_PASSWORD:-${LANTERN_ADMIN_PASSWORD:-}}
     depends_on:
       flyway:
         condition: service_completed_successfully
     restart: "no"
 
   web:
-    image: ${LANTERN_WEB_IMAGE:-lantern-web:0.1}
+    image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:0.1}}
     build:
       context: .
       dockerfile: Dockerfile
     environment:
-      LANTERN_DB_HOST: db
-      LANTERN_DB_PORT: "5432"
-      LANTERN_DB_NAME: ${LANTERN_DB_NAME:-lantern}
-      LANTERN_DB_USER: ${LANTERN_DB_USER:-lantern}
-      LANTERN_DB_PASSWORD: ${LANTERN_DB_PASSWORD:?LANTERN_DB_PASSWORD must be set}
-      LANTERN_FILES_DIR: /var/lib/lantern/files
-      LANTERN_FILES_RESERVE_MB: ${LANTERN_FILES_RESERVE_MB:-1024}
-      LANTERN_UPLOAD_CHUNK_MB: ${LANTERN_UPLOAD_CHUNK_MB:-16}
-      LANTERN_UPLOAD_EXPIRY_HOURS: ${LANTERN_UPLOAD_EXPIRY_HOURS:-24}
-      LANTERN_UPLOAD_UNSTARTED_MINUTES: ${LANTERN_UPLOAD_UNSTARTED_MINUTES:-30}
-      LANTERN_UPLOAD_MAX_OPEN: ${LANTERN_UPLOAD_MAX_OPEN:-3}
-      LANTERN_DOWNLOAD_STALL_SECONDS: ${LANTERN_DOWNLOAD_STALL_SECONDS:-60}
-      LANTERN_UPLOAD_ACCOUNT_SHARE_PERCENT: ${LANTERN_UPLOAD_ACCOUNT_SHARE_PERCENT:-25}
-      LANTERN_PREVIEW_MAX_MB: ${LANTERN_PREVIEW_MAX_MB:-10}
+      LEETNET_DB_HOST: db
+      LEETNET_DB_PORT: "5432"
+      LEETNET_DB_NAME: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
+      LEETNET_DB_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
+      LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
+      LEETNET_FILES_DIR: /var/lib/leetnet/files
+      LEETNET_FILES_RESERVE_MB: ${LEETNET_FILES_RESERVE_MB:-${LANTERN_FILES_RESERVE_MB:-1024}}
+      LEETNET_UPLOAD_CHUNK_MB: ${LEETNET_UPLOAD_CHUNK_MB:-${LANTERN_UPLOAD_CHUNK_MB:-16}}
+      LEETNET_UPLOAD_EXPIRY_HOURS: ${LEETNET_UPLOAD_EXPIRY_HOURS:-${LANTERN_UPLOAD_EXPIRY_HOURS:-24}}
+      LEETNET_UPLOAD_UNSTARTED_MINUTES: ${LEETNET_UPLOAD_UNSTARTED_MINUTES:-${LANTERN_UPLOAD_UNSTARTED_MINUTES:-30}}
+      LEETNET_UPLOAD_MAX_OPEN: ${LEETNET_UPLOAD_MAX_OPEN:-${LANTERN_UPLOAD_MAX_OPEN:-3}}
+      LEETNET_DOWNLOAD_STALL_SECONDS: ${LEETNET_DOWNLOAD_STALL_SECONDS:-${LANTERN_DOWNLOAD_STALL_SECONDS:-60}}
+      LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT: ${LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT:-${LANTERN_UPLOAD_ACCOUNT_SHARE_PERCENT:-25}}
+      LEETNET_PREVIEW_MAX_MB: ${LEETNET_PREVIEW_MAX_MB:-${LANTERN_PREVIEW_MAX_MB:-10}}
     volumes:
       # A volume name or, for a bind mount such as a NAS share, a host path.
-      - ${LANTERN_FILES_SOURCE:-files_data}:/var/lib/lantern/files
+      - ${LEETNET_FILES_SOURCE:-${LANTERN_FILES_SOURCE:-files_data}}:/var/lib/leetnet/files
     ports:
-      - "${LANTERN_WEB_BIND_ADDRESS:-0.0.0.0}:${LANTERN_WEB_PORT:-3000}:3000"
+      - "${LEETNET_WEB_BIND_ADDRESS:-${LANTERN_WEB_BIND_ADDRESS:-0.0.0.0}}:${LEETNET_WEB_PORT:-${LANTERN_WEB_PORT:-3000}}:3000"
     depends_on:
       flyway:
         condition: service_completed_successfully

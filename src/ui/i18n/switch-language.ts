@@ -7,7 +7,7 @@ import type { Language } from '@/domain/i18n/languages';
 
 export type LanguageControl = 'switch' | 'account';
 
-const storageKey = 'lantern-language-switched';
+const storageKey = 'leetnet-language-switched';
 
 // Returns the message of the server if the choice was not saved; otherwise the page is already loading again.
 export async function switchLanguage(language: Language, control: LanguageControl, unreachable: string): Promise<string | null> {

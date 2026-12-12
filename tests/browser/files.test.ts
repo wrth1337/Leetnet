@@ -70,7 +70,7 @@ test('Die Dateiablage ist über die Navigation erreichbar und zeigt ihr leeres G
   await openFiles(page, origin);
 
   assert.equal(await navigation.getByRole('link', { name: 'Dateien', exact: true }).getAttribute('aria-current'), 'page');
-  assert.equal(await page.title(), 'Dateien – LANtern');
+  assert.equal(await page.title(), 'Dateien – Leetnet');
   assert.equal(await page.getByRole('heading', { level: 1, name: 'Dateien', exact: true }).count(), 1);
   const categories = page.getByRole('region', { name: 'Kategorien' });
   assert.ok(await categories.getByRole('heading', { level: 2, name: 'Kategorien' }).isVisible());
@@ -315,7 +315,7 @@ test('Per Knopf und Drag-and-drop hochgeladene Bilder erscheinen live und lassen
 });
 
 test('Ein unterbrochener Upload setzt fort, auch nach dem Neuladen mit derselben Datei.', async (t) => {
-  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LANTERN_UPLOAD_CHUNK_MB: '1' } });
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_UPLOAD_CHUNK_MB: '1' } });
   const hash = await hashPassword('Passwort-Dateien-1');
   await sql(`
     INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Olga', 'Olga', 'Ost', '${hash}');
@@ -327,7 +327,7 @@ test('Ein unterbrochener Upload setzt fort, auch nach dem Neuladen mit derselben
       SELECT c.id, g.id, 'upload' FROM file_categories c, groups g WHERE g.name = 'Orga';
   `);
   // Files on disk keep their modification time when they are chosen again, as a real file would.
-  const directory = await mkdtemp(join(tmpdir(), 'lantern-upload-'));
+  const directory = await mkdtemp(join(tmpdir(), 'leetnet-upload-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const megabyte = 1024 * 1024;
   const files = { eins: randomBytes(3 * megabyte + 1), zwei: randomBytes(2 * megabyte + 9), anders: randomBytes(2 * megabyte + 9) };

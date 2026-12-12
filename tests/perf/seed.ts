@@ -237,7 +237,7 @@ export const seedStatements = [accounts, chat, content, files, tournaments];
 export async function writeFileContents(filesDir: string, keys: string[]) {
   const directory = join(filesDir, 'content');
   await mkdir(directory, { recursive: true });
-  const content = Buffer.alloc(1024, 'LANtern');
+  const content = Buffer.alloc(1024, 'Leetnet');
   for (let start = 0; start < keys.length; start += 200) {
     await Promise.all(keys.slice(start, start + 200).map((key) => writeFile(join(directory, key), content)));
   }

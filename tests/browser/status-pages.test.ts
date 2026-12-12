@@ -10,7 +10,7 @@ async function expectStatusPage(page: Page, origin: string, heading: string, mes
   await page.getByRole('heading', { level: 1, name: heading }).waitFor();
   assert.match(await page.locator('main .notice').innerText(), message);
   await page.waitForFunction((expected) => document.title === expected, title);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by LANtern');
+  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
   const back = page.getByRole('link', { name: 'Zur Startseite', exact: true });
   await back.focus();
   await Promise.all([page.waitForURL(`${origin}/`), page.keyboard.press('Enter')]);
@@ -30,19 +30,19 @@ test('Unbekannte Adresse, fehlender Zugriff und Serverfehler zeigen eigene Seite
   await page.getByLabel('Nickname').fill('Gast');
   await page.getByLabel('Passwort').fill('Passwort-Gast-1');
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-  await page.waitForFunction(() => document.title === 'Mein Konto – LANtern');
+  await page.waitForFunction(() => document.title === 'Mein Konto – Leetnet');
 
   // Neither address has an entry in the interface of a participant, so they are opened directly.
   const unknown = await page.goto(`${origin}/gibt-es-nicht`);
   assert.equal(unknown?.status(), 404);
-  await expectStatusPage(page, origin, 'Seite nicht gefunden', /gibt es nichts/, 'Nicht gefunden – LANtern');
-  await page.waitForFunction(() => document.title === 'LANtern');
+  await expectStatusPage(page, origin, 'Seite nicht gefunden', /gibt es nichts/, 'Nicht gefunden – Leetnet');
+  await page.waitForFunction(() => document.title === 'Leetnet');
 
   const forbidden = await page.goto(`${origin}/admin/participants`);
   assert.equal(forbidden?.status(), 403);
   assert.equal(await page.getByRole('navigation', { name: 'Verwaltung' }).count(), 0);
   assert.equal(await page.getByRole('alert').filter({ hasText: 'keinen Zugriff' }).count(), 1);
-  await expectStatusPage(page, origin, 'Kein Zugriff', /keinen Zugriff/, 'Kein Zugriff – LANtern');
+  await expectStatusPage(page, origin, 'Kein Zugriff', /keinen Zugriff/, 'Kein Zugriff – Leetnet');
 
   // A server error: the page behind a menu entry cannot be read for a moment.
   await installation.sql(`INSERT INTO pages (title, body, author_id, navigation_added_at, position)
@@ -55,7 +55,7 @@ test('Unbekannte Adresse, fehlender Zugriff und Serverfehler zeigen eigene Seite
   await page.getByRole('heading', { level: 1, name: 'Serverfehler' }).waitFor();
   await page.getByRole('button', { name: 'Erneut versuchen' }).waitFor();
   await installation.sql('ALTER TABLE pages_away RENAME TO pages');
-  await expectStatusPage(page, origin, 'Serverfehler', /schiefgegangen/, 'Serverfehler – LANtern');
+  await expectStatusPage(page, origin, 'Serverfehler', /schiefgegangen/, 'Serverfehler – Leetnet');
   await page.getByRole('heading', { level: 1, name: 'Serverfehler' }).waitFor({ state: 'detached' });
 
   // "Erneut versuchen" loads the same address once the cause is gone.
@@ -67,5 +67,5 @@ test('Unbekannte Adresse, fehlender Zugriff und Serverfehler zeigen eigene Seite
   await page.waitForLoadState('networkidle'); // the button needs its client code
   await retry.press('Enter');
   await page.getByRole('heading', { level: 1, name: 'Infos' }).waitFor();
-  await page.waitForFunction(() => document.title === 'Infos – LANtern');
+  await page.waitForFunction(() => document.title === 'Infos – Leetnet');
 });

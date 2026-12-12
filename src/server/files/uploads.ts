@@ -44,7 +44,7 @@ type Checksum = { offset: number; hash: Hash };
 // Next.js may load this module once per route, and the server entry once more, so what must be shared lives in
 // a global registry. `catchUps`: the checksum is being rebuilt from the partial content, after a restart.
 type Registry = { busy: Set<string>; hashes: Map<string, Checksum>; catchUps: Map<string, Promise<void>> };
-const key = Symbol.for('lantern.uploads');
+const key = Symbol.for('leetnet.uploads');
 const global = globalThis as typeof globalThis & { [key]?: Registry };
 const registry = global[key] ??= { busy: new Set(), hashes: new Map(), catchUps: new Map() };
 
@@ -172,7 +172,7 @@ export async function createUpload(actor: Actor, input: NewUpload): Promise<Uplo
   try {
     return await inTransaction(async (client): Promise<UploadState | UploadRejection> => {
       // One upload is admitted at a time, so two cannot claim the same free space or pass an account's limit.
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('lantern.upload-space'))");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('leetnet.upload-space'))");
       const { rows: [open] } = await client.query<{ pending: string; ownPending: string; ownOpen: number }>(
         `SELECT COALESCE(sum(declared_size - received_bytes), 0)::text AS pending,
                 COALESCE(sum(declared_size - received_bytes) FILTER (WHERE account_id = $1), 0)::text AS "ownPending",
@@ -490,8 +490,8 @@ export async function cancelUploadAsAdmin(account: Admin, id: string): Promise<'
 
 const isStorageKey = isUploadId;
 
-// Frees what no upload will finish: sessions without a chunk for longer than LANTERN_UPLOAD_EXPIRY_HOURS, sessions
-// that never received one for longer than LANTERN_UPLOAD_UNSTARTED_MINUTES, sessions whose account may no longer
+// Frees what no upload will finish: sessions without a chunk for longer than LEETNET_UPLOAD_EXPIRY_HOURS, sessions
+// that never received one for longer than LEETNET_UPLOAD_UNSTARTED_MINUTES, sessions whose account may no longer
 // upload there, and partial contents no session refers to (after a crash or restoring
 // a backup). Runs at startup and then periodically; a transfer in progress is left alone.
 export async function sweepUploads(): Promise<void> {

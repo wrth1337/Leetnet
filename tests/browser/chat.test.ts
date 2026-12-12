@@ -45,7 +45,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   await Promise.all([page.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
 
   assert.equal(await navigation.getByRole('link', { name: 'Chat', exact: true }).getAttribute('aria-current'), 'page');
-  await page.waitForFunction(() => document.title === 'Allgemein – LANtern');
+  await page.waitForFunction(() => document.title === 'Allgemein – Leetnet');
   const list = page.getByRole('region', { name: 'Chats' });
   assert.equal(await page.getByRole('heading', { level: 1, name: 'Chat', exact: true }).count(), 1);
   assert.ok(await list.getByRole('heading', { level: 2, name: 'Chats' }).isVisible());
@@ -74,7 +74,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   // The entry opens the room as its own view, with a way back to the list.
   await general.click();
   await page.waitForURL(`${origin}/chat/rooms/*`);
-  await page.waitForFunction(() => document.title === 'Allgemein – LANtern');
+  await page.waitForFunction(() => document.title === 'Allgemein – Leetnet');
   await conversation.getByRole('textbox', { name: 'Nachricht an Allgemein' }).waitFor();
   assert.equal(await list.isVisible(), false);
   await conversation.getByRole('link', { name: 'Zurück' }).click();
@@ -274,7 +274,7 @@ test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst
   await options.first().waitFor();
   // Active accounts except the own one, alphabetically by nickname.
   assert.deepEqual(await options.locator('.chat-entry-name').allInnerTexts(), ['Admin', 'Pixel']);
-  assert.deepEqual(await options.locator('.chat-person-full').allInnerTexts(), ['LANtern Admin', 'Paul Pixel']);
+  assert.deepEqual(await options.locator('.chat-person-full').allInnerTexts(), ['Leetnet Admin', 'Paul Pixel']);
   await tina.getByRole('button', { name: 'Zurück' }).press('Enter');
   await tina.getByRole('link', { name: 'Allgemein' }).waitFor();
   assert.equal(await focused(), 'Neuer Chat');

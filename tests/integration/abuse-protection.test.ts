@@ -54,7 +54,7 @@ test('Nach fünf Fehlversuchen ist die Anmeldung von dieser Adresse gesperrt und
   assert.equal(await attempt('ADMIN', password), throttled);
   const spoofed = await request('/login', {
     method: 'POST',
-    headers: { Origin: origin, 'X-Forwarded-For': '10.0.0.9', 'X-LANtern-Client-Address': '10.0.0.9' },
+    headers: { Origin: origin, 'X-Forwarded-For': '10.0.0.9', 'X-Leetnet-Client-Address': '10.0.0.9' },
     body: new URLSearchParams({ nickname: 'Admin', password }),
   });
   assert.equal(spoofed.headers.get('location'), throttled);

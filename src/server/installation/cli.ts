@@ -1,11 +1,12 @@
 import 'server-only';
 import { createDatabasePool } from '../database.ts';
+import { operatingSetting } from '../environment.ts';
 import { initializeInstallation } from './initialize.ts';
 
 async function main(): Promise<void> {
   const pool = createDatabasePool();
   try {
-    const initialized = await initializeInstallation(pool, process.env.LANTERN_ADMIN_PASSWORD);
+    const initialized = await initializeInstallation(pool, operatingSetting('ADMIN_PASSWORD'));
     console.log(initialized ? 'Installation initialized.' : 'Installation already initialized.');
   } finally {
     await pool.end();

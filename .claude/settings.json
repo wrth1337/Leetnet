@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "model": "sonnet",
   "env": {
-    "LANTERN_TEST_REPORTER": "dot"
+    "LEETNET_TEST_REPORTER": "dot"
   },
   "permissions": {
     "allow": [

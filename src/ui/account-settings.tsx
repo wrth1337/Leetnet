@@ -194,7 +194,7 @@ export function AppearanceCard({ skin }: { skin: SkinId }) {
             <span className="skin-preview" data-skin={entry.id} aria-hidden="true">
               <span className="skin-preview-header"><span className="skin-preview-dot" /></span>
               <span className="skin-preview-panel">
-                {/* eslint-disable-next-line lantern/no-untranslated-text -- Sample letters of the skin's type, not language. */}
+                {/* eslint-disable-next-line leetnet/no-untranslated-text -- Sample letters of the skin's type, not language. */}
                 <span className="skin-preview-title">Aa</span>
                 <span className="skin-preview-button" />
               </span>

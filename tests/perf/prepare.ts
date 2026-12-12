@@ -9,7 +9,7 @@ import type { Ids } from './targets';
 export const password = 'Admin-Test-123';
 
 export async function prepare(t: TestContext) {
-  const app = await startInstalledWebApp(t, password, { env: { LANTERN_SESSION_SWEEP_SECONDS: '3600' } });
+  const app = await startInstalledWebApp(t, password, { env: { LEETNET_SESSION_SWEEP_SECONDS: '3600' } });
   const sql = app.installation.sql;
   const one = async (statement: string) => {
     const value = await sql(statement);
@@ -50,7 +50,7 @@ export async function prepare(t: TestContext) {
 
   const cookieOf = async (nickname: string) => {
     const response = await app.login(nickname, password);
-    const cookie = response.headers.getSetCookie().find((value) => value.startsWith('lantern_session='));
+    const cookie = response.headers.getSetCookie().find((value) => value.startsWith('leetnet_session='));
     assert.ok(cookie, `${nickname} could not sign in (${response.status}).`);
     return cookie.split(';')[0]!;
   };

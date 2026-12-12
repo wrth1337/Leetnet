@@ -126,7 +126,7 @@ test('Die Turnierleitung korrigiert Ergebnisse, lässt ausscheiden und nimmt das
 });
 
 test('Beim Update bleiben gespielte Ergebnisse bestehen und kampflose werden möglich.', async (t) => {
-  const migrationsDirectory = await mkdtemp(`${root}.lantern-upgrade-migrations.`);
+  const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));

@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream/promises';
 import { parseByteRange } from '@/domain/byte-range';
 import { attachmentDisposition } from '@/domain/content-disposition';
 import { isFreeDownload, tooManyDownloadsMessage } from '@/domain/download-control';
-import { languageCookieName, resolveLanguage, type Language } from '@/domain/i18n/languages';
+import { chosenLanguageCookie, resolveLanguage, type Language } from '@/domain/i18n/languages';
 import { textsFor } from '@/domain/i18n/texts';
 import { isEntityId } from '@/domain/entity-id';
 import { canAccessCategory } from '@/domain/file-permissions';
@@ -105,8 +105,8 @@ async function prepare(id: string, token: string) {
 
 // The language of a request outside Next.js: the account's choice, then the cookie, then the browser.
 function languageOf(request: IncomingMessage, account?: { language: Language | null }) {
-  const cookie = request.headers.cookie?.split(';').map((part) => part.trim().split('='))
-    .find(([name]) => name === languageCookieName)?.[1];
+  const cookies = request.headers.cookie?.split(';').map((part) => part.trim().split('='));
+  const cookie = chosenLanguageCookie((wanted) => cookies?.find(([name]) => name === wanted)?.[1]);
   return resolveLanguage({ account: account?.language, cookie, acceptLanguage: request.headers['accept-language'] });
 }
 

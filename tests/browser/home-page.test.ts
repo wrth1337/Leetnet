@@ -80,7 +80,7 @@ test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wich
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await goHome();
-  assert.equal(await page.getByRole('heading', { level: 1, name: 'LANtern' }).count(), 1);
+  assert.equal(await page.getByRole('heading', { level: 1, name: 'Leetnet' }).count(), 1);
   await page.getByText('Willkommen zurück, Admin.').waitFor();
   // Newest first, as plain text.
   assert.deepEqual(await announcements.getByRole('heading', { level: 3 }).allInnerTexts(), ['Pizza bis 19 Uhr bestellen', 'Getränke am Eingang']);
