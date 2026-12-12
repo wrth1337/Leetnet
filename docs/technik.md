@@ -429,6 +429,8 @@ Der Harness läuft nach der Installation lokal. Er prüft den Code mit ESLint un
 
 `npm run check:deadcode` ([Prüfung](../scripts/check-deadcode.mjs), Konfiguration in [`knip.json`](../knip.json), Teil von `check:harness`) meldet mit knip ungenutzte Dateien, Exporte, Typen und Abhängigkeiten und selbst ungenutzte CSS-Klassen, Design-Tokens, Textschlüssel und Skripte. Ein Name gilt als benutzt, wenn er irgendwo im Code vorkommt, auch als fester Teil einer zusammengesetzten Klasse (`button-${variant}`); Textschlüssel zählen als benutzt bei `.schluessel` oder als Zeichenkette. `--breakpoint-*`-Tokens sind ausgenommen (sie stehen dokumentarisch in Medienabfragen). Neue Einstiegspunkte (Skripte, Testläufer) trägt man unter `entry` in `knip.json` ein; Werkzeuge, die nur über `node --import` geladen werden (`tsx`), unter `ignoreDependencies`.
 
+Die Pixelschrift `public/fonts/ArialPixel-LANtern.ttf` des Skins „CS 1.6“ entsteht aus der Originalschrift mit `python3 scripts/build-cs16-font.py` (braucht `fontTools`); die Datei im Repository wird nur nach einer Änderung am Skript neu erzeugt.
+
 | Entwicklungsstand | Befehl | Was er prüft |
 | --- | --- | --- |
 | Jetzt, auch ohne App | `npm run check:harness` | Linting, Stylesheet-Regel (`npm run check:styles`), Regel gegen toten Code (`npm run check:deadcode`) und ausführbare Selbsttests der Konfiguration |
