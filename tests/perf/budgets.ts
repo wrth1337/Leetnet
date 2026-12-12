@@ -15,7 +15,7 @@ export const budgets = {
   // Database queries one request makes, including BEGIN and COMMIT.
   queries: { page: 12, read: 6, write: 10 },
   // Targets that gather several sources in one request and have their own limit (docs/performance.md, 0.8-10a).
-  queriesOf: { '/': 14, 'GET /notifications': 8 } as Readonly<Record<string, number>>,
+  queriesOf: { '/': 15, 'GET /notifications': 8 } as Readonly<Record<string, number>>,
   // A single query, in milliseconds.
   query: { meanMs: 10, maxMs: 50 },
   // A sequential scan that looks at this many rows or more in one of the most expensive queries is a finding.

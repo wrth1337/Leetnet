@@ -12,8 +12,8 @@ type ChatActor = {
   id: Id;
   // A live connection may still hold an account that was deactivated meanwhile.
   active: boolean;
-  // `joinedAt`: since when the account is a member, ISO 8601 in UTC. Only needed for readableSince().
-  groups: readonly { id: Id; isAdminGroup: boolean; joinedAt?: string }[];
+  // `joinedAt`: since when the account is a member, ISO 8601 in UTC.
+  groups: readonly { id: Id; isAdminGroup: boolean; joinedAt: string }[];
 };
 
 export type ChatTarget =
@@ -43,7 +43,7 @@ function accessPaths(actor: ChatActor | null | undefined, chat: ChatTarget): Acc
   const paths: AccessPath[] = [];
   if (isAdmin(actor)) {
     paths.push(...actor.groups.filter((group) => group.isAdminGroup)
-      .map((group): AccessPath => ({ access: 'moderate', since: group.joinedAt ?? null })));
+      .map((group): AccessPath => ({ access: 'moderate', since: group.joinedAt })));
   }
   // The system room "Allgemein" is open to every active account regardless of groups.
   if (chat.isSystem) return [...paths, { access: 'write', since: null }];

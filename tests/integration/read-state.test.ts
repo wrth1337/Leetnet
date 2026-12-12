@@ -40,9 +40,9 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
   const general = await sql('SELECT id FROM chat_rooms WHERE is_system');
   const internal = await sql("SELECT id FROM chat_rooms WHERE name = 'Orga-intern'");
 
-  const member = (id: string) => ({ id, active: true, groups: [{ id: orga, isAdminGroup: false, grantedActions: [] }] });
+  const member = (id: string) => ({ id, active: true, groups: [{ id: orga, isAdminGroup: false, joinedAt: '2026-01-01T00:00:00.000000Z', grantedActions: [] }] });
   const outsider = { id: cleo, active: true, groups: [] };
-  const admin = { id: adminId, active: true, groups: [{ id: adminGroup, isAdminGroup: true, grantedActions: [] }] };
+  const admin = { id: adminId, active: true, groups: [{ id: adminGroup, isAdminGroup: true, joinedAt: '2026-01-01T00:00:00.000000Z', grantedActions: [] }] };
 
   // Messages one minute apart, all in the past, so the sort key (created_at, id) is clear.
   let n = 0;

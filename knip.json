@@ -7,6 +7,7 @@
     "eslint-rules/*.mjs",
     "tests/**/*.{test.ts,test.tsx,test.mjs}",
     "tests/perf/measure.ts",
+    "tests/perf/load.ts",
     "tests/ui-review/capture.ts",
     "tests/fixtures/app/src/app/**/{page,route}.{ts,tsx}"
   ],

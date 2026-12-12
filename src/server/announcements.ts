@@ -11,6 +11,7 @@ import { announcementAudienceSql, visibleAnnouncementSql } from './announcement-
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
+import { decodePageMark, encodePageMark } from './page-marks';
 import { publishToAll } from './realtime/hub';
 import type { Language } from '@/domain/i18n/languages';
 
@@ -193,16 +194,12 @@ export type AdminAnnouncementStatus = 'active' | 'withdrawn';
 // `after` is such a mark; a mark that is not one of ours gives 'invalid-mark'.
 export type AdminAnnouncementPage = { rows: AdminAnnouncementRow[]; next: string | null };
 
-const encodeMark = (createdAt: string, id: string) => Buffer.from(JSON.stringify([createdAt, id])).toString('base64url');
-
 function decodeMark(text: string): { createdAt: string; id: string } | null {
-  try {
-    const [createdAt, id] = JSON.parse(Buffer.from(text, 'base64url').toString('utf8')) as unknown[];
-    if (typeof createdAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(createdAt) || !isEntityId(id)) return null;
-    return { createdAt, id: id as string };
-  } catch {
-    return null;
-  }
+  const parts = decodePageMark(text, 2);
+  if (!parts) return null;
+  const [createdAt, id] = parts;
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/.test(createdAt) || !isEntityId(id)) return null;
+  return { createdAt, id };
 }
 
 // Only for admins, who see every announcement. Keyset on the creation time, so that a page is neither skipped nor
@@ -225,7 +222,7 @@ export async function listAnnouncementsForAdmin(
   const last = shown.at(-1);
   return {
     rows: shown.map(({ mark, ...row }) => (void mark, { ...row, audience: labelGroupTags(language, row.audience) })),
-    next: rows.length > adminAnnouncementsPerPage && last ? encodeMark(last.mark, last.id) : null,
+    next: rows.length > adminAnnouncementsPerPage && last ? encodePageMark([last.mark, last.id]) : null,
   };
 }
 

@@ -22,6 +22,7 @@
     "test:browser": "node scripts/run-tests.mjs browser",
     "test:system": "node scripts/run-tests.mjs system",
     "perf": "node scripts/run-tests.mjs perf",
+    "perf:load": "node scripts/run-tests.mjs perf-load",
     "ui:screenshots": "node scripts/run-tests.mjs screenshots",
     "check": "npm run check:harness && npm run typecheck && npm run check:architecture && npm run test:unit",
     "check:full": "npm run check && npm run test:integration && npm run test:browser && npm run test:system && npm run build"

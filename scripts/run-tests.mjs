@@ -11,7 +11,7 @@ const [suite, ...requested] = process.argv.slice(2);
 // Not a suite: takes the pictures for the ui-review agent in the same environment; its arguments are views.
 const capture = suite === 'screenshots';
 // Not a suite either: measures the app against a large database (see docs/performance.md).
-const measure = suite === 'perf';
+const measure = suite === 'perf' || suite === 'perf-load';
 if (!capture && !measure && !suites.includes(suite)) {
   error(`Usage: node scripts/run-tests.mjs <${suites.join('|')}> [test files...]`);
   process.exit(1);
@@ -57,7 +57,7 @@ try {
     if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId) };
   }
   if (capture) env = { ...env, LANTERN_UI_VIEWS: JSON.stringify(requested) };
-  const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? ['tests/perf/measure.ts'] : files;
+  const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? [suite === 'perf' ? 'tests/perf/measure.ts' : 'tests/perf/load.ts'] : files;
   await run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
   if (capture) log('Screenshots and their list: .cache/ui-review/index.md');
 } catch (failure) {

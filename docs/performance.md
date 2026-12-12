@@ -20,6 +20,14 @@ Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `
 - **Speicher:** RSS des Node-Prozesses aus `/proc` nach den HTTP-Messungen und nach jeder Spitze; Zuwachs von Spitze 2 bis zur letzten.
 - **Ausgabe:** `.cache/perf/report.md` (Tabellen mit Budgetvergleich) und `.cache/perf/result.json` (für `check:perf` in 0.8-11). Der Lauf endet auch bei überschrittenem Budget mit Erfolg; scheitern darf erst `check:perf`.
 
+### Last (`npm run perf:load`)
+
+```sh
+npm run perf:load
+```
+
+Gleiche Daten und gleicher Build wie `npm run perf` ([`load.ts`](../tests/perf/load.ts), gemeinsame Vorbereitung in [`prepare.ts`](../tests/perf/prepare.ts)). 60 angemeldete Clients (`perf01` bis `perf60`) rufen je Ziel nach 5 s Aufwärmen 15 s lang denselben Einstieg auf, jeder sofort wieder nach der Antwort. Gemessen werden Anfragen je Sekunde, p50/p95/max, Fehler und je Verbindungszuteilung die Wartezeit im Pool (`max` 10) samt längster Warteschlange; die Route `/test-pool` gibt es nur im Test-Build. Bericht: `.cache/perf/load.md` und `load.json`. Die Last ist absichtlich höher als auf einer LAN (keine Pausen zwischen den Aufrufen) und dient dem Vergleich zweier Stände, nicht einem Budget. Ein Lauf schwankt um etwa 2 bis 3 %; verglichen werden zwei Läufe je Stand.
+
 ## Budgets
 
 Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinander. Werte auf echter Hardware misst der LAN-Test. Die Zahlen von 0.8-08 stehen als Daten in [`budgets.ts`](../tests/perf/budgets.ts); die Budgets von 0.8-08a nimmt dieser Schritt dort auf, wenn er sie misst.
@@ -29,7 +37,7 @@ Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinande
 | Seite, Serverzeit | Median ≤ 80 ms, p95 ≤ 150 ms | 0.8-08 |
 | GET-Einstieg, Serverzeit | p95 ≤ 50 ms | 0.8-08 |
 | Schreib-Einstieg, Serverzeit | p95 ≤ 100 ms; `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
-| Abfragen je Seite | ≤ 12; die Startseite ≤ 14 (fünf Quellen in einer Anfrage) | 0.8-08, 0.8-10a |
+| Abfragen je Seite | ≤ 12; die Startseite ≤ 15 (fünf Quellen in einer Anfrage) | 0.8-08, 0.8-10a, 0.8-10d |
 | Abfragen je GET-Einstieg | ≤ 6; `GET /notifications` ≤ 8 (Chat, Ankündigungen, Einladungen und Ergebnisse in einer Antwort) | 0.8-08, 0.8-10a |
 | Abfragen je Schreib-Einstieg | ≤ 10 | 0.8-08 |
 | Abfragezahl desselben Ziels | gleich in allen Läufen | 0.8-08 |
@@ -196,3 +204,40 @@ Gemessen mit `npm run perf`, vorher und nachher auf derselben Maschine. JavaScri
 | `notifications:changed` und `tournaments:changed` an alle bei 20 Änderungen innerhalb von 500 ms, je Client | 20 Hinweise | 2 Hinweise (sofort und am Ende des Fensters) |
 
 Die Werte folgen aus den Regeln und sind durch Tests belegt ([`chat.test.ts`](../tests/browser/chat.test.ts), [`signal-bundling.test.ts`](../tests/unit/signal-bundling.test.ts)), nicht mit `npm run perf` gemessen: Dessen Szenarien lösen weder lange Sitzungen noch Änderungsspitzen aus. Bewusst so gelassen: Wer nach oben liest, behält alles Nachgeladene im DOM, weil ein Verwerfen die Leseposition verschieben würde. Die Hinweise gehen weiter an alle statt nur an Betroffene; wer betroffen ist, müsste jede der Sendestellen aus Rechten und Teams ableiten.
+
+## Last und Aufräumen in 0.8-10d
+
+Gemessen am 12.12.2026 mit `npm run perf:load` auf derselben Maschine, je Stand zwei Läufe (Mittelwerte, Anfragen je Sekunde / p95 in ms). Vor 0.8-10a ist `744d227`, nach 0.8-10a ist `e66523a`. Alle Läufe ohne Fehler.
+
+| Ziel | vor 0.8-10a | nach 0.8-10a | nach 0.8-10d |
+| --- | --- | --- | --- |
+| `GET /tournaments/[id]/data` (K.-o.) | 415 / 170 | 472 / 151 | 473 / 151 |
+| `/tournaments/[id]` | 145 / 471 | 151 / 455 | 153 / 452 |
+| `/tournaments/[id]/bracket` | 148 / 455 | 153 / 448 | 152 / 457 |
+| `/` | 120 / 545 | 123 / 538 | 120 / 545 |
+| `GET /notifications` | 204 / 325 | 231 / 290 | 232 / 290 |
+| `GET /chat/list` | 661 / 108 | 676 / 107 | 669 / 108 |
+| `GET /chat/unread` | 664 / 107 | 743 / 100 | 761 / 97 |
+| `GET /chat/rooms/[id]/messages` | 568 / 124 | 621 / 116 | 624 / 116 |
+
+0.8-10a bringt unter Last also etwas, anders als die Messung nacheinander vermuten ließ: bis 15 % mehr Durchsatz und kürzere Wartezeit auf eine Verbindung (Datenabruf eines Turniers p95 51 → 33 ms, längste Warteschlange 508 → 109). Der Vergleich mischt aber alle Änderungen von 0.8-10a. Für die drei JSON-Module wurde deshalb der Stand von 0.8-10c mit einzeln zurückgebauten Modulen gemessen:
+
+| Ziel | 0.8-10c | nur `tournament-teams.ts` zurück | alle drei zurück |
+| --- | --- | --- | --- |
+| `GET /tournaments/[id]/data` (K.-o.) | 481 / 149 | 437 / 160 | 401 / 175 |
+| `GET /tournaments/[id]/data` (Team) | 543 / 137 | 514 / 146 | 437 / 176 |
+| `/tournaments/[id]`, Pool-Wartezeit p95 | 81 ms | 95 ms | 117 ms |
+| `GET /chat/list` | 674 / 109 | – | 671 / 108 |
+
+Entscheidungen (Schwelle: mindestens 10 % bei Durchsatz oder p95, oder eine klar kürzere Wartezeit mit Wirkung darauf):
+
+- **`tournament-bracket.ts` bleibt.** Trägt den größten Teil des Gewinns beim Datenabruf.
+- **`tournament-teams.ts` bleibt, knapp.** Beim K.-o.-Datenabruf 10 % mehr Durchsatz und 11 ms kürzeres p95, die Warteschlange halbiert; auch bei Einzelturnieren, weil sonst drei leere Abfragen laufen.
+- **`chat/list.ts` geht auf zwei Einzelabfragen zurück.** Durchsatz und p95 von `GET /chat/list` sind gleich, die 3 ms kürzere Pool-Wartezeit kommt beim Aufrufer nicht an. Damit fallen auch die `as`-Umwandlungen weg. `GET /chat/list` braucht 5 statt 4 Abfragen, die Startseite 15 statt 14 (Budget angepasst); `GET /notifications` liest die Liste nicht und bleibt bei 8. Die Startseite liegt unter Last im Rahmen der Schwankung (123 → 120 Anfragen je Sekunde).
+- **Seitenmarken** von Dateiliste und Ankündigungsverwaltung nutzen [`page-marks.ts`](../src/server/page-marks.ts); die Prüfung der Felder bleibt bei der jeweiligen Liste.
+- **`joinedAt`** ist in `chat-permissions.ts` verpflichtend.
+- **`file-results.tsx` bleibt neben `useLiveData`.** `useLiveData` lädt eine Adresse auf ein Signal hin ganz neu; die Dateiliste hängt Seiten an, bricht bei Sortierwechsel ab und behält die gezeigten Zeilen. Eine gemeinsame Fassung bräuchte beides in einem Hook.
+- **Der Rückfall in [`installation.ts`](../src/server/installation.ts) bleibt.** Ohne ihn schlösse ein nur beim LAN-Namen auftretender Lesefehler alle Bereiche und auch `/admin/settings`, weil der Verwaltungsrahmen die Schalter braucht.
+- **[`request-scope.ts`](../src/server/request-scope.ts) bleibt.** 17 Zeilen, eine Einbindung in `route-http.ts`, spart je Route-Handler die doppelte Installationsabfrage.
+
+Mit `npm run perf` auf dem Endstand liegen alle Seiten und GET-Einstiege im Abfragebudget. Nicht von diesem Schritt berührt und für 0.8-11 offen: der sequenzielle Scan der Bracket-Abfrage (siehe 0.8-10a), ein Scan über `group_memberships` (1 008 Zeilen) in der Gruppenliste der Verwaltung und der Speicher nach den HTTP-Messungen (303 MB bei 300 MB Budget, nach der Chat-Last 234 MB).

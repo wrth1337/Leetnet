@@ -8,14 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import test from 'node:test';
 import pg from 'pg';
-import { startInstalledWebApp } from '../fixtures/web-app';
 import { budgets, type TargetKind } from './budgets';
 import { measureBrowser, views, type AssetResult, type VitalsResult } from './browser';
 import { measureChat, residentMb, type BurstResult } from './chat-load';
-import { seedStatements, size, writeFileContents } from './seed';
-import { notMeasured, targets, type Ids, type Role } from './targets';
+import { password, prepare } from './prepare';
+import { size } from './seed';
+import { notMeasured, targets, type Role } from './targets';
 
-const password = 'Admin-Test-123';
 const warmUps = 3;
 const queryBudget = (name: string, kind: keyof typeof budgets.queries) => budgets.queriesOf[name] ?? budgets.queries[kind];
 const runs = 20;
@@ -34,51 +33,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 test('measure the application against a large database', { timeout: 30 * 60_000 }, async (t) => {
-  const app = await startInstalledWebApp(t, password, { env: { LANTERN_SESSION_SWEEP_SECONDS: '3600' } });
-  const sql = app.installation.sql;
-  const one = async (statement: string) => {
-    const value = await sql(statement);
-    assert.ok(value, `No result for: ${statement}`);
-    return value.split('\n')[0]!;
-  };
-
-  console.log('Seeding ...');
-  const seedStart = performance.now();
-  for (const statement of seedStatements) await sql(statement);
-  await sql('ANALYZE');
-  await writeFileContents(app.filesDir, (await sql('SELECT storage_key FROM files')).split('\n'));
-  assert.equal(await one('SELECT count(*) FROM files'), String(size.files));
-  assert.ok(Number(await one('SELECT count(*) FROM chat_messages')) >= size.roomMessages + size.conversationMessages);
-  console.log(`Seeded in ${Math.round((performance.now() - seedStart) / 1000)} s.`);
-
-  const title = (name: string) => one(`SELECT id FROM tournaments WHERE title = '${name}'`);
-  const ids: Ids = {
-    room: await one("SELECT id FROM chat_rooms WHERE name = 'Raum 1'"),
-    busyRoom: await one('SELECT id FROM chat_rooms WHERE is_system'),
-    conversationPartner: await one(`SELECT CASE WHEN c.first_account_id = p.id THEN c.second_account_id ELSE c.first_account_id END
-      FROM direct_conversations c, accounts p WHERE p.nickname = 'perf01' AND p.id IN (c.first_account_id, c.second_account_id) ORDER BY c.id LIMIT 1`),
-    announcement: await one("SELECT id FROM announcements WHERE title = 'Ankündigung 101'"),
-    page: await one("SELECT id FROM pages WHERE title = 'Seite 3'"),
-    subpage: await one("SELECT id FROM pages WHERE title = 'Unterseite 7'"),
-    category: await one("SELECT id FROM file_categories WHERE name = 'Kategorie 1'"),
-    file: await one("SELECT id FROM files WHERE category_id = (SELECT id FROM file_categories WHERE name = 'Kategorie 1') ORDER BY id LIMIT 1"),
-    scheduleItem: await one("SELECT id FROM schedule_items ORDER BY id LIMIT 1"),
-    knockout: await title('K.-o.-Turnier 32'),
-    groups: await title('Gruppenturnier'),
-    league: await title('Liga'),
-    leaderboard: await title('Ranglisten-Test'),
-    team: await title('Teamturnier'),
-    open: await title('Offenes Turnier 2'),
-    account: await one("SELECT id FROM accounts WHERE nickname = 'perf02'"),
-    participants: [],
-  };
-
-  const cookieOf = async (nickname: string) => {
-    const response = await app.login(nickname, password);
-    const cookie = response.headers.getSetCookie().find((value) => value.startsWith('lantern_session='));
-    assert.ok(cookie, `${nickname} could not sign in (${response.status}).`);
-    return cookie.split(';')[0]!;
-  };
+  const { app, ids, cookieOf } = await prepare(t);
   const cookies: Record<Role, string | undefined> = { admin: await cookieOf('Admin'), participant: await cookieOf('perf01'), anonymous: undefined };
 
   const queries = async () => (await (await fetch(new URL('/test-queries', app.origin))).json()) as { entries: Query[]; inFlight: number };

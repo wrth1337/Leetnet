@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canAccessChat, chatAccess, partnerChatAccess, readableSince, type ChatAccess, type ChatTarget } from '../../src/domain/chat-permissions';
 
-const adminGroup = { id: '1', isAdminGroup: true };
-const orga = { id: '2', isAdminGroup: false };
-const crew = { id: '3', isAdminGroup: false };
-const kitchen = { id: '4', isAdminGroup: false };
+const adminGroup = { joinedAt: '2026-01-01T00:00:00.000000Z', id: '1', isAdminGroup: true };
+const orga = { joinedAt: '2026-01-01T00:00:00.000000Z', id: '2', isAdminGroup: false };
+const crew = { joinedAt: '2026-01-01T00:00:00.000000Z', id: '3', isAdminGroup: false };
+const kitchen = { joinedAt: '2026-01-01T00:00:00.000000Z', id: '4', isAdminGroup: false };
 
 const account = (id: string, groups: (typeof orga)[] = [], active = true) => ({ id, active, groups });
 
