@@ -310,6 +310,10 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 - Unter `--breakpoint-narrow` entfällt der Abstand zum Fensterrand und der Radius; die Fläche beginnt unter der schmalen Kopfleiste.
 - Links zu Ansichten der App nutzen `AppLink` (auch über `ButtonLink` und `IconLink`) und wechseln ohne Neuladen, damit Uploads und Live-Verbindung bleiben. Downloads, Abmelden, Anmelden nach Sitzungsende und die Wege aus der Serverfehlerseite sind echte Seitenaufrufe. Eine Ansicht mit ungespeicherter Eingabe meldet sich mit `useLeaveGuard` und fragt selbst, bevor sie verlassen wird.
 
+### Sitzungsende
+
+- Endet die Sitzung bei offener Seite (abgelaufen, abgemeldet, Konto deaktiviert), steht unten rechts im Toast-Bereich eine Fehlermeldung mit dem Link „Anmelden“ (`SignedOutToast`). Sie lässt sich nicht schließen und gilt für jede Ansicht; der Link ist ein echter Seitenaufruf und führt zur aktuellen Ansicht zurück. Die Verbindungszeile im Chat bleibt daneben bestehen. Solange die Meldung steht, hält die Inhaltsfläche unten `--space-24` frei, damit sie weder Eingaben noch das Seitenende verdeckt.
+
 ### Listen mit Detailpanel
 
 - Zeilen: Höhe mindestens `--space-11`, Innenabstand `--space-2`/`--space-3`, Lücke `--space-3`; Avatar oder Icon-Kachel links, Name `--weight-semibold`, Nebenangaben `--text-muted`; Trennlinie `--line-subtle` oder `--radius-md` mit Hover `--state-hover`.

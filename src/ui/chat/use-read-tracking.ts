@@ -21,14 +21,18 @@ function newestSeen(log: HTMLElement, messages: readonly ChatMessage[], ownId: s
 }
 
 // Call after the effects that scroll the log, so the first check sees the position the conversation opened at.
-export function useReadTracking(log: RefObject<HTMLElement | null>, messages: readonly ChatMessage[], ownId: string) {
+// `gap`: messages before the shown ones may still be missing, and reading must not move past them.
+export function useReadTracking(
+  log: RefObject<HTMLElement | null>, messages: readonly ChatMessage[], ownId: string, gap: boolean,
+) {
   const current = useRef(messages);
+  const paused = useRef(gap);
   const reported = useRef<ChatMessage | null>(null);
   const sending = useRef(false);
 
   const check = useCallback(function checkAgain() {
     // One request at a time; what is seen meanwhile follows with the next one.
-    if (sending.current || !log.current) return;
+    if (paused.current || sending.current || !log.current) return;
     const seen = newestSeen(log.current, current.current, ownId);
     if (!seen || (reported.current && compareMessages(seen, reported.current) <= 0)) return;
     sending.current = true;
@@ -43,8 +47,9 @@ export function useReadTracking(log: RefObject<HTMLElement | null>, messages: re
 
   useEffect(() => {
     current.current = messages;
+    paused.current = gap;
     check();
-  }, [messages, check]);
+  }, [messages, gap, check]);
 
   // Scrolling, coming back to the tab, and a log that gets or changes its size.
   useEffect(() => {

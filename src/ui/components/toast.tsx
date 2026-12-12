@@ -10,13 +10,20 @@ export type ToastKind = keyof typeof icons;
 type ToastMessage = { id: number; kind: ToastKind; text: string };
 
 // One message in the corner of the window. Errors stay until closed.
-export function Toast({ kind, text, onClose }: { kind: ToastKind; text: string; onClose?: () => void }) {
+export function Toast({ kind, text, action, onClose }: {
+  kind: ToastKind;
+  text: string;
+  // A link or button that resolves what the message says.
+  action?: ReactNode;
+  onClose?: () => void;
+}) {
   const Icon = icons[kind];
   const texts = useTexts().common;
   return (
     <div className={`toast toast-${kind}`} role={kind === 'error' ? 'alert' : undefined}>
       <Icon />
       <p>{text}</p>
+      {action}
       {onClose && <IconButton variant="ghost" size="sm" label={texts.closeMessage} onClick={onClose}><CloseIcon /></IconButton>}
     </div>
   );

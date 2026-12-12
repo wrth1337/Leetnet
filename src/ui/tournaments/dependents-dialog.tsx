@@ -30,7 +30,7 @@ function DependentsBody({ change, tournament, onClose, onChanged }: Props & { ch
   const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
-  });
+  }, { reload: onChanged });
   const { settled, dependents } = previewChange(tournament, change);
   const bracket = describeMatches(tournament, tournament.matches, tournament.entryCount, allTexts.tournaments);
   const nameOf = (entryId: string | null) => bracket.competitorOf(entryId)?.name;

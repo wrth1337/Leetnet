@@ -28,7 +28,7 @@ function FoundTeamForm({ tournamentId, onClose, onChanged }: Callbacks & { tourn
   const { state, run } = useAction<unknown>(`/tournaments/${tournamentId}/actions`, () => {
     onChanged();
     onClose();
-  });
+  }, { reload: onChanged });
   const [open, setOpen] = useState(false);
   const busy = state.kind === 'saving' || state.kind === 'done';
 

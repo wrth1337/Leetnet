@@ -15,6 +15,9 @@ export const common = {
   signInRequired: 'Bitte melde dich an.',
   unreachable: 'Der Server ist nicht erreichbar. Versuche es erneut.',
   requestFailed: 'Die Anfrage ist fehlgeschlagen.',
+  sessionEnded: 'Du bist abgemeldet. Die Anzeige wird nicht mehr aktualisiert.',
+  signIn: 'Anmelden',
+  outcomeUnknown: 'Der Server hat nicht geantwortet. Ob die Änderung gespeichert wurde, ist unklar. Prüfe den Stand, bevor du es erneut versuchst.',
   changeFailed: 'Die Änderung konnte nicht gespeichert werden. Versuche es erneut.',
 
   // The two default groups, shown under these names for as long as nobody renamed them.

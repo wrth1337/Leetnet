@@ -235,7 +235,7 @@ function DisputeForm({ tournamentId, matchId, revision, onClose, onChanged }: {
   const { state, run } = useAction<unknown>(`/tournaments/${tournamentId}/actions`, () => {
     onChanged();
     onClose();
-  });
+  }, { reload: onChanged });
   const texts = useTexts().tournamentsPlay.match;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

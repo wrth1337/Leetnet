@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { test } from 'node:test';
-import type { WebSocketRoute } from 'playwright';
+import { test, type TestContext } from 'node:test';
+import type { Route, WebSocketRoute } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrichten einmal und Löschungen.', async (t) => {
+// Tina reads the general room, where Ben wrote two messages, over a live connection the test can cut.
+async function openGeneralRoom(t: TestContext) {
   const { installation, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await installation.sql(`
@@ -43,17 +44,33 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   const log = page.getByRole('log');
   await log.getByText('Alter Spruch').waitFor();
 
-  blocked = true;
-  await open!.close();
-  await status(/^Getrennt/);
+  const send = async (body: string) => {
+    const Cookie = (await login('Ben', 'Passwort-Chat-1')).headers.getSetCookie()[0]!.split(';')[0]!;
+    const ben = io(origin, { transports: ['websocket'], extraHeaders: { Cookie, Origin: origin }, reconnection: false, forceNew: true });
+    t.after(() => ben.disconnect());
+    const reply = await ben.timeout(5_000).emitWithAck('chat:send',
+      { chat: { kind: 'room', id: general }, clientMessageId: randomUUID(), body }) as { ok: boolean };
+    assert.equal(reply.ok, true);
+  };
+  const disconnect = async () => {
+    blocked = true;
+    await open!.close();
+    await status(/^Getrennt/);
+  };
+  const reconnect = async () => {
+    blocked = false;
+    await status(/^Verbunden$/);
+  };
+  return { installation, origin, request, login, page, log, general, removed, send, disconnect, reconnect };
+}
+
+test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrichten einmal und Löschungen.', async (t) => {
+  const { origin, request, login, page, log, general, removed, send, disconnect, reconnect } = await openGeneralRoom(t);
+
+  await disconnect();
 
   // Meanwhile Ben writes and the admin removes a message Tina still sees.
-  const Cookie = (await login('Ben', 'Passwort-Chat-1')).headers.getSetCookie()[0]!.split(';')[0]!;
-  const ben = io(origin, { transports: ['websocket'], extraHeaders: { Cookie, Origin: origin }, reconnection: false, forceNew: true });
-  t.after(() => ben.disconnect());
-  const reply = await ben.timeout(5_000).emitWithAck('chat:send',
-    { chat: { kind: 'room', id: general }, clientMessageId: randomUUID(), body: 'Verpasste Nachricht' }) as { ok: boolean };
-  assert.equal(reply.ok, true);
+  await send('Verpasste Nachricht');
   const adminCookie = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
   const removal = await request(`/chat/rooms/${general}/messages/${removed}`,
     { method: 'DELETE', headers: { Cookie: adminCookie, Origin: origin } });
@@ -62,8 +79,7 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   assert.equal(await log.getByText('Verpasste Nachricht').count(), 0);
   assert.equal(await log.getByText('Alter Spruch').count(), 1);
 
-  blocked = false;
-  await status(/^Verbunden$/);
+  await reconnect();
   await log.getByText('Verpasste Nachricht').waitFor();
   await log.getByText('Nachricht entfernt').waitFor();
   assert.equal(await log.getByText('Verpasste Nachricht').count(), 1);
@@ -71,4 +87,35 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   await log.getByText('Bleibt stehen').waitFor();
   // The chat list caught up as well.
   await page.getByRole('region', { name: 'Chats' }).getByText('Verpasste Nachricht').waitFor();
+});
+
+test('Schlägt das Nachladen nach dem Verbinden fehl, wird es wiederholt und bis dahin nichts als gelesen gemerkt.', async (t) => {
+  const { installation, page, log, send, disconnect, reconnect } = await openGeneralRoom(t);
+  const readUpTo = () => installation.sql(`
+    SELECT m.body FROM chat_read_states s JOIN accounts a ON a.id = s.account_id
+    JOIN chat_messages m ON m.id = s.last_read_message_id WHERE a.nickname = 'Tina'
+  `);
+  const until = async (expected: string) => {
+    for (let attempt = 0; attempt < 100 && await readUpTo() !== expected; attempt++) await page.waitForTimeout(100);
+    assert.equal(await readUpTo(), expected);
+  };
+  await until('Bleibt stehen');
+
+  let failures = 0;
+  const fail = (route: Route) => { failures++; return route.fulfill({ status: 500, body: '' }); };
+  await page.route('**/messages?since=*', fail);
+  await disconnect();
+  await send('Verpasste Nachricht');
+  await reconnect();
+  await send('Spätere Nachricht');
+  await log.getByText('Spätere Nachricht').waitFor();
+  // Long enough for a second attempt and for a read report that must not happen.
+  await page.waitForTimeout(1_500);
+  assert.ok(failures > 1);
+  assert.equal(await log.getByText('Verpasste Nachricht').count(), 0);
+  assert.equal(await readUpTo(), 'Bleibt stehen');
+
+  await page.unroute('**/messages?since=*', fail);
+  await log.getByText('Verpasste Nachricht').waitFor();
+  await until('Spätere Nachricht');
 });

@@ -42,7 +42,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   const direct = chat.kind === 'direct' ? chat.partner : null;
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
-  const { status, messages, firstNewId, complete, older, loadOlder, retryLoading, pending, send, resend, remove, trim } =
+  const { status, messages, firstNewId, gap, complete, older, loadOlder, retryLoading, pending, send, resend, remove, trim } =
     useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId, isFollowing);
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const { chats, setFavorite } = useChats();
@@ -105,7 +105,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
     shown.current = { first, last, height: element.scrollHeight, pending: pending.length };
   }, [status, messages, pending.length, first, last, ownId]);
 
-  useReadTracking(log, messages, ownId);
+  useReadTracking(log, messages, ownId, gap);
 
   // A first page that does not fill the window cannot be scrolled up, so the older one is loaded right away.
   useEffect(() => {

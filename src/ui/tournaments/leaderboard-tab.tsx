@@ -240,7 +240,7 @@ function AttemptForm({ entering, tournament, onClose, onChanged }: {
   const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
-  });
+  }, { reload: onChanged });
   const [entryId, setEntryId] = useState(tournament.competitors[0]?.entryId ?? '');
   const busy = state.kind === 'saving' || state.kind === 'done';
   const scoring = scoringOf(tournament.scoring)!;

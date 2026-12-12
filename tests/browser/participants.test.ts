@@ -154,3 +154,37 @@ test('Ein Admin öffnet ein Konto im Detailpanel, ändert dort seine Gruppen und
   assert.equal(new URL(page.url()).search, '');
   assert.ok(await isFocused(row));
 });
+
+test('Bleibt die Antwort beim Anlegen oder Zurücksetzen aus, sagt der Dialog, was zu prüfen ist, und die Liste lädt neu.', async (t) => {
+  const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(origin);
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await page.goto(`${origin}/admin/participants`);
+
+  // The server carries the request out, only its answer gets lost.
+  await page.route('**/admin/api/participants{,/*}', async (route) => {
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await page.getByRole('button', { name: 'Teilnehmer anlegen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Teilnehmer anlegen' });
+  await dialog.getByLabel('Vorname').fill('Tina');
+  await dialog.getByLabel('Nachname').fill('Berger');
+  await dialog.getByRole('button', { name: 'Anlegen' }).click();
+  await dialog.getByRole('alert').filter({ hasText: 'Prüfe die Teilnehmerliste, bevor du erneut anlegst.' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('list', { name: 'Teilnehmerkonten' }).getByRole('link', { name: /@TBerger/ }).click();
+
+  const hash = () => installation.sql(`SELECT password_hash FROM accounts WHERE nickname = 'TBerger'`);
+  const before = await hash();
+  await page.getByRole('button', { name: 'Passwort neu setzen' }).click();
+  const reset = page.getByRole('dialog', { name: 'Passwort neu setzen' });
+  await reset.getByRole('button', { name: 'Neues Passwort erzeugen' }).click();
+  await reset.getByRole('alert').filter({ hasText: 'Erzeuge erneut ein neues Passwort.' }).waitFor();
+  assert.notEqual(await hash(), before);
+});

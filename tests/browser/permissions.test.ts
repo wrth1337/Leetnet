@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
+import type { Route } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
@@ -290,4 +291,31 @@ test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga in
     page.getByRole('link', { name: 'Freigaben unter „Chaträume“ ändern' }).press('Enter'),
   ]);
   await page.getByRole('list', { name: 'Chaträume' }).getByText('Orga: Schreiben').waitFor();
+});
+
+test('Scheitern zwei schnelle Klicks auf dasselbe Recht, zeigt das Kästchen wieder den gespeicherten Stand.', async (t) => {
+  const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(origin);
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await page.goto(`${origin}/admin/permissions`);
+
+  // The saves are held back until both clicks happened.
+  const held: Route[] = [];
+  await page.route('**/admin/api/groups/*', (route) => { held.push(route); });
+  const grant = page.getByRole('checkbox', { name: 'Küche: Ankündigungen veröffentlichen' });
+  await grant.click();
+  await grant.click();
+  for (let saved = 0; saved < 2; saved++) {
+    for (let attempt = 0; attempt < 50 && held.length <= saved; attempt++) await page.waitForTimeout(100);
+    await held[saved]!.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Nicht gespeichert."}' });
+  }
+  await page.getByText('Nicht gespeichert.').waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await grant.isChecked(), false);
 });

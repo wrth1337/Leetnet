@@ -37,7 +37,8 @@ export function CreateParticipantDialog({ open, onClose, onChanged }: { open: bo
 
 function CreateBody({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
   const texts = useTexts().admin.participantDialogs;
-  const { state, run, reset } = useAction<{ nickname: string; password: string }>('/admin/api/participants', onChanged);
+  const { state, run, reset } = useAction<{ nickname: string; password: string }>(
+    '/admin/api/participants', onChanged, { unknown: texts.createUnknown });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void run(new FormData(event.currentTarget));
@@ -146,7 +147,8 @@ export function ResetPasswordDialog({ participant, onClose, onChanged }: { parti
 
 function ResetPasswordBody({ participant, onClose, onChanged }: { participant: DialogParticipant; onClose: () => void; onChanged: () => void }) {
   const texts = useTexts().admin.participantDialogs;
-  const { state, run } = useAction<{ password: string }>(participantUrl(participant.id), onChanged);
+  const { state, run } = useAction<{ password: string }>(
+    participantUrl(participant.id), onChanged, { unknown: texts.resetUnknown });
   if (state.kind === 'done') {
     return (
       <>
@@ -218,7 +220,8 @@ function DeleteBody({ participant, onClose, onChanged }: { participant: DialogPa
   const texts = useTexts().admin.participantDialogs;
   const [disabledInstead, setDisabledInstead] = useState(false);
   const { state, run } = useAction<unknown>(participantUrl(participant.id), onChanged);
-  const disable = useAction<unknown>(participantUrl(participant.id), () => { setDisabledInstead(true); onChanged(); });
+  const disable = useAction<unknown>(
+    participantUrl(participant.id), () => { setDisabledInstead(true); onChanged(); }, { reload: onChanged });
   if (state.kind === 'done' || disabledInstead) {
     return (
       <>

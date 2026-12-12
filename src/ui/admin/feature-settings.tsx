@@ -110,22 +110,24 @@ export function FeatureSettings({ enabledKeys }: { enabledKeys: FeatureKey[] }) 
               show(asked, false);
               setConfirming(null);
               router.refresh();
-            }} />
+            }}
+            reload={() => router.refresh()} />
         )}
       </Dialog>
     </>
   );
 }
 
-function SwitchOffBody({ feature, name, lost, onClose, onSwitchedOff }: {
+function SwitchOffBody({ feature, name, lost, onClose, onSwitchedOff, reload }: {
   feature: FeatureKey;
   name: string;
   lost: string[];
   onClose: () => void;
   onSwitchedOff: () => void;
+  reload: () => void;
 }) {
   const texts = useTexts();
-  const { state, run } = useAction<unknown>(address, onSwitchedOff);
+  const { state, run } = useAction<unknown>(address, onSwitchedOff, { reload });
   const busy = state.kind === 'saving' || state.kind === 'done';
   return (
     <>

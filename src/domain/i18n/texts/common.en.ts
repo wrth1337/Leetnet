@@ -15,6 +15,9 @@ export const common: typeof source = {
   signInRequired: 'Please sign in.',
   unreachable: 'The server cannot be reached. Try again.',
   requestFailed: 'The request failed.',
+  sessionEnded: 'You are signed out. What you see is no longer updated.',
+  signIn: 'Sign in',
+  outcomeUnknown: 'The server did not answer. Whether the change was saved is unclear. Check what is there before you try again.',
   changeFailed: 'The change could not be saved. Try again.',
 
   defaultGroupNames: { admin: 'Admin', participants: 'Participants' },

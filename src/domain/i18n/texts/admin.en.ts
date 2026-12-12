@@ -166,6 +166,7 @@ export const admin: typeof german = {
     firstName: 'First name',
     lastName: 'Last name',
     created: 'The account was created. Pass these credentials on; the password is shown only now.',
+    createUnknown: 'The server did not answer. Check the participant list before you create the account again. If it is there, set a new password for it, because the first one was never shown.',
     nickname: 'Nickname',
     defaultPassword: 'Default password',
     newPassword: 'New password',
@@ -187,6 +188,7 @@ export const admin: typeof german = {
       `The new password for ${nickname} applies right away; existing sessions were ended. It is shown only now.`,
     resetQuestion: (nickname: string) =>
       `A new password is generated for ${nickname}. The old password and existing sessions end at once.`,
+    resetUnknown: 'The server did not answer. Whether the old password still works is unclear. Generate a new password again.',
     generate: 'Generate new password',
     enableTitle: 'Reactivate account',
     disableTitle: 'Deactivate account',

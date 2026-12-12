@@ -182,7 +182,9 @@ class Refused extends Error {
   readonly resumable: boolean;
   constructor(message: string, readonly status: number, readonly reason?: string, readonly receivedBytes?: number) {
     super(message);
-    this.resumable = status >= 500 || reason === 'interrupted' || reason === 'busy';
+    // Signed out, the area switched off, timed out or throttled: none of these is about the file.
+    this.resumable = status >= 500 || [401, 408, 429].includes(status)
+      || ['interrupted', 'busy', 'feature-off'].includes(reason ?? '');
   }
 }
 
@@ -268,7 +270,7 @@ async function transfer(key: number) {
       files.delete(key);
       reject(key, error);
     } else {
-      // A lost connection, a restart or an error of the server: the session stays and continues later.
+      // Whatever does not refuse the file itself, such as a lost connection: the session stays and continues later.
       change(key, { status: 'interrupted', bytesPerSecond: null });
     }
   } finally {

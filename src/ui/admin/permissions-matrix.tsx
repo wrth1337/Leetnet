@@ -34,6 +34,8 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
   const [openSaves, setOpenSaves] = useState(0);
   const [refreshing, startRefresh] = useTransition();
   const queue = useRef(Promise.resolve());
+  // For each checkbox with open saves: how many, and what the server last confirmed.
+  const unsettled = useRef(new Map<string, { open: number; confirmed: boolean }>());
   if (groups !== source && openSaves === 0 && !refreshing) {
     setSource(groups);
     setLocal(groups);
@@ -50,6 +52,11 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
   // The saves run in the order of the clicks.
   function toggleGrant(group: Group, key: string, granted: boolean) {
     setMessage(null);
+    const cell = `${group.id}:${key}`;
+    // Without an open save the checkbox showed the confirmed state.
+    const state = unsettled.current.get(cell) ?? { open: 0, confirmed: !granted };
+    state.open++;
+    unsettled.current.set(cell, state);
     setGrant(group.id, key, granted);
     setOpenSaves((count) => count + 1);
     queue.current = queue.current.then(() => saveGrant(group, key, granted));
@@ -60,12 +67,19 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
     form.set('intent', granted ? 'grant' : 'revoke');
     form.set('action', key);
     const { ok, data } = await postForm(`/admin/api/groups/${group.id}`, form);
+    const cell = `${group.id}:${key}`;
+    const state = unsettled.current.get(cell)!;
     if (ok) {
+      state.confirmed = granted;
       setMessage({ kind: 'ok', text: texts.permissions.saved(group.name) });
       startRefresh(() => router.refresh());
     } else {
-      setGrant(group.id, key, !granted);
       setMessage({ kind: 'error', text: data.error ?? texts.permissions.saveFailed });
+    }
+    // Only the last save of a checkbox sets it, so a later click is not undone meanwhile.
+    if (--state.open === 0) {
+      unsettled.current.delete(cell);
+      setGrant(group.id, key, state.confirmed);
     }
     setOpenSaves((count) => count - 1);
   }

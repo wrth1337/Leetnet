@@ -1342,6 +1342,14 @@ a.list-row.list-row-muted {
   overflow-wrap: anywhere;
 }
 
+/*
+ * The message of an ended session stays (signed-out-toast.tsx), so the content surface keeps room below it: the
+ * end of a page can be scrolled clear of it, and the composer of a chat moves up.
+ */
+body:has(.toast-session) .app-content {
+  padding-bottom: var(--space-24);
+}
+
 .toast-success > .icon {
   color: var(--success);
 }

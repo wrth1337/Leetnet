@@ -44,6 +44,8 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const [attempt, setAttempt] = useState(0);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const loadingOlder = useRef(false);
+  // Set from a reconnect until what was missed is loaded.
+  const [gap, setGap] = useState(false);
   // Where the new messages start: as unread when the chat was opened, otherwise the first that arrived unseen.
   // It stays until the conversation is left.
   const [unreadOnOpen, setUnreadOnOpen] = useState<string | null>(null);
@@ -107,7 +109,10 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     if (!socket) return;
     let latest = 0;
     let cancelled = false;
-    const catchUp = async () => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const catchUp = async (delay: number) => {
+      clearTimeout(retry);
+      setGap(true);
       const request = ++latest;
       const current = () => !cancelled && request === latest;
       try {
@@ -115,7 +120,9 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
         const page = since ? await fetchMessages<SyncPage>(address, `?since=${since}`) : null;
         // Removals replace the content, missed messages are added, each once.
         if (page?.upToDate) {
-          if (current()) setMessages((shown) => mergeMessages(shown, page.messages));
+          if (!current()) return;
+          setMessages((shown) => mergeMessages(shown, page.messages));
+          setGap(false);
           return;
         }
         // Nothing loaded yet, or more was missed than one request returns.
@@ -125,15 +132,19 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
         setMessages((shown) => restartHistory(shown, newest.messages));
         setComplete(newest.complete);
         setStatus('ready');
+        setGap(false);
       } catch (error) {
-        // The shown history stays; a chat that is no longer readable leaves the list.
+        // The shown history stays and is asked for again; a chat that is no longer readable leaves the list.
         console.error('Could not catch up with the chat:', error);
+        if (current()) retry = setTimeout(() => void catchUp(Math.min(delay * 2, 30_000)), delay);
       }
     };
-    socket.on('connect', catchUp);
+    const connected = () => void catchUp(1_000);
+    socket.on('connect', connected);
     return () => {
       cancelled = true;
-      socket.off('connect', catchUp);
+      clearTimeout(retry);
+      socket.off('connect', connected);
     };
   }, [socket, address]);
 
@@ -211,7 +222,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const shown = useMemo(() => applyRemovals(messages, removed), [messages, removed]);
 
   return {
-    status, complete, older, loadOlder, retryLoading, send, remove, trim,
+    status, complete, older, loadOlder, retryLoading, send, remove, trim, gap,
     messages: shown,
     firstNewId: unreadOnOpen ?? unreadSince,
     // A repeated send keeps its id, so a message that did arrive is not stored twice.

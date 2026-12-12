@@ -14,6 +14,7 @@ import { NotificationToasts } from '@/ui/notifications/notification-toasts';
 import { NotificationsProvider } from '@/ui/notifications/use-notifications';
 import { RealtimeProvider } from '@/ui/realtime/connection';
 import { FeatureRefresh } from '@/ui/realtime/feature-refresh';
+import { SignedOutToast } from '@/ui/realtime/signed-out-toast';
 import '@/ui/skins/base/tokens.css';
 import '@/ui/skins/base/shell.css';
 import '@/ui/skins/base/forms.css';
@@ -59,7 +60,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <FeaturesProvider enabled={[...enabled]}>
                 <NotificationsProvider>
                   <UnreadChatsProvider>
-                    <ToastProvider notices={isPartActive('notifications', enabled) && <NotificationToasts accountId={account.id} />}>
+                    <ToastProvider notices={<>
+                      <SignedOutToast />
+                      {isPartActive('notifications', enabled) && <NotificationToasts accountId={account.id} />}
+                    </>}>
                       {children}
                     </ToastProvider>
                   </UnreadChatsProvider>

@@ -8,7 +8,8 @@
 // `>>=import` and `>>=import-faulty` write a CSV into the account import (then `>>Vorschau`, `>>Anlegen`; creating
 // adds accounts, so ask for that last), and `>>@print` shows the page as it prints.
 // For toasts, `>>!announcement` publishes an announcement and `>>!message <nickname>` sends the signed-in account a
-// direct message while the page is open. `>>~<name>` hovers the button or link instead of clicking it.
+// direct message while the page is open. `>>!signed-out` ends the session while the page is open, and after
+// `>>!no-answer` no change gets an answer from the server. `>>~<name>` hovers the button or link instead of clicking it.
 //
 // The data below gives every view something to show. The ids are stable because each run starts from a fresh copy:
 // accounts 1 Admin, 2 Tina (the participant), 3 Max, 4 a long nickname, 5 a disabled one; groups "Turnierleitung" (green),
@@ -322,19 +323,22 @@ test('screenshots for the UI review', async (t) => {
   t.after(() => browser.close());
 
   const sessions = new Map<string, BrowserContext>();
+  async function signIn(context: BrowserContext, role: keyof typeof nicknames) {
+    const nickname = nicknames[role];
+    if (!nickname) return;
+    const response = await context.request.post(`${origin}/login`, {
+      headers: { Origin: origin }, form: { nickname, password }, maxRedirects: 0,
+    });
+    assert.equal(response.status(), 303, `Sign-in as ${nickname} failed.`);
+  }
+  let signedOut = false;
   async function contextFor(role: keyof typeof nicknames) {
     let context = sessions.get(role);
     if (context) return context;
     context = await browser.newContext({ reducedMotion: 'reduce' });
     // tsx keeps function names with a helper that the browser does not know.
     await context.addInitScript('globalThis.__name = (value) => value;');
-    const nickname = nicknames[role];
-    if (nickname) {
-      const response = await context.request.post(`${origin}/login`, {
-        headers: { Origin: origin }, form: { nickname, password }, maxRedirects: 0,
-      });
-      assert.equal(response.status(), 303, `Sign-in as ${nickname} failed.`);
-    }
+    await signIn(context, role);
     sessions.set(role, context);
     return context;
   }
@@ -449,6 +453,10 @@ test('screenshots for the UI review', async (t) => {
       for (const { id: skin } of skins) {
         await installation.sql('DELETE FROM chat_read_states');
         await installation.sql('UPDATE tournament_team_invitations SET read_at = NULL');
+        if (signedOut) {
+          await signIn(context, role);
+          signedOut = false;
+        }
         const page = await context.newPage();
         await page.setViewportSize(size);
         // A click that opens the file selection uploads a small file, so the upload panel can be seen.
@@ -462,6 +470,16 @@ test('screenshots for the UI review', async (t) => {
         const cells = [view.replaceAll('|', '\\|'), role, skin, size.width, response!.status()];
         let missing: string | undefined;
         for (const name of click?.split('>>') ?? []) {
+          if (name === '!signed-out') {
+            await page.context().request.post(`${origin}/logout`, { headers: { Origin: origin }, maxRedirects: 0 });
+            signedOut = true;
+            await page.getByRole('alert').first().waitFor();
+            continue;
+          }
+          if (name === '!no-answer') {
+            await page.route('**/*', (route) => ['GET'].includes(route.request().method()) ? route.fallback() : route.abort());
+            continue;
+          }
           if (name.startsWith('!')) {
             await arrive(name.slice(1), role);
             // The tab waits a moment for the others before it shows the toast.

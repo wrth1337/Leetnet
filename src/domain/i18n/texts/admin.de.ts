@@ -170,6 +170,7 @@ export const admin = {
     firstName: 'Vorname',
     lastName: 'Nachname',
     created: 'Das Konto wurde angelegt. Gib diese Zugangsdaten weiter; das Passwort wird nur jetzt angezeigt.',
+    createUnknown: 'Der Server hat nicht geantwortet. Prüfe die Teilnehmerliste, bevor du erneut anlegst. Steht das Konto darin, setze ihm ein neues Passwort, denn das erste wurde nicht angezeigt.',
     nickname: 'Nickname',
     defaultPassword: 'Standardpasswort',
     newPassword: 'Neues Passwort',
@@ -191,6 +192,7 @@ export const admin = {
       `Das neue Passwort für ${nickname} gilt ab sofort; bestehende Sitzungen wurden beendet. Es wird nur jetzt angezeigt.`,
     resetQuestion: (nickname: string) =>
       `Für ${nickname} wird ein neues Passwort erzeugt. Das alte Passwort und bestehende Sitzungen enden sofort.`,
+    resetUnknown: 'Der Server hat nicht geantwortet. Ob das alte Passwort noch gilt, ist unklar. Erzeuge erneut ein neues Passwort.',
     generate: 'Neues Passwort erzeugen',
     enableTitle: 'Konto reaktivieren',
     disableTitle: 'Konto deaktivieren',

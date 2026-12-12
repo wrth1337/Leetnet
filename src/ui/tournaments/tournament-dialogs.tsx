@@ -49,7 +49,7 @@ function ConfirmBody({ id, confirmation, onClose, onChanged }: Callbacks & { id:
       onChanged();
       onClose();
     }
-  });
+  }, { reload: onChanged });
   function submit() {
     const form = intentForm(confirmation.intent);
     for (const [name, value] of Object.entries(confirmation.fields ?? {})) form.set(name, value);
@@ -88,7 +88,7 @@ function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tourna
   const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
-  });
+  }, { reload: onChanged });
   const busy = state.kind === 'saving' || state.kind === 'done';
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
