@@ -126,7 +126,7 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
         )
         : (
           <div className="files-scroll">
-            <FileTable caption={t.categories.filesIn(category.name)} files={files.filter((file) => file.categoryId === id)} />
+            <FileTable key={id} caption={t.categories.filesIn(category.name)} files={files.filter((file) => file.categoryId === id)} />
           </div>
         )}
     </Column>

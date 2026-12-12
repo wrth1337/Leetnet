@@ -13,10 +13,10 @@ export type ChatRef = { kind: 'room' | 'direct'; id: string };
 // A live connection or request is only ever served for an active account; readSession rejects all others.
 export const chatActor = <Account extends Omit<ChatActor, 'active'>>(account: Account) => ({ ...account, active: true });
 
-type RoomRow = { id: string; isSystem: boolean; grants: { groupId: string; access: 'read' | 'write'; grantedAt: string }[] };
+type RoomRow = { id: string; name: string; isSystem: boolean; grants: { groupId: string; access: 'read' | 'write'; grantedAt: string }[] };
 
 const selectRooms = `
-  SELECT r.id::text AS id, r.is_system AS "isSystem",
+  SELECT r.id::text AS id, r.name, r.is_system AS "isSystem",
          COALESCE((
            SELECT json_agg(json_build_object('groupId', g.group_id::text, 'access', g.access,
              'grantedAt', ${utcTimestamp('g.granted_at')}))
@@ -47,10 +47,18 @@ export async function loadChatTarget(
   return conversation ? directTarget(conversation) : null;
 }
 
+// A room with its name and what chatAccess() needs, or null; for the pages that show the room.
+export async function loadNamedRoom(id: string): Promise<{ id: string; name: string; isSystem: boolean; target: ChatTarget } | null> {
+  if (!isEntityId(id)) return null;
+  const { rows: [room] } = await getDatabasePool().query<RoomRow>(`${selectRooms} WHERE r.id = $1`, [id]);
+  return room ? { id: room.id, name: room.name, isSystem: room.isSystem, target: roomTarget(room) } : null;
+}
+
 export type ReadableChat = ChatRef & { access: Exclude<ChatAccess, 'none'> };
 
-// A readable chat with the time since when the account may read it; null: always.
-export type ListedChat = ReadableChat & { since: string | null };
+// A readable chat with the time since when the account may read it; null: always. `partnerId` is the other account
+// of a direct conversation.
+export type ListedChat = ReadableChat & { since: string | null; partnerId?: string };
 
 // The chats among these that the account may read, with what it may do there.
 const readableAmong = (chats: (ChatRef & { target: ChatTarget })[], actor: ChatActor) =>
@@ -100,6 +108,8 @@ export async function listReadableChats(actor: ChatActor): Promise<ListedChat[]>
     ...rooms.rows.map((row) => ({ kind: 'room' as const, id: row.id, target: roomTarget(row) })),
     ...conversations.rows.map((row) => ({ kind: 'direct' as const, id: row.id, target: directTarget(row) })),
   ];
-  return readableAmong(chats, member)
-    .map(({ kind, id, access, target }) => ({ kind, id, access, since: readableSince(member, target) }));
+  return readableAmong(chats, member).map(({ kind, id, access, target }) => ({
+    kind, id, access, since: readableSince(member, target),
+    ...(target.kind === 'direct' ? { partnerId: target.participantIds.map(String).find((accountId) => accountId !== String(actor.id)) } : {}),
+  }));
 }

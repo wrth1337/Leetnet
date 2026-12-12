@@ -4,7 +4,7 @@ import type { Language } from '@/domain/i18n/languages';
 import { roomLabel } from '@/domain/room-name';
 import { sortChats, type ChatListEntry, type ChatPreview } from '@/domain/chat-list';
 import { getDatabasePool, utcTimestamp } from '../database';
-import { listReadableChats } from './access';
+import { listReadableChats, type ListedChat } from './access';
 import { personColumns, toPerson, type PersonRow } from './direct';
 
 // The list shows one line, so the rest of a long message stays on the server.
@@ -31,9 +31,12 @@ const isFavorite = (condition: string) =>
   `EXISTS (SELECT 1 FROM chat_favorites f WHERE f.account_id = $2 AND ${condition}) AS favorite`;
 
 // The system room appears under the name of the language.
-export async function listChats(actor: Parameters<typeof listReadableChats>[0], language: Language): Promise<ChatListEntry[]> {
+// `readableChats`: for a caller that has just listed them.
+export async function listChats(
+  actor: Parameters<typeof listReadableChats>[0], language: Language, readableChats?: readonly ListedChat[],
+): Promise<ChatListEntry[]> {
   // Which chats appear is decided by the chat permissions alone.
-  const readable = await listReadableChats(actor);
+  const readable = readableChats ?? await listReadableChats(actor);
   const idsOf = (kind: 'room' | 'direct') => readable.filter((chat) => chat.kind === kind).map((chat) => chat.id);
   const roomAccess = new Map(readable.filter((chat) => chat.kind === 'room').map((chat) => [chat.id, chat.access]));
   const pool = getDatabasePool();

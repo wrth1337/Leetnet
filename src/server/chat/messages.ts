@@ -16,7 +16,7 @@ import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
 import { loadFirstUnread } from '../unread';
-import { loadChatTarget, loadReadableSince, type ChatRef } from './access';
+import { loadChatTarget, loadNamedRoom, loadReadableSince, type ChatRef } from './access';
 import { findConversationId, loadDirectChat } from './direct';
 
 type Actor = NonNullable<Parameters<typeof canAccessChat>[0]> & { id: string };
@@ -32,13 +32,9 @@ export async function readSystemRoom(language: Language): Promise<Room> {
 
 // The room as this account may see it, or null: unknown and unreadable rooms look the same.
 export async function loadRoom(actor: Actor, id: string, language: Language): Promise<(Room & { access: Exclude<ChatAccess, 'none'> }) | null> {
-  const target = await loadChatTarget({ kind: 'room', id });
-  const access = target ? chatAccess(actor, target) : 'none';
-  if (access === 'none') return null;
-  const { rows: [room] } = await getDatabasePool().query<Room & { isSystem: boolean }>(
-    'SELECT id::text AS id, name, is_system AS "isSystem" FROM chat_rooms WHERE id = $1', [id],
-  );
-  return room ? { id: room.id, name: roomLabel(language, room), access } : null;
+  const room = await loadNamedRoom(id);
+  const access = room ? chatAccess(actor, room.target) : 'none';
+  return room && access !== 'none' ? { id: room.id, name: roomLabel(language, room), access } : null;
 }
 
 type MessageRow = {

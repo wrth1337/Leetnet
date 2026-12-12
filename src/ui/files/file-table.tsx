@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import {
-  sortFiles, toggledFileSort, type CatalogFile, type FileSort, type FileSortKey, type VisibleCategory,
+  filesPerView, sortFiles, toggledFileSort, type CatalogFile, type FileSort, type FileSortKey, type VisibleCategory,
 } from '@/domain/file-catalog';
 import { formatExactBytes, formatFileSize } from '@/domain/file-size';
 import type { Texts } from '@/domain/i18n/texts';
 import { formatChatListTime } from '@/domain/time-format';
+import { Button } from '@/ui/components/button';
 import { RowMenu } from '@/ui/components/row-menu';
 import { Select } from '@/ui/components/select';
 import { useNow } from '@/ui/components/use-now';
@@ -47,7 +48,8 @@ function Thumbnail({ file }: { file: CatalogFile }) {
 }
 
 // The files of one category or, with `categories`, search results naming the category of each. On narrow screens
-// every row is a short list entry.
+// every row is a short list entry. The first `filesPerView` rows show; the caller gives another `key` for another list,
+// which starts over.
 export function FileTable({ caption, files, categories }: {
   caption: string;
   files: readonly CatalogFile[];
@@ -61,6 +63,8 @@ export function FileTable({ caption, files, categories }: {
   const canShare = usePart('file-cards');
   const download = useDownload();
   const categoryName = (id: string) => categories?.find((category) => category.id === id)?.name;
+  const [shown, setShown] = useState(filesPerView);
+  const sorted = sortFiles(files, sort);
 
   return (
     <>
@@ -69,6 +73,7 @@ export function FileTable({ caption, files, categories }: {
           onChange={(value) => {
             const [key, direction] = value.split(':') as [FileSortKey, FileSort['direction']];
             setSort({ key, direction });
+            setShown(filesPerView);
           }} />
       </div>
       <table className="data-table files-table">
@@ -78,7 +83,10 @@ export function FileTable({ caption, files, categories }: {
             {columns.map(({ key, className }) => (
               <th key={key} scope="col" className={className}
                 aria-sort={sort.key === key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
-                <button type="button" className="sort-button" onClick={() => setSort(toggledFileSort(sort, key))}>
+                <button type="button" className="sort-button" onClick={() => {
+                  setSort(toggledFileSort(sort, key));
+                  setShown(filesPerView);
+                }}>
                   {t.columns[key]}
                   <span aria-hidden="true">{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ''}</span>
                 </button>
@@ -89,7 +97,7 @@ export function FileTable({ caption, files, categories }: {
           </tr>
         </thead>
         <tbody>
-          {sortFiles(files, sort).map((file) => (
+          {sorted.slice(0, shown).map((file) => (
             <tr key={file.id}>
               <th scope="row" className="files-name">
                 <span className="files-name-content">
@@ -129,6 +137,13 @@ export function FileTable({ caption, files, categories }: {
           ))}
         </tbody>
       </table>
+      {sorted.length > shown && (
+        <div className="files-more">
+          <Button type="button" onClick={() => setShown(shown + filesPerView)}>
+            {t.showMore(Math.min(filesPerView, sorted.length - shown), sorted.length - shown)}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

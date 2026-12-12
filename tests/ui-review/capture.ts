@@ -44,6 +44,7 @@
 // of "/tournaments/9/groups?played" on every group match is played, so the admin can start the knockout.
 // 10 is a running leaderboard by time with three attempts each: Tina has one valid and one open attempt ("Dein Spiel"
 // offers a third), two attempts wait for the admin.
+// From the first view of "/files?many" on there are 130 files in the first category, so its list offers "show more".
 // From the first view of "/announcements?many" on there are 25 older announcements, so the overview offers
 // "Weitere laden"; ask for "/announcements" before it to see the short list.
 import assert from 'node:assert/strict';
@@ -371,6 +372,17 @@ test('screenshots for the UI review', async (t) => {
       FROM generate_series(1, 25) AS n`);
   }
 
+  // 130 files in the first category, so the list offers "show more".
+  let manyFiles = false;
+  async function addManyFiles() {
+    if (manyFiles) return;
+    manyFiles = true;
+    await installation.sql(`INSERT INTO files (category_id, name, storage_key, size_bytes, mime_type, sha256, uploader_id, uploaded_at)
+      SELECT 1, 'datei-' || lpad(n::text, 3, '0') || '.zip', gen_random_uuid(), 2048 * n, 'application/zip', sha256(n::text::bytea), 1,
+             CURRENT_TIMESTAMP - make_interval(mins => n)
+      FROM generate_series(1, 130) AS n`);
+  }
+
   // Something arriving for `role` while its page is open.
   async function arrive(what: string, role: keyof typeof nicknames) {
     if (what === 'announcement') {
@@ -412,6 +424,7 @@ test('screenshots for the UI review', async (t) => {
     await context.addCookies([{ name: 'lantern-language', value: language, url: origin }]);
     if (path === '/admin/files/downloads' || path === '/files/categories/1') await startDownloads();
     if (path === '/announcements?many') await addOlderAnnouncements();
+    if (path.startsWith('/files?many')) await addManyFiles();
     if (path === '/?no-schedule') await installation.sql('DELETE FROM schedule_items');
     const switchedOff = featureViews[path];
     if (switchedOff !== undefined) await installation.sql(`UPDATE installation SET disabled_features = '{${switchedOff}}'`);

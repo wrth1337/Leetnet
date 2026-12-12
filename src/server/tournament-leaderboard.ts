@@ -16,29 +16,38 @@ import { actorSql, changeTournament, isParticipating, type Locked, type Tourname
 type Actor = Parameters<typeof lead>[0];
 type Result = Promise<TournamentRejection | 'saved'>;
 
-// The attempts of a tournament, the latest first.
-export async function readAttempts(tournamentId: string): Promise<Attempt[]> {
+// The attempts of tournaments, the latest first, by tournament.
+export async function readAttemptsOf(tournamentIds: readonly string[]): Promise<Map<string, Attempt[]>> {
+  if (tournamentIds.length === 0) return new Map();
   const { rows } = await getDatabasePool().query<{
-    id: string; entryId: string; value: number; status: AttemptStatus; reportedAt: Date; reporterId: string;
-    reporter: string; decidedAt: Date | null; deciderId: string | null; decider: string | null;
+    tournamentId: string; id: string; entryId: string; value: number; status: AttemptStatus; reportedAt: Date;
+    reporterId: string; reporter: string; decidedAt: Date | null; deciderId: string | null; decider: string | null;
   }>(
-    `SELECT t.id::text AS id, t.entry_id::text AS "entryId", t.value, t.status, t.reported_at AS "reportedAt",
+    `SELECT t.tournament_id::text AS "tournamentId", t.id::text AS id, t.entry_id::text AS "entryId", t.value,
+       t.status, t.reported_at AS "reportedAt",
        r.id::text AS "reporterId", r.nickname AS reporter, t.decided_at AS "decidedAt", d.id::text AS "deciderId",
        d.nickname AS decider
      FROM tournament_attempts t
      JOIN accounts r ON r.id = t.reported_by
      LEFT JOIN accounts d ON d.id = t.decided_by
-     WHERE t.tournament_id = $1 ORDER BY t.reported_at DESC, t.id DESC`,
-    [tournamentId],
+     WHERE t.tournament_id = ANY($1::bigint[]) ORDER BY t.reported_at DESC, t.id DESC`,
+    [tournamentIds],
   );
-  return rows.map((row) => ({
-    id: row.id, entryId: row.entryId, value: row.value, status: row.status,
-    reportedAt: row.reportedAt.toISOString(),
-    reporter: { id: row.reporterId, nickname: row.reporter },
-    decidedAt: row.decidedAt?.toISOString() ?? null,
-    decidedBy: row.deciderId ? { id: row.deciderId, nickname: row.decider! } : null,
-  }));
+  const attempts = new Map<string, Attempt[]>(tournamentIds.map((id) => [id, []]));
+  for (const row of rows) {
+    attempts.get(row.tournamentId)!.push({
+      id: row.id, entryId: row.entryId, value: row.value, status: row.status,
+      reportedAt: row.reportedAt.toISOString(),
+      reporter: { id: row.reporterId, nickname: row.reporter },
+      decidedAt: row.decidedAt?.toISOString() ?? null,
+      decidedBy: row.deciderId ? { id: row.deciderId, nickname: row.decider! } : null,
+    });
+  }
+  return attempts;
 }
+
+export const readAttempts = async (tournamentId: string): Promise<Attempt[]> =>
+  (await readAttemptsOf([tournamentId])).get(tournamentId)!;
 
 async function loadAttempts(client: PoolClient, tournamentId: string) {
   const { rows } = await client.query<{ id: string; entryId: string; status: AttemptStatus }>(

@@ -198,6 +198,12 @@
   overflow-wrap: anywhere;
 }
 
+.files-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) 0;
+}
+
 .files-scroll {
   flex: 1;
   min-height: 0;

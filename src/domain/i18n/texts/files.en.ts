@@ -76,6 +76,7 @@ export const files: typeof source = {
       newest: 'Newest first', oldest: 'Oldest first', nameAsc: 'Name (A–Z)', nameDesc: 'Name (Z–A)',
       largest: 'Largest first', smallest: 'Smallest first', uploaderAsc: 'Uploaded by (A–Z)', uploaderDesc: 'Uploaded by (Z–A)',
     },
+    showMore: (next: number, left: number) => `Show ${next} more (${left} hidden)`,
     download: 'Download',
     copyLink: 'Copy link',
     share: 'Share in chat',

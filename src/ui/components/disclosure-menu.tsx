@@ -1,21 +1,26 @@
 'use client';
 
-import { useId, useLayoutEffect, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useDisclosure } from './use-disclosure';
 
 // A button that opens a list of links and buttons. `children` are the <li> items.
 // A `floating` list is placed against the window, so a scrolling container cannot clip it.
-export function DisclosureMenu({ label, accessibleName, current = false, className = '', buttonClassName = '', floating = false, children }: {
+export function DisclosureMenu({ label, accessibleName, current = false, className = '', buttonClassName = '', floating = false, lazy = false, children }: {
   label: ReactNode;
   accessibleName?: string;
   current?: boolean;
   className?: string;
   buttonClassName?: string;
   floating?: boolean;
+  // Renders the items from the first opening on; for long lists of menus, where unopened ones would weigh the page.
+  lazy?: boolean;
   children: ReactNode;
 }) {
   const { open, setOpen, close, button, container: list, rootProps } = useDisclosure<HTMLUListElement>();
   const listId = useId();
+  // Kept after closing: an item acts during the click that closes the menu, so it must not vanish with it.
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
 
   useLayoutEffect(() => {
     if (!open || !floating) return;
@@ -65,7 +70,7 @@ export function DisclosureMenu({ label, accessibleName, current = false, classNa
           close();
         }}
       >
-        {children}
+        {lazy && !opened ? null : children}
       </ul>
     </div>
   );

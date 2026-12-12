@@ -41,7 +41,8 @@ async function withReadPositions(accountId: string, baselineAt: string, readable
   }));
 }
 
-// The chats with something unread, with the number of messages up to the cap.
+// The chats with something unread, with the number of messages up to the cap. The ORDER BY does not change the
+// count; it lets PostgreSQL walk the chat's index from the read position instead of scanning every message.
 async function countUnread(
   accountId: string, baselineAt: string, readable: readonly ListedChat[],
 ): Promise<Unread['chats']> {
@@ -56,6 +57,7 @@ async function countUnread(
          SELECT count(*)::int AS count FROM (
            SELECT 1 FROM chat_messages m
            WHERE m.${chatColumn(kind)} = c.chat_id AND ${unreadMessage('$4', 'c.created_at', 'c.message_id')}
+           ORDER BY m.created_at, m.id
            LIMIT ${unreadCountCap}
          ) AS capped
        ) AS backlog
@@ -89,18 +91,13 @@ export async function loadUnread(actor: Actor, readableChats?: readonly ListedCh
   return { chats, announcements: announcements.rows.map((announcement) => announcement.id) };
 }
 
-// The counters of the chat list: per readable room and per partner of an own direct conversation.
-export async function loadUnreadChats(actor: Actor): Promise<ChatUnread[]> {
-  const baselineAt = await readBaseline(actor.id);
+// The counters of the chat list: per readable room and per partner of an own direct conversation. `readableChats`: for
+// a caller that has just listed them.
+export async function loadUnreadChats(actor: Actor, readableChats?: readonly ListedChat[]): Promise<ChatUnread[]> {
+  const [baselineAt, readable] = await Promise.all([readBaseline(actor.id), readableChats ?? listReadableChats(actor)]);
   if (baselineAt === null) return [];
-  const chats = await countUnread(actor.id, baselineAt, await listReadableChats(actor));
-  const { rows } = await getDatabasePool().query<{ id: string; partnerId: string }>(
-    `SELECT id::text AS id,
-            (CASE WHEN first_account_id = $2 THEN second_account_id ELSE first_account_id END)::text AS "partnerId"
-     FROM direct_conversations WHERE id = ANY($1::bigint[])`,
-    [chats.filter((chat) => chat.kind === 'direct').map((chat) => chat.id), actor.id],
-  );
-  const partners = new Map(rows.map((row) => [row.id, row.partnerId]));
+  const partners = new Map(readable.flatMap((chat) => chat.kind === 'direct' ? [[chat.id, chat.partnerId!] as const] : []));
+  const chats = await countUnread(actor.id, baselineAt, readable);
   return chats.map(({ kind, id, count }): ChatUnread => kind === 'room'
     ? { kind, id, count }
     : { kind, accountId: partners.get(id)!, count });
@@ -108,7 +105,8 @@ export async function loadUnreadChats(actor: Actor): Promise<ChatUnread[]> {
 
 // The most recently active chats with something unread, as the home page shows them.
 export async function loadUnreadChatOverview(actor: Actor, language: Language, limit = 5) {
-  const [chats, unread] = await Promise.all([listChats(actor, language), loadUnreadChats(actor)]);
+  const readable = await listReadableChats(actor);
+  const [chats, unread] = await Promise.all([listChats(actor, language, readable), loadUnreadChats(actor, readable)]);
   return unreadEntries(chats, unread, limit);
 }
 

@@ -36,6 +36,10 @@ export type FileSort = { key: FileSortKey; direction: 'asc' | 'desc' };
 
 export const defaultFileSort: FileSort = { key: 'uploadedAt', direction: 'desc' };
 
+// A table shows this many files first; "show more" adds as many again. Thousands of rows with their menus make the
+// page heavy, and nobody reads them all.
+export const filesPerView = 100;
+
 // A second click on the sorted column turns it around; another column starts ascending, the time newest first.
 export const toggledFileSort = (current: FileSort, key: FileSortKey): FileSort => current.key === key
   ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }

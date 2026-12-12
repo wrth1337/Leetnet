@@ -10,7 +10,7 @@ import { useTexts } from '@/ui/i18n/language-provider';
 export function RowMenu({ name, children }: { name: string; children: ReactNode }) {
   const texts = useTexts();
   return (
-    <DisclosureMenu floating className="row-menu" buttonClassName="button button-sm" accessibleName={texts.common.rowActions(name)}
+    <DisclosureMenu floating lazy className="row-menu" buttonClassName="button button-sm" accessibleName={texts.common.rowActions(name)}
       label={<MoreIcon />}>
       {children}
     </DisclosureMenu>

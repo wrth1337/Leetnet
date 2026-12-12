@@ -76,14 +76,18 @@ export async function readTournament(account: Actor, id: string): Promise<Tourna
   const { rows: [row] } = await pool.query<TournamentRow>(`${selectTournaments} WHERE t.id = $2`, [account.id, id]);
   if (!row) return null;
   const canManage = canManageTournaments(account);
-  const { rows: entries } = await pool.query<TournamentEntry>(
-    `SELECT e.id::text AS id, ${personColumns}, a.status = 'disabled' AS disabled
-     FROM tournament_entries e JOIN accounts a ON a.id = e.account_id
-     WHERE e.tournament_id = $1 ORDER BY e.registered_at, e.id`,
-    [id],
-  );
-  const { teams, myInvitations } = await readTeams(account, id, canManage);
-  const attempts = row.format === 'leaderboard' ? await readAttempts(id) : [];
+  // The reads do not depend on each other, except the candidates, which only captains and leaders get.
+  const [{ rows: entries }, { teams, myInvitations }, attempts, bracket] = await Promise.all([
+    pool.query<TournamentEntry>(
+      `SELECT e.id::text AS id, ${personColumns}, a.status = 'disabled' AS disabled
+       FROM tournament_entries e JOIN accounts a ON a.id = e.account_id
+       WHERE e.tournament_id = $1 ORDER BY e.registered_at, e.id`,
+      [id],
+    ),
+    readTeams(account, id, canManage),
+    row.format === 'leaderboard' ? readAttempts(id) : Promise.resolve([]),
+    readBracket(account, id, canManage, row.drawnEntries, row.startedAt !== null),
+  ]);
   const picksPeople = canManage || teams.some((team) => team.captainId === account.id);
   const candidates = picksPeople
     ? (await pool.query<TournamentPerson>(
@@ -95,7 +99,6 @@ export async function readTournament(account: Actor, id: string): Promise<Tourna
       [id],
     )).rows
     : [];
-  const bracket = await readBracket(account, id, canManage, row.drawnEntries, row.startedAt !== null);
   return {
     now: new Date().toISOString(),
     viewerId: account.id,

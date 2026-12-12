@@ -102,3 +102,32 @@ Gemessen am 12.12.2026 auf derselben Maschine. Alle Budgets sind eingehalten, au
 | RSS nach den HTTP-Messungen | **483 MB** | ≤ 300 MB |
 
 Befund: Das gemeinsame JavaScript (etwa 200 KB gzip) liegt nur 14 bis 40 KB unter dem Budget; wer es vergrößert, überschreitet es. Der Speicher von 483 MB nach den HTTP-Messungen liegt über dem Budget; er fällt bis zur Chat-Messung auf 272 MB, wird also nicht gehalten, doch die Spitze entsteht vermutlich durch die großen Antworten (`/files` mit 2,3 MB, unbegrenzte Verwaltungslisten) und gehört zu den Aufgaben für 0.8-10. Die Chatzustellung hat auf Loopback große Reserve; das Netz des LANs misst erst der LAN-Test. Die Werte sind lokale Messungen ohne CPU-Drosselung, auf schwächerer Hardware liegen sie höher.
+
+## Optimierungen in 0.8-10
+
+Gemessen am 12.12.2026 auf derselben Maschine mit `npm run perf`; Vorher ist der Ausgangswert oben. Verhalten und Antworten sind unverändert; nur die Zeileneinträge der Zeilenmenüs fehlen im Server-HTML (sie entstehen beim Öffnen), dafür prüft `tests/integration/admin-announcements.test.ts` jetzt den Menüknopf, und der Browsertest öffnet das Menü (neu: `tests/integration/tournament-participation.test.ts`, `tests/browser/files-long-list.test.ts`).
+
+| Maßnahme | Vorher | Nachher |
+| --- | --- | --- |
+| Turnierbäume und Ranglisten der Startseite und des Profils gebündelt laden (`readBrackets`, `readAttemptsOf` mit `ANY($1)` statt fünf Abfragen je Turnier) | `/`: 65 Abfragen, 33 ms; Profil: 50 Abfragen, 16 ms | `/`: 26 Abfragen (zusammen mit der geteilten Rechteprüfung unten), 17 ms; Profil: 15 Abfragen, 13 ms |
+| Chatliste und Ungelesen-Zähler teilen eine Rechteprüfung; Partner kommen aus der Rechteprüfung statt aus einer eigenen Abfrage (`ListedChat.partnerId`) | `GET /chat/unread`: 10 Abfragen, 19 ms | 9 Abfragen, 6 ms (siehe nächste Zeile) |
+| Ungelesen-Zählung mit `ORDER BY created_at, id` in der gedeckelten Unterabfrage: PostgreSQL läuft den Chat-Index ab der Leseposition ab, statt `chat_messages` zu scannen; kein neuer Index nötig | Mittel 14,7 ms, Seq Scan über 42 000 Zeilen | nicht mehr unter den langsamen Abfragen; `GET /notifications` 23 ms → 11,5 ms |
+| Chatseiten: Metadaten und Seite teilen ihr Laden (`cache()`), ein Raum wird mit einer Abfrage statt zwei geladen | `/chat`, Räume, Direktgespräch: 15 Abfragen | 13 (`/chat`, Direktgespräch) bzw. 12 (Räume) |
+| Turnierseite: unabhängige Abfragen parallel (`readTournament`, `readTeams`) | 16 bis 18 Abfragen, 16 ms | gleiche Zahl, 12 bis 14 ms (weniger Wartezeit, nicht weniger Abfragen) |
+| `/files`: Tabelle zeigt 100 Zeilen, „weitere anzeigen“ ergänzt 100; Zeilenmenüs entstehen erst beim ersten Öffnen (`DisclosureMenu lazy`) | Median 98 ms, 2,3 MB | Median 64 ms, 1,5 MB (die 5 000 Dateien stecken weiter in den Daten der Seite, siehe 0.8-10a) |
+| `/admin/announcements`, `/admin/pages` (nur schlankere Zeilenmenüs) | 552 KB, 29 ms; 294 KB, 19 ms | 279 KB, 21 ms; 148 KB, 14 ms |
+| Speicher (RSS) | 483 MB nach den HTTP-Messungen, 272 MB nach der Chat-Last | 272 MB bzw. 238 MB, beides im Budget |
+| Datenbank-Pool liegt auf `globalThis` (Server und Next.js teilen einen), `max` ausdrücklich 10 | zwei mögliche Pools | ein Pool |
+| `Cache-Control: public, max-age=2592000` für `/fonts/*` (Build-Dateien unter `/_next/static` sind schon `immutable`) | `max-age=0` | 30 Tage |
+
+Geprüft und bewusst nicht umgesetzt:
+
+- **Prozessweiter Cache für Funktionsschalter und Ausrichtername.** Spart je Seite nur zwei Abfragen von etwa 0,5 ms, würde aber jede direkte Änderung der Datenbank (Wartung, Tests) bis zur Invalidierung verdecken. Die Sitzungsabfrage muss ohnehin je Anfrage laufen, damit ein Entzug sofort wirkt.
+- **Kompression:** Next.js komprimiert Text-Antworten bereits (gzip); Dateidownloads laufen vor Next.js und bleiben unkomprimiert.
+- **Entprellen der Glocke und Memoization der Kontexte:** `useLiveData` führt je Client schon nur eine Anfrage gleichzeitig aus; die Kontextwerte ändern sich nur, wenn sich Daten ändern. Kein messbarer Gewinn.
+- **Socket.IO:** Chatereignisse gehen schon nur an den Raum bzw. die Konten der Teilnehmer; die Zustellung liegt bei p95 6 ms. `publishToAll` (leere Hinweise) löst bei jedem Client einen Abruf aus (siehe 0.8-10c).
+- **Node- und Docker-Einstellungen:** keine Änderung, der Speicher liegt im Budget.
+
+**Weiter über dem Budget** (Aufgabe für 0.8-10a bis c, bevor `check:perf` in 0.8-11 scheitern darf): Abfragen je Seite (Startseite 26, Profil 15, Chat 12 bis 13, Turnierseiten 16 bis 18; die Sitzungs-, Funktions-, Namens- und Navigationsabfrage kosten je Seite etwa vier) und je GET-Einstieg (`/notifications` 15, `/tournaments/[id]/data` 12, Chat-GETs 7 bis 10); Seq Scan über `files` in der Dateiliste einer Kategorie.
+
+**Offenes Risiko:** `readTournament` startet bis zu 10 Abfragen gleichzeitig, so viele wie der Pool (`max` 10) Verbindungen hat; bei einer Lastspitze mit vielen Turnierseiten warten Abfragen in der Warteschlange (Zeitlimit 5 s). Die Chat-Messung deckt das nicht ab; 0.8-10a misst `/tournaments/[id]/data` unter 60 Clients.

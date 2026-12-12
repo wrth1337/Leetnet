@@ -1,7 +1,13 @@
 import 'server-only';
 import pg from 'pg';
 
-let pool: pg.Pool | undefined;
+// The custom server and Next.js load their own copy of this module; the pool lives on globalThis so that both use one
+// (the same way as realtime/hub.ts).
+const poolKey = Symbol.for('lantern.databasePool');
+const shared = globalThis as { [poolKey]?: pg.Pool };
+
+// Connections one process opens at most. Requests wait for a free one; a LAN party's load is far below this.
+const databasePoolSize = 10;
 
 export function createDatabasePool() {
   const password = process.env.LANTERN_DB_PASSWORD;
@@ -13,16 +19,18 @@ export function createDatabasePool() {
     database: process.env.LANTERN_DB_NAME || 'lantern',
     user: process.env.LANTERN_DB_USER || 'lantern',
     password,
+    max: databasePoolSize,
     connectionTimeoutMillis: 5_000,
   });
 }
 
 export function getDatabasePool(): pg.Pool {
-  if (!pool) {
-    pool = createDatabasePool();
+  if (!shared[poolKey]) {
+    const pool = createDatabasePool();
     pool.on('error', (error) => console.error('PostgreSQL connection lost:', error.message));
+    shared[poolKey] = pool;
   }
-  return pool;
+  return shared[poolKey];
 }
 
 // A timestamptz column as ISO 8601 in UTC with microseconds, so the strings sort like the database sorts.

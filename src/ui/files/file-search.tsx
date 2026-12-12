@@ -65,7 +65,7 @@ function SearchResults({ query }: { query: string }) {
           ? <EmptyState role="status" className="files-empty">{t.search.none(query)}</EmptyState>
           : (
             <div className="files-scroll">
-              <FileTable caption={t.search.results(query)} files={found} categories={categories} />
+              <FileTable key={query} caption={t.search.results(query)} files={found} categories={categories} />
             </div>
           )}
     </Column>

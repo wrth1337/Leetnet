@@ -23,29 +23,31 @@ export async function readTeams(
   viewer: { id: string }, tournamentId: string, canManage: boolean,
 ): Promise<{ teams: TournamentTeam[]; myInvitations: TeamInvitation[] }> {
   const pool = getDatabasePool();
-  const { rows: teams } = await pool.query<Omit<TournamentTeam, 'members' | 'invited'>>(
-    `SELECT id::text AS id, name, open, captain_id::text AS "captainId"
-     FROM tournament_teams WHERE tournament_id = $1 ORDER BY created_at, id`,
-    [tournamentId],
-  );
-  const { rows: members } = await pool.query<TournamentTeam['members'][number] & { teamId: string }>(
-    `SELECT m.team_id::text AS "teamId", ${personColumns}, a.status = 'disabled' AS disabled
-     FROM tournament_team_members m JOIN accounts a ON a.id = m.account_id
-     WHERE m.tournament_id = $1 ORDER BY m.joined_at, m.account_id`,
-    [tournamentId],
-  );
-  const { rows: invitations } = await pool.query<TournamentPerson & {
-    teamId: string; inviterId: string; inviter: string; unread: boolean;
-  }>(
-    `SELECT i.team_id::text AS "teamId", ${personColumns}, b.id::text AS "inviterId", b.nickname AS inviter,
-       i.read_at IS NULL AS unread
-     FROM tournament_team_invitations i
-     JOIN accounts a ON a.id = i.account_id
-     JOIN accounts b ON b.id = i.invited_by
-     JOIN tournaments t ON t.id = i.tournament_id
-     WHERE i.tournament_id = $1 AND ${openRegistrationSql('t')} ORDER BY i.created_at, i.account_id`,
-    [tournamentId],
-  );
+  const [{ rows: teams }, { rows: members }, { rows: invitations }] = await Promise.all([
+    pool.query<Omit<TournamentTeam, 'members' | 'invited'>>(
+      `SELECT id::text AS id, name, open, captain_id::text AS "captainId"
+       FROM tournament_teams WHERE tournament_id = $1 ORDER BY created_at, id`,
+      [tournamentId],
+    ),
+    pool.query<TournamentTeam['members'][number] & { teamId: string }>(
+      `SELECT m.team_id::text AS "teamId", ${personColumns}, a.status = 'disabled' AS disabled
+       FROM tournament_team_members m JOIN accounts a ON a.id = m.account_id
+       WHERE m.tournament_id = $1 ORDER BY m.joined_at, m.account_id`,
+      [tournamentId],
+    ),
+    pool.query<TournamentPerson & {
+        teamId: string; inviterId: string; inviter: string; unread: boolean;
+    }>(
+      `SELECT i.team_id::text AS "teamId", ${personColumns}, b.id::text AS "inviterId", b.nickname AS inviter,
+         i.read_at IS NULL AS unread
+       FROM tournament_team_invitations i
+       JOIN accounts a ON a.id = i.account_id
+       JOIN accounts b ON b.id = i.invited_by
+       JOIN tournaments t ON t.id = i.tournament_id
+       WHERE i.tournament_id = $1 AND ${openRegistrationSql('t')} ORDER BY i.created_at, i.account_id`,
+      [tournamentId],
+    ),
+  ]);
   return {
     teams: teams.map((team) => ({
       ...team,

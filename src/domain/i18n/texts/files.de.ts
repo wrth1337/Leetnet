@@ -78,6 +78,7 @@ export const files = {
       newest: 'Neueste zuerst', oldest: 'Älteste zuerst', nameAsc: 'Name (A–Z)', nameDesc: 'Name (Z–A)',
       largest: 'Größte zuerst', smallest: 'Kleinste zuerst', uploaderAsc: 'Hochgeladen von (A–Z)', uploaderDesc: 'Hochgeladen von (Z–A)',
     },
+    showMore: (next: number, left: number) => `${next} weitere anzeigen (${left} ausgeblendet)`,
     download: 'Herunterladen',
     copyLink: 'Link kopieren',
     share: 'Im Chat teilen',

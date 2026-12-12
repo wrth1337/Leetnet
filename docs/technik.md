@@ -439,7 +439,7 @@ Die Pixelschrift `public/fonts/ArialPixel-LANtern.ttf` des Skins „CS 1.6“ en
 | Integrationstests | `npm run test:integration` | Erstinstallation, Rechte und HTTP-Einstiege mit isolierten PostgreSQL-Testdatenbanken |
 | Browsertest | `npm run test:browser` | Bedienung per Tastatur, Layout und Skins im Browser prüfen |
 | Systemtests | `npm run test:system` | Compose-Start, Offline-Betrieb, Sicherung/Wiederherstellung, Abnahmen der Dateiablage und der Benachrichtigungen und `scripts/test-migrations.sh` |
-| Messung der Leistung | `npm run perf` | Seed einer großen Datenbank, Serverzeit und Abfragen je Seite und Einstieg, Pläne der teuersten Abfragen, JavaScript/CSS und Web Vitals je Route (Chromium), Chatzustellung bei 60 Socket.IO-Clients, Speicher des Node-Prozesses; Bericht unter `.cache/perf/`, Verfahren und Budgets in [`docs/performance.md`](performance.md) |
+| Messung der Leistung | `npm run perf` | Seed einer großen Datenbank, Serverzeit und Abfragen je Seite und Einstieg, Pläne der teuersten Abfragen, JavaScript/CSS und Web Vitals je Route (Chromium), Chatzustellung bei 60 Socket.IO-Clients, Speicher des Node-Prozesses; Bericht unter `.cache/perf/`, Verfahren, Budgets und die Optimierungen von 0.8-10 in [`docs/performance.md`](performance.md); der Datenbank-Pool (`max` 10) liegt auf `globalThis`, `next.config.mjs` setzt für `/fonts/*` 30 Tage Cache |
 | Prüfung ohne Datenbank | `npm run check` | Harness, Typen, Architektur und Unit-Tests |
 | Vollständige Prüfung | `npm run check:full` | Zusätzlich Integrations-, Browser- und Systemtests und Build |
 

@@ -7,8 +7,8 @@ import {
   ownGames, profileTournaments, type Participation, type ProfileTournament,
 } from '@/domain/tournament-participation';
 import { getDatabasePool } from './database';
-import { readBracket } from './tournament-bracket';
-import { readAttempts } from './tournament-leaderboard';
+import { readBrackets } from './tournament-bracket';
+import { readAttemptsOf } from './tournament-leaderboard';
 import { selectTournaments, summaryOf, type TournamentRow } from './tournaments';
 import type { Language } from '@/domain/i18n/languages';
 import { textsFor } from '@/domain/i18n/texts';
@@ -19,26 +19,31 @@ async function readParticipations(accountId: string, ongoing = false): Promise<P
   const { rows } = await pool.query<TournamentRow>(`${selectTournaments} ORDER BY t.starts_at, t.id`, [accountId]);
   const joined = rows.filter((row) => row.joined && !(ongoing && (row.cancelledAt || row.finished)));
   if (joined.length === 0) return [];
-  const { rows: teams } = await pool.query<{ tournamentId: string; name: string }>(
-    `SELECT m.tournament_id::text AS "tournamentId", team.name
-     FROM tournament_team_members m JOIN tournament_teams team ON team.id = m.team_id
-     WHERE m.account_id = $1`,
-    [accountId],
-  );
-  return Promise.all(joined.map(async (row) => {
-    const { competitors, matches, roundTimes } = await readBracket(
-      { id: accountId }, row.id, false, row.drawnEntries, row.startedAt !== null,
-    );
+  const [brackets, attempts, { rows: teams }] = await Promise.all([
+    readBrackets(
+      { id: accountId }, joined.map((row) => ({ id: row.id, drawnEntries: row.drawnEntries, started: row.startedAt !== null })),
+      false,
+    ),
+    readAttemptsOf(joined.filter((row) => row.format === 'leaderboard').map((row) => row.id)),
+    pool.query<{ tournamentId: string; name: string }>(
+      `SELECT m.tournament_id::text AS "tournamentId", team.name
+       FROM tournament_team_members m JOIN tournament_teams team ON team.id = m.team_id
+       WHERE m.account_id = $1`,
+      [accountId],
+    ),
+  ]);
+  return joined.map((row) => {
+    const { competitors, matches, roundTimes } = brackets.get(row.id)!;
     return {
       ...summaryOf(row),
       groupCount: row.groupCount, advancing: row.advancing,
       knockoutStartedAt: row.knockoutStartedAt?.toISOString() ?? null,
       scoring: row.scoring,
-      attempts: row.format === 'leaderboard' ? await readAttempts(row.id) : [],
+      attempts: attempts.get(row.id) ?? [],
       competitors, matches, roundTimes,
       teamName: teams.find((team) => team.tournamentId === row.id)?.name ?? null,
     };
-  }));
+  });
 }
 
 export type HomeGame = { key: string; href: string; title: string; detail: string; confirm: boolean };
