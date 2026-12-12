@@ -35,7 +35,6 @@ type Credentials = { nickname: string; password: string };
 test('Benachrichtigungen im Offline-Stack: Glocke, Toast, Ton, Raumzähler und Lesestand über Anmeldungen.', async (t) => {
   const installation = isolatedInstallation(t, { initialPassword: adminPassword, isolatedNetwork: true });
   await installation.build();
-  await installation.buildWeb();
   const origin = await installation.startWeb();
 
   const sessionOf = async ({ nickname, password }: Credentials) => {

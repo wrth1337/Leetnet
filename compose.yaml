@@ -1,9 +1,13 @@
+# The stack of an installation. The release archive ships this file with fixed image names
+# (scripts/release.sh); development and tests add compose.build.yaml to build from source.
+
 # Fixed, so that volumes and containers do not depend on the name of the directory.
 name: leetnet
 
 services:
   db:
     image: postgres:17.11-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
       POSTGRES_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
@@ -18,19 +22,12 @@ services:
       start_period: 10s
 
   flyway:
-    image: flyway/flyway:11.15.0
+    image: ${LEETNET_MIGRATE_IMAGE:-leetnet-migrate:dev}
     environment:
       FLYWAY_URL: jdbc:postgresql://db:5432/${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
       FLYWAY_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
       FLYWAY_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
       FLYWAY_LOCATIONS: filesystem:/flyway/sql
-    volumes:
-      - type: bind
-        source: ${LEETNET_MIGRATIONS_DIR:-${LANTERN_MIGRATIONS_DIR:-./db/migrations}}
-        target: /flyway/sql
-        read_only: true
-        bind:
-          create_host_path: false
     depends_on:
       db:
         condition: service_healthy
@@ -38,26 +35,24 @@ services:
     restart: "no"
 
   initialize:
-    image: ${LEETNET_INITIALIZER_IMAGE:-${LANTERN_INITIALIZER_IMAGE:-leetnet-initializer:0.1}}
-    build:
-      context: .
-      dockerfile: Dockerfile.initializer
+    image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:dev}}
+    command: ["node", "build/initialize.mjs"]
     environment:
       LEETNET_DB_HOST: db
       LEETNET_DB_NAME: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
       LEETNET_DB_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
       LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:?LEETNET_DB_PASSWORD must be set}}
+      # Both count only for the first installation.
       LEETNET_ADMIN_PASSWORD: ${LEETNET_ADMIN_PASSWORD:-${LANTERN_ADMIN_PASSWORD:-}}
+      LEETNET_PARTY_NAME: ${LEETNET_PARTY_NAME:-}
     depends_on:
       flyway:
         condition: service_completed_successfully
     restart: "no"
 
   web:
-    image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:0.1}}
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:dev}}
+    restart: unless-stopped
     environment:
       LEETNET_DB_HOST: db
       LEETNET_DB_PORT: "5432"

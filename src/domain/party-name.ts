@@ -1,4 +1,4 @@
-import { characterCount } from './text';
+import { characterCount } from './text.ts';
 
 export const maximumPartyNameLength = 120;
 

@@ -1,10 +1,12 @@
 // Bundles the server entry (Next.js and Socket.IO in one process) to build/server.mjs.
 // Packages stay external and are loaded from node_modules at runtime.
+// The initialization of a new installation is bundled the same way and runs from the same image.
 import { build } from 'esbuild';
 
-await build({
-  entryPoints: ['src/server/main.ts'],
-  outfile: 'build/server.mjs',
+const entries = { server: 'src/server/main.ts', initialize: 'src/server/installation/cli.ts' };
+for (const [name, entry] of Object.entries(entries)) await build({
+  entryPoints: [entry],
+  outfile: `build/${name}.mjs`,
   bundle: true,
   platform: 'node',
   format: 'esm',

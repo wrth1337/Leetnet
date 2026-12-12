@@ -1,0 +1,5 @@
+# Flyway with the migrations of one release built in, so an installation needs no SQL files on the host.
+FROM flyway/flyway:11.15.0
+# Links the published package to the repository on GitHub.
+LABEL org.opencontainers.image.source=https://github.com/wrth1337/leetnet
+COPY db/migrations /flyway/sql

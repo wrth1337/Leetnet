@@ -1,8 +1,12 @@
 import 'server-only';
 import type { Pool } from 'pg';
+import { normalizePartyName } from '../../domain/party-name.ts';
 import { hashPassword } from '../accounts/password.ts';
 
-export async function initializeInstallation(pool: Pool, initialPassword: string | undefined): Promise<boolean> {
+// The password and the LAN name count only for the first installation; an existing one is left untouched.
+export async function initializeInstallation(
+  pool: Pool, initialPassword: string | undefined, initialPartyName?: string,
+): Promise<boolean> {
   const client = await pool.connect();
   let discardConnection = false;
   try {
@@ -17,11 +21,13 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
     if (!initialPassword) {
       throw new Error('LEETNET_ADMIN_PASSWORD must be set for the first installation.');
     }
+    // Without a name the default of the column applies.
+    const partyName = initialPartyName === undefined ? undefined : normalizePartyName(initialPartyName);
+    if (partyName === null) throw new Error('LEETNET_PARTY_NAME must have 1 to 120 characters.');
 
     const passwordHash = await hashPassword(initialPassword);
     // Existing groups of the same name are taken over, like the migration does.
-    // The initializer image holds only src/server, so the colours are not taken from src/domain/group-colors.ts;
-    // the database checks them.
+    // The database checks the colours.
     const defaultGroup = async (name: string, color = 'neutral') => {
       const existing = await client.query<{ id: string }>(
         'SELECT id FROM groups WHERE lower(name) = lower($1) ORDER BY id LIMIT 1', [name],
@@ -54,6 +60,7 @@ export async function initializeInstallation(pool: Pool, initialPassword: string
       'INSERT INTO installation (initial_admin_id, participant_group_id, admin_group_id) VALUES ($1, $2, $3)',
       [account.id, group.id, adminGroup.id],
     );
+    if (partyName) await client.query('UPDATE installation SET party_name = $1 WHERE singleton = true', [partyName]);
     await client.query('COMMIT');
     return true;
   } catch (error) {

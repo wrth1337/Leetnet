@@ -113,13 +113,13 @@ async function startTemplateDatabase(root, runId) {
   const env = { ...process.env, ...database, LEETNET_DB_PORT: '0', LEETNET_MIGRATIONS_DIR: join(root, 'db/migrations') };
   const compose = (args) => run('docker', [
     'compose', '--env-file', '/dev/null', '-p', runId,
-    '-f', join(root, 'compose.yaml'), '-f', join(root, 'compose.local.yaml'),
+    '-f', join(root, 'compose.yaml'), '-f', join(root, 'compose.build.yaml'), '-f', join(root, 'compose.local.yaml'),
     '-f', join(root, 'tests/fixtures/compose.test-database.yaml'), ...args,
   ], { cwd: root, env, capture: true });
   await compose(['up', '-d', '--wait', 'db']);
   await compose(['run', '--rm', 'flyway']);
   const port = new URL(`http://${(await compose(['port', 'db', '5432'])).trim()}`).port;
-  // The same command the initializer image runs, without building that image.
+  // The same code the initialize service runs, without building its image.
   await run(process.execPath, ['--conditions=react-server', 'src/server/installation/cli.ts'], {
     cwd: root,
     env: { ...process.env, ...database, LEETNET_DB_HOST: '127.0.0.1', LEETNET_DB_PORT: port, LEETNET_ADMIN_PASSWORD: TEMPLATE_ADMIN_PASSWORD },

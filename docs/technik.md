@@ -15,27 +15,29 @@ npm run dev
 
 `npm run dev` startet PostgreSQL im separaten Compose-Projekt `leetnet-dev`, führt Flyway aus und richtet beim ersten Start das Admin-Konto ein. Öffne `http://127.0.0.1:3000` und melde dich mit dem Nickname **Admin** und dem Passwort **Admin** an. Der Entwicklungsserver und die Datenbank sind über die Loopback-Adresse erreichbar. Next.js und Socket.IO laufen in einem Prozess ([Live-Verbindungen](#live-verbindungen-socketio)): Seiten und Komponenten laden heiß nach, Änderungen am Servereinstieg und an `src/server/realtime/` gelten erst nach einem Neustart von `npm run dev`.
 
-Mit `LEETNET_DEV_ADMIN_PASSWORD` kannst du für eine neue Entwicklungsdatenbank ein eigenes Startpasswort setzen. `LEETNET_DEV_PROJECT` und `LEETNET_DEV_INITIALIZER_IMAGE` erlauben eine getrennte Entwicklungsinstallation; ihre Standardwerte sind `leetnet-dev` und `leetnet-dev-initializer:0.1`. Die Entwicklungsdatenbank bleibt beim Beenden von Next.js erhalten. Bei späteren Starts gilt das zuletzt gespeicherte Passwort.
+Mit `LEETNET_DEV_ADMIN_PASSWORD` kannst du für eine neue Entwicklungsdatenbank ein eigenes Startpasswort setzen. `LEETNET_DEV_PROJECT` erlaubt eine getrennte Entwicklungsinstallation; ihr Standardwert ist `leetnet-dev`. Die Entwicklungsdatenbank bleibt beim Beenden von Next.js erhalten. Bei späteren Starts gilt das zuletzt gespeicherte Passwort.
 
 ## Compose im LAN
 
-Bereite die Images und das Verzeichnis `db/migrations/` vor der Veranstaltung mit Internetzugang auf dem Server vor. Setze eigene Passwörter, zum Beispiel über eine nicht eingecheckte `.env`-Datei oder in der Shell:
+Ausrichter installieren Leetnet aus einem Release mit dem Befehl `leetnet` ([Anleitung](installation.md)). Aus dem Quellcode baut man den Stack mit `compose.yaml` und dem Zusatz `compose.build.yaml`:
 
 ```sh
 export LEETNET_DB_PASSWORD='<eigenes Datenbankpasswort>'
 export LEETNET_ADMIN_PASSWORD='<eigenes Admin-Startpasswort>'
-docker compose pull db flyway
-docker compose build initialize web
+docker compose -f compose.yaml -f compose.build.yaml pull db flyway
+docker compose -f compose.yaml -f compose.build.yaml build web
+docker compose -f compose.yaml -f compose.build.yaml up --pull never -d
 ```
 
-Anschließend startet die Installation ohne Download oder Build. Compose wartet auf PostgreSQL, die erfolgreichen Flyway-Migrationen und die Erstinitialisierung, bevor die Webapp startet. Scheitert einer dieser Schritte, bleibt die Webapp gestoppt; `docker compose logs flyway initialize` zeigt die Ursache.
+`compose.yaml` ist der Stack einer Installation: `db`, die Migrationen (`flyway`), die Erstinitialisierung (`initialize`) und `web`; die letzten beiden verwenden dasselbe Web-Image (`node build/initialize.mjs` bzw. `node build/server.mjs`). `compose.build.yaml` baut das Web-Image aus dem Quellcode und bindet `db/migrations/` in das offizielle Flyway-Image ein. Compose wartet auf PostgreSQL, die Migrationen und die Erstinitialisierung, bevor die Webapp startet. Scheitert ein Schritt, bleibt die Webapp gestoppt; `docker compose logs flyway initialize` zeigt die Ursache. `db` und `web` starten nach einem Neustart des Rechners wieder (`restart: unless-stopped`).
 
-```sh
-docker compose up --pull never --no-build -d
-docker compose ps -a
-```
+Die Webapp ist unter `http://<Server-LAN-IP>:3000` erreichbar. `LEETNET_WEB_PORT` ändert den Hostport; `LEETNET_WEB_BIND_ADDRESS` kann die Bindung auf eine bestimmte Hostadresse einschränken. Der Datenbankport ist im regulären Compose-Start nicht veröffentlicht. Das PostgreSQL-Volume und das Dateivolume `files_data` bleiben bei `docker compose down` erhalten. Wo die Dateien liegen, beschreibt [Dateispeicher und Übertragung](#dateispeicher-und-übertragung).
 
-Die Webapp ist unter `http://<Server-LAN-IP>:3000` erreichbar. `LEETNET_WEB_PORT` ändert den Hostport; `LEETNET_WEB_BIND_ADDRESS` kann die Bindung auf eine bestimmte Hostadresse einschränken. Der Datenbankport ist im regulären Compose-Start nicht veröffentlicht. Das PostgreSQL-Volume und das Dateivolume `files_data` bleiben bei `docker compose down` erhalten; danach startet derselbe `up`-Befehl die Installation erneut mit ihren Daten. Wo die Dateien liegen, beschreibt [Dateispeicher und Übertragung](#dateispeicher-und-übertragung).
+### Releases
+
+`bash scripts/release.sh <major.minor.patch>` baut für amd64 die Images `ghcr.io/wrth1337/leetnet-web` und `leetnet-migrate` ([`Dockerfile.migrate`](../Dockerfile.migrate): Flyway mit eingebauten Migrationen) und legt in `dist/` die beiden Archive `leetnet-<version>.tar.gz` und `leetnet-<version>-offline-amd64.tar.gz` (mit `images.tar`) samt `.sha256` ab. Ihr Ordner `leetnet/` enthält den Befehl [`release/leetnet`](../release/leetnet), eine `compose.yaml` mit festen Image-Namen und die Datei `VERSION`. `--push` veröffentlicht die Images; `LEETNET_IMAGE_PREFIX` und `LEETNET_DIST_DIR` dienen Tests. Ein Git-Tag `v<version>` startet den Workflow [`release.yml`](../.github/workflows/release.yml): `check`, Integrations- und Systemtests, dann Images veröffentlichen und die Archive an ein GitHub-Release hängen. Die GHCR-Pakete müssen einmalig auf öffentlich gestellt werden.
+
+Der Befehl kennt zusätzlich `LEETNET_RELEASE_API` (Quelle von `leetnet update`, Vorgabe `https://api.github.com/repos/wrth1337/leetnet`) und `LEETNET_LINK_PATH` (Ort des Links, Vorgabe `/usr/local/bin/leetnet`), beide für Tests. [`tests/unit/leetnet-command.test.ts`](../tests/unit/leetnet-command.test.ts) prüft ihn mit nachgebildetem Docker, [`tests/system/release-install.test.ts`](../tests/system/release-install.test.ts) spielt Installation, Sicherung, Wiederherstellung und Update aus dem Offline-Archiv durch.
 
 ## Produktionsbuild starten
 
@@ -259,7 +261,7 @@ Ein Link auf die dauerhafte Adresse `/files/<id>` unter dem Host, über den der 
 
 ## PostgreSQL und Migrationen
 
-Die Compose-Dienste verwenden PostgreSQL `17.11-alpine` und die Flyway-Open-Source-CLI `11.15.0`. PostgreSQL speichert seine Daten im Compose-Volume `postgres_data`. Flyway wartet auf die Datenbank, liest `db/migrations/` und beendet sich nach dem Migrationslauf. Danach richtet der einmalige Dienst `initialize` die Installation ein. Die Migrationen legen Konten, Gruppen, Mitgliedschaften, Aktionen, globale Gruppenfreigaben, den Installationsstatus und Sitzungen an. Ein Konto kann mehrere Sitzungen haben. Beim Löschen eines Kontos entfernt PostgreSQL seine Sitzungen.
+Die Compose-Dienste verwenden PostgreSQL `17.11-alpine` und die Flyway-Open-Source-CLI `11.15.0`. PostgreSQL speichert seine Daten im Compose-Volume `postgres_data`. Flyway wartet auf die Datenbank, liest die Migrationen aus `db/migrations/` (in der Release-Fassung im Image eingebaut) und beendet sich nach dem Migrationslauf. Danach richtet der einmalige Dienst `initialize` die Installation ein. Die Migrationen legen Konten, Gruppen, Mitgliedschaften, Aktionen, globale Gruppenfreigaben, den Installationsstatus und Sitzungen an. Ein Konto kann mehrere Sitzungen haben. Beim Löschen eines Kontos entfernt PostgreSQL seine Sitzungen.
 
 Die Nickname-Spalte verwendet für `WHERE nickname = $1` und ihre Eindeutigkeitsprüfung dieselbe ICU-Kollation. `BWirth` und `bwirth` bezeichnen dasselbe Konto, Akzente bleiben unterscheidbar. Eine Umbenennung oder Deaktivierung erhält die Konto-ID und alle Zuordnungen. PostgreSQL verhindert das Löschen noch referenzierter Konten, Gruppen und Aktionen. [PostgreSQL-Kollationen](https://www.postgresql.org/docs/17/collation.html)
 
@@ -270,33 +272,34 @@ Docker und das Compose-Plugin müssen installiert sein. Vor dem ersten Start ein
 ```sh
 export LEETNET_DB_PASSWORD='<eigenes Datenbankpasswort>'
 export LEETNET_ADMIN_PASSWORD='<eigenes Admin-Startpasswort>'
-docker compose run --build --rm initialize
-docker compose run --rm flyway validate
+docker compose -f compose.yaml -f compose.build.yaml build web
+docker compose -f compose.yaml -f compose.build.yaml run --rm initialize
+docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 ```
 
 Für einen Next.js-Server auf demselben Rechner verwende beim Einrichten zusätzlich `compose.local.yaml`. PostgreSQL ist damit auf `127.0.0.1` erreichbar. Der Standardport ist `5432`. Wähle mit `LEETNET_DB_PORT` bei Bedarf einen freien Port und verwende denselben Wert bei Compose und beim Start von Next.js. Next.js liest dieselben Werte für Datenbankname, Benutzer und Passwort wie die Initialisierung. Mit `LEETNET_DB_HOST` lässt sich der Standardhost `127.0.0.1` überschreiben.
 
 ```sh
 export LEETNET_DB_PORT=55432
-docker compose -f compose.yaml -f compose.local.yaml run --build --rm initialize
+docker compose -f compose.yaml -f compose.build.yaml -f compose.local.yaml run --rm initialize
 ```
 
-`docker compose up -d` startet die Initialisierung ebenfalls nach erfolgreicher Migration. Der Dienst verwendet standardmäßig das Image `leetnet-initializer:0.1`; `LEETNET_INITIALIZER_IMAGE` kann einen anderen Image-Namen vorgeben.
+`up -d` startet die Initialisierung ebenfalls nach erfolgreicher Migration. Sie läuft im Web-Image (`leetnet-web:dev`); ihr Code ist [`cli.ts`](../src/server/installation/cli.ts), den `scripts/dev.sh` auch direkt mit Node ausführt. Beim ersten Einrichten übernimmt sie außerdem den LAN-Namen aus `LEETNET_PARTY_NAME` (1 bis 120 Zeichen), sonst gilt die Vorgabe der Datenbank.
 
 Für Migration und Prüfung des aktuellen Schemas:
 
 ```sh
-docker compose run --rm flyway migrate
-docker compose run --rm flyway validate
+docker compose -f compose.yaml -f compose.build.yaml run --rm flyway migrate
+docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 ```
 
 | Konfiguration | Bedeutung |
 | --- | --- |
 | `LEETNET_DB_PASSWORD` | Erforderliches PostgreSQL-Passwort; bei bestehendem Volume muss es zum gespeicherten Passwort passen. |
-| `LEETNET_ADMIN_PASSWORD` | Startpasswort für die erste Einrichtung; spätere Änderungen bleiben erhalten. |
+| `LEETNET_ADMIN_PASSWORD`, `LEETNET_PARTY_NAME` | Startpasswort und LAN-Name für die erste Einrichtung; spätere Änderungen bleiben erhalten. |
 | `LEETNET_DB_NAME`, `LEETNET_DB_USER` | Datenbank und Benutzer; jeweils `lantern`, wenn nicht gesetzt. |
 | `LEETNET_WEB_PORT`, `LEETNET_WEB_BIND_ADDRESS` | Hostport `3000` und Bindung `0.0.0.0`, wenn nicht gesetzt. |
-| `LEETNET_WEB_IMAGE`, `LEETNET_INITIALIZER_IMAGE` | Image-Namen; standardmäßig `leetnet-web:0.1` und `leetnet-initializer:0.1`. |
+| `LEETNET_WEB_IMAGE`, `LEETNET_MIGRATE_IMAGE` | Image-Namen; aus dem Quellcode `leetnet-web:dev`, das Flyway-Image ersetzt `compose.build.yaml`. Releases nennen ihre Images fest. |
 | `LEETNET_MIGRATIONS_DIR` | Verzeichnis der Flyway-SQL-Dateien; standardmäßig `db/migrations/`. |
 | `LEETNET_DB_HOST`, `LEETNET_DB_PORT` | Für den lokalen Next.js-Prozess Datenbankhost und -port; standardmäßig `127.0.0.1:5432`. In Compose verwendet die Webapp `db:5432`. |
 | `PORT` | Port des lokalen `npm run start`; standardmäßig `3000`. |
@@ -365,7 +368,7 @@ Die Grundabfragen jeder Seite sind drei: Sitzung ([`readSession`](../src/server/
 
 ## Sicherung und Wiederherstellung
 
-Vor einem Update die Webapp stoppen, damit nach dem Sicherungszeitpunkt keine weiteren Änderungen eingehen. PostgreSQL bleibt dabei für `pg_dump` erreichbar. Das Archiv enthält unter anderem Passwort-Hashes und Sitzungen und gehört an einen geschützten Ort. Es sichert eine Datenbank, keine Dateien, Compose-Konfiguration, Images oder globalen PostgreSQL-Rollen; die Dateien sichert der Befehl unter [Dateien sichern](#dateien-sichern), das übrige muss separat bereitstehen. Die folgenden Befehle gelten für die oben eingerichtete Compose-Installation:
+Eine Installation aus einem Release sichert, stellt wieder her und aktualisiert sich mit `leetnet backup`, `restore` und `update` ([Anleitung](installation.md#back-up)). Die folgenden Schritte von Hand gelten für einen aus dem Quellcode gestarteten Stack (`-f compose.yaml -f compose.build.yaml` an jeden Befehl anhängen). Vor einem Update die Webapp stoppen, damit nach dem Sicherungszeitpunkt keine weiteren Änderungen eingehen. PostgreSQL bleibt dabei für `pg_dump` erreichbar. Das Archiv enthält unter anderem Passwort-Hashes und Sitzungen und gehört an einen geschützten Ort. Es sichert eine Datenbank, keine Dateien, Compose-Konfiguration, Images oder globalen PostgreSQL-Rollen; die Dateien sichert der Befehl unter [Dateien sichern](#dateien-sichern), das übrige muss separat bereitstehen. Die folgenden Befehle gelten für die oben eingerichtete Compose-Installation:
 
 ```sh
 docker compose stop web
@@ -447,7 +450,7 @@ Die Pixelschrift `public/fonts/ArialPixel-Leetnet.ttf` des Skins „CS 1.6“ en
 | Unit-Tests | `npm run test:unit` | Komponententests und später fachliche Unit-Tests |
 | Integrationstests | `npm run test:integration` | Erstinstallation, Rechte und HTTP-Einstiege mit isolierten PostgreSQL-Testdatenbanken |
 | Browsertest | `npm run test:browser` | Bedienung per Tastatur, Layout und Skins im Browser prüfen |
-| Systemtests | `npm run test:system` | Compose-Start, Offline-Betrieb, Sicherung/Wiederherstellung, Abnahmen der Dateiablage und der Benachrichtigungen und `scripts/test-migrations.sh` |
+| Systemtests | `npm run test:system` | Compose-Start, Offline-Betrieb, Installation aus dem Release-Archiv, Sicherung/Wiederherstellung, Abnahmen der Dateiablage und der Benachrichtigungen und `scripts/test-migrations.sh` |
 | Messung der Leistung | `npm run perf` | Seed einer großen Datenbank, Serverzeit und Abfragen je Seite und Einstieg, Pläne der teuersten Abfragen, JavaScript/CSS und Web Vitals je Route (Chromium), Chatzustellung bei 60 Socket.IO-Clients, Speicher des Node-Prozesses; Bericht unter `.cache/perf/`, Verfahren, Budgets und die Optimierungen von 0.8-10 in [`docs/performance.md`](performance.md); der Datenbank-Pool (`max` 10) liegt auf `globalThis`, `next.config.mjs` setzt für `/fonts/*` 30 Tage Cache |
 | Leistungsbudget | `npm run check:perf` | Wie `npm run perf` (Docker Compose und Chromium), scheitert bei überschrittenem Budget aus [`tests/perf/budgets.ts`](../tests/perf/budgets.ts): Abfragezahlen, Assets, sequenzielle Scans und Chatverluste sofort, Zeiten und Speicher erst in 2 von 3 Messungen |
 | Messung unter Last | `npm run perf:load` | 60 gleichzeitige Clients je Einstieg: Durchsatz, p95 und Wartezeit im Datenbank-Pool; Bericht unter `.cache/perf/load.md`, Verfahren in [`docs/performance.md`](performance.md) |

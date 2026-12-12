@@ -58,7 +58,7 @@ if (unusedKeys.size) problems.push(`Text keys never read:\n  ${[...unusedKeys].s
 
 // Scripts in package.json and files in scripts/ that nothing refers to.
 const manifest = JSON.parse(read('package.json'));
-const references = [read('package.json'), ...['Dockerfile', 'Dockerfile.initializer', 'compose.yaml', 'compose.local.yaml'].map(read), code, ...sources('{docs,.claude}/**/*.md').map((entry) => entry.text), read('README.md'), read('AGENTS.md'), read('CLAUDE.md')].join('\n');
+const references = [read('package.json'), ...['Dockerfile', 'Dockerfile.migrate', 'compose.yaml', 'compose.build.yaml', 'compose.local.yaml', 'release/leetnet', '.github/workflows/release.yml'].map(read), code, ...sources('{docs,.claude}/**/*.md').map((entry) => entry.text), read('README.md'), read('AGENTS.md'), read('CLAUDE.md')].join('\n');
 const unusedScripts = [];
 for (const file of globSync('scripts/*')) {
   if (file !== 'scripts/check-deadcode.mjs' && !references.includes(file)) unusedScripts.push(file);

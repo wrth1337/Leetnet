@@ -90,3 +90,16 @@ test('A missing initial password or a duplicate admin nickname rolls back initia
   assert.equal(await installation.sql('SELECT count(*) FROM group_memberships'), '0');
   assert.equal(await installation.sql('SELECT count(*) FROM installation'), '0');
 });
+
+test('The first installation takes over the given LAN name and rejects an invalid one as a whole.', async (t) => {
+  const installation = isolatedInstallation(t);
+  await installation.migrate();
+  await assert.rejects(installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: 'x'.repeat(121) }), /LEETNET_PARTY_NAME/);
+  assert.equal(await installation.sql('SELECT count(*) FROM accounts'), '0');
+  assert.equal(await installation.sql('SELECT count(*) FROM installation'), '0');
+
+  await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: '  Northcon  ' });
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: 'Anderer Name' });
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+});

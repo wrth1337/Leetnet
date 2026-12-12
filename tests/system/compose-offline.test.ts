@@ -8,7 +8,6 @@ import { openAdminArea } from '../fixtures/user-menu';
 test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Browseranfragen.', async (t) => {
   const installation = isolatedInstallation(t, { isolatedNetwork: true });
   await installation.build();
-  await installation.buildWeb();
   let origin = await installation.startWeb();
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const externalRequests: string[] = [];

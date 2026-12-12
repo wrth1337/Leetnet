@@ -1,0 +1,35 @@
+# A git tag v<major>.<minor>.<patch> checks the code, publishes the images of that version to GHCR and
+# attaches both release archives (online and offline) to a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: npm ci
+      # The system tests drive a browser.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm run test:integration
+      - run: npm run test:system
+      - run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/release.sh "${GITHUB_REF_NAME#v}" --push
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

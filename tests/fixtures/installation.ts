@@ -21,9 +21,7 @@ export function isolatedInstallation(
   // The run prefix lets the test runner remove whatever an aborted test left behind.
   const runId = process.env.LEETNET_TEST_RUN ?? `leetnet-test-run-${process.pid}-adhoc`;
   const project = `${runId}-${randomBytes(8).toString('hex')}`;
-  const image = `${project}:test`;
   const webImage = `${project}-web:test`;
-  let imageBuilt = false;
   let webImageBuilt = false;
   const database = {
     LEETNET_DB_NAME: 'leetnet_init_test',
@@ -36,12 +34,11 @@ export function isolatedInstallation(
     LEETNET_DB_PORT: '0',
     LEETNET_ADMIN_PASSWORD: initialPassword,
     LEETNET_MIGRATIONS_DIR: migrationsDirectory,
-    LEETNET_INITIALIZER_IMAGE: image,
     LEETNET_WEB_IMAGE: webImage,
     LEETNET_WEB_BIND_ADDRESS: webBindAddress,
     LEETNET_WEB_PORT: '0',
   };
-  const base = ['compose', '--env-file', '/dev/null', '-p', project, '-f', `${root}compose.yaml`];
+  const base = ['compose', '--env-file', '/dev/null', '-p', project, '-f', `${root}compose.yaml`, '-f', `${root}compose.build.yaml`];
   if (localDatabase) base.push('-f', `${root}compose.local.yaml`);
   if (isolatedNetwork) base.push('-f', `${root}tests/fixtures/compose.offline.yaml`);
   const compose = async (args: string[], overrides: Record<string, string> = {}) => {
@@ -78,14 +75,10 @@ export function isolatedInstallation(
   };
   t.after(async () => {
     await compose(['down', '--volumes', '--remove-orphans']);
-    if (imageBuilt) await run('docker', ['image', 'rm', image]);
     if (webImageBuilt) await run('docker', ['image', 'rm', webImage]);
   });
+  // One image serves the initialization and the webapp.
   const build = async () => {
-    await compose(['build', 'initialize']);
-    imageBuilt = true;
-  };
-  const buildWeb = async () => {
     await compose(['build', 'web']);
     webImageBuilt = true;
   };
@@ -120,5 +113,5 @@ export function isolatedInstallation(
     const services = isolatedNetwork ? ['web', service] : ['web'];
     throw new Error(`Webapp did not start at ${origin}: ${(await compose(['logs', '--no-color', ...services])).stdout}`);
   };
-  return { compose, composeWithFile, useDatabase, sql, build, buildWeb, migrate, startWeb, database, project };
+  return { compose, composeWithFile, useDatabase, sql, build, migrate, startWeb, database, project };
 }

@@ -1,9 +1,0 @@
-FROM node:24.14.0-alpine
-
-WORKDIR /app
-ENV NODE_ENV=production
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-COPY src/server ./src/server
-USER node
-CMD ["node", "--conditions=react-server", "src/server/installation/cli.ts"]

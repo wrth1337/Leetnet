@@ -9,3 +9,6 @@
 !public/**
 !scripts/
 !scripts/build-server.mjs
+!db/
+!db/migrations/
+!db/migrations/**

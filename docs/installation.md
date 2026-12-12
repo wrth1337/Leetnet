@@ -1,0 +1,167 @@
+# Installing Leetnet
+
+This guide is for the organiser of a LAN party who runs Leetnet on their own server. You need a terminal, but no development knowledge.
+
+All commands print their messages in German or English. Leetnet picks the language of your system; you can force one with `--lang de` or `--lang en`, or by setting `LEETNET_LANG`.
+
+## What you need
+
+- A computer running **Linux on amd64 (x86_64)**. Other systems and processors (including Raspberry Pi, Windows and macOS) are not supported.
+- **Docker Engine** with the **Compose plugin** (`docker compose`, version 2 or newer). Follow [Docker's installation instructions](https://docs.docker.com/engine/install/).
+- Permission to use Docker: either run the commands as `root`, or add your user to the `docker` group with `sudo usermod -aG docker "$USER"` and log in again.
+- At least 2 GiB of free disk space for Docker, plus room for the files your guests upload and for backups.
+
+## Get the release
+
+Every release on the [releases page](https://github.com/wrth1337/leetnet/releases) has two archives, each with a `.sha256` checksum file:
+
+| Archive | Use it when |
+| --- | --- |
+| `leetnet-<version>.tar.gz` | The server has internet access during installation. |
+| `leetnet-<version>-offline-amd64.tar.gz` | The server has no internet. It contains everything; bring it on a USB stick. |
+
+Download the archive and its checksum file into the same folder, check it and unpack it in the place where Leetnet should live:
+
+```sh
+sha256sum --check leetnet-<version>.tar.gz.sha256
+```
+
+```sh
+tar -xzf leetnet-<version>.tar.gz
+```
+
+This creates the folder `leetnet/`. That folder *is* your installation: your settings (`.env`) and backups (`backups/`) live in it. Keep it.
+
+## Install
+
+```sh
+cd leetnet
+```
+
+```sh
+./leetnet install
+```
+
+The command checks your system and then asks for:
+
+1. **Admin password** (8 to 128 characters, entered twice). You sign in with the nickname `Admin`.
+2. **Name of the LAN party** (default: `Leetnet`). You can change it later in the administration.
+3. **Port** of the web app (default: `3000`).
+4. **Folder for uploaded files.** Leave it empty to use a Docker volume, or give an absolute path to a folder of its own, for example `/mnt/nas/leetnet-files` on a mounted NAS share. The folder must be empty: it belongs to Leetnet alone, and `restore` replaces everything in it. Leetnet creates the folder and hands it to the user with ID 1000. On a NAS share that does not allow this, set the permissions for user 1000 on the NAS.
+
+The database password is generated for you. The settings go into `.env`, readable only by you. Passwords are never printed.
+
+Finally Leetnet starts and prints the address, such as `http://192.168.1.10:3000`, that your guests open in their browser. If this computer has a firewall, allow this port, for example with `sudo ufw allow 3000/tcp`.
+
+Running `install` again on an existing installation changes nothing.
+
+### The `leetnet` command everywhere
+
+At the end, `install` offers to create a link `/usr/local/bin/leetnet` so that `leetnet status` works in any folder (it may ask for your `sudo` password). If you say no, run `./leetnet` inside the installation folder. If a `/usr/local/bin/leetnet` from something else already exists, it stays untouched.
+
+If you move the installation folder, the link points nowhere. Set it again:
+
+```sh
+sudo ln -sfn "$PWD/leetnet" /usr/local/bin/leetnet
+```
+
+## Daily use
+
+| Command | What it does |
+| --- | --- |
+| `leetnet status` | Version, state of the services, address, free disk space, last backup |
+| `leetnet logs` | The last messages of the services; `--follow` keeps reading |
+| `leetnet stop` | Stops Leetnet, for example after the party; all data stays |
+| `leetnet start` | Starts it again |
+
+After a restart of the server, Leetnet starts again on its own as soon as Docker runs (unless you stopped it with `leetnet stop`).
+
+## Back up
+
+```sh
+leetnet backup
+```
+
+This pauses the web app for a moment and writes one archive with the database and all files to `backups/leetnet-<version>-<date>.tar`.
+
+**Protect the backups.** They contain the password hashes of all accounts and every uploaded file. They do not contain `.env`. Copy important backups to another device.
+
+## Restore
+
+```sh
+leetnet restore backups/leetnet-<version>-<date>.tar
+```
+
+This **replaces** the current state with that of the backup, including everything in the folder for uploaded files. It shows date and version of the backup and asks before it does anything. It first saves the current state as `...-before-restore.tar`. If the restore fails, that state is put back.
+
+A backup from a newer version than the installed one is refused; update first.
+
+## Update
+
+Updates make a backup first (`...-before-update.tar`).
+
+With internet access:
+
+```sh
+leetnet update
+```
+
+Without internet, bring the offline archive of the new version and run:
+
+```sh
+leetnet update /path/to/leetnet-<version>-offline-amd64.tar.gz
+```
+
+Older versions are refused. To go back, unpack the archive of the old version, copy its `leetnet`, `compose.yaml` and `VERSION` into your installation folder, and run `./leetnet restore` with a backup made by that version.
+
+## Unattended installation
+
+Every command also runs without questions. Values come from environment variables, confirmations from `--yes`.
+
+| Variable | Meaning |
+| --- | --- |
+| `LEETNET_ADMIN_PASSWORD` | Admin password (required without a terminal) |
+| `LEETNET_PARTY_NAME` | Name of the LAN party |
+| `LEETNET_WEB_PORT` | Port of the web app |
+| `LEETNET_FILES_SOURCE` | Absolute path of the folder for uploaded files |
+| `LEETNET_LANG` | `de` or `en` |
+
+`--link` or `--no-link` decides about the `leetnet` command; with `--yes` the link is created.
+
+```sh
+read -rs LEETNET_ADMIN_PASSWORD && export LEETNET_ADMIN_PASSWORD
+```
+
+```sh
+./leetnet install --yes --no-link
+```
+
+After the installation, the settings in `.env` count; these variables no longer override them. You can change further settings there, such as upload limits (see [technik.md](technik.md#dateispeicher-und-übertragung), in German), then apply them with `leetnet start`.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| "No access to Docker" | Is Docker running? Add your user to the group `docker` and log in again, or use `sudo`. |
+| "Port … is already in use" | Choose another port. |
+| "There is already data of a Leetnet installation" | Run the command in the folder of that installation. |
+| Guests cannot open the page | Use the address with the server's LAN IP (not `localhost`) and check the firewall. |
+| Leetnet does not start | `leetnet logs` shows why. `flyway` and `initialize` run once before the web app. |
+
+## Remove Leetnet
+
+This deletes all data. Back up first if you might want it again.
+
+```sh
+cd /path/to/leetnet && ./leetnet stop
+```
+
+```sh
+docker compose down --volumes
+```
+
+```sh
+sudo rm -f /usr/local/bin/leetnet
+```
+
+Then delete the installation folder and, if you used one, the folder for uploaded files.

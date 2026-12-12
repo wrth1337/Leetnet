@@ -5,7 +5,7 @@ project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 test_dir=$(mktemp -d "$project_root/.leetnet-migration-test.XXXXXX")
 chmod 755 "$test_dir"
 project_name="leetnet-migration-test-$(basename "$test_dir" | tr '[:upper:].' '[:lower:]-')"
-compose=(docker compose --project-name "$project_name" --file "$project_root/compose.yaml")
+compose=(docker compose --project-name "$project_name" --file "$project_root/compose.yaml" --file "$project_root/compose.build.yaml")
 started=0
 
 cleanup() {

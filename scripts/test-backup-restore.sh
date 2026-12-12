@@ -9,13 +9,11 @@ export LEETNET_DB_USER=leetnet_backup_test
 export LEETNET_DB_PASSWORD=leetnet_backup_test_only
 export LEETNET_ADMIN_PASSWORD=leetnet_admin_test_only
 export LEETNET_MIGRATIONS_DIR="$project_root/db/migrations"
-export LEETNET_INITIALIZER_IMAGE="$project_name:test"
 export LEETNET_WEB_IMAGE="$project_name-web:test"
 export LEETNET_WEB_BIND_ADDRESS=127.0.0.1
 export LEETNET_WEB_PORT=0
-compose=(docker compose --env-file /dev/null --project-name "$project_name" --file "$project_root/compose.yaml")
+compose=(docker compose --env-file /dev/null --project-name "$project_name" --file "$project_root/compose.yaml" --file "$project_root/compose.build.yaml")
 started=0
-image_built=0
 web_image_built=0
 
 cleanup() {
@@ -24,12 +22,6 @@ cleanup() {
   if (( started )); then
     if ! "${compose[@]}" down --volumes --remove-orphans; then
       echo "Could not remove the backup test database: $project_name" >&2
-      result=1
-    fi
-  fi
-  if (( image_built )); then
-    if ! docker image rm "$LEETNET_INITIALIZER_IMAGE"; then
-      echo "Could not remove the backup test image: $LEETNET_INITIALIZER_IMAGE" >&2
       result=1
     fi
   fi
@@ -49,8 +41,8 @@ sql() {
   "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U "$LEETNET_DB_USER" -d "$database" -Atqc "$2"
 }
 
-"${compose[@]}" build initialize
-image_built=1
+"${compose[@]}" build web
+web_image_built=1
 started=1
 "${compose[@]}" run --rm initialize
 sql "$LEETNET_DB_NAME" "
@@ -80,8 +72,6 @@ if [[ "$source_memberships" != "$expected_memberships" ]]; then
 fi
 
 # These commands mirror the documented backup and restore to a new database.
-"${compose[@]}" build web
-web_image_built=1
 "${compose[@]}" up --pull never --no-build -d
 "${compose[@]}" stop web
 umask 077

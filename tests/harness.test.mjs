@@ -13,6 +13,8 @@ function project(t) {
   const dir = mkdtempSync(join(tmpdir(), 'leetnet-harness-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const file of ['package.json', 'tsconfig.json', '.dependency-cruiser.cjs']) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
     copyFileSync(join(root, file), join(dir, file));
   }
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
@@ -184,7 +186,8 @@ test('An exception to the text rule or any other lint rule names its reason.', (
 test('The dead-code rule allows used code and reports unused CSS, tokens, text keys and exports.', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'leetnet-deadcode-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const file of ['package.json', 'tsconfig.json', 'knip.json', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'Dockerfile', 'Dockerfile.initializer', 'compose.yaml', 'compose.local.yaml']) {
+  for (const file of ['package.json', 'tsconfig.json', 'knip.json', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'Dockerfile', 'Dockerfile.migrate', 'compose.yaml', 'compose.build.yaml', 'compose.local.yaml', 'release/leetnet', '.github/workflows/release.yml']) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
     copyFileSync(join(root, file), join(dir, file));
   }
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');

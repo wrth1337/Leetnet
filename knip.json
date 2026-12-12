@@ -13,5 +13,6 @@
     "tests/fixtures/app/src/app/**/{page,route}.{ts,tsx}"
   ],
   "ignoreDependencies": ["tsx"],
+  "ignoreBinaries": ["script"],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.mjs", "eslint-rules/*.mjs"]
 }

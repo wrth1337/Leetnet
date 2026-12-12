@@ -1,0 +1,802 @@
+#!/usr/bin/env bash
+# Management command of a Leetnet installation: install, update, backup, restore, status, logs, start, stop.
+# It works in the folder it lies in (also when called through a symlink), next to compose.yaml and VERSION.
+# Every message is written in German and English; passwords never appear in arguments or output.
+set -euo pipefail
+umask 077
+
+dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+lang=en
+assume_yes=0
+link_choice=''
+follow=0
+# Set while `install` runs, before the settings are confirmed.
+env_file="$dir/.env"
+
+# --- Messages ---------------------------------------------------------------
+
+t() { if [[ $lang == de ]]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+say() { printf '%s\n' "$(t "$1" "$2")"; }
+warn() { printf '%s\n' "$(t "$1" "$2")" >&2; }
+die() {
+  printf '%s %s\n' "$(t 'Fehler:' 'Error:')" "$(t "$1" "$2")" >&2
+  exit 1
+}
+
+detect_language() {
+  local value=${1:-${LEETNET_LANG:-}}
+  [[ -n $value ]] || value=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+  if [[ $value == de* ]]; then lang=de; else lang=en; fi
+}
+
+usage() {
+  if [[ $lang == de ]]; then
+    cat <<'EOF'
+Aufruf: leetnet <Befehl> [Optionen]
+
+  install              Leetnet in diesem Ordner installieren
+  update [Archiv]      auf die neueste Version bzw. die des Archivs aktualisieren
+  backup               Datenbank und Dateien sichern (nach backups/)
+  restore <Sicherung>  den Stand einer Sicherung wiederherstellen
+  status               Version, Dienste, Adressen, Speicherplatz, letzte Sicherung
+  logs [--follow]      letzte Meldungen der Dienste
+  start / stop         Leetnet starten bzw. beenden
+
+Optionen:
+  --lang de|en         Sprache der Meldungen (sonst LEETNET_LANG bzw. Systemsprache)
+  -y, --yes            Rückfragen bestätigen (nicht interaktiv)
+  --link / --no-link   bei install den Befehl /usr/local/bin/leetnet einrichten
+  -f, --follow         bei logs laufend mitlesen
+  -h, --help           diese Hilfe
+EOF
+  else
+    cat <<'EOF'
+Usage: leetnet <command> [options]
+
+  install              install Leetnet in this folder
+  update [archive]     update to the newest version or the one of the archive
+  backup               back up database and files (into backups/)
+  restore <backup>     restore the state of a backup
+  status               version, services, addresses, disk space, last backup
+  logs [--follow]      recent messages of the services
+  start / stop         start or stop Leetnet
+
+Options:
+  --lang de|en         language of the messages (otherwise LEETNET_LANG or the system locale)
+  -y, --yes            confirm questions (non-interactive)
+  --link / --no-link   during install, set up the command /usr/local/bin/leetnet
+  -f, --follow         follow the output of logs
+  -h, --help           this help
+EOF
+  fi
+}
+
+# --- Helpers ----------------------------------------------------------------
+
+interactive() { [[ -t 0 && $assume_yes == 0 ]]; }
+
+# confirm <German question> <English question> <default: y|n>
+confirm() {
+  local answer hint='[y/N]'
+  [[ $lang == de ]] && hint='[j/N]'
+  if [[ $3 == y ]]; then
+    hint='[Y/n]'
+    [[ $lang == de ]] && hint='[J/n]'
+  fi
+  read -r -p "$(t "$1" "$2") $hint " answer || return 1
+  [[ -n $answer ]] || answer=$3
+  [[ $answer =~ ^[YyJj] ]]
+}
+
+# Destructive steps need an answer at the terminal or --yes.
+require_confirmation() {
+  if [[ $assume_yes == 1 ]]; then return; fi
+  [[ -t 0 ]] || die 'Ohne Terminal ist --yes nötig, um fortzufahren.' 'Without a terminal, --yes is required to continue.'
+  confirm "$1" "$2" n || die 'Abgebrochen. Nichts wurde geändert.' 'Cancelled. Nothing was changed.'
+}
+
+compose() {
+  docker compose --project-directory "$dir" -f "$dir/compose.yaml" --env-file "$env_file" "$@"
+}
+
+env_value() {
+  [[ -f $env_file ]] || return 0
+  sed -n "s/^$1=//p" "$env_file" | tail -n 1 | sed "s/^'\(.*\)'$/\1/"
+}
+
+installed_version() { cat "$dir/VERSION"; }
+
+valid_version() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
+
+version_greater() {
+  [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1) == "$1" ]]
+}
+
+# The address other devices in the LAN use. A LAN without internet often has no default route.
+lan_address() {
+  local address
+  address=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1) || true
+  [[ -n $address ]] || address=$(hostname -I 2>/dev/null | awk '{print $1}') || true
+  printf '%s' "${address:-localhost}"
+}
+
+print_address() {
+  local port
+  port=$(env_value LEETNET_WEB_PORT)
+  say "Adresse: http://$(lan_address):${port:-3000}  (auf diesem Rechner: http://localhost:${port:-3000})" \
+    "Address: http://$(lan_address):${port:-3000}  (on this computer: http://localhost:${port:-3000})"
+}
+
+require_docker() {
+  command -v docker >/dev/null 2>&1 ||
+    die 'Docker ist nicht installiert. Anleitung: https://docs.docker.com/engine/install/' \
+      'Docker is not installed. Instructions: https://docs.docker.com/engine/install/'
+  local version
+  version=$(docker compose version --short 2>/dev/null) ||
+    die 'Das Docker-Compose-Plugin fehlt („docker compose“). Anleitung: https://docs.docker.com/compose/install/linux/' \
+      'The Docker Compose plugin is missing ("docker compose"). Instructions: https://docs.docker.com/compose/install/linux/'
+  version=${version#v}
+  if ! [[ ${version%%.*} =~ ^[0-9]+$ ]] || (( ${version%%.*} < 2 )); then
+    die 'Docker Compose 2 oder neuer ist nötig.' 'Docker Compose 2 or newer is required.'
+  fi
+  docker info >/dev/null 2>&1 ||
+    die 'Kein Zugriff auf Docker. Läuft der Dienst? Füge deinen Benutzer der Gruppe docker hinzu (sudo usermod -aG docker "$USER", danach neu anmelden) oder verwende sudo.' \
+      'No access to Docker. Is the service running? Add your user to the group docker (sudo usermod -aG docker "$USER", then log in again) or use sudo.'
+}
+
+require_installation() {
+  [[ -f $dir/.env && -f $dir/VERSION ]] ||
+    die "In $dir ist noch nichts installiert. Zuerst: ./leetnet install" \
+      "Nothing is installed in $dir yet. First run: ./leetnet install"
+  require_docker
+}
+
+# Free space in MiB at a path or at its closest existing and readable parent.
+free_megabytes() {
+  local path=$1 result
+  while :; do
+    result=$(df -Pk "$path" 2>/dev/null | awk 'NR == 2 { print int($4 / 1024) }') || true
+    if [[ -n $result || $path == / ]]; then break; fi
+    path=$(dirname -- "$path")
+  done
+  printf '%s' "$result"
+}
+
+web_image() { sed -n 's/^ *image: *\([^ $]*leetnet-web:[^ ]*\)$/\1/p' "$dir/compose.yaml" | head -n 1; }
+
+load_images() {
+  if [[ -f $1/images.tar ]]; then
+    say 'Lade die Images aus images.tar …' 'Loading the images from images.tar …'
+    docker load -i "$1/images.tar" >/dev/null
+  else
+    say 'Lade die Images aus dem Internet …' 'Downloading the images …'
+    docker compose --project-directory "$dir" -f "$1/compose.yaml" --env-file "$env_file" pull db flyway web
+  fi
+}
+
+wait_ready() {
+  local deadline=$((SECONDS + 120))
+  until compose exec -T web node -e \
+    "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; do
+    (( SECONDS < deadline )) || return 1
+    sleep 2
+  done
+}
+
+start_stack() { compose up -d --pull never && wait_ready; }
+
+# Not `compose start`: the finished initialization container was removed, and `start` would miss it.
+resume_web() { compose up -d --pull never web; }
+
+show_logs() { compose logs --no-color --tail=30 flyway initialize web >&2 || true; }
+
+# --- install ----------------------------------------------------------------
+
+# Counts the way the app does (UTF-16 units), so that a password accepted here also works at the login.
+password_length() {
+  local bytes
+  if bytes=$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE 2>/dev/null | wc -c); then
+    printf '%s' $((bytes / 2))
+  else
+    printf '%s' "${#1}"
+  fi
+}
+
+valid_password() {
+  local length
+  length=$(password_length "$1")
+  (( length >= 8 && length <= 128 ))
+}
+
+trimmed() {
+  local value=$1
+  value=${value#"${value%%[![:space:]]*}"}
+  printf '%s' "${value%"${value##*[![:space:]]}"}"
+}
+
+valid_party_name() {
+  local LC_ALL=C.UTF-8
+  (( ${#1} >= 1 && ${#1} <= 120 ))
+}
+
+port_in_use() {
+  command -v ss >/dev/null 2>&1 || return 1
+  grep -q ":$1\$" <<< "$(ss -ltnH 2>/dev/null | awk '{print $4}')"
+}
+
+valid_port() { [[ $1 =~ ^[0-9]{1,5}$ ]] && (( 10#$1 >= 1 && 10#$1 <= 65535 )); }
+
+valid_files_path() { [[ $1 == /* && $1 != *[\':]* && $1 != *$'\n'* ]]; }
+
+# `restore` replaces everything in the folder of the files, so it must belong to Leetnet alone:
+# empty, or holding only what the file storage itself creates.
+foreign_files() { [[ -n $(find "$1" -mindepth 1 -maxdepth 1 ! -name content ! -name partial 2>/dev/null | head -n 1) ]]; }
+
+foreign_files_message() {
+  warn "Der Ordner $1 enthält schon andere Daten. Wähle einen eigenen, leeren Ordner, etwa $1/leetnet-files." \
+    "The folder $1 already holds other data. Choose an empty folder of its own, such as $1/leetnet-files."
+}
+
+check_system() {
+  [[ $(uname -s) == Linux ]] || die 'Leetnet läuft nur unter Linux.' 'Leetnet runs on Linux only.'
+  [[ $(uname -m) == x86_64 ]] ||
+    die "Nur amd64 (x86_64) wird unterstützt, dieser Rechner ist $(uname -m)." \
+      "Only amd64 (x86_64) is supported, this computer is $(uname -m)."
+  require_docker
+  local root free
+  root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null) || true
+  free=$(free_megabytes "${root:-/var/lib/docker}")
+  if [[ -n $free ]] && (( free < 2048 )); then
+    die "Zu wenig freier Speicherplatz für Docker: ${free} MiB, nötig sind mindestens 2048 MiB." \
+      "Not enough free disk space for Docker: ${free} MiB, at least 2048 MiB are required."
+  fi
+}
+
+ask_password() {
+  local first second
+  if [[ -n $given_password ]]; then
+    valid_password "$given_password" ||
+      die 'LEETNET_ADMIN_PASSWORD muss 8 bis 128 Zeichen haben.' 'LEETNET_ADMIN_PASSWORD must have 8 to 128 characters.'
+    password=$given_password
+    return
+  fi
+  interactive ||
+    die 'Ohne Terminal muss LEETNET_ADMIN_PASSWORD gesetzt sein.' 'Without a terminal, LEETNET_ADMIN_PASSWORD must be set.'
+  say 'Das Konto „Admin“ braucht ein Passwort (8 bis 128 Zeichen).' 'The account "Admin" needs a password (8 to 128 characters).'
+  while :; do
+    IFS= read -r -s -p "$(t 'Admin-Passwort: ' 'Admin password: ')" first || die 'Abgebrochen.' 'Cancelled.'
+    echo
+    if ! valid_password "$first"; then
+      warn 'Das Passwort muss 8 bis 128 Zeichen haben.' 'The password must have 8 to 128 characters.'
+      continue
+    fi
+    IFS= read -r -s -p "$(t 'Passwort wiederholen: ' 'Repeat the password: ')" second || die 'Abgebrochen.' 'Cancelled.'
+    echo
+    if [[ $first == "$second" ]]; then break; fi
+    warn 'Die Eingaben stimmen nicht überein.' 'The entries do not match.'
+  done
+  password=$first
+}
+
+ask_party_name() {
+  party_name=$(trimmed "$given_party_name")
+  if [[ -n $given_party_name ]]; then
+    valid_party_name "$party_name" ||
+      die 'LEETNET_PARTY_NAME muss 1 bis 120 Zeichen haben.' 'LEETNET_PARTY_NAME must have 1 to 120 characters.'
+    return
+  fi
+  interactive || return 0
+  while :; do
+    IFS= read -r -p "$(t 'Name der LAN-Party [Leetnet]: ' 'Name of the LAN party [Leetnet]: ')" party_name
+    party_name=$(trimmed "$party_name")
+    if [[ -z $party_name ]] || valid_party_name "$party_name"; then return; fi
+    warn 'Der Name darf höchstens 120 Zeichen haben.' 'The name may have at most 120 characters.'
+  done
+}
+
+ask_port() {
+  if [[ -n $given_port ]] || ! interactive; then
+    port=${given_port:-3000}
+    valid_port "$port" || die "Ungültiger Port: $port (1 bis 65535)." "Invalid port: $port (1 to 65535)."
+    ! port_in_use "$port" ||
+      die "Port $port ist belegt. Wähle mit LEETNET_WEB_PORT einen anderen." \
+        "Port $port is already in use. Choose another one with LEETNET_WEB_PORT."
+    return
+  fi
+  while :; do
+    read -r -p "$(t 'Port der Webapp [3000]: ' 'Port of the web app [3000]: ')" port
+    port=${port:-3000}
+    if ! valid_port "$port"; then warn 'Bitte eine Zahl von 1 bis 65535.' 'Please enter a number from 1 to 65535.'
+    elif port_in_use "$port"; then warn "Port $port ist belegt." "Port $port is already in use."
+    else return 0
+    fi
+  done
+}
+
+ask_files_path() {
+  if [[ -n $given_files ]] || ! interactive; then
+    files_path=$given_files
+    [[ -z $files_path ]] || valid_files_path "$files_path" ||
+      die 'LEETNET_FILES_SOURCE muss ein absoluter Pfad ohne „:“ und „'"'"'“ sein.' \
+        'LEETNET_FILES_SOURCE must be an absolute path without ":" or "'"'"'".'
+    if [[ -n $files_path ]] && foreign_files "$files_path"; then
+      foreign_files_message "$files_path"
+      exit 1
+    fi
+    return 0
+  fi
+  while :; do
+    IFS= read -r -p "$(t 'Ordner für die hochgeladenen Dateien (leer = Docker-Volume): ' 'Folder for uploaded files (empty = Docker volume): ')" files_path
+    if [[ -z $files_path ]]; then return 0; fi
+    if ! valid_files_path "$files_path"; then
+      warn 'Bitte einen absoluten Pfad ohne „:“ und „'"'"'“.' 'Please enter an absolute path without ":" or "'"'"'".'
+    elif foreign_files "$files_path"; then
+      foreign_files_message "$files_path"
+    else
+      return 0
+    fi
+  done
+}
+
+# Removes what an install that did not finish left behind; it only ever ran when no data existed before.
+discard_pending_install() {
+  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  rm -f -- "$env_file"
+  env_file="$dir/.env"
+}
+
+setup_link() {
+  local target=${LEETNET_LINK_PATH:-/usr/local/bin/leetnet} wanted=$link_choice
+  if [[ -z $wanted ]]; then
+    if [[ $assume_yes == 1 ]]; then wanted=yes
+    elif [[ -t 0 ]] && confirm "Befehl „leetnet“ systemweit einrichten ($target)?" "Set up the command \"leetnet\" system-wide ($target)?" y; then wanted=yes
+    else wanted=no
+    fi
+  fi
+  if [[ $wanted != yes ]]; then
+    say "Du erreichst den Befehl mit $dir/leetnet." "You can run the command as $dir/leetnet."
+    return
+  fi
+  if [[ -L $target && $(readlink -f -- "$target") == "$dir/leetnet" ]]; then return; fi
+  if [[ -e $target || -L $target ]]; then
+    warn "$target gehört nicht zu dieser Installation und bleibt unverändert. Verwende $dir/leetnet." \
+      "$target does not belong to this installation and stays as it is. Use $dir/leetnet."
+    return
+  fi
+  local parent
+  parent=$(dirname -- "$target")
+  if [[ -w $parent ]]; then
+    ln -s -- "$dir/leetnet" "$target"
+  elif command -v sudo >/dev/null 2>&1; then
+    local sudo_command=(sudo)
+    interactive || sudo_command=(sudo -n)
+    "${sudo_command[@]}" ln -s -- "$dir/leetnet" "$target" || {
+      warn "Der Link $target ließ sich nicht anlegen. Verwende $dir/leetnet." "Could not create the link $target. Use $dir/leetnet."
+      return
+    }
+  else
+    warn "Ohne sudo lässt sich $target nicht anlegen. Verwende $dir/leetnet." "Without sudo, $target cannot be created. Use $dir/leetnet."
+    return
+  fi
+  say "Der Befehl „leetnet“ ist jetzt überall verfügbar." 'The command "leetnet" is now available everywhere.'
+}
+
+cmd_install() {
+  if [[ -f $dir/.env ]]; then
+    say "Leetnet ist hier bereits installiert. Daten und Passwörter bleiben unverändert. Nutze „leetnet status“ oder „leetnet update“." \
+      'Leetnet is already installed here. Data and passwords stay unchanged. Use "leetnet status" or "leetnet update".'
+    return
+  fi
+  [[ -f $dir/compose.yaml && -f $dir/VERSION ]] ||
+    die 'compose.yaml und VERSION fehlen. Rufe den Befehl im entpackten Release-Ordner auf.' \
+      'compose.yaml and VERSION are missing. Run the command in the unpacked release folder.'
+  check_system
+
+  # An interrupted earlier attempt: its data was never in use.
+  if [[ -f $dir/.env.pending ]]; then
+    env_file="$dir/.env.pending"
+    say 'Ein abgebrochener früherer Versuch wird entfernt.' 'Removing an earlier attempt that did not finish.'
+    discard_pending_install
+  fi
+  local project=${given_project:-leetnet}
+  if [[ -n $(docker volume ls -q --filter "label=com.docker.compose.project=$project") ]]; then
+    die "Es gibt bereits Daten einer Leetnet-Installation (Docker-Volumes von „$project“), aber hier keine .env. Verwende den Ordner dieser Installation." \
+      "There is already data of a Leetnet installation (Docker volumes of \"$project\"), but no .env here. Use the folder of that installation."
+  fi
+
+  local password party_name port files_path
+  ask_password
+  ask_party_name
+  ask_port
+  ask_files_path
+  if [[ -n $files_path ]]; then
+    mkdir -p -- "$files_path" ||
+      die "Der Ordner $files_path lässt sich nicht anlegen." "The folder $files_path cannot be created."
+  fi
+
+  local database_password
+  database_password=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  env_file="$dir/.env.pending"
+  {
+    # Kept, so that every later command works on the same containers and volumes.
+    printf 'COMPOSE_PROJECT_NAME=%s\n' "$project"
+    printf 'LEETNET_DB_PASSWORD=%s\n' "$database_password"
+    printf 'LEETNET_WEB_PORT=%s\n' "$((10#$port))"
+    [[ -z $files_path ]] || printf "LEETNET_FILES_SOURCE='%s'\n" "$files_path"
+  } > "$env_file"
+
+  load_images "$dir" || { rm -f -- "$env_file"; die 'Die Images ließen sich nicht laden.' 'Could not load the images.'; }
+  if [[ -n $files_path ]]; then
+    local handed=0
+    docker run --rm --user 0 -v "$files_path:/target" "$(web_image)" sh -c \
+      '[ -z "$(find /target -mindepth 1 -maxdepth 1 ! -name content ! -name partial | head -n 1)" ] || exit 3
+      chown 1000:1000 /target' || handed=$?
+    if (( handed == 3 )); then
+      rm -f -- "$env_file"
+      foreign_files_message "$files_path"
+      exit 1
+    fi
+    (( handed == 0 )) || {
+      rm -f -- "$env_file"
+      die "Der Ordner $files_path lässt sich nicht an den Benutzer 1000 übergeben (NAS-Freigabe: Rechte dort setzen)." \
+        "Cannot hand the folder $files_path to user 1000 (for a NAS share, set the permissions there)."
+    }
+  fi
+
+  say 'Starte Leetnet …' 'Starting Leetnet …'
+  if ! (
+    export LEETNET_ADMIN_PASSWORD="$password"
+    [[ -z $party_name ]] || export LEETNET_PARTY_NAME="$party_name"
+    start_stack
+  ); then
+    show_logs
+    discard_pending_install
+    die 'Leetnet ist nicht gestartet. Die Meldungen stehen oben; ein erneuter Aufruf beginnt von vorn.' \
+      'Leetnet did not start. The messages are above; running the command again starts over.'
+  fi
+  mv -- "$env_file" "$dir/.env"
+  env_file="$dir/.env"
+  # The finished initialization container would keep the admin password in its settings.
+  compose rm -f initialize >/dev/null 2>&1 || true
+
+  echo
+  say 'Leetnet läuft. Anmeldung mit dem Nickname „Admin“ und deinem Passwort.' \
+    'Leetnet is running. Sign in with the nickname "Admin" and your password.'
+  print_address
+  say 'Eine Firewall auf diesem Rechner muss diesen Port freigeben.' 'A firewall on this computer must allow this port.'
+  setup_link
+}
+
+# --- backup and restore -----------------------------------------------------
+
+# Writes one archive with VERSION, CREATED, database.dump and files/. The webapp must be stopped, the database runs.
+create_backup() {
+  local target=$1 work="$dir/backups/.work.$$" status=0
+  rm -rf -- "$work"
+  mkdir -p -- "$work"
+  # Read by the container user; the folder backups/ itself is private.
+  chmod 755 "$work"
+  cp -- "$dir/VERSION" "$work/VERSION"
+  date -Iseconds > "$work/CREATED"
+  compose exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' \
+    > "$work/database.dump" && [[ -s $work/database.dump ]] || status=1
+  chmod 644 "$work/VERSION" "$work/CREATED" "$work/database.dump"
+  if (( status == 0 )); then
+    compose run --no-deps --rm -T \
+      -v "$work/VERSION:/var/lib/leetnet/VERSION:ro" \
+      -v "$work/CREATED:/var/lib/leetnet/CREATED:ro" \
+      -v "$work/database.dump:/var/lib/leetnet/database.dump:ro" \
+      --entrypoint tar web -C /var/lib/leetnet -cf - VERSION CREATED database.dump files > "$target.part" || status=1
+  fi
+  rm -rf -- "$work"
+  if (( status == 0 )); then mv -- "$target.part" "$target"; else rm -f -- "$target.part"; fi
+  return "$status"
+}
+
+backup_name() {
+  mkdir -p -- "$dir/backups"
+  chmod 700 "$dir/backups"
+  local base name number=1
+  base="$dir/backups/leetnet-$(installed_version)-$(date +%Y%m%d-%H%M%S)${1:-}"
+  name="$base.tar"
+  while [[ -e $name ]]; do
+    number=$((number + 1))
+    name="$base-$number.tar"
+  done
+  printf '%s' "$name"
+}
+
+web_is_running() { [[ -n $(compose ps --status running -q web) ]]; }
+
+cmd_backup() {
+  require_installation
+  local target was_running=0 status=0
+  target=$(backup_name)
+  compose up -d --wait --pull never db >/dev/null
+  if web_is_running; then was_running=1; fi
+  # Whatever happens, a webapp that ran before runs again.
+  if (( was_running )); then
+    trap 'resume_web >/dev/null 2>&1' EXIT
+    say 'Halte die Webapp kurz an …' 'Pausing the web app …'
+    compose stop web >/dev/null
+  fi
+  create_backup "$target" || status=1
+  if (( was_running )); then
+    trap - EXIT
+    resume_web >/dev/null
+    wait_ready || warn 'Die Webapp antwortet noch nicht; prüfe „leetnet logs“.' 'The web app is not answering yet; check "leetnet logs".'
+  fi
+  (( status == 0 )) || die 'Die Sicherung ist fehlgeschlagen.' 'The backup failed.'
+  say "Sicherung: $target" "Backup: $target"
+  say 'Sie enthält Passwort-Hashes und alle Dateien; bewahre sie an einem geschützten Ort auf. Die .env gehört nicht dazu.' \
+    'It contains password hashes and all files; keep it in a safe place. It does not include .env.'
+}
+
+# Replaces database and files with the content of a backup and starts the installed version on it.
+# Chained with && because `set -e` does not apply to a function whose result is tested.
+apply_backup() {
+  local source=$1
+  compose exec -T db sh -c 'exec dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB"' &&
+    compose exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" "$POSTGRES_DB"' &&
+    tar -xOf "$source" database.dump |
+      compose exec -T db sh -c 'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"' &&
+    compose run --no-deps --rm -T --entrypoint sh web -c \
+      'find /var/lib/leetnet/files -mindepth 1 -delete && exec tar -x --strip-components=1 -C /var/lib/leetnet/files -f - files' \
+      < "$source" &&
+    start_stack
+}
+
+cmd_restore() {
+  require_installation
+  local source=${1:-}
+  [[ -n $source ]] || die 'Welche Sicherung? leetnet restore <Datei>' 'Which backup? leetnet restore <file>'
+  [[ -f $source ]] || die "Die Datei $source gibt es nicht." "The file $source does not exist."
+  local listing version created installed
+  listing=$(tar -tf "$source" 2>/dev/null) || die "$source ist kein lesbares Archiv." "$source is not a readable archive."
+  grep -qx 'database.dump' <<< "$listing" && grep -qx 'VERSION' <<< "$listing" && grep -q '^files/' <<< "$listing" ||
+    die "$source ist keine Leetnet-Sicherung." "$source is not a Leetnet backup."
+  version=$(tar -xOf "$source" VERSION)
+  created=$(tar -xOf "$source" CREATED 2>/dev/null) || created='?'
+  installed=$(installed_version)
+  valid_version "$version" || die "$source nennt keine gültige Version." "$source has no valid version."
+  ! version_greater "$version" "$installed" ||
+    die "Die Sicherung stammt von Version $version, installiert ist $installed. Aktualisiere zuerst." \
+      "The backup is from version $version, installed is $installed. Update first."
+
+  say "Sicherung vom $created, Version $version." "Backup of $created, version $version."
+  require_confirmation 'Der aktuelle Stand wird ersetzt. Fortfahren?' 'The current state will be replaced. Continue?'
+
+  local safety
+  safety=$(backup_name -before-restore)
+  compose up -d --wait --pull never db >/dev/null
+  compose stop web >/dev/null
+  say 'Sichere zuerst den aktuellen Stand …' 'Backing up the current state first …'
+  create_backup "$safety" || {
+    resume_web >/dev/null 2>&1 || true
+    die 'Der aktuelle Stand ließ sich nicht sichern. Nichts wurde geändert.' 'Could not back up the current state. Nothing was changed.'
+  }
+
+  warn_on_interrupt "Abgebrochen. Der Stand kann unvollständig sein. Vorheriger Stand: leetnet restore $safety" \
+    "Cancelled. The state may be incomplete. Previous state: leetnet restore $safety"
+  say 'Stelle die Sicherung wieder her …' 'Restoring the backup …'
+  if apply_backup "$source"; then
+    say "Wiederhergestellt. Der vorherige Stand liegt in $safety." "Restored. The previous state is in $safety."
+    return
+  fi
+  show_logs
+  compose stop web >/dev/null 2>&1 || true
+  warn 'Die Wiederherstellung ist fehlgeschlagen. Spiele den vorherigen Stand zurück …' \
+    'The restore failed. Putting the previous state back …'
+  if apply_backup "$safety"; then
+    die "Die Wiederherstellung ist fehlgeschlagen; der vorherige Stand läuft wieder. Sicherung: $safety" \
+      "The restore failed; the previous state is running again. Backup: $safety"
+  fi
+  compose stop web >/dev/null 2>&1 || true
+  die "Auch der vorherige Stand ließ sich nicht zurückspielen. Die Webapp ist gestoppt; er liegt in $safety." \
+    "The previous state could not be put back either. The web app is stopped; it is in $safety."
+}
+
+# Ctrl-C after the services were stopped: say where the backup is instead of ending silently.
+# warn_on_interrupt <German> <English>
+warn_on_interrupt() {
+  interrupted_de=$1
+  interrupted_en=$2
+  trap 'echo >&2; warn "$interrupted_de" "$interrupted_en"; exit 130' INT TERM
+}
+
+# --- update -----------------------------------------------------------------
+
+download_release() {
+  local work=$1 current=$2 api=${LEETNET_RELEASE_API:-https://api.github.com/repos/wrth1337/leetnet}
+  local release tag version name url
+  command -v curl >/dev/null 2>&1 ||
+    die 'curl fehlt. Lade das Archiv selbst herunter: leetnet update <Archiv>' \
+      'curl is missing. Download the archive yourself: leetnet update <archive>'
+  release=$(curl -fsSL "$api/releases/latest") ||
+    die 'Die neueste Version ließ sich nicht abfragen (ohne Internet: leetnet update <Archiv>).' \
+      'Could not ask for the newest version (without internet: leetnet update <archive>).'
+  tag=$(grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' <<< "$release" | head -n 1 | cut -d '"' -f 4) || true
+  version=${tag#v}
+  valid_version "$version" || die 'Die Antwort nennt keine Version.' 'The answer contains no version.'
+  if ! version_greater "$version" "$current"; then return 0; fi
+  name="leetnet-$version.tar.gz"
+  for suffix in '' .sha256; do
+    url=$(grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*"' <<< "$release" | cut -d '"' -f 4 | grep "/$name$suffix\$" | head -n 1) || true
+    [[ -n $url ]] || die "Im Release fehlt $name$suffix." "The release lacks $name$suffix."
+    curl -fsSL -o "$work/$name$suffix" "$url" || die "Download fehlgeschlagen: $url" "Download failed: $url"
+  done
+  (cd "$work" && sha256sum --check --status "$name.sha256") ||
+    die 'Die Prüfsumme des Downloads stimmt nicht. Nichts wurde geändert.' 'The checksum of the download is wrong. Nothing was changed.'
+  printf '%s' "$work/$name"
+}
+
+cmd_update() {
+  require_installation
+  local archive=${1:-} current new work="$dir/.update.$$"
+  current=$(installed_version)
+  rm -rf -- "$work"
+  mkdir -- "$work"
+  # shellcheck disable=SC2064 # The path is fixed now; `work` is gone when the trap runs.
+  trap "rm -rf -- '$work'" EXIT
+  if [[ -z $archive ]]; then
+    archive=$(download_release "$work" "$current")
+    if [[ -z $archive ]]; then
+      say "Version $current ist aktuell." "Version $current is up to date."
+      return
+    fi
+  fi
+  [[ -f $archive ]] || die "Die Datei $archive gibt es nicht." "The file $archive does not exist."
+  tar -xzf "$archive" -C "$work" || die "$archive ist kein lesbares Archiv." "$archive is not a readable archive."
+  local release="$work/leetnet"
+  [[ -f $release/VERSION && -f $release/compose.yaml && -f $release/leetnet ]] ||
+    die "$archive ist kein Leetnet-Release." "$archive is not a Leetnet release."
+  new=$(cat "$release/VERSION")
+  valid_version "$new" || die "$archive nennt keine gültige Version." "$archive has no valid version."
+  if [[ $new == "$current" ]]; then
+    say "Version $current ist bereits installiert." "Version $current is already installed."
+    return
+  fi
+  version_greater "$new" "$current" ||
+    die "Version $new ist älter als die installierte $current. Zurück geht es nur über „leetnet restore“ mit einer Sicherung der alten Version." \
+      "Version $new is older than the installed $current. Going back is only possible with \"leetnet restore\" and a backup of the old version."
+
+  say "Installiert: $current, neu: $new." "Installed: $current, new: $new."
+  require_confirmation 'Jetzt aktualisieren? Vorher wird gesichert.' 'Update now? A backup is made first.'
+  # Before anything is stopped, so that a failed download leaves the installation untouched.
+  load_images "$release" || die 'Die neuen Images ließen sich nicht laden. Nichts wurde geändert.' 'Could not load the new images. Nothing was changed.'
+
+  local backup
+  backup=$(backup_name -before-update)
+  compose up -d --wait --pull never db >/dev/null
+  compose stop web >/dev/null
+  say 'Sichere den bisherigen Stand …' 'Backing up the current state …'
+  create_backup "$backup" || {
+    resume_web >/dev/null 2>&1 || true
+    die 'Die Sicherung ist fehlgeschlagen. Nichts wurde geändert.' 'The backup failed. Nothing was changed.'
+  }
+
+  warn_on_interrupt "Abgebrochen während des Updates. Sicherung des alten Stands: $backup. Versuche „leetnet start“; der Rückweg steht in der Anleitung." \
+    "Cancelled during the update. Backup of the old state: $backup. Try \"leetnet start\"; the guide describes the way back."
+  # Each file is replaced in one step; bash keeps reading the old script.
+  local file
+  for file in compose.yaml VERSION leetnet; do
+    cp -- "$release/$file" "$dir/.$file.new"
+    if [[ $file == leetnet ]]; then chmod 755 "$dir/.$file.new"; else chmod 644 "$dir/.$file.new"; fi
+    mv -- "$dir/.$file.new" "$dir/$file"
+  done
+  # The archive of the first offline installation belongs to the old version.
+  rm -f -- "$dir/images.tar"
+
+  say 'Starte die neue Version …' 'Starting the new version …'
+  if ! start_stack; then
+    show_logs
+    compose stop web >/dev/null 2>&1 || true
+    die "Die neue Version ist nicht gestartet, die Webapp ist gestoppt. Zurück: leetnet, compose.yaml und VERSION aus dem Archiv der Version $current in $dir ersetzen, dann ./leetnet restore $backup" \
+      "The new version did not start and the web app is stopped. To go back, replace leetnet, compose.yaml and VERSION in $dir with those from the archive of version $current, then run ./leetnet restore $backup"
+  fi
+  say "Aktualisiert auf $new. Sicherung des alten Stands: $backup" "Updated to $new. Backup of the old state: $backup"
+}
+
+# --- status, logs, start, stop ----------------------------------------------
+
+cmd_status() {
+  require_installation
+  say "Version: $(installed_version)" "Version: $(installed_version)"
+  say 'Dienste:' 'Services:'
+  compose ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
+  print_address
+  local path free latest
+  path=$(env_value LEETNET_FILES_SOURCE)
+  if [[ -z $path ]]; then
+    path=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null) || path=/var/lib/docker
+    say 'Dateien: Docker-Volume' 'Files: Docker volume'
+  else
+    say "Dateien: $path" "Files: $path"
+  fi
+  free=$(free_megabytes "$path")
+  say "Freier Speicherplatz dort: $((free / 1024)) GiB" "Free disk space there: $((free / 1024)) GiB"
+  latest=$(ls -t "$dir"/backups/*.tar 2>/dev/null | head -n 1) || true
+  if [[ -n $latest ]]; then
+    say "Letzte Sicherung: $latest" "Last backup: $latest"
+  else
+    say 'Letzte Sicherung: keine' 'Last backup: none'
+  fi
+}
+
+cmd_logs() {
+  require_installation
+  if (( follow )); then compose logs --tail=100 --follow; else compose logs --tail=100; fi
+}
+
+cmd_start() {
+  require_installation
+  start_stack || { show_logs; die 'Leetnet ist nicht gestartet.' 'Leetnet did not start.'; }
+  say 'Leetnet läuft.' 'Leetnet is running.'
+  print_address
+}
+
+cmd_stop() {
+  require_installation
+  compose stop
+  say 'Leetnet ist beendet. Daten bleiben erhalten; „leetnet start“ startet es wieder.' \
+    'Leetnet is stopped. The data stays; "leetnet start" starts it again.'
+}
+
+# --- main -------------------------------------------------------------------
+
+main() {
+  local arguments=() chosen_language='' help=0
+  while (( $# )); do
+    case $1 in
+      --lang) [[ $# -ge 2 ]] || { detect_language ''; die 'Für --lang fehlt der Wert (de oder en).' 'Missing value for --lang (de or en).'; }
+        chosen_language=$2; shift ;;
+      --lang=*) chosen_language=${1#*=} ;;
+      -y|--yes) assume_yes=1 ;;
+      --link) link_choice=yes ;;
+      --no-link) link_choice=no ;;
+      -f|--follow) follow=1 ;;
+      -h|--help) help=1 ;;
+      -*) detect_language "$chosen_language"; die "Unbekannte Option: $1" "Unknown option: $1" ;;
+      *) arguments+=("$1") ;;
+    esac
+    shift
+  done
+  detect_language "$chosen_language"
+  if [[ -n $chosen_language && $chosen_language != de && $chosen_language != en ]]; then
+    die '--lang kennt nur de und en.' '--lang accepts only de and en.'
+  fi
+
+  # The settings of the installation are those in .env; variables of the shell must not override them.
+  # What `install` takes from the environment is read before.
+  given_password=${LEETNET_ADMIN_PASSWORD:-}
+  given_party_name=${LEETNET_PARTY_NAME:-}
+  given_port=${LEETNET_WEB_PORT:-}
+  given_files=${LEETNET_FILES_SOURCE:-}
+  given_project=${COMPOSE_PROJECT_NAME:-}
+  unset COMPOSE_PROJECT_NAME
+  local name
+  for name in ADMIN_PASSWORD PARTY_NAME WEB_PORT FILES_SOURCE DB_PASSWORD DB_NAME DB_USER WEB_IMAGE MIGRATE_IMAGE; do
+    unset "LEETNET_$name" "LANTERN_$name"
+  done
+
+  local command=${arguments[0]:-}
+  if (( help )) || [[ -z $command || $command == help ]]; then
+    usage
+    return
+  fi
+  local rest=("${arguments[@]:1}")
+  case $command in
+    install) cmd_install ;;
+    update) cmd_update "${rest[0]:-}" ;;
+    backup) cmd_backup ;;
+    restore) cmd_restore "${rest[0]:-}" ;;
+    status) cmd_status ;;
+    logs) cmd_logs ;;
+    start) cmd_start ;;
+    stop) cmd_stop ;;
+    *) die "Unbekannter Befehl: $command (siehe leetnet --help)" "Unknown command: $command (see leetnet --help)" ;;
+  esac
+}
+
+# On one line: `update` replaces this file while it runs.
+main "$@"; exit

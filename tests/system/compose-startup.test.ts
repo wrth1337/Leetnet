@@ -10,7 +10,6 @@ const run = promisify(execFile);
 test('Der Compose-Webdienst ist auf den Hostschnittstellen erreichbar.', async (t) => {
   const installation = isolatedInstallation(t, { webBindAddress: '0.0.0.0' });
   await installation.build();
-  await installation.buildWeb();
   const origin = await installation.startWeb();
   const address = (await installation.compose(['port', 'web', '3000'])).stdout.trim();
   assert.match(address, /^0\.0\.0\.0:\d+$/);
@@ -27,7 +26,6 @@ test('Eine fehlerhafte Migration verhindert den Start der Webapp.', async (t) =>
   await cp(`${root}db/migrations`, migrationsDirectory, { recursive: true });
   await writeFile(`${migrationsDirectory}/V999__intentional_failure.sql`, 'THIS IS NOT VALID SQL;\n');
   await installation.build();
-  await installation.buildWeb();
 
   await assert.rejects(installation.compose(['up', '--pull', 'never', '--no-build', '-d', 'web']));
   const logs = (await installation.compose(['logs', '--no-color', 'flyway'])).stdout;
@@ -50,7 +48,6 @@ test('Vorbereitete Images starten isoliert und erhalten Konto, Mitgliedschaft un
   t.after(() => rm(migrationsDirectory, { recursive: true, force: true }));
   await cp(`${root}db/migrations`, migrationsDirectory, { recursive: true });
   await installation.build();
-  await installation.buildWeb();
   let origin = await installation.startWeb();
   const network = await run('docker', ['network', 'inspect', `${installation.project}_default`, '--format', '{{.Internal}}']);
   assert.equal(network.stdout.trim(), 'true');

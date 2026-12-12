@@ -35,7 +35,6 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
   const backups = await mkdtemp(join(tmpdir(), 'leetnet-files-backup-'));
   t.after(() => rm(backups, { recursive: true, force: true }));
   await installation.build();
-  await installation.buildWeb();
   let origin = await installation.startWeb();
   const restart = async () => {
     await compose(['down', '--remove-orphans']);

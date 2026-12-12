@@ -1,0 +1,22 @@
+# Development and tests: build the web image from source and run the migrations from the checkout.
+# Use it on top of compose.yaml: docker compose -f compose.yaml -f compose.build.yaml ...
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+  # Runs the image that `web` builds, so it must never be pulled.
+  initialize:
+    pull_policy: never
+
+  flyway:
+    image: flyway/flyway:11.15.0
+    volumes:
+      - type: bind
+        source: ${LEETNET_MIGRATIONS_DIR:-${LANTERN_MIGRATIONS_DIR:-./db/migrations}}
+        target: /flyway/sql
+        read_only: true
+        bind:
+          create_host_path: false
