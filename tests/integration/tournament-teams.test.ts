@@ -215,6 +215,14 @@ test('Teams: Kapitänsrechte, letzter Platz, Einladungen in der Glocke und Eingr
   assert.equal((await cleo.bell()).expiresInMs, null);
   assert.deepEqual((await cleo.read(fourth)).tournament.myInvitations, []);
   assert.deepEqual((await anna.read(fourth)).tournament.teams[0]!.invited, []);
+
+  // A running leaderboard still invites, and the invitation does not expire with time. A passed time here would make
+  // the bell load again without end.
+  const ranking = await create({ title: 'Rangliste', format: 'leaderboard', scoring: 'points' });
+  await sql(`UPDATE tournaments SET starts_at = now() - interval '1 hour', registration_closes_at = now() - interval '1 hour'
+    WHERE id = ${ranking}`);
+  await inviteCleo(ranking, await foundByAnna(ranking, 'India'));
+  assert.equal((await cleo.bell()).expiresInMs, null);
 });
 
 test('Beim Update bleiben Einzelturniere und ihre Anmeldungen bestehen.', async (t) => {

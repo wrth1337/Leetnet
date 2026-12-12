@@ -7,9 +7,10 @@ import 'server-only';
 import { readSessionAccounts } from '../accounts/sessions';
 import { chatActor, loadReadableRooms } from '../chat/access';
 import { accountChannel, isRoomChannel, roomChannel } from './channels';
-import { realtimeServer } from './hub';
+import { noteAccessChange, realtimeServer } from './hub';
 
 export async function refreshRoomChannels(accountIds: readonly string[] | 'all') {
+  noteAccessChange();
   const server = realtimeServer();
   if (!server) return;
   try {

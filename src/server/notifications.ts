@@ -26,7 +26,8 @@ type DirectRow = PersonRow & { conversationId: string; messageId: string; body: 
 type AnnouncementRow = { id: string; title: string; body: string; createdAt: string; unread: boolean };
 type InvitationRow = PersonRow & {
   teamId: string; teamName: string; tournamentId: string; tournamentTitle: string; createdAt: string; unread: boolean;
-  expiresInMs: number;
+  // Null for a leaderboard, whose invitations do not expire with time.
+  expiresInMs: number | null;
 };
 type ResultRow = Omit<ResultNotification, 'kind' | 'tab'> & { unread: boolean; format: TournamentFormat; group: number | null };
 
@@ -77,7 +78,8 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
     !enabled.has('tournaments') ? none : pool.query<InvitationRow>(
       `SELECT ${personColumns}, team.id::text AS "teamId", team.name AS "teamName", t.id::text AS "tournamentId",
               t.title AS "tournamentTitle", ${utcTimestamp('i.created_at')} AS "createdAt", i.read_at IS NULL AS unread,
-              ceil(extract(epoch FROM t.registration_closes_at - CURRENT_TIMESTAMP) * 1000)::float8 AS "expiresInMs"
+              CASE WHEN t.format <> 'leaderboard'
+                THEN ceil(extract(epoch FROM t.registration_closes_at - CURRENT_TIMESTAMP) * 1000)::float8 END AS "expiresInMs"
        FROM tournament_team_invitations i
        JOIN tournament_teams team ON team.id = i.team_id
        JOIN tournaments t ON t.id = i.tournament_id
@@ -121,7 +123,7 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
   // Only what is shown gets its Markdown parsed.
   const withExcerpt = (entry: NotificationEntry) =>
     entry.kind === 'announcement' ? { ...entry, preview: excerptOf(entry.preview) } : entry;
-  const expiries = invitations.rows.map((row) => row.expiresInMs);
+  const expiries = invitations.rows.flatMap((row) => row.expiresInMs ?? []);
   return {
     fresh: result.fresh.map(withExcerpt),
     earlier: result.earlier.map(withExcerpt),

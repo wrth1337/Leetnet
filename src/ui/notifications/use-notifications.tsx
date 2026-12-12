@@ -55,7 +55,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // An invitation expires with the registration deadline without any signal.
   useEffect(() => {
     const expiresIn = notifications?.expiresInMs;
-    if (expiresIn == null) return;
+    // A deadline that has passed would fire at once, after every answer again.
+    if (expiresIn == null || expiresIn <= 0) return;
     // A longer delay than a timer holds would fire at once.
     const timer = setTimeout(() => void reload(), Math.min(expiresIn + 500, 2_000_000_000));
     return () => clearTimeout(timer);

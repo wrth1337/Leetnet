@@ -384,9 +384,12 @@ export function finishUpload(actor: Actor, id: string): Promise<{ fileId: string
         const session = await loadSession(id, String(actor.id), client, 'FOR UPDATE');
         if (!session) return { rejected: 'not-found' };
         // A grant or membership revoked from here on waits for this commit, so the decision below holds until the
-        // file exists. The groups are read again for the same reason.
-        await client.query('SELECT 1 FROM file_category_grants WHERE category_id = $1 FOR SHARE', [session.categoryId]);
+        // file exists. The groups are read again for the same reason. The locks follow the order of those who
+        // change them, or the two would block each other for good: the category before its grants (the insert below
+        // needs it anyway), memberships before the grants that go with a deleted group.
+        await client.query('SELECT 1 FROM file_categories WHERE id = $1 FOR KEY SHARE', [session.categoryId]);
         await client.query('SELECT 1 FROM group_memberships WHERE account_id = $1 FOR SHARE', [actor.id]);
+        await client.query('SELECT 1 FROM file_category_grants WHERE category_id = $1 FOR SHARE', [session.categoryId]);
         const current = (await readAccountGroups([String(actor.id)], client)).get(String(actor.id)) ?? null;
         const category = await loadCategory(session.categoryId, client);
         if (!category) return { rejected: 'category-gone' };

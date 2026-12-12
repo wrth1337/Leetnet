@@ -10,7 +10,7 @@ import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
 import { sendMessage } from '../chat/messages';
 import { isFeatureEnabled } from '../features';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
-import { registerRealtime } from './hub';
+import { accessVersion, registerRealtime } from './hub';
 
 // refreshRun: see refresh.ts.
 type SocketData = { token: string; channels: string[]; refreshRun?: number };
@@ -23,6 +23,18 @@ function fromThisApp(request: IncomingMessage) {
   const forwarded = request.headers['x-forwarded-proto'];
   const protocol = (typeof forwarded === 'string' ? forwarded.split(',')[0] : undefined) ?? 'http';
   return isSameOrigin(request.headers.origin, `${protocol}:`, request.headers.host);
+}
+
+// Repeats `check` until no access changed while it ran, so that its answer still holds when the caller acts on it
+// without waiting in between.
+async function whileUnchanged<Result>(check: () => Promise<Result>): Promise<Result> {
+  let version: number;
+  let result: Result;
+  do {
+    version = accessVersion();
+    result = await check();
+  } while (version !== accessVersion());
+  return result;
 }
 
 async function authenticate(socket: ChatSocket) {
@@ -53,18 +65,21 @@ function readTargetRef(value: unknown): ChatTargetRef | null {
 
 // Joins one room later on, for example one that appeared after connecting.
 async function join(socket: ChatSocket, value: unknown): Promise<JoinResult> {
-  const account = await readSession(socket.data.token);
-  if (!account) {
+  const roomId = readRoomId(value);
+  const result = await whileUnchanged(async (): Promise<JoinResult | 'signed-out'> => {
+    const account = await readSession(socket.data.token);
+    if (!account) return 'signed-out';
+    if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
+    const target = roomId === null ? null : await loadChatTarget({ kind: 'room', id: roomId });
+    // Unknown and forbidden rooms look the same.
+    return target && canAccessChat(chatActor(account), target, 'read') ? { ok: true } : { ok: false, error: 'not-found' };
+  });
+  if (result === 'signed-out') {
     socket.disconnect(true);
     return { ok: false, error: 'not-found' };
   }
-  if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
-  const roomId = readRoomId(value);
-  const target = roomId === null ? null : await loadChatTarget({ kind: 'room', id: roomId });
-  // Unknown and forbidden rooms look the same.
-  if (roomId === null || !target || !canAccessChat(chatActor(account), target, 'read')) return { ok: false, error: 'not-found' };
-  await socket.join(roomChannel(roomId));
-  return { ok: true };
+  if (result.ok) await socket.join(roomChannel(roomId!));
+  return result;
 }
 
 // Stores a message of this connection's account; the use case distributes it after the commit.
@@ -109,7 +124,7 @@ export function attachRealtime(httpServer: HttpServer) {
   });
 
   io.use((socket, next) => {
-    authenticate(socket).then(
+    whileUnchanged(() => authenticate(socket)).then(
       (accepted) => next(accepted ? undefined : new Error('unauthorized')),
       (error: unknown) => {
         console.error('Could not authenticate a connection:', error);

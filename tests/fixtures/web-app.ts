@@ -20,6 +20,22 @@ function fromRunner(name: string) {
   return value;
 }
 
+// A connection of the test's own, to hold locks across requests. Closed when the test ends.
+export async function databaseClient(t: TestContext, database: Database) {
+  const client = new pg.Client({
+    host: database.LANTERN_DB_HOST,
+    port: Number(database.LANTERN_DB_PORT),
+    database: database.LANTERN_DB_NAME,
+    user: database.LANTERN_DB_USER,
+    password: database.LANTERN_DB_PASSWORD,
+  });
+  await client.connect();
+  // The database may be dropped before this runs.
+  client.on('error', () => {});
+  t.after(() => client.end());
+  return client;
+}
+
 async function withClient<T>(database: Database, action: (client: pg.Client) => Promise<T>) {
   const client = new pg.Client({
     host: database.LANTERN_DB_HOST,

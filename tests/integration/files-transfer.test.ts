@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { io } from 'socket.io-client';
 import { peakMemory, setUpFiles } from '../fixtures/files-app';
-import { webAppStartFailure } from '../fixtures/web-app';
+import { databaseClient, webAppStartFailure } from '../fixtures/web-app';
 
 const megabyte = 1024 * 1024;
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
@@ -372,6 +372,39 @@ test('Scheitert das Speichern der Metadaten, entsteht kein Katalogeintrag und ke
   assert.equal(await sql("SELECT name || ':' || encode(sha256, 'hex') FROM files"), `Bleibt.zip:${sha256(content)}`);
   assert.deepEqual(await readdir(join(filesDir, 'partial')), []);
   assert.equal((await readdir(join(filesDir, 'content'))).length, 1);
+});
+
+test('Eine Freigabe, die während des Abschlusses geändert wird, wartet auf ihn; keiner von beiden scheitert.', async (t) => {
+  const { sql, database, categoryId, as, output } = await setUpFiles(t);
+  const olga = await as('Olga');
+  const admin = await as('Admin', 'Admin-Test-123');
+  // Holds the insert of the file, so that the change arrives while the upload has its locks.
+  await sql(`
+    CREATE FUNCTION hold_file_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_advisory_xact_lock(42); RETURN NEW; END $$;
+    CREATE TRIGGER hold_file_insert BEFORE INSERT ON files FOR EACH ROW EXECUTE FUNCTION hold_file_insert();
+  `);
+  const holder = await databaseClient(t, database);
+  await holder.query('SELECT pg_advisory_lock(42)');
+  const blocked = (count: number) => waitFor(async () => Number(await sql(
+    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+  )) >= count, `${count} blocked requests`);
+
+  const { id } = await (await olga.create('Karte.zip', 3)).json() as { id: string };
+  assert.equal((await olga.chunk(id, 0, Buffer.from('abc'))).status, 200);
+  const finished = olga.complete(id);
+  await blocked(1);
+  const body = new FormData();
+  body.set('intent', 'grant');
+  body.set('groupId', await sql("SELECT id FROM groups WHERE name = 'Orga'"));
+  body.set('access', 'download');
+  const changed = admin.send(`/admin/api/file-categories/${categoryId}`, { method: 'POST', body });
+  await blocked(2);
+  await holder.query('SELECT pg_advisory_unlock(42)');
+
+  assert.equal((await finished).status, 201, output());
+  assert.equal((await changed).status, 200, output());
+  assert.equal(await sql('SELECT count(*) FROM files'), '1');
 });
 
 test('Reicht der freie Speicher nicht, wird der Upload vor dem ersten Byte abgewiesen.', async (t) => {

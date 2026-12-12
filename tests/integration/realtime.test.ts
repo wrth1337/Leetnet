@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
-import { startInstalledWebApp } from '../fixtures/web-app';
+import { databaseClient, startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Live-1';
 
@@ -159,4 +159,23 @@ test('Abgelaufene Sitzungen werden gelöscht und ihre Verbindungen getrennt.', a
   assert.deepEqual(await join(kept.socket, null), notFound);
   assert.equal(kept.socket.connected, true);
   await assert.rejects(open(expiring), /unauthorized/);
+});
+
+test('Eine Abmeldung während des Verbindungsaufbaus weist die Verbindung ab.', async (t) => {
+  const { installation: { sql }, database, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const Cookie = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
+  // The connection reads the session first and then the rooms, where the lock holds it.
+  const holder = await databaseClient(t, database);
+  await holder.query('BEGIN; LOCK TABLE chat_rooms IN ACCESS EXCLUSIVE MODE');
+  const connecting = connect(t, origin, { Cookie, Origin: origin }).then(() => 'connected', (error: Error) => error.message);
+  const deadline = Date.now() + 4_000;
+  while (await sql(
+    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+  ) === '0') {
+    assert.ok(Date.now() < deadline, 'The connection never reached the rooms.');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal((await request('/logout', { method: 'POST', headers: { Cookie, Origin: origin } })).status, 303);
+  await holder.query('COMMIT');
+  assert.equal(await connecting, 'unauthorized');
 });

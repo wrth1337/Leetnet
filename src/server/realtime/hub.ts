@@ -49,20 +49,31 @@ export function publishToAccount(accountId: string, event: string, payload: unkn
   deliver((server) => server.to(accountChannel(accountId)).emit(event, payload));
 }
 
+const versionKey = Symbol.for('lantern.realtime.access');
+const versions = globalThis as typeof globalThis & { [versionKey]?: number };
+
+// Counts the changes to who may be connected or read a room. A connection that is still being checked is not yet
+// reached by them, so it compares the number before and after and reads again if it moved.
+export const accessVersion = () => versions[versionKey] ?? 0;
+export const noteAccessChange = () => { versions[versionKey] = accessVersion() + 1; };
+
 // The running Socket.IO server, if this process has one.
 export const realtimeServer = () => registry[key];
 
 // Ends the connections that were opened with one session, for example after signing out.
 export function closeSession(tokenHash: Buffer) {
+  noteAccessChange();
   deliver((server) => server.in(sessionChannel(tokenHash)).disconnectSockets(true));
 }
 
 // Ends every connection of one account, for example after its sessions were deleted.
 export function closeAccount(accountId: string) {
+  noteAccessChange();
   deliver((server) => server.in(accountChannel(accountId)).disconnectSockets(true));
 }
 
 // Ends the connections of all other sessions of one account; the one that changed its password stays.
 export function closeOtherSessions(accountId: string, keepTokenHash: Buffer) {
+  noteAccessChange();
   deliver((server) => server.in(accountChannel(accountId)).except(sessionChannel(keepTokenHash)).disconnectSockets(true));
 }
