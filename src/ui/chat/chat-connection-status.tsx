@@ -7,14 +7,14 @@ import { useTexts } from '@/ui/i18n/language-provider';
 import { useRealtime, type ConnectionStatus } from '@/ui/realtime/connection';
 
 const tones: Record<ConnectionStatus, StatusTone> = {
-  connecting: 'neutral', connected: 'success', disconnected: 'warning', 'signed-out': 'danger',
+  connecting: 'neutral', connected: 'success', disconnected: 'warning', limited: 'warning', 'signed-out': 'danger',
 };
 
 export function ChatConnectionStatus() {
   const { status } = useRealtime();
   const texts = useTexts().chat.connection;
   const labels: Record<ConnectionStatus, string> = {
-    connecting: texts.connecting, connected: texts.connected, disconnected: texts.disconnected, 'signed-out': texts.signedOut,
+    connecting: texts.connecting, connected: texts.connected, disconnected: texts.disconnected, limited: texts.limited, 'signed-out': texts.signedOut,
   };
   const pathname = usePathname();
   return (

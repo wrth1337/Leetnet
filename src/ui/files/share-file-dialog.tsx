@@ -105,7 +105,7 @@ function ShareBody({ file, onClose }: { file: CatalogFile; onClose: () => void }
           options={chats.map((entry) => ({ value: valueOf(entry), label: label(entry) }))} />
       )}
       {chats && chats.length > 0 && !target && <p className="form-help">{t.choose}</p>}
-      {!connected && <p role="status">{t.connecting}</p>}
+      {!connected && <p role="status">{status === 'limited' ? texts.chat.composer.limited : t.connecting}</p>}
       {state.kind === 'form' && state.error && <Notice kind="error">{state.error}</Notice>}
       <Actions>
         <Button type="button" disabled={state.kind === 'sending'} onClick={onClose}>{texts.files.dialogs.cancel}</Button>

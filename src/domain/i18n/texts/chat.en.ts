@@ -9,6 +9,7 @@ export const chat: typeof source = {
     disconnected: 'Disconnected – trying again …',
     signedOut: 'Signed out – please sign in again',
     signIn: 'Sign in',
+    limited: 'Too many tabs – not connected',
   },
   sidebar: {
     chats: 'Chats',
@@ -47,6 +48,7 @@ export const chat: typeof source = {
   },
   composer: {
     offline: 'No connection. Sending is not possible right now.',
+    limited: 'Too many Leetnet tabs are open. Close one and return to this one to send.',
     signedOut: 'You are signed out. Sign in again to send.',
     label: (name) => `Message to ${name}`,
     send: 'Send',

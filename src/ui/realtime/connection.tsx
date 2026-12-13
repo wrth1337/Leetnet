@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'signed-out';
+export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'limited' | 'signed-out';
 
 const Realtime = createContext<{ status: ConnectionStatus; socket: Socket | null }>({ status: 'connecting', socket: null });
 
@@ -22,6 +22,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry);
       retry = setTimeout(() => connection.connect(), delay);
     };
+    // All places of this session are taken by other tabs. No timer: only coming back to this tab asks again.
+    let limited = false;
+    const comeBack = () => {
+      if (!limited || document.visibilityState !== 'visible') return;
+      limited = false;
+      connection.connect();
+    };
+    window.addEventListener('focus', comeBack);
+    document.addEventListener('visibilitychange', comeBack);
     connection.on('connect', () => {
       setSocket(connection);
       setStatus('connected');
@@ -29,13 +38,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     // Only the handshake tells whether the session has ended; then there is nothing left to retry.
     connection.on('connect_error', (error) => {
       if (error.message === 'unauthorized') setStatus('signed-out');
-      else reconnect();
+      else if (error.message === 'too-many-connections') {
+        limited = true;
+        setStatus('limited');
+      } else reconnect();
     });
     // The server closes connections of ended sessions: ask again right away.
     connection.on('disconnect', (reason) => reconnect(reason === 'io server disconnect' ? 0 : undefined));
     connection.connect();
     return () => {
       clearTimeout(retry);
+      window.removeEventListener('focus', comeBack);
+      document.removeEventListener('visibilitychange', comeBack);
       connection.off();
       connection.disconnect();
     };

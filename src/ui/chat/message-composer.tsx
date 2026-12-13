@@ -38,6 +38,9 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
       {status === 'disconnected' && (
         <p className="chat-composer-hint" role="status">{texts.offline}</p>
       )}
+      {status === 'limited' && (
+        <p className="chat-composer-hint" role="status">{texts.limited}</p>
+      )}
       {status === 'signed-out' && (
         <p className="chat-composer-hint" role="status">{texts.signedOut}</p>
       )}

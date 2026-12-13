@@ -13,10 +13,32 @@ import { accountChannel, roomChannel, sessionChannel } from './channels';
 import { accessVersion, registerRealtime } from './hub';
 
 // refreshRun: see refresh.ts.
-type SocketData = { token: string; channels: string[]; refreshRun?: number };
+type SocketData = { token: string; session: string; channels: string[]; refreshRun?: number };
 type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable' | 'feature-off' };
 type Events = Record<string, (...values: unknown[]) => void>;
 type ChatSocket = Socket<Events, Events, Events, SocketData>;
+
+// Enough for the tabs of one browser; every connection costs queries here and work whenever access changes.
+const maximumConnectionsPerSession = 10;
+
+// Takes one of the session's places until the transport closes; false when all are taken. Synchronous, so that
+// parallel handshakes cannot take more places than there are.
+function connectionLimit() {
+  const held = new Map<string, Set<ChatSocket['conn']>>();
+  return (session: string, connection: ChatSocket['conn']) => {
+    // Closed while authenticating: its "close" has passed, and a place taken now would never be freed.
+    if (connection.readyState !== 'open') return true;
+    const connections = held.get(session) ?? new Set();
+    if (connections.has(connection)) return true;
+    if (connections.size >= maximumConnectionsPerSession) return false;
+    held.set(session, connections.add(connection));
+    connection.once('close', () => {
+      connections.delete(connection);
+      if (connections.size === 0) held.delete(session);
+    });
+    return true;
+  };
+}
 
 // Browsers always send Origin when they open a WebSocket, so other sites cannot use the session cookie.
 function fromThisApp(request: IncomingMessage) {
@@ -44,7 +66,8 @@ async function authenticate(socket: ChatSocket) {
   if (!account || !token || !tokenHash) return false;
   const rooms = (await loadReadableRooms())(chatActor(account));
   socket.data.token = token;
-  socket.data.channels = [accountChannel(account.id), sessionChannel(tokenHash), ...rooms.map(({ id }) => roomChannel(id))];
+  socket.data.session = sessionChannel(tokenHash);
+  socket.data.channels = [accountChannel(account.id), socket.data.session, ...rooms.map(({ id }) => roomChannel(id))];
   return true;
 }
 
@@ -123,9 +146,13 @@ export function attachRealtime(httpServer: HttpServer) {
     allowRequest: (request, decide) => decide(null, fromThisApp(request)),
   });
 
+  const takePlace = connectionLimit();
   io.use((socket, next) => {
     whileUnchanged(() => authenticate(socket)).then(
-      (accepted) => next(accepted ? undefined : new Error('unauthorized')),
+      (accepted) => {
+        if (!accepted) return next(new Error('unauthorized'));
+        next(takePlace(socket.data.session, socket.conn) ? undefined : new Error('too-many-connections'));
+      },
       (error: unknown) => {
         console.error('Could not authenticate a connection:', error);
         next(new Error('unavailable'));

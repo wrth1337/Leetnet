@@ -124,8 +124,8 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
               <NewChatIcon />
             </IconButton>
           </div>
-          {/* The conversation head shows the status; narrow screens hide it behind the list, but not a lost sign-in. */}
-          {status === 'signed-out' && <div className="chat-list-signed-out"><ChatConnectionStatus /></div>}
+          {/* The conversation head shows the status; narrow screens hide it behind the list, but not a lost sign-in or a refused connection. */}
+          {(status === 'signed-out' || status === 'limited') && <div className="chat-list-signed-out"><ChatConnectionStatus /></div>}
           <SearchField
             id="chat-search" label={texts.sidebar.search} value={query}
             onChange={(event) => setQuery(event.target.value)}

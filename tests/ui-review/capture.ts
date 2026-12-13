@@ -9,7 +9,8 @@
 // adds accounts, so ask for that last), and `>>@print` shows the page as it prints.
 // For toasts, `>>!announcement` publishes an announcement and `>>!message <nickname>` sends the signed-in account a
 // direct message while the page is open. `>>!signed-out` ends the session while the page is open, and after
-// `>>!no-answer` no change gets an answer from the server. `>>~<name>` hovers the button or link instead of clicking it.
+// `>>!no-answer` no change gets an answer from the server; with
+// `>>!limited` other connections of the session take every live connection before the page is loaded again. `>>~<name>` hovers the button or link instead of clicking it.
 //
 // The data below gives every view something to show. The ids are stable because each run starts from a fresh copy:
 // accounts 1 Admin, 2 Tina (the participant), 3 Max, 4 a long nickname, 5 a disabled one; groups "Turnierleitung" (green),
@@ -57,7 +58,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { BrowserContext } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { io } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 import { skins } from '../../src/domain/skins';
 import { roundRobinSchedule } from '../../src/domain/tournament-groups';
 import { interactive } from '../fixtures/user-menu';
@@ -332,6 +333,8 @@ test('screenshots for the UI review', async (t) => {
     assert.equal(response.status(), 303, `Sign-in as ${nickname} failed.`);
   }
   let signedOut = false;
+  const holders: Socket[] = [];
+  t.after(() => { for (const holder of holders) holder.disconnect(); });
   async function contextFor(role: keyof typeof nicknames) {
     let context = sessions.get(role);
     if (context) return context;
@@ -457,6 +460,8 @@ test('screenshots for the UI review', async (t) => {
           await signIn(context, role);
           signedOut = false;
         }
+        // Connections held for `>>!limited` in the picture before.
+        for (const holder of holders.splice(0)) holder.disconnect();
         const page = await context.newPage();
         await page.setViewportSize(size);
         // A click that opens the file selection uploads a small file, so the upload panel can be seen.
@@ -474,6 +479,21 @@ test('screenshots for the UI review', async (t) => {
             await page.context().request.post(`${origin}/logout`, { headers: { Origin: origin }, maxRedirects: 0 });
             signedOut = true;
             await page.getByRole('alert').first().waitFor();
+            continue;
+          }
+          if (name === '!limited') {
+            const cookie = (await context.cookies()).map(({ name: key, value }) => `${key}=${value}`).join('; ');
+            // Away from the app first, so that the page's own connection does not count.
+            const address = page.url();
+            await page.goto('about:blank');
+            for (let place = 0; place < 10; place++) {
+              const holder = io(origin, { transports: ['websocket'], extraHeaders: { Cookie: cookie, Origin: origin }, reconnection: false, forceNew: true });
+              await once(holder as never, 'connect');
+              holders.push(holder);
+            }
+            await page.goto(address);
+            await page.waitForLoadState('networkidle');
+            await page.evaluate((id) => { document.documentElement.dataset.skin = id; }, skin);
             continue;
           }
           if (name === '!no-answer') {

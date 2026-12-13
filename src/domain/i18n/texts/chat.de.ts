@@ -7,6 +7,7 @@ export const chat = {
     disconnected: 'Getrennt – neuer Versuch …',
     signedOut: 'Abgemeldet – bitte neu anmelden',
     signIn: 'Anmelden',
+    limited: 'Zu viele Tabs – nicht verbunden',
   },
   sidebar: {
     chats: 'Chats',
@@ -45,6 +46,7 @@ export const chat = {
   },
   composer: {
     offline: 'Keine Verbindung. Senden ist gerade nicht möglich.',
+    limited: 'Zu viele Leetnet-Tabs sind offen. Schließe einen und kehre zu diesem zurück, um zu senden.',
     signedOut: 'Du bist abgemeldet. Melde dich neu an, um zu senden.',
     label: (name: string) => `Nachricht an ${name}`,
     send: 'Senden',

@@ -75,7 +75,8 @@
   margin: 0;
 }
 
-.chat-connection[data-status='disconnected'] {
+.chat-connection[data-status='disconnected'],
+.chat-connection[data-status='limited'] {
   color: var(--warning);
 }
 
