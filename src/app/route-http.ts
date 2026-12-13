@@ -1,4 +1,5 @@
-// The shared frame of the route handlers: own origin, a signed-in account and one shape for failures.
+// The shared frame of the route handlers: own origin, a signed-in account, administration under /admin/api/ and one
+// shape for failures.
 // A route returns `failure(...)`; this module turns it into JSON for the UI's requests or, for a form
 // that was sent without JavaScript, into a redirect back to the page with a message.
 import type { NextRequest } from 'next/server';
@@ -6,6 +7,7 @@ import { currentAccount, isSameOrigin, redirectAfterPost } from '@/app/auth-http
 import { requestLanguage } from '@/app/language-http';
 import type { FeatureKey, FeaturePartKey } from '@/domain/features';
 import { formFailureLocation } from '@/domain/form-failure';
+import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { textsFor, type Texts } from '@/domain/i18n/texts';
 import { loginLocation } from '@/domain/return-path';
 import { isFeatureEnabled, isPartEnabled } from '@/server/features';
@@ -65,10 +67,19 @@ async function handleSignedIn(
       : answer({ error: texts.common.signInRequired }, 401);
   }
 
+  // Decided here, before the handler reads anything: without the right nobody learns whether the input or the id
+  // was valid. The use cases check the right again.
+  const refused = request.nextUrl.pathname.startsWith('/admin/api/')
+    && !canPerformGlobalAction(account, adminDashboardAction);
+
   let result: Response | Failure;
   try {
-    const off = (feature && !await isFeatureEnabled(feature)) || (part && !await isPartEnabled(part));
-    result = off ? failure(403, texts.features.offMessage, 'feature-off') : await work(account, texts);
+    if (refused) {
+      result = failure(403, texts.admin.forbidden);
+    } else {
+      const off = (feature && !await isFeatureEnabled(feature)) || (part && !await isPartEnabled(part));
+      result = off ? failure(403, texts.features.offMessage, 'feature-off') : await work(account, texts);
+    }
   } catch (error) {
     console.error(log, error);
     result = failure(500, (typeof failed === 'function' ? failed(texts) : failed) ?? texts.common.changeFailed);
