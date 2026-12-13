@@ -56,6 +56,8 @@ services:
   web:
     image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:dev}}
     restart: unless-stopped
+    # An upper bound, so that one process cannot take the memory of the host (docs/operations.md).
+    mem_limit: ${LEETNET_WEB_MEMORY_LIMIT:-1g}
     environment:
       LEETNET_DB_HOST: db
       LEETNET_DB_PORT: "5432"

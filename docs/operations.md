@@ -102,6 +102,7 @@ Betriebsvariablen heißen `LEETNET_*`. Installationen von vor der Umbenennung d�
 
 | Konfiguration | Bedeutung |
 | --- | --- |
+| `LEETNET_WEB_MEMORY_LIMIT` | Nur Compose: Speicherlimit des Dienstes `web`, standardmäßig `1g`. Unter Last liegt der Prozess laut Leistungsbudget unter 600 MB ([performance.md](performance.md)). Bei Überschreitung beendet Docker ihn, und `restart: unless-stopped` startet ihn neu. |
 | `LEETNET_FILES_DIR` | Speicherverzeichnis, erforderlich. In Compose fest `/var/lib/leetnet/files`. |
 | `LEETNET_FILES_SOURCE` | Nur Compose: Volume-Name oder Pfad für das Speicherverzeichnis, standardmäßig `files_data`. |
 | `LEETNET_FILES_RESERVE_MB` | Speicher, den Uploads frei lassen müssen, in MiB, standardmäßig `1024`. |
@@ -118,7 +119,7 @@ Betriebsvariablen heißen `LEETNET_*`. Installationen von vor der Umbenennung d�
 
 Ein vorgeschalteter Proxy muss WebSockets und den `Host`-Header durchreichen und bei TLS `X-Forwarded-Proto` setzen. Für die Anmeldesperre zählt die Adresse der TCP-Verbindung ([Missbrauchsschutz](architecture.md#missbrauchsschutz-und-sicherheitsheader)).
 
-Ein vorgeschalteter Proxy braucht nur eine Grenze für Anfragen oberhalb der Abschnittsgröße (bei nginx etwa `client_max_body_size 20m`), keine lange Zeitgrenze. Antworten sollte er nicht zwischenspeichern.
+Leetnet begrenzt die Größe von Anfragen selbst ([Missbrauchsschutz](architecture.md#missbrauchsschutz-und-sicherheitsheader)). Ein vorgeschalteter Proxy braucht nur eine Grenze für Anfragen oberhalb der Abschnittsgröße (bei nginx etwa `client_max_body_size 20m`), keine lange Zeitgrenze. Antworten sollte er nicht zwischenspeichern.
 
 ## Sicherung und Wiederherstellung
 
