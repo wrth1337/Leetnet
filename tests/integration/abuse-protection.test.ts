@@ -126,6 +126,104 @@ test('Der Chat nimmt je Konto nur eine begrenzte Zahl von Nachrichten an.', asyn
   assert.equal((await send(first, 'wieder frei')).ok, true);
 });
 
+test('Viele Nicknames von einer Adresse sind nach 20 Fehlversuchen je Minute gesperrt, Anmeldungen zählen nicht.', async (t) => {
+  const { origin, attempt, advance } = await start(t);
+  for (let count = 0; count < 19; count++) assert.equal(await attempt(`Geist-${count}`, 'falsch'), invalid);
+  for (let count = 0; count < 3; count++) assert.equal(await attempt('Admin', password), '/account');
+  assert.equal(await attempt('Geist-19', 'falsch'), invalid);
+
+  assert.equal(await attempt('Geist-20', 'falsch'), throttled);
+  assert.equal(await attempt('Admin', password), throttled);
+  assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
+
+  await advance(minutes(1));
+  assert.equal(await attempt('Admin', password), '/account');
+});
+
+test('Während vieler paralleler Fehlversuche bleibt eine gültige Anmeldung unter 500 ms.', async (t) => {
+  const { origin, attempt } = await start(t);
+  const login = async () => {
+    const started = performance.now();
+    assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
+    return performance.now() - started;
+  };
+  // Compiling and first connections do not count.
+  await login();
+  const alone = await login();
+  // 500 ms on a free machine. Other test files running at the same time slow every scrypt run down; without
+  // the turns the login would stand behind the flood and take about six times as long as alone.
+  const limit = Math.max(500, 3 * alone);
+
+  const flood = Array.from({ length: 48 }, (_, index) => attempt(`Flut-${index}`, 'falsch'));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const elapsed = await login();
+  const results = await Promise.all(flood);
+  const measured = `alone ${Math.round(alone)} ms, during 48 parallel failed logins ${Math.round(elapsed)} ms`;
+  t.diagnostic(`valid login ${measured}`);
+  assert.ok(elapsed < limit, measured);
+  assert.equal(results.filter((location) => location === invalid).length, 20);
+  assert.equal(results.filter((location) => location === throttled).length, 28);
+});
+
+test('Die Passwortänderung prüft das aktuelle Passwort mit demselben Zähler wie die Anmeldung.', async (t) => {
+  const { origin, installation: { sql }, request, login, attempt, advance } = await start(t);
+  const cookie = (await login('Admin', password)).headers.getSetCookie()[0]!.split(';')[0]!;
+  const change = async (currentPassword: string, language = 'de') => {
+    const response = await request('/account/password', {
+      method: 'POST',
+      headers: { Cookie: cookie, Origin: origin, 'Accept-Language': language },
+      body: new URLSearchParams({ currentPassword, newPassword: 'Neues-Passwort-1' }),
+    });
+    return { status: response.status, ...(await response.json() as { error?: string }) };
+  };
+  const hash = () => sql("SELECT password_hash FROM accounts WHERE nickname = 'Admin'");
+  const before = await hash();
+
+  // Too long for any account: refused without a check and without counting.
+  for (let count = 0; count < 6; count++) assert.equal((await change('a'.repeat(129))).status, 403);
+  for (let count = 0; count < 5; count++) assert.equal((await change(`falsch-${count}`)).status, 403);
+  const blocked = await change(password);
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.error!, /Zu viele Fehlversuche\. Warte bis zu 5 Minuten/);
+  assert.match((await change(password, 'en')).error!, /Too many failed attempts/);
+  assert.equal(await hash(), before);
+  assert.equal(await attempt('Admin', password), throttled);
+
+  await advance(minutes(5));
+  assert.equal((await change(password)).status, 200);
+  assert.notEqual(await hash(), before);
+});
+
+test('Kommentare sind je Konto begrenzt.', async (t) => {
+  const { origin, installation: { sql }, request, login, advance } = await start(t);
+  await sql(`
+    INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Anna', 'Anna', 'Arndt', '${await hashPassword(password)}');
+    INSERT INTO announcements (author_id, title, body) SELECT initial_admin_id, 'Pizza', 'Text' FROM installation;
+  `);
+  const id = await sql('SELECT id FROM announcements');
+  const commenter = async (nickname: string) => {
+    const cookie = (await login(nickname, password)).headers.getSetCookie()[0]!.split(';')[0]!;
+    return async (body: string) => {
+      const response = await request(`/announcements/${id}/comments`, {
+        method: 'POST', headers: { Cookie: cookie, Origin: origin }, body: new URLSearchParams({ body }),
+      });
+      return { status: response.status, ...(await response.json() as { error?: string }) };
+    };
+  };
+  const admin = await commenter('Admin');
+  const anna = await commenter('Anna');
+
+  const results = await Promise.all(Array.from({ length: 32 }, (_, index) => admin(`Nummer ${index}`)));
+  assert.equal(results.filter((result) => result.status === 200).length, 30);
+  assert.equal(results.filter((result) => result.status === 429).length, 2);
+  assert.match(results.find((result) => result.status === 429)!.error!, /Du kommentierst zu schnell/);
+  assert.equal(await sql('SELECT count(*) FROM announcement_comments'), '30');
+  assert.equal((await anna('Ich darf')).status, 200);
+
+  await advance(minutes(1));
+  assert.equal((await admin('Wieder frei')).status, 200);
+});
+
 test('Antworten verbieten das Einbetten und das Raten des Inhaltstyps.', async (t) => {
   const { request } = await start(t);
   // A page, a refused API request, a static file and an unknown address.

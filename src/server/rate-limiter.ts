@@ -25,13 +25,28 @@ function sweep(at: number) {
   }
 }
 
-// Counts one event under `name`; false if its limit is reached.
-export function takeSlot(name: string, rule: RateLimit): boolean {
+// Counts one event under every name, or under none if one of their limits is reached.
+export function takeSlots(slots: readonly (readonly [name: string, rule: RateLimit])[]): boolean {
   const at = now();
   sweep(at);
-  const events = admitEvent(state.counters.get(name)?.events ?? [], at, rule);
-  if (events) state.counters.set(name, { events, windowMs: rule.windowMs });
-  return events !== null;
+  const admitted: [string, Counter][] = [];
+  for (const [name, rule] of slots) {
+    const events = admitEvent(state.counters.get(name)?.events ?? [], at, rule);
+    if (!events) return false;
+    admitted.push([name, { events, windowMs: rule.windowMs }]);
+  }
+  for (const [name, counter] of admitted) state.counters.set(name, counter);
+  return true;
+}
+
+// Counts one event under `name`; false if its limit is reached.
+export const takeSlot = (name: string, rule: RateLimit) => takeSlots([[name, rule]]);
+
+// Takes back the latest event, for one that turned out not to count.
+export function releaseSlot(name: string) {
+  const events = state.counters.get(name)?.events;
+  events?.pop();
+  if (events?.length === 0) state.counters.delete(name);
 }
 
 export function resetSlots(name: string) {

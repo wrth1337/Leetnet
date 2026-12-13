@@ -2,8 +2,12 @@
 
 export type RateLimit = { limit: number; windowMs: number };
 
-// Per account and client address. A successful login resets the count.
+// Failed password checks per account and client address. A successful one resets the count.
 export const failedLoginLimit: RateLimit = { limit: 5, windowMs: 5 * 60 * 1000 };
+// Failed password checks per client address, over all nicknames. Successful ones do not count.
+export const failedAddressLimit: RateLimit = { limit: 20, windowMs: 60 * 1000 };
+// Per account, over all announcements.
+export const commentLimit: RateLimit = { limit: 30, windowMs: 60 * 1000 };
 // Per account, over all its connections and chats.
 export const chatSendLimit: RateLimit = { limit: 20, windowMs: 10 * 1000 };
 

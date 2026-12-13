@@ -58,6 +58,7 @@ export const account: typeof source = {
     failedRetry: 'The password could not be saved. Try again.',
     invalid: (minimum, maximum) => `The new password needs ${minimum} to ${maximum} characters.`,
     wrongPassword: 'The current password is wrong.',
+    throttled: (minutes) => `Too many failed attempts. Wait up to ${minutes} minutes, then try again.`,
   },
   session: {
     title: 'Session',

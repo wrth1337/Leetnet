@@ -2,8 +2,10 @@ import 'server-only';
 import { acceptsComments, canDeleteComment, normalizeComment } from '@/domain/comments';
 import type { GroupViewer } from '@/domain/audience';
 import { isEntityId } from '@/domain/entity-id';
+import { commentLimit } from '@/domain/rate-limit';
 import { visibleAnnouncementSql } from './announcement-access';
 import { getDatabasePool, inTransaction } from './database';
+import { takeSlot } from './rate-limiter';
 
 type Actor = NonNullable<Parameters<typeof canDeleteComment>[0]> & GroupViewer;
 
@@ -24,7 +26,7 @@ export async function listComments(announcementId: string): Promise<Comment[]> {
 
 export async function addComment(
   account: Actor, announcementId: string, input: unknown,
-): Promise<'not-found' | 'withdrawn' | 'invalid' | { id: string }> {
+): Promise<'not-found' | 'withdrawn' | 'invalid' | 'rate-limited' | { id: string }> {
   if (!isEntityId(announcementId)) return 'not-found';
   const body = normalizeComment(input);
   return inTransaction(async (client) => {
@@ -37,6 +39,7 @@ export async function addComment(
     if (!announcement) return 'not-found';
     if (!acceptsComments(announcement)) return 'withdrawn';
     if (body === null) return 'invalid';
+    if (!takeSlot(`comment:${account.id}`, commentLimit)) return 'rate-limited';
     const { rows: [comment] } = await client.query<{ id: string }>(
       'INSERT INTO announcement_comments (announcement_id, author_id, body) VALUES ($1, $2, $3) RETURNING id::text AS id',
       [announcementId, account.id, body],

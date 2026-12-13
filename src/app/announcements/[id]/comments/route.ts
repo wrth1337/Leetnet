@@ -18,6 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result === 'not-found') return failure(404, texts.content.announcements.server.notFound);
     if (result === 'withdrawn') return failure(409, texts.content.comments.server.withdrawn);
     if (result === 'invalid') return failure(422, texts.content.comments.server.invalid(maximumCommentLength));
+    if (result === 'rate-limited') return failure(429, texts.content.comments.server.rateLimited, 'rate-limited');
     return answer(result);
   });
 }

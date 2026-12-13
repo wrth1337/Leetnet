@@ -2,9 +2,10 @@ import 'server-only';
 import type { PoolClient } from 'pg';
 import { isLanguage, type Language } from '@/domain/i18n/languages';
 import { isSkinId, type SkinId } from '@/domain/skins';
-import { isAcceptablePassword, normalizeNickname } from '@/domain/credentials';
+import { isAcceptablePassword, maximumPasswordLength, normalizeNickname } from '@/domain/credentials';
 import { getDatabasePool } from '../database';
-import { hashPassword, verifyPassword } from './password';
+import { hashPassword } from './password';
+import { checkPassword } from './password-check';
 import { endOtherSessions } from './connections';
 import { readTokenHash } from './sessions';
 
@@ -83,17 +84,22 @@ export async function changePassword(
   sessionToken: string | undefined,
   currentPassword: unknown,
   newPassword: unknown,
-): Promise<'invalid' | 'wrong-password' | 'changed'> {
+  address: string,
+): Promise<'invalid' | 'wrong-password' | 'throttled' | 'busy' | 'changed'> {
   if (typeof currentPassword !== 'string' || !isAcceptablePassword(newPassword)) return 'invalid';
   const keepHash = readTokenHash(sessionToken);
   if (!keepHash) return 'invalid';
+  // No account has a longer password, and scrypt would still work through all of it.
+  if (currentPassword.length > maximumPasswordLength) return 'wrong-password';
 
   const { rows: [account] } = await getDatabasePool().query<{ password_hash: string }>(
     "SELECT password_hash FROM accounts WHERE id = $1 AND status = 'active'",
     [accountId],
   );
-  const valid = account && await verifyPassword(currentPassword, account.password_hash);
-  if (!account || !valid) return 'wrong-password';
+  if (!account) return 'wrong-password';
+  // The same counters as the login: a session must not allow more guesses than the sign-in page does.
+  const check = await checkPassword({ address, accountKey: accountId, password: currentPassword, storedHash: account.password_hash });
+  if (check !== 'valid') return check === 'invalid' ? 'wrong-password' : check;
 
   const newHash = await hashPassword(newPassword);
   const client = await getDatabasePool().connect();

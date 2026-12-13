@@ -56,6 +56,7 @@ export const account = {
     failedRetry: 'Das Passwort konnte nicht gespeichert werden. Versuche es erneut.',
     invalid: (minimum: number, maximum: number) => `Das neue Passwort braucht ${minimum} bis ${maximum} Zeichen.`,
     wrongPassword: 'Das aktuelle Passwort stimmt nicht.',
+    throttled: (minutes: number) => `Zu viele Fehlversuche. Warte bis zu ${minutes} Minuten und versuche es dann erneut.`,
   },
   session: {
     title: 'Sitzung',

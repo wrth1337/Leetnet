@@ -71,6 +71,7 @@ export const content = {
       gone: 'Diesen Kommentar gibt es nicht mehr. Lade die Seite neu.',
       withdrawn: 'Die Ankündigung wurde zurückgenommen und nimmt keine Kommentare mehr an.',
       invalid: (maximum: number) => `Gib einen Kommentar mit 1 bis ${maximum} Zeichen ein.`,
+      rateLimited: 'Du kommentierst zu schnell. Warte kurz und versuche es erneut.',
     },
   },
   editor: {

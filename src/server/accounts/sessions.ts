@@ -5,11 +5,9 @@ import { getDatabasePool, utcTimestamp } from '../database';
 import { selectGroupsWithGrants, type GroupWithGrants } from '../groups';
 import { maximumPasswordLength } from '@/domain/credentials';
 import type { Language } from '@/domain/i18n/languages';
-import { failedLoginLimit } from '@/domain/rate-limit';
 import { resolveSkin, type SkinId } from '@/domain/skins';
-import { resetSlots, takeSlot } from '../rate-limiter';
 import { endSession } from './connections';
-import { verifyPassword } from './password';
+import { checkPassword } from './password-check';
 
 export const sessionCookieName = 'leetnet_session';
 // Sliding expiry: a session ends this long after its last use. Uses renew it at most once per interval.
@@ -48,7 +46,7 @@ export function readTokenHash(token: string | undefined): Buffer | null {
 // Unknown nicknames go through the same password derivation.
 const dummyHash = `scrypt-v1$${'0'.repeat(32)}$${'0'.repeat(64)}`;
 
-export type SignIn = 'invalid' | 'throttled' | { token: string; accountId: string };
+export type SignIn = 'invalid' | 'throttled' | 'busy' | { token: string; accountId: string };
 
 export async function signIn(nickname: string, password: string, address: string): Promise<SignIn> {
   // No account has a longer password, and scrypt would still work through all of it.
@@ -59,12 +57,14 @@ export async function signIn(nickname: string, password: string, address: string
   );
   // The account's id, because PostgreSQL accepts many spellings of one nickname. Unknown names are limited
   // too, so that a block does not tell whether the account exists.
-  const attempts = `login:${address}:${account ? account.id : `name:${nickname.slice(0, 64).toLowerCase()}`}`;
-  // Counted before the password is checked, so parallel attempts cannot get past the limit.
-  if (!takeSlot(attempts, failedLoginLimit)) return 'throttled';
-  const validPassword = await verifyPassword(password, account?.password_hash ?? dummyHash);
-  if (!account || !validPassword) return 'invalid';
-  resetSlots(attempts);
+  const check = await checkPassword({
+    address,
+    accountKey: account ? account.id : `name:${nickname.slice(0, 64).toLowerCase()}`,
+    password,
+    storedHash: account?.password_hash ?? dummyHash,
+  });
+  if (check === 'throttled' || check === 'busy') return check;
+  if (!account || check !== 'valid') return 'invalid';
 
   const token = randomBytes(32).toString('base64url');
   const { rowCount } = await getDatabasePool().query(

@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
     const result = await signIn(nickname, password, request.headers.get(clientAddressHeader) ?? '');
     if (result === 'invalid') return redirectAfterPost(loginLocation('invalid-credentials', next));
     if (result === 'throttled') return redirectAfterPost(loginLocation('throttled', next));
+    if (result === 'busy') return redirectAfterPost(loginLocation('unavailable', next));
 
     const response = redirectAfterPost(next ?? '/account');
     setSessionCookie(response, request, result.token);

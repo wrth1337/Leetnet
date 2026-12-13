@@ -72,6 +72,7 @@ export const content: typeof source = {
       gone: 'This comment no longer exists. Reload the page.',
       withdrawn: 'The announcement was withdrawn and no longer accepts comments.',
       invalid: (maximum) => `Enter a comment of 1 to ${maximum} characters.`,
+      rateLimited: "You're commenting too fast. Wait a moment, then try again.",
     },
   },
   editor: {
