@@ -6,14 +6,18 @@ const trailingPunctuation = /[.,;:!?…'‘’‚“”„«»‹›]$/;
 const openingBrackets: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
 // A closing bracket belongs to the address only if the address opened it.
+// The brackets are counted once, so a long tail of them is trimmed in one pass.
 function trimAddress(address: string): string {
-  for (;;) {
-    const last = address.slice(-1);
-    const opening = openingBrackets[last];
-    const unmatched = opening !== undefined && address.split(last).length > address.split(opening).length;
-    if (!unmatched && !trailingPunctuation.test(address)) return address;
-    address = address.slice(0, -1);
+  const unmatched = new Map(Object.entries(openingBrackets).map(([closing, opening]) =>
+    [closing, address.split(closing).length - address.split(opening).length]));
+  let end = address.length;
+  for (; end > 0; end -= 1) {
+    const last = address[end - 1]!;
+    const surplus = unmatched.get(last) ?? 0;
+    if (surplus > 0) unmatched.set(last, surplus - 1);
+    else if (!trailingPunctuation.test(last)) break;
   }
+  return address.slice(0, end);
 }
 
 // Only http and https become links; everything else stays plain text.

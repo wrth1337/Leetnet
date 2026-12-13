@@ -24,17 +24,34 @@ function isSafeLink(href: string): boolean {
 }
 
 const fence = /^```/;
-const heading = /^(#{1,6})[ \t]+(.+?)[ \t]*$/;
-const bullet = /^[-*+][ \t]+(.*)$/;
-const numbered = /^\d{1,9}[.)][ \t]+(.*)$/;
+// Every pattern here and below must stay linear: bodies are long and parsed on each read.
+// No two neighbouring parts of a pattern may match the same spaces, or a failed match backtracks over them.
+const heading = /^(#{1,6})[ \t](.+)$/;
+const bullet = /^[-*+][ \t]+(?![ \t])(.*)$/;
+const numbered = /^\d{1,9}[.)][ \t]+(?![ \t])(.*)$/;
+
+const isBlank = (character: string | undefined) => character === ' ' || character === '\t';
+
+// The text of a heading without the spaces around it. Of a heading that is only spaces, the last one stays.
+function headingText(rest: string): string {
+  let start = 0;
+  let end = rest.length;
+  while (start < end - 1 && isBlank(rest[start])) start += 1;
+  while (end > start + 1 && isBlank(rest[end - 1])) end -= 1;
+  return rest.slice(start, end);
+}
 
 function startsBlock(line: string): boolean {
   return fence.test(line) || heading.test(line) || bullet.test(line) || numbered.test(line);
 }
 
 export function parseMarkdown(source: string): Block[] {
+  return Array.from(parseBlocks(source));
+}
+
+// The blocks one by one, so a caller that needs only the beginning can stop early.
+export function* parseBlocks(source: string): Generator<Block> {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
-  const blocks: Block[] = [];
   let index = 0;
 
   while (index < lines.length) {
@@ -46,13 +63,13 @@ export function parseMarkdown(source: string): Block[] {
       index += 1;
       while (index < lines.length && !fence.test(lines[index]!)) { code.push(lines[index]!); index += 1; }
       index += 1; // closing fence; an unclosed fence runs to the end
-      blocks.push({ type: 'codeBlock', text: code.join('\n') });
+      yield { type: 'codeBlock', text: code.join('\n') };
       continue;
     }
 
     const headingMatch = heading.exec(line);
     if (headingMatch) {
-      blocks.push({ type: 'heading', level: headingMatch[1]!.length as 1 | 2 | 3 | 4 | 5 | 6, children: parseInline(headingMatch[2]!) });
+      yield { type: 'heading', level: headingMatch[1]!.length as 1 | 2 | 3 | 4 | 5 | 6, children: parseInline(headingText(headingMatch[2]!)) };
       index += 1;
       continue;
     }
@@ -68,7 +85,7 @@ export function parseMarkdown(source: string): Block[] {
         if (/^[ \t]+\S/.test(lines[index]!)) { items[items.length - 1] += ` ${lines[index]!.trim()}`; index += 1; continue; }
         break;
       }
-      blocks.push({ type: 'list', ordered, items: items.map((item) => parseInline(item)) });
+      yield { type: 'list', ordered, items: items.map((item) => parseInline(item)) };
       continue;
     }
 
@@ -77,9 +94,21 @@ export function parseMarkdown(source: string): Block[] {
       paragraph.push(lines[index]!.trim());
       index += 1;
     }
-    blocks.push({ type: 'paragraph', children: parseInline(paragraph.join('\n')) });
+    yield { type: 'paragraph', children: parseInline(paragraph.join('\n')) };
   }
-  return blocks;
+}
+
+// Finds the first match at or after `from`, or the end of the text. `from` must never decrease between calls,
+// so all calls together read the text only once.
+function finder(text: string, pattern: RegExp): (from: number) => number {
+  let found = -1;
+  return (from) => {
+    if (found < from) {
+      pattern.lastIndex = from;
+      found = pattern.exec(text)?.index ?? text.length;
+    }
+    return found;
+  };
 }
 
 // A line break inside a paragraph stays a line break, so pages typed as plain text keep their shape.
@@ -94,6 +123,16 @@ function parseInline(text: string, autolink = true): Inline[] {
         : { type: 'text', text: segment.text });
     }
     literal = '';
+  };
+  const labelEnd = finder(text, /[\]\n]/g);
+  const targetEnd = finder(text, /[)\s]/g);
+  // `[label](target)` starting at `start`: the label ends at the first `]`, the target at the first `)`.
+  const linkAt = (start: number) => {
+    const close = labelEnd(start + 1);
+    if (close === start + 1 || text[close] !== ']' || text[close + 1] !== '(') return null;
+    const end = targetEnd(close + 2);
+    if (end === close + 2 || text[end] !== ')') return null;
+    return { label: text.slice(start + 1, close), href: text.slice(close + 2, end), next: end + 1 };
   };
   let index = 0;
 
@@ -121,12 +160,12 @@ function parseInline(text: string, autolink = true): Inline[] {
     }
 
     if (character === '[') {
-      const match = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(text.slice(index));
-      if (match && isSafeLink(match[2]!)) {
+      const link = linkAt(index);
+      if (link && isSafeLink(link.href)) {
         flush();
         // The label never contains a second link.
-        result.push({ type: 'link', href: match[2]!, children: parseInline(match[1]!, false) });
-        index += match[0].length;
+        result.push({ type: 'link', href: link.href, children: parseInline(link.label, false) });
+        index = link.next;
         continue;
       }
     }

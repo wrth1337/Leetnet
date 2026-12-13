@@ -1,6 +1,7 @@
 // The preview text of a page or announcement: what its Markdown says, as plain text, shortened between words.
-// The whole text is parsed before it is shortened, so no formatting syntax can be cut in half.
-import { parseMarkdown, type Block, type Inline } from './markdown';
+// Whole blocks are parsed before the text is shortened, so no formatting syntax can be cut in half.
+// Parsing stops after the block that fills the preview.
+import { parseBlocks, type Block, type Inline } from './markdown';
 import { characterCount } from './text';
 
 export const excerptLength = 200;
@@ -29,7 +30,11 @@ function blockText(block: Block): string {
 
 // At most `maximumLength` characters of the text, followed by "…" if anything was left out.
 export function excerptOf(source: string, maximumLength = excerptLength): string {
-  const text = parseMarkdown(source).map(blockText).join(' ').replace(/\s+/g, ' ').trim();
+  let text = '';
+  for (const block of parseBlocks(source)) {
+    text = `${text} ${blockText(block)}`.replace(/\s+/g, ' ').trim();
+    if (characterCount(text) > maximumLength) break;
+  }
   if (characterCount(text) <= maximumLength) return text;
 
   const characters = Array.from(text);
