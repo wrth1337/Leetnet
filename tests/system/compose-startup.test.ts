@@ -69,20 +69,20 @@ test('Vorbereitete Images starten isoliert und erhalten Konto, Mitgliedschaft un
   const cookie = await login();
   const changed = await fetch(`${origin}/admin/api/party-name`, {
     method: 'POST', headers: { Origin: origin, Cookie: cookie },
-    body: new URLSearchParams({ partyName: 'Northcon' }), redirect: 'manual',
+    body: new URLSearchParams({ partyName: 'ColdOak LAN' }), redirect: 'manual',
   });
   assert.equal(changed.status, 303);
   assert.equal(changed.headers.get('location'), '/admin/settings?party=saved#party-settings');
   const installationState = () => installation.sql("SELECT a.id || ':' || g.id || ':' || i.party_name FROM installation i JOIN accounts a ON a.id = i.initial_admin_id JOIN groups g ON g.id = i.participant_group_id JOIN group_memberships m ON m.account_id = a.id AND m.group_id = g.id WHERE a.nickname = 'Admin' AND g.name = 'Teilnehmer'");
   const state = await installationState();
-  assert.match(state, /^\d+:\d+:Northcon$/);
+  assert.match(state, /^\d+:\d+:ColdOak LAN$/);
 
   await installation.compose(['down', '--remove-orphans']);
   origin = await installation.startWeb();
   const afterRestart = await installationState();
   assert.equal(afterRestart, state);
   const homepage = await fetch(origin);
-  assert.match(await homepage.text(), /<title>Northcon<\/title>/);
+  assert.match(await homepage.text(), /<title>ColdOak LAN<\/title>/);
   const newCookie = await login();
   const account = await fetch(`${origin}/account`, { headers: { Cookie: newCookie } });
   assert.equal(account.status, 200);

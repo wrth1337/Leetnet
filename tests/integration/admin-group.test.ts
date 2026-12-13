@@ -53,7 +53,7 @@ test('Die Gruppe „Admin“ ist die einzige Quelle für Admin-Status; der einge
   assert.equal((await dashboard(orga)).status, 200);
   // Admins hold every global right without any grant to their groups.
   assert.equal(await installation.sql("SELECT count(*) FROM group_grants gg JOIN group_memberships m USING (group_id) JOIN accounts a ON a.id = m.account_id WHERE a.nickname = 'Orga'"), '0');
-  assert.equal((await post('/admin/api/party-name', orga, { partyName: 'Northcon' })).status, 303);
+  assert.equal((await post('/admin/api/party-name', orga, { partyName: 'ColdOak LAN' })).status, 303);
 
   // Leaving the admin group takes effect for the same session.
   assert.equal((await changeAdminGroup(admin, { intent: 'remove-member', accountId: orgaId })).status, 200);

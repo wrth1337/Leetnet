@@ -42,7 +42,7 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
   await Promise.all([firstPage.waitForURL('**/account'), firstPage.getByLabel('Passwort').press('Enter')]);
   assert.match(await firstPage.locator('main').innerText(), /Teilnehmer/);
   await Promise.all([firstPage.waitForURL('**/admin/settings'), openAdminArea(firstPage)]);
-  await firstPage.getByLabel('LAN-Name').fill('Northcon');
+  await firstPage.getByLabel('LAN-Name').fill('ColdOak LAN');
   await firstPage.getByRole('button', { name: 'Speichern', exact: true }).press('Enter');
   await firstPage.getByRole('status').waitFor();
 
@@ -55,9 +55,9 @@ test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Bro
   t.after(() => secondBrowser.close());
   const secondPage = await freshPage(secondBrowser, origin);
   await secondPage.goto(origin, { waitUntil: 'networkidle' });
-  await secondPage.waitForFunction(() => document.title === 'Northcon');
+  await secondPage.waitForFunction(() => document.title === 'ColdOak LAN');
   await secondPage.evaluate(() => document.fonts.ready);
-  assert.equal(await secondPage.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+  assert.equal(await secondPage.getByRole('link', { name: 'ColdOak LAN – zur Startseite' }).count(), 1);
   assert.equal(await secondPage.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(17, 17, 27)');
   assert.equal(await secondPage.evaluate(() => document.fonts.check('18px Inter')), true);
   assert.ok(assets.some((asset) => asset.url.includes('/_next/static/') && asset.url.includes('.css') && asset.status === 200));

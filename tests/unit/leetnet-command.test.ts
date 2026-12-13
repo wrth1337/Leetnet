@@ -105,7 +105,7 @@ test('An installation writes a private .env, never shows the password and is not
   const link = join(base, 'link');
   const result = run(['install', '--link'], {
     LEETNET_ADMIN_PASSWORD: password, LEETNET_WEB_PORT: '8080', LEETNET_FILES_SOURCE: files,
-    LEETNET_PARTY_NAME: 'Northcon', LEETNET_LINK_PATH: link,
+    LEETNET_PARTY_NAME: 'ColdOak LAN', LEETNET_LINK_PATH: link,
   });
   assert.equal(result.status, 0, result.out);
   assert.match(result.out, /http:\/\/[^ ]+:8080/);
@@ -118,7 +118,7 @@ test('An installation writes a private .env, never shows the password and is not
   assert.ok(existsSync(files));
   for (const text of [settings, result.out, readFileSync(log, 'utf8')]) {
     assert.ok(!text.includes(password));
-    assert.ok(!text.includes('Northcon'));
+    assert.ok(!text.includes('ColdOak LAN'));
   }
   assert.equal(existsSync(join(folder, '.env.pending')), false);
   assert.equal(readlinkSync(link), join(folder, 'leetnet'));
@@ -134,7 +134,7 @@ test('At a terminal, install asks again after a wrong answer and offers defaults
   const link = join(base, 'link');
   const result = atTerminal('install', [
     'kurz', password, 'anders-Passwort', password, password,
-    'Northcon', 'abc', '', '', 'n',
+    'ColdOak LAN', 'abc', '', '', 'n',
   ], { LEETNET_LINK_PATH: link });
   assert.equal(result.status, 0, result.out);
   assert.match(result.out, /must have 8 to 128 characters/);

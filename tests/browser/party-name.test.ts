@@ -42,30 +42,30 @@ test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.
 
   await page.getByLabel('LAN-Name').focus();
   await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.type('Northcon');
+  await page.keyboard.type('ColdOak LAN');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await page.getByRole('status').waitFor();
   assert.match(await page.getByRole('status').innerText(), /gespeichert/);
-  await page.waitForFunction(() => document.title === 'Einstellungen – Northcon');
-  assert.equal(await page.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+  await page.waitForFunction(() => document.title === 'Einstellungen – ColdOak LAN');
+  assert.equal(await page.getByRole('link', { name: 'ColdOak LAN – zur Startseite' }).count(), 1);
 
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
-  await page.waitForFunction(() => document.title === 'Mein Konto – Northcon');
-  assert.equal(await page.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
+  await page.waitForFunction(() => document.title === 'Mein Konto – ColdOak LAN');
+  assert.equal(await page.getByRole('link', { name: 'ColdOak LAN – zur Startseite' }).count(), 1);
 
   await page.goto(origin);
-  await page.waitForFunction(() => document.title === 'Northcon');
-  assert.equal(await page.getByRole('heading', { level: 1, name: 'Northcon' }).count(), 1);
+  await page.waitForFunction(() => document.title === 'ColdOak LAN');
+  assert.equal(await page.getByRole('heading', { level: 1, name: 'ColdOak LAN' }).count(), 1);
   assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
 
   const secondBrowser = await launchChromium({ executablePath });
   t.after(() => secondBrowser.close());
   const secondPage = await secondBrowser.newPage();
   await secondPage.goto(origin);
-  await secondPage.waitForFunction(() => document.title === 'Northcon');
-  assert.equal(await secondPage.getByRole('link', { name: 'Northcon – zur Startseite' }).count(), 1);
-  assert.match(await secondPage.locator('main').innerText(), /Northcon bringt alles zusammen/);
+  await secondPage.waitForFunction(() => document.title === 'ColdOak LAN');
+  assert.equal(await secondPage.getByRole('link', { name: 'ColdOak LAN – zur Startseite' }).count(), 1);
+  assert.match(await secondPage.locator('main').innerText(), /ColdOak LAN bringt alles zusammen/);
   assert.equal((await secondPage.locator('footer').innerText()).trim(), 'Powered by Leetnet');
   assert.equal(await secondPage.getByLabel('Nickname').count(), 1);
 });

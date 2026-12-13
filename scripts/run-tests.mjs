@@ -11,9 +11,11 @@ const suites = ['unit', 'integration', 'browser', 'system'];
 const [suite, ...requested] = process.argv.slice(2);
 // Not a suite: takes the pictures for the ui-review agent in the same environment; its arguments are views.
 const capture = suite === 'screenshots';
+// Nor this: takes the pictures of the documentation under docs/screenshots/.
+const documentation = suite === 'docs-screenshots';
 // Not a suite either: measures the app against a large database (see docs/performance.md).
 const measure = suite === 'perf' || suite === 'perf-load' || suite === 'check-perf';
-if (!capture && !measure && !suites.includes(suite)) {
+if (!capture && !documentation && !measure && !suites.includes(suite)) {
   error(`Usage: node scripts/run-tests.mjs <${suites.join('|')}> [test files...]`);
   process.exit(1);
 }
@@ -23,10 +25,10 @@ if (capture && requested.length === 0) {
 }
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const all = measure ? [] : globSync(`tests/${suite}/**/*.test.{ts,tsx,js,mjs,cjs}`, { cwd: root }).sort();
+const all = measure || documentation ? [] : globSync(`tests/${suite}/**/*.test.{ts,tsx,js,mjs,cjs}`, { cwd: root }).sort();
 const files = requested.length ? requested.map((file) => relative(root, resolve(file))) : all;
 const unknown = files.filter((file) => !all.includes(file));
-if (!capture && !measure && (files.length === 0 || unknown.length)) {
+if (!capture && !documentation && !measure && (files.length === 0 || unknown.length)) {
   error(unknown.length ? `Not a ${suite} test: ${unknown.join(', ')}` : `No ${suite} tests found.`);
   process.exit(1);
 }
@@ -74,11 +76,12 @@ try {
     if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId) };
   }
   if (capture) env = { ...env, LEETNET_UI_VIEWS: JSON.stringify(requested) };
-  const targets = capture ? ['tests/ui-review/capture.ts'] : measure ? [suite === 'perf-load' ? 'tests/perf/load.ts' : 'tests/perf/measure.ts'] : files;
+  const targets = capture ? ['tests/ui-review/capture.ts'] : documentation ? ['tests/docs-screenshots/capture.ts'] : measure ? [suite === 'perf-load' ? 'tests/perf/load.ts' : 'tests/perf/measure.ts'] : files;
   const test = () => run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
   if (suite === 'check-perf') await checkPerformance(test);
   else await test();
   if (capture) log('Screenshots and their list: .cache/ui-review/index.md');
+  if (documentation) log('Screenshots of the documentation: docs/screenshots/');
 } catch (failure) {
   // The test runner has already printed its own report.
   if (!interrupted() && !failure.message.includes(' --test ')) error(failure.message);

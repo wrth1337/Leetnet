@@ -37,10 +37,10 @@ for (const [count, label] of [[1, '1'], [9, '9'], [10, '9+'], [120, '9+']] as co
 }
 
 for (const [title, count, expected] of [
-  ['Chat – Northcon', 3, '(3) Chat – Northcon'],
-  ['(3) Chat – Northcon', 1, '(1) Chat – Northcon'],
-  ['(12) Northcon', 0, 'Northcon'],
-  ['Northcon', 0, 'Northcon'],
+  ['Chat – ColdOak LAN', 3, '(3) Chat – ColdOak LAN'],
+  ['(3) Chat – ColdOak LAN', 1, '(1) Chat – ColdOak LAN'],
+  ['(12) ColdOak LAN', 0, 'ColdOak LAN'],
+  ['ColdOak LAN', 0, 'ColdOak LAN'],
 ] as const) {
   test(`titleWithCount: „${title}“ mit ${count} ergibt „${expected}“.`, () =>
     assert.equal(titleWithCount(title, count), expected));

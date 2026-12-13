@@ -93,14 +93,14 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   await shell(`tar -xzf ${first} -C /opt`);
 
   const installed = await leetnet(['install', '--no-link'], {
-    LEETNET_ADMIN_PASSWORD: password, LEETNET_PARTY_NAME: 'Northcon', LEETNET_WEB_PORT: '8080', LEETNET_FILES_SOURCE: files,
+    LEETNET_ADMIN_PASSWORD: password, LEETNET_PARTY_NAME: 'ColdOak LAN', LEETNET_WEB_PORT: '8080', LEETNET_FILES_SOURCE: files,
   });
   assert.match(installed, /Leetnet läuft/);
   assert.ok(!installed.includes(password));
   const settings = await shell(`cat ${folder}/.env`);
   assert.ok(!settings.includes(password));
   assert.equal(await shell(`stat -c %a ${folder}/.env`), '600');
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
   await login();
   assert.equal(await compose(['ps', '--all', '-q', 'initialize']), '');
 
@@ -115,12 +115,12 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   const [backup] = await backups();
   assert.match(backup!, /^leetnet-9\.9\.0-\d{8}-\d{6}\.tar$/);
   assert.equal(await shell(`stat -c %a ${folder}/backups/${backup}`), '600');
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
 
   await sql("UPDATE installation SET party_name = 'Geändert'");
   await inWeb('echo changed > /var/lib/leetnet/files/marker && echo new > /var/lib/leetnet/files/later');
   await leetnet(['restore', `${folder}/backups/${backup}`, '--yes']);
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
   // The file added after the backup is gone; content/ and partial/ belong to the file storage.
   assert.equal(await inWeb('cat /var/lib/leetnet/files/marker; ls /var/lib/leetnet/files'), 'original\ncontent\nmarker\npartial');
   await login();
@@ -130,7 +130,7 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   await shell(`mkdir -p /tmp/broken/files && cd /tmp/broken && echo 9.9.0 > VERSION && echo 'not a dump' > database.dump &&
     tar -cf /tmp/broken.tar VERSION database.dump files`);
   await assert.rejects(leetnet(['restore', '/tmp/broken.tar', '--yes']), /vorherige Stand läuft wieder/);
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
   assert.equal(await inWeb('cat /var/lib/leetnet/files/marker'), 'original');
 
   // Without internet, only an archive can bring a new version.
@@ -139,7 +139,7 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   const updated = await leetnet(['update', second, '--yes']);
   assert.match(updated, /Aktualisiert auf 9\.9\.1/);
   assert.match(await leetnet(['status']), /Version: 9\.9\.1/);
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
   await login();
   assert.equal(await hash(), originalHash);
   assert.equal(await inWeb('cat /var/lib/leetnet/files/marker'), 'original');
@@ -149,5 +149,5 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   await leetnet(['stop']);
   await assert.rejects(page());
   await leetnet(['start']);
-  assert.equal(await title(), 'Northcon');
+  assert.equal(await title(), 'ColdOak LAN');
 });

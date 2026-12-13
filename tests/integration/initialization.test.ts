@@ -98,8 +98,8 @@ test('The first installation takes over the given LAN name and rejects an invali
   assert.equal(await installation.sql('SELECT count(*) FROM accounts'), '0');
   assert.equal(await installation.sql('SELECT count(*) FROM installation'), '0');
 
-  await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: '  Northcon  ' });
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: '  ColdOak LAN  ' });
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'ColdOak LAN');
   await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_PARTY_NAME: 'Anderer Name' });
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'ColdOak LAN');
 });

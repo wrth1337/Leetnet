@@ -38,18 +38,18 @@ test('Nur Admins können den LAN-Party-Namen über HTTP ändern.', async (t) => 
   assert.equal(invalid.headers.get('location'), '/admin/settings?party=invalid#party-settings');
   assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Leetnet');
 
-  const updated = await save(admin, '  Northcon  ');
+  const updated = await save(admin, '  ColdOak LAN  ');
   assert.equal(updated.status, 303);
   assert.equal(updated.headers.get('location'), '/admin/settings?party=saved#party-settings');
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'ColdOak LAN');
 
   // Admin status follows the admin group membership on every request of the same session.
   const gastAdmin = `(SELECT id FROM accounts WHERE nickname = 'Gast'), (SELECT admin_group_id FROM installation)`;
   await installation.sql(`INSERT INTO group_memberships (account_id, group_id) VALUES (${gastAdmin})`);
-  assert.equal((await save(participant, 'Northcon')).status, 303);
+  assert.equal((await save(participant, 'ColdOak LAN')).status, 303);
   await installation.sql(`DELETE FROM group_memberships WHERE (account_id, group_id) = (${gastAdmin})`);
   assert.equal((await save(participant, 'Nach Entzug')).status, 403);
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'ColdOak LAN');
 
   const beforeRestart = (await installation.compose(['port', 'db', '5432'])).stdout.trim();
   const stablePort = new URL(`http://${beforeRestart}`).port;
@@ -57,11 +57,11 @@ test('Nur Admins können den LAN-Party-Namen über HTTP ändern.', async (t) => 
   await installation.compose(['up', '-d', '--wait', '--force-recreate', 'db'], { LEETNET_DB_PORT: stablePort });
   const afterRestart = (await installation.compose(['port', 'db', '5432'])).stdout.trim();
   assert.equal(afterRestart, beforeRestart, 'The test database port changed during the restart.');
-  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'Northcon');
+  assert.equal(await installation.sql('SELECT party_name FROM installation'), 'ColdOak LAN');
   const reopened = await request('/');
   assert.equal(reopened.status, 200);
   const reopenedHtml = await reopened.text();
-  assert.match(reopenedHtml, /<title>Northcon<\/title>/, `The saved name was not displayed after restarting PostgreSQL.\n${output()}`);
+  assert.match(reopenedHtml, /<title>ColdOak LAN<\/title>/, `The saved name was not displayed after restarting PostgreSQL.\n${output()}`);
 
   // Hide the stored name from the application while the admin group stays in place.
   await installation.sql('ALTER TABLE installation RENAME COLUMN party_name TO party_name_unavailable');

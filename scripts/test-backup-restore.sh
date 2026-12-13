@@ -54,7 +54,7 @@ sql "$LEETNET_DB_NAME" "
     WHERE a.nickname = 'Gast' AND g.name IN ('Teilnehmer', 'Redaktion');
   INSERT INTO group_grants (group_id, action_key)
     SELECT id, 'pages.publish' FROM groups WHERE name = 'Redaktion';
-  UPDATE installation SET party_name = 'Northcon';
+  UPDATE installation SET party_name = 'ColdOak LAN';
 "
 
 memberships_query="SELECT a.nickname || ':' || g.name || ':' || a.status FROM group_memberships m JOIN accounts a ON a.id = m.account_id JOIN groups g ON g.id = m.group_id ORDER BY a.id, g.id"
@@ -86,7 +86,7 @@ if [[ "$(sql leetnet_restore_test "$memberships_query")" != "$source_memberships
   echo 'Restored accounts, groups, passwords or relationships differ from the source.' >&2
   exit 1
 fi
-if [[ "$source_installation" != *':Northcon' ]] ||
+if [[ "$source_installation" != *':ColdOak LAN' ]] ||
    [[ "$(sql leetnet_restore_test "$installation_query")" != "$source_installation" ]]; then
   echo 'The restored installation or LAN name differs from the source.' >&2
   exit 1
@@ -139,7 +139,7 @@ const account = await fetch(`${origin}/account`, { headers: { Cookie: cookie.spl
 assert.equal(account.status, 200);
 const html = await account.text();
 assert.match(html, /Teilnehmer/);
-assert.match(html, /Northcon/);
+assert.match(html, /ColdOak LAN/);
 NODE
 if [[ "$(sql leetnet_backup_test "$memberships_query")" != "$source_memberships" ]]; then
   echo 'The original database changed during the restore.' >&2
