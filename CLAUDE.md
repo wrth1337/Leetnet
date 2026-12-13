@@ -21,14 +21,14 @@ npm run test:integration -- tests/integration/login.test.ts
 npm run test:browser -- tests/browser/skins.test.ts
 ```
 
-Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und App-Build, siehe `docs/technik.md`) und Docker Compose; Browsertests zusätzlich Chromium (`npx playwright install chromium`). Die `npm run test:*`-Skripte nutzen in Claude Code über `LEETNET_TEST_REPORTER=dot` (gesetzt in `.claude/settings.json`) die kurze Ausgabe; Fehler erscheinen trotzdem vollständig. Am Schrittende gelten je einmal `npm run check`, `npm run test:integration` und `npm run test:browser`. `npm run check:perf` (braucht Docker Compose und Chromium, je Messung etwa drei Minuten) gilt bei Schritten mit neuen Seiten, Abfragen oder Live-Ereignissen; neue Seiten und HTTP-Einstiege stehen dann auch in `tests/perf/targets.ts`. `npm run test:system` nur bei Änderungen an `compose*.yaml`, `Dockerfile*`, `db/migrations/` oder den Startskripten und vor jeder LAN-Abnahme. Nach einem Fehlschlag laufen nur die fehlgeschlagenen Dateien erneut; die ganze Suite nur, wenn die Korrektur gemeinsam genutzten Code ändert (siehe Skill `schritt`).
+Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und App-Build, siehe `docs/development.md`) und Docker Compose; Browsertests zusätzlich Chromium (`npx playwright install chromium`). Die `npm run test:*`-Skripte nutzen in Claude Code über `LEETNET_TEST_REPORTER=dot` (gesetzt in `.claude/settings.json`) die kurze Ausgabe; Fehler erscheinen trotzdem vollständig. Am Schrittende gelten je einmal `npm run check`, `npm run test:integration` und `npm run test:browser`. `npm run check:perf` (braucht Docker Compose und Chromium, je Messung etwa drei Minuten) gilt bei Schritten mit neuen Seiten, Abfragen oder Live-Ereignissen; neue Seiten und HTTP-Einstiege stehen dann auch in `tests/perf/targets.ts`. `npm run test:system` nur bei Änderungen an `compose*.yaml`, `Dockerfile*`, `db/migrations/` oder den Startskripten und vor jeder LAN-Abnahme. Nach einem Fehlschlag laufen nur die fehlgeschlagenen Dateien erneut; die ganze Suite nur, wenn die Korrektur gemeinsam genutzten Code ändert (siehe Skill `schritt`).
 
 ### Kontingent schonen
 
 - Eine Sitzung pro Arbeitsplan-ID. Nach der Übergabe nicht in derselben Sitzung mit der nächsten ID weitermachen.
 - Lies nur die Dateien, die der Schritt berührt. `package-lock.json`, `tsconfig.tsbuildinfo`, `node_modules/` und `.next/` sind gesperrt.
 - Volle Testsuiten nur am Ende des Schritts, nicht nach jeder Änderung.
-- Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, `docs/technik.md`) nie ganz lesen: Überschrift oder ID per Grep finden, dann nur diesen Bereich mit Offset und Limit. Für Gestaltung reicht meist `docs/design-checkliste.md`.
+- Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: Überschrift oder ID per Grep finden, dann nur diesen Bereich mit Offset und Limit. Für Gestaltung reicht meist `docs/design-checkliste.md`.
 - Breite Suchen über viele Dateien an den Explore-Subagenten geben; in den eigenen Kontext kommt nur das Ergebnis.
 - Diffs erst mit `git diff --stat`, dann je Datei; Logs nur mit `--tail` (etwa `docker compose logs --tail=100 web`); keine großen Ausgaben ungefiltert in den Kontext.
 - `docs/arbeitsplan-archiv.md`, alte Review-Ordner und Testberichte sind gesperrt; sie werden für die Arbeit nicht gebraucht.
@@ -37,7 +37,7 @@ Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und
 
 ### Grenzen
 
-- `README.md` nicht anfassen. Technische Änderungen (Befehle, Konfiguration, Datenmodell) kommen nach `docs/technik.md`. Ab Schritt 0.8-16a gilt wieder: README nur ändern, wenn es wichtige neue Informationen für Nutzer oder Ausrichter gibt.
+- `README.md` nicht anfassen. Technische Änderungen kommen in das passende Dokument unter `docs/` (Übersicht in `docs/technik.md`): Befehle und Tests nach `development.md`, Konfiguration und Betrieb nach `operations.md`, Datenmodell und Protokolle nach `architecture.md`, Verhalten der Oberfläche nach `features.md`, Sprachen nach `i18n.md`, was Ausrichter betrifft nach `installation.md`. Ab Schritt 0.8-16a gilt wieder: README nur ändern, wenn es wichtige neue Informationen für Nutzer oder Ausrichter gibt.
 
 - Kein `git commit` und kein `git push` ohne ausdrücklichen Auftrag.
 - Eine ausgelieferte Migration in `db/migrations/` wird nie verändert, nur durch eine Folgemigration korrigiert.
