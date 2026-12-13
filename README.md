@@ -1,5 +1,120 @@
 # Leetnet
 
-Leetnet ist ein lokal betriebenes Webportal für LAN-Partys. Es befindet sich in Entwicklung; diese README wird mit Schritt 0.8-16 des [Arbeitsplans](Leetnet-Arbeitsplan.md) neu geschrieben.
+**The local web portal for your LAN party: chat, file sharing, announcements, schedule and tournaments, running on one server in your own network, without internet.**
 
-Technische Notizen für die Entwicklung stehen bis dahin in [docs/technik.md](docs/technik.md).
+![Leetnet home page of the demo party “ColdOak LAN” with announcements on the left and the guest's next match, the schedule and running tournaments on the right](docs/screenshots/en/home.webp)
+
+## What is Leetnet?
+
+Leetnet is the one address every guest opens when they sit down at your LAN party. It brings together what usually ends up spread over a group chat, a USB stick going round, a whiteboard and a paper bracket. The organisers install it on a single Linux machine with Docker; guests only need a browser. Everything, including fonts and icons, is served from that machine, so it keeps working when the internet connection goes down.
+
+The interface is available in English and German; every guest picks their own language and one of four looks (skins).
+
+## Features
+
+### Chat
+
+![Chat with the room list on the left and the room “General” with a “New messages” marker on the right](docs/screenshots/en/chat.webp)
+
+Rooms for everyone or for a few groups, plus direct messages between guests. Messages arrive live, unread counts show where something happened, and the history is still there after a reload or a lost connection.
+
+### File storage
+
+![File storage with the categories “Patches & Maps”, “Games” and “Photos” and an upload in progress at the bottom](docs/screenshots/en/files.webp)
+
+Share patches, maps and photos at LAN speed instead of passing around USB sticks. Files are sorted into categories with their own permissions, and large uploads that break off can be resumed where they stopped.
+
+### Announcements and notifications
+
+![Open notification panel under the bell with new messages, a tournament result to confirm and announcements](docs/screenshots/en/notifications.webp)
+
+Organisers post announcements on the home page, for everyone or for selected groups, and guests can comment on them. The bell collects new messages, announcements and tournament events; new ones also pop up as a toast, with an optional sound and a counter in the browser tab.
+
+### Schedule and tournaments
+
+![Schedule of the party weekend with the tournament start times on top, time slots, places and a running item](docs/screenshots/en/schedule.webp)
+
+![Knockout bracket of a Mario Kart 8 tournament with finished, reported and waiting matches and a “Confirm result” button](docs/screenshots/en/tournament.webp)
+
+The schedule shows what happens when and where. Tournaments come in four formats (knockout, round robin, group stage with knockout, leaderboard) for single players or teams. Players report their own results and the opponent confirms them, so the bracket keeps itself up to date.
+
+### Administration: groups, permissions and feature switches
+
+![Permission overview with one row per group and switches for pages, announcements, schedule and tournaments](docs/screenshots/en/admin-permissions.webp)
+
+Admins manage participants and groups and decide per group who may publish pages and announcements, maintain the schedule, run tournaments, and use which chat rooms and file categories. Features your party does not need, such as tournaments, can be switched off completely; their data is kept. Your own pages hold rules, directions or network information.
+
+## Skins
+
+Every guest chooses a skin under “My account”. All four have the same layout and controls.
+
+| Catppuccin Mocha (default) | CS 1.6 |
+| --- | --- |
+| ![Home page in the default skin Catppuccin Mocha: dark, soft and flat](docs/screenshots/en/home.webp) | ![Home page in the skin CS 1.6: olive surfaces, square 3D edges and a yellow accent](docs/screenshots/en/home-cs16.webp) |
+| **MMO** | **RTS** |
+| ![Home page in the skin MMO: dark stone, golden frames and serif headings](docs/screenshots/en/home-mmo.webp) | ![Home page in the skin RTS: cool slate with iron edges, rivets and a blue main button](docs/screenshots/en/home-rts.webp) |
+
+## Quick start
+
+You need a Linux server on amd64 with Docker Engine and the Compose plugin. Download `leetnet-<version>.tar.gz` and its `.sha256` file from the [releases page](https://github.com/wrth1337/leetnet/releases) (or the `-offline-amd64` archive for a server without internet), then run:
+
+```sh
+sha256sum --check leetnet-<version>.tar.gz.sha256
+```
+
+```sh
+tar -xzf leetnet-<version>.tar.gz
+```
+
+```sh
+cd leetnet
+```
+
+```sh
+./leetnet install
+```
+
+The installer asks for the admin password, the name of your party, the port and the folder for uploaded files, starts Leetnet and prints the address your guests open, such as `http://192.168.1.10:3000`. Sign in with the nickname `Admin`. The [installation guide](docs/installation.md) explains every question and the unattended installation.
+
+## Requirements and network
+
+- **Server:** Linux on amd64 (x86_64) with Docker Engine and Compose 2 or newer. Raspberry Pi, Windows and macOS are not supported.
+- **Hardware (provisional guide until the first real LAN test):** two CPU cores, 2 GB of RAM and 2 GB of free disk space for Docker, plus room for uploads and backups. In load tests with 60 simulated guests the Leetnet process stayed under 600 MB of memory (the database comes on top).
+- **Ports:** guests reach Leetnet on one TCP port, `3000` by default (chosen during installation). Open it in the server's firewall; nothing else needs to be reachable.
+- **HTTPS:** Leetnet itself speaks plain HTTP, which is fine inside a LAN. If you want HTTPS, put a reverse proxy with a certificate in front of it; it must pass WebSockets through (see [proxy notes](docs/operations.md#vorgeschalteter-proxy)).
+- **Guests:** a current browser on a PC, laptop or phone; no installation and no internet.
+
+## Update, backup and restore
+
+```sh
+leetnet backup
+```
+
+writes the database and all uploaded files into one archive under `backups/`. `leetnet restore <archive>` brings that state back and keeps a copy of the current one first. `leetnet update` installs the latest release (or an offline archive you pass to it) and makes a backup before it starts. If you did not let the installer create the `leetnet` command, run `./leetnet` inside the installation folder instead. Details: [installation guide](docs/installation.md#back-up).
+
+## Documentation
+
+| Document | For | Content |
+| --- | --- | --- |
+| [Installation](docs/installation.md) | Organisers | Install, daily use, backup, restore, update, troubleshooting |
+| [Operations](docs/operations.md) | Organisers, developers | Configuration, NAS storage, reverse proxy, running from source |
+| [Features](docs/features.md) | Everyone | How each area of the interface behaves |
+| [Architecture](docs/architecture.md) | Developers | Processes, Socket.IO, file transfer, data model, login |
+| [Languages](docs/i18n.md) | Developers, translators | Text modules and glossary |
+| [Development](docs/development.md) | Developers | Local setup, tests, harness, releases |
+
+Apart from the installation guide, the technical documents and the [product](Leetnet-Produktplan.md) and [work plan](Leetnet-Arbeitsplan.md) are written in German.
+
+## Development
+
+Leetnet is a Next.js app in TypeScript with a custom Node server for Socket.IO, PostgreSQL as its database and Flyway for migrations, all started with Docker Compose. For a local setup, the test suites and the conventions of the repository, see [development](docs/development.md) and [AGENTS.md](AGENTS.md).
+
+## License and acknowledgements
+
+Leetnet is released under the [MIT License](LICENSE).
+
+It builds on the work of others:
+
+- the [Catppuccin](https://catppuccin.com/palette/) Mocha palette for the default skin (MIT License),
+- icons from [Lucide](https://lucide.dev) ([ISC License](public/third-party/lucide-LICENSE.txt)),
+- the fonts Inter, Marcellus, Cinzel and Pixelify Sans (SIL Open Font License 1.1) and ArialPixel from [cs16.css](https://github.com/ekmas/cs16.css); sources and licenses are listed in [public/fonts](public/fonts/README.md).
