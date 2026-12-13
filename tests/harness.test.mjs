@@ -183,6 +183,16 @@ test('An exception to the text rule or any other lint rule names its reason.', (
   assert.deepEqual(missing, [], `An eslint-disable comment needs " -- reason": ${missing.join(', ')}`);
 });
 
+test('Workflows pin every action to a commit and grant write rights to a single job at most.', () => {
+  const workflows = join(root, '.github/workflows');
+  for (const name of readdirSync(workflows)) {
+    const text = readFileSync(join(workflows, name), 'utf8');
+    const unpinned = [...text.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)].map((match) => match[1]).filter((action) => !/@[0-9a-f]{40}$/.test(action));
+    assert.deepEqual(unpinned, [], `${name}: pin these actions to a commit SHA`);
+    assert.match(text, /^permissions:\n {2}contents: read\n\n/m, `${name}: the workflow itself may only read`);
+  }
+});
+
 test('The dead-code rule allows used code and reports unused CSS, tokens, text keys and exports.', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'leetnet-deadcode-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

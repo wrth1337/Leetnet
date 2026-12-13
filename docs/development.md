@@ -105,6 +105,12 @@ Gemessen am 03.12.2026 auf einem Rechner mit 12 Kernen und vorhandenen Docker-Im
 | `test:browser` | 176 s (ein Test lief in eine Zeitüberschreitung) | 36 s | 29 s |
 | `test:system` | in den beiden Suiten oben enthalten | 102 s | – |
 
+### Prüfungen auf GitHub
+
+Jeder Push und Pull Request auf `main` startet [`ci.yml`](../.github/workflows/ci.yml): `npm ci`, `npm run check`, `npm run test:integration` und `npm run test:browser`, nur mit Leserechten. Die Systemtests laufen dort nicht, sondern beim Release. Weicht ein Bild der Galerie ab, hängt die Aufnahme als Artefakt `screenshot-failures` am Lauf.
+
+Alle Actions sind auf einen Commit-SHA festgelegt, die Version steht als Kommentar daneben. Der Harness prüft das. Zum Aktualisieren liefert `git ls-remote --tags https://github.com/actions/<name>` den SHA der neuen Version.
+
 ## Systemtests und Abnahmen
 
 `bash scripts/test-backup-restore.sh` führt diese Sicherung und Wiederherstellung mit Testkonten und Gruppen in einem eigenen Compose-Projekt aus. Der Test prüft auch Fremdschlüssel, den LAN-Namen, Flyway und die Anmeldung nach dem Wiederanlauf und entfernt anschließend seine Testdaten.
@@ -129,6 +135,6 @@ bash scripts/test-migrations.sh
 
 ## Releases
 
-`bash scripts/release.sh <major.minor.patch>` baut für amd64 die Images `ghcr.io/wrth1337/leetnet-web` und `leetnet-migrate` ([`Dockerfile.migrate`](../Dockerfile.migrate): Flyway mit eingebauten Migrationen) und legt in `dist/` die beiden Archive `leetnet-<version>.tar.gz` und `leetnet-<version>-offline-amd64.tar.gz` (mit `images.tar`) samt `.sha256` ab. Ihr Ordner `leetnet/` enthält den Befehl [`release/leetnet`](../release/leetnet), eine `compose.yaml` mit festen Image-Namen und die Datei `VERSION`. `--push` veröffentlicht die Images, `LEETNET_IMAGE_PREFIX` und `LEETNET_DIST_DIR` dienen Tests. Ein Git-Tag `v<version>` startet den Workflow [`release.yml`](../.github/workflows/release.yml): `check`, Integrations- und Systemtests, dann Images veröffentlichen und die Archive an ein GitHub-Release hängen. Die GHCR-Pakete müssen einmalig auf öffentlich gestellt werden.
+`bash scripts/release.sh <major.minor.patch>` baut für amd64 die Images `ghcr.io/wrth1337/leetnet-web` und `leetnet-migrate` ([`Dockerfile.migrate`](../Dockerfile.migrate): Flyway mit eingebauten Migrationen) und legt in `dist/` die beiden Archive `leetnet-<version>.tar.gz` und `leetnet-<version>-offline-amd64.tar.gz` (mit `images.tar`) samt `.sha256` ab. Ihr Ordner `leetnet/` enthält den Befehl [`release/leetnet`](../release/leetnet), eine `compose.yaml` mit festen Image-Namen und die Datei `VERSION`. `--push` veröffentlicht die Images, `LEETNET_IMAGE_PREFIX` und `LEETNET_DIST_DIR` dienen Tests. Ein Git-Tag `v<version>` startet den Workflow [`release.yml`](../.github/workflows/release.yml): `check`, Integrations-, Browser- und Systemtests. Erst wenn sie bestehen, veröffentlicht ein zweiter Job die Images und hängt die Archive an ein GitHub-Release. Nur dieser Job hat Schreibrechte. Die GHCR-Pakete müssen einmalig auf öffentlich gestellt werden.
 
 Der Befehl kennt zusätzlich `LEETNET_RELEASE_API` (Quelle von `leetnet update`, Vorgabe `https://api.github.com/repos/wrth1337/leetnet`) und `LEETNET_LINK_PATH` (Ort des Links, Vorgabe `/usr/local/bin/leetnet`), beide für Tests. [`tests/unit/leetnet-command.test.ts`](../tests/unit/leetnet-command.test.ts) prüft ihn mit nachgebildetem Docker, [`tests/system/release-install.test.ts`](../tests/system/release-install.test.ts) spielt Installation, Anmeldung, Sicherung, Wiederherstellung und Update aus dem Offline-Archiv auf einem frischen Rechner durch: einem privilegierten Container ohne Netzwerk mit Debian 13 und eigenem Docker ([`tests/fixtures/install-host/`](../tests/fixtures/install-host/Dockerfile)). Die Release-Archive kommen wie von einem USB-Stick hinein. Das Image `leetnet-test-install-host` braucht beim ersten Bauen Internet und bleibt danach erhalten. Der Testrechner muss privilegierte Container erlauben.

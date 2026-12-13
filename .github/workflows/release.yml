@@ -1,4 +1,4 @@
-# A git tag v<major>.<minor>.<patch> checks the code, publishes the images of that version to GHCR and
+# A git tag v<major>.<minor>.<patch> checks the code, then publishes the images of that version to GHCR and
 # attaches both release archives (online and offline) to a GitHub release.
 name: Release
 
@@ -7,28 +7,50 @@ on:
     tags: ['v*.*.*']
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.14.0
           cache: npm
       - run: npm ci
-      # The system tests drive a browser.
+      # The browser and system tests drive a browser.
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: npm run test:integration
+      - run: npm run test:browser
       - run: npm run test:system
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-failures
+          path: .cache/screenshot-failures/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # The only job that may write. It installs no npm packages.
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
       - run: bash scripts/release.sh "${GITHUB_REF_NAME#v}" --push
       - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
         env:
