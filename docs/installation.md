@@ -2,7 +2,7 @@
 
 This guide is for the organiser of a LAN party who runs Leetnet on their own server. You need a terminal, but no development knowledge.
 
-All commands print their messages in German or English. Leetnet picks the language of your system; you can force one with `--lang de` or `--lang en`, or by setting `LEETNET_LANG`.
+All commands print their messages in German or English. Leetnet picks the language of your system. You can force one with `--lang de` or `--lang en`, or by setting `LEETNET_LANG`.
 
 ## What you need
 
@@ -18,7 +18,7 @@ Every release on the [releases page](https://github.com/wrth1337/leetnet/release
 | Archive | Use it when |
 | --- | --- |
 | `leetnet-<version>.tar.gz` | The server has internet access during installation. |
-| `leetnet-<version>-offline-amd64.tar.gz` | The server has no internet. It contains everything; bring it on a USB stick. |
+| `leetnet-<version>-offline-amd64.tar.gz` | The server has no internet. It contains everything, so bring it on a USB stick. |
 
 Download the archive and its checksum file into the same folder, check it and unpack it in the place where Leetnet should live:
 
@@ -70,8 +70,8 @@ sudo ln -sfn "$PWD/leetnet" /usr/local/bin/leetnet
 | Command | What it does |
 | --- | --- |
 | `leetnet status` | Version, state of the services, address, free disk space, last backup |
-| `leetnet logs` | The last messages of the services; `--follow` keeps reading |
-| `leetnet stop` | Stops Leetnet, for example after the party; all data stays |
+| `leetnet logs` | The last messages of the services. `--follow` keeps reading |
+| `leetnet stop` | Stops Leetnet, for example after the party. All data stays |
 | `leetnet start` | Starts it again |
 
 After a restart of the server, Leetnet starts again on its own as soon as Docker runs (unless you stopped it with `leetnet stop`).
@@ -94,7 +94,7 @@ leetnet restore backups/leetnet-<version>-<date>.tar
 
 This **replaces** the current state with that of the backup, including everything in the folder for uploaded files. It shows date and version of the backup and asks before it does anything. It first saves the current state as `...-before-restore.tar`. If the restore fails, that state is put back.
 
-A backup from a newer version than the installed one is refused; update first.
+A backup from a newer version than the installed one is refused. Update first.
 
 ## Update
 
@@ -126,7 +126,7 @@ Every command also runs without questions. Values come from environment variable
 | `LEETNET_FILES_SOURCE` | Absolute path of the folder for uploaded files |
 | `LEETNET_LANG` | `de` or `en` |
 
-`--link` or `--no-link` decides about the `leetnet` command; with `--yes` the link is created.
+`--link` or `--no-link` decides about the `leetnet` command. With `--yes` the link is created.
 
 ```sh
 read -rs LEETNET_ADMIN_PASSWORD && export LEETNET_ADMIN_PASSWORD
@@ -136,7 +136,7 @@ read -rs LEETNET_ADMIN_PASSWORD && export LEETNET_ADMIN_PASSWORD
 ./leetnet install --yes --no-link
 ```
 
-After the installation, the settings in `.env` count; these variables no longer override them. You can change further settings there, such as upload limits (see [operations.md](operations.md#konfiguration), in German), then apply them with `leetnet start`.
+After the installation, the settings in `.env` count, and these variables no longer override them. You can change further settings there, such as upload limits (see [operations.md](operations.md#konfiguration), in German), then apply them with `leetnet start`.
 
 ## Troubleshooting
 

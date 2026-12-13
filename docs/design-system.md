@@ -8,9 +8,9 @@ Die Tokens stehen in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/token
 
 - **Seitenleiste und Inhaltsfläche.** Die Seitenleiste liegt auf der Grundfläche, der Inhalt daneben als abgesetzte Fläche über die volle restliche Breite. Es gibt keine Kopf- und keine Fußzeile in App-Ansichten.
 - **Flächen statt Rahmen.** Gruppen entstehen durch Flächenebenen und Abstand, nicht durch verschachtelte Rahmen. Eine Trennlinie (`--line-subtle`) trennt höchstens Spalten oder Listenzeilen.
-- **Ruhige Typografie.** Grundschrift 14 px, wenige Größen, Gewicht statt Größe für Betonung. Überschriften nutzen `--font-heading` (im CS-1.6-Skin die Pixelschrift, sonst nirgends) und damit immer auch `--heading-color` und `--heading-shadow`; ein Skin färbt Überschriften nur über diese Tokens, nie über eine Liste von Klassen.
+- **Ruhige Typografie.** Grundschrift 14 px, wenige Größen, Gewicht statt Größe für Betonung. Überschriften nutzen `--font-heading` (im CS-1.6-Skin die Pixelschrift, sonst nirgends) und damit immer auch `--heading-color` und `--heading-shadow`. Ein Skin färbt Überschriften nur über diese Tokens, nie über eine Liste von Klassen.
 - **Akzent sparsam.** Der Akzent markiert die eine Hauptaktion einer Ansicht, Auswahl, Zähler und eigene Chatnachrichten. Alles andere bleibt in Textfarben.
-- **Chips und Statuspunkte statt Text.** Gruppen erscheinen als Chips, Zustände (verbunden, aktiv, deaktiviert) als Punkt mit Farbe plus Text oder `aria-label`; Farbe allein trägt nie die Bedeutung.
+- **Chips und Statuspunkte statt Text.** Gruppen erscheinen als Chips, Zustände (verbunden, aktiv, deaktiviert) als Punkt mit Farbe plus Text oder `aria-label`, denn Farbe allein trägt nie die Bedeutung.
 - **Detailpanel statt Dialogkette.** Listen der Verwaltung öffnen die gewählte Zeile in einem Panel rechts. Dialoge bleiben für Bestätigungen und kurze Eingaben.
 - **Alle Skins gleichwertig.** Bausteine sind dieselben, nur Tokens unterscheiden sich: Catppuccin Mocha weich und flach, CS 1.6 eckig mit 3D-Kanten, olivgrünen Flächen, gelbem Akzent und harten Wechseln ohne Animation, MMO dunkler Stein mit goldener Abschrägung, goldenen Serifenüberschriften und rotem Primärknopf, RTS kühler Schiefer mit eckigen Eisenkanten und Nieten, goldenen Versalüberschriften, königsblauem Primärknopf und kräftigen Teamfarben. Eine Skin-Datei darf außerhalb ihres Token-Blocks verzieren (nur mit `var(--…)`), aber weder Maße noch Anordnung der Bausteine ändern.
 
@@ -31,9 +31,9 @@ Der Index ist das Vielfache von 4 px. Dieselbe Skala gilt für Innen- und Außen
 | `--space-4` | `16px` | Innenabstand von Listenköpfen und Spalten |
 | `--space-5` | `20px` | Innenabstand von Gesprächs- und Detailbereichen |
 | `--space-6` | `24px` | Abstand zwischen Abschnitten |
-| `--space-7` | `28px` | Seitenränder der Inhaltsfläche waagerecht; Avatar klein |
+| `--space-7` | `28px` | Seitenränder der Inhaltsfläche waagerecht, Avatar klein |
 | `--space-8` | `32px` | Steuerhöhe klein (Filter, Icon-Knopf) |
-| `--space-9` | `36px` | Steuerhöhe Standard; Avatar in Listen |
+| `--space-9` | `36px` | Steuerhöhe Standard, Avatar in Listen |
 | `--space-10` | `40px` | Steuerhöhe groß (Senden) |
 | `--space-11` | `44px` | Mindestgröße für Touch-Ziele unter `--breakpoint-narrow` |
 | `--space-12` | `48px` | Großer Abschnittsabstand, Icon in leeren Zuständen |
@@ -98,7 +98,7 @@ Von unten nach oben: Grund → Inhalt → erhaben → kräftig. Eingelassen und 
 | --- | --- | --- | --- | --- | --- |
 | `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App-Hintergrund, Seitenleiste |
 | `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Inhaltsfläche neben der Seitenleiste |
-| `--surface-raised` | `#313244` | `#4c5844` | `#241f18` | `#252a31` | Karten, fremde Chatblasen, Chips; in CS 1.6 durch `--edge-raised` abgesetzt |
+| `--surface-raised` | `#313244` | `#4c5844` | `#241f18` | `#252a31` | Karten, fremde Chatblasen, Chips. In CS 1.6 durch `--edge-raised` abgesetzt |
 | `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip auf erhabener Fläche, gedrückter Knopf |
 | `--surface-sunken` | `#11111b` | `#3e4637` | `#0f0d0a` | `#101317` | Eingabefelder, Suchfelder, Fortschrittsspur |
 | `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menüs, Dialoge, Toasts |
@@ -206,9 +206,9 @@ Jede Gruppe hat eine Farbe aus der festen Palette in `src/domain/group-colors.ts
 | `--font-body` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | Fließtext und Steuerelemente |
 | `--font-heading` | `'Inter', system-ui, sans-serif` | `'Arial Pixel', 'Pixelify Sans', sans-serif` | `'Marcellus', 'Inter', Georgia, serif` | `'Cinzel', 'Inter', Georgia, serif` | Überschriften, Marke, Panel-Titel |
 | `--weight-heading` | `600` | `normal` | `normal` | `700` | Gewicht der Überschriften |
-| `--heading-color` | `currentColor` | `currentColor` | `var(--accent)` | `var(--accent)` | Farbe aller Überschriften; die Basis-Stylesheets setzen sie überall, wo sie `--font-heading` verwenden |
+| `--heading-color` | `currentColor` | `currentColor` | `var(--accent)` | `var(--accent)` | Farbe aller Überschriften. Die Basis-Stylesheets setzen sie überall, wo sie `--font-heading` verwenden |
 | `--heading-shadow` | `none` | `none` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | Ihr Textschatten |
-| `--font-size-brand` | `var(--text-md)` | `var(--text-xl)` | `var(--text-lg)` | `var(--text-md)` | LAN-Name neben der Marke; die Pixelschrift wirkt bei gleicher Größe kleiner und steht deshalb zwei Stufen höher |
+| `--font-size-brand` | `var(--text-md)` | `var(--text-xl)` | `var(--text-lg)` | `var(--text-md)` | LAN-Name neben der Marke. Die Pixelschrift wirkt bei gleicher Größe kleiner und steht deshalb zwei Stufen höher |
 | `--font-size-dialog-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Dialogtitel, aus demselben Grund |
 | `--font-size-column-title` | `var(--text-xl)` | `var(--text-3xl)` | `var(--text-2xl)` | `var(--text-xl)` | Titel einer Listenspalte („Chats“, „Neuer Chat“), eines Detailpanels und einer gewählten Gruppe, aus demselben Grund |
 | `--font-size-conversation-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Gesprächstitel, aus demselben Grund |
@@ -230,7 +230,7 @@ Bei `prefers-reduced-motion: reduce` setzt `tokens.css` beide Dauern in jedem Sk
 
 ### Knöpfe
 
-Nur der primäre Knopf hat eigene Tokens; alle anderen Knöpfe nutzen die Rollen oben (Ausnahme RTS, siehe „Karten“).
+Nur der primäre Knopf hat eigene Tokens, alle anderen Knöpfe nutzen die Rollen oben (Ausnahme RTS, siehe „Karten“).
 
 | Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
 | --- | --- | --- | --- | --- | --- |
@@ -257,20 +257,20 @@ Ein Feature erhält eigene Skin-Tokens nur, wenn seine Form in den Skins grunds�
 
 Text braucht mindestens 4,5:1, Fokusring und einfarbige Feldränder 3:1. Der Unit-Test prüft diese Paare für jeden Skin:
 
-- `--text-primary`, `--text-secondary`, `--text-muted`, `--accent`, `--link`, `--success`, `--warning` und `--danger` auf `--surface-ground`, `--surface-content`, `--surface-raised`, `--surface-sunken` und `--surface-overlay`;
-- `--text-primary` auf `--surface-strong` und `--state-selected`, `--heading-color` (sofern nicht `currentColor`) auf allen diesen Flächen, `--on-accent` auf `--accent`, `--button-primary-text` auf `--button-primary-background`, `--avatar-text` auf jeder Avatarfarbe, `--group-<Farbe>-text` auf `--group-<Farbe>-background`;
+- `--text-primary`, `--text-secondary`, `--text-muted`, `--accent`, `--link`, `--success`, `--warning` und `--danger` auf `--surface-ground`, `--surface-content`, `--surface-raised`, `--surface-sunken` und `--surface-overlay`,
+- `--text-primary` auf `--surface-strong` und `--state-selected`, `--heading-color` (sofern nicht `currentColor`) auf allen diesen Flächen, `--on-accent` auf `--accent`, `--button-primary-text` auf `--button-primary-background`, `--avatar-text` auf jeder Avatarfarbe, `--group-<Farbe>-text` auf `--group-<Farbe>-background`,
 - `--focus` auf allen Flächen, `--line-input` auf `--surface-content`, `--surface-raised`, `--surface-sunken` und `--surface-overlay`.
 
-Auf `--surface-strong` steht nur `--text-primary`, gedämpfter Text nicht. Halbtransparente Tokens (`*-subtle`, `--state-hover`) tragen keinen Text eigener Farbe außer ihrer Grundfarbe (etwa `--danger` auf `--danger-subtle`). Die 3D-Kanten von CS 1.6 sind vom 3:1-Gebot für Feldränder ausgenommen; dort grenzt die eingelassene Kante das Feld ab.
+Auf `--surface-strong` steht nur `--text-primary`, gedämpfter Text nicht. Halbtransparente Tokens (`*-subtle`, `--state-hover`) tragen keinen Text eigener Farbe außer ihrer Grundfarbe (etwa `--danger` auf `--danger-subtle`). Die 3D-Kanten von CS 1.6 sind vom 3:1-Gebot für Feldränder ausgenommen, denn dort grenzt die eingelassene Kante das Feld ab.
 
 ## Zustände
 
 | Zustand | Darstellung |
 | --- | --- |
 | Hover | `--state-hover` über der Fläche, Übergang `--duration-fast`. Nie nur die Textfarbe ändern. Auf Touch-Geräten (`hover: none`) keine Hover-Effekte, die Information tragen. Knöpfe je Typ siehe „Hover der Knöpfe“. |
-| Fokus | Ring `--focus-ring-width` in `--focus` mit `--focus-ring-offset`, nur bei `:focus-visible`. Nie entfernen; in dichten Listen innen (`outline-offset` negativ über `calc(-1 * var(--focus-ring-width))`). |
+| Fokus | Ring `--focus-ring-width` in `--focus` mit `--focus-ring-offset`, nur bei `:focus-visible`. Nie entfernen, in dichten Listen innen (`outline-offset` negativ über `calc(-1 * var(--focus-ring-width))`). |
 | Ausgewählt / aktuell | `--state-selected`, Text `--text-primary` in `--weight-semibold`, dazu `aria-current` bzw. `aria-selected`. |
-| Gedrückt / an | Knöpfe: `--surface-strong` (CS 1.6: `--edge-sunken`); Schalter und Segmente: `--accent`-Füllung mit `--on-accent`, dazu `aria-pressed`/`aria-checked`. |
+| Gedrückt / an | Knöpfe: `--surface-strong` (CS 1.6: `--edge-sunken`). Schalter und Segmente: `--accent`-Füllung mit `--on-accent`, dazu `aria-pressed`/`aria-checked`. |
 | Deaktiviert | `--text-disabled`, kein Hover, `cursor: not-allowed`, natives `disabled`. Deaktivierte Aktionen erklären per Tooltip oder Hilfetext, warum. |
 | Fehler | Feld mit Rand `--danger`, darunter die Meldung in `--danger` mit Icon, verbunden über `aria-invalid` und `aria-describedby`. Formularweite Fehler als Meldung über den Aktionen. |
 | Laden | Ladeplatzhalter (siehe unten), erst nach 300 ms sichtbar, damit schnelle Antworten nicht flackern. Knöpfe mit laufender Aktion bleiben gleich breit und zeigen „… “ im Text. |
@@ -283,8 +283,8 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 | Typ | Hover |
 | --- | --- |
 | Primär | Der ganze Knopf leuchtet auf (`filter: brightness(var(--hover-brightness))`), Kante und Fassung bleiben. |
-| Sekundär | `--state-hover` über der Fläche. Catppuccin Mocha hellt zusätzlich den vorhandenen Rand auf `--line-input` auf; in RTS leuchtet die Platte stattdessen in der Mitte. |
-| Geist, Gefahr | `--state-hover` über der Fläche; ihr Rand bleibt, wie er ist (keiner bzw. `--danger`). |
+| Sekundär | `--state-hover` über der Fläche. Catppuccin Mocha hellt zusätzlich den vorhandenen Rand auf `--line-input` auf. In RTS leuchtet die Platte stattdessen in der Mitte. |
+| Geist, Gefahr | `--state-hover` über der Fläche, ihr Rand bleibt, wie er ist (keiner bzw. `--danger`). |
 | Deaktiviert | Keine Änderung. |
 
 ## Muster
@@ -292,32 +292,32 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 ### Seitenleiste
 
 - Breite `--width-sidebar` auf `--surface-ground`, Innenabstand `--space-3` waagerecht, `--space-2` Lücke zwischen Gruppen.
-- Oben die Marke (Kachel `--space-7` in `--accent` mit Initiale, `--radius-md`) mit LAN-Name (`--font-size-brand`, `--font-heading`, fett) und darunter „Das LAN-Portal“ (`--text-xs`, `--text-muted`). Rechts daneben steht für angemeldete Konten die Glocke (Geister-Icon-Knopf `--space-8` mit Zähler-Badge in `.sidebar-actions`); sie öffnet das Benachrichtigungspanel als Überlagerung unter dem Kopf der Leiste. Einzelheiten im Produktplan unter „Benachrichtigungen im Einzelnen“.
-- Hauptbereiche (Startseite, Chat, Dateien) mit Icon `--icon-md` und Text `--text-md` in `--text-secondary`; Zeile `--space-9` hoch, `--radius-md`. Ungelesene Zahl rechts in `--accent`, `--text-xs`, fett.
+- Oben die Marke (Kachel `--space-7` in `--accent` mit Initiale, `--radius-md`) mit LAN-Name (`--font-size-brand`, `--font-heading`, fett) und darunter „Das LAN-Portal“ (`--text-xs`, `--text-muted`). Rechts daneben steht für angemeldete Konten die Glocke (Geister-Icon-Knopf `--space-8` mit Zähler-Badge in `.sidebar-actions`). Sie öffnet das Benachrichtigungspanel als Überlagerung unter dem Kopf der Leiste. Einzelheiten im Produktplan unter „Benachrichtigungen im Einzelnen“.
+- Hauptbereiche (Startseite, Chat, Dateien) mit Icon `--icon-md` und Text `--text-md` in `--text-secondary`, Zeile `--space-9` hoch, `--radius-md`. Ungelesene Zahl rechts in `--accent`, `--text-xs`, fett.
 - Abschnittsköpfe („Seiten“, „Verwaltung“) in `--text-xs`, `--weight-semibold`, `--text-muted`, Abstand oben `--space-4`.
 - Seiten mit Unterseiten haben einen Aufklappknopf (Chevron, `aria-expanded`), die Unterseiten erscheinen darunter um `--space-6` eingerückt. Die Seite selbst bleibt ein Link.
 - Der Abschnitt „Verwaltung“ erscheint nur für Admins und enthält seine Unterpunkte direkt.
 - Der aktuelle Eintrag hat `--state-selected`, `--text-primary`, `--weight-semibold` und `aria-current="page"`.
-- Unten das Benutzerfeld: Avatar `--space-7`, Nickname fett, Name in `--text-muted`; öffnet das Benutzermenü (Mein Konto, Abmelden) nach oben. Darunter die Zeile „Powered by Leetnet“ (`--text-xs`, `--text-muted`). Nur die Einträge darüber scrollen.
-- Abgemeldet zeigt die Leiste „Startseite“ und „Anmeldung“; schmal entfallen Menüknopf und Navigation, Marke und „Anmeldung“ bleiben in der Kopfleiste.
-- Unter `--breakpoint-narrow` verschwindet die Leiste; eine schmale Kopfleiste mit Menüknopf, LAN-Name und Glocke blendet sie als Überlagerung von links ein (`--surface-ground`, `--shadow-overlay`, Escape und Klick außerhalb schließen, Fokus wandert hinein und zurück).
+- Unten das Benutzerfeld: Avatar `--space-7`, Nickname fett, Name in `--text-muted`. Sie öffnet das Benutzermenü (Mein Konto, Abmelden) nach oben. Darunter die Zeile „Powered by Leetnet“ (`--text-xs`, `--text-muted`). Nur die Einträge darüber scrollen.
+- Abgemeldet zeigt die Leiste „Startseite“ und „Anmeldung“. Schmal entfallen Menüknopf und Navigation, Marke und „Anmeldung“ bleiben in der Kopfleiste.
+- Unter `--breakpoint-narrow` verschwindet die Leiste, eine schmale Kopfleiste mit Menüknopf, LAN-Name und Glocke blendet sie als Überlagerung von links ein (`--surface-ground`, `--shadow-overlay`, Escape und Klick außerhalb schließen, Fokus wandert hinein und zurück).
 
 ### Inhaltsfläche
 
 - Liegt mit `--space-2` Abstand oben, rechts und unten neben der Seitenleiste, `--surface-content`, `--radius-lg`, `--shadow-raised` (CS 1.6: `--edge-raised`), volle restliche Breite und Höhe.
-- Ansichten mit Spalten (Chat, Dateien, Gruppen) füllen die Fläche und scrollen je Spalte; Lese- und Formularansichten (Seite, Ankündigung, Listen, „Mein Konto“, Statusseiten) scrollen als Ganzes, begrenzen ihren Inhalt auf `--width-prose` und stehen mit Kopf und Aktion zentriert in der Fläche (`.view`); Text und Kommentare halten dabei höchstens 75 Zeichen je Zeile. Der Editor ist ebenfalls zentriert, aber bis `--width-editor` breit, innerhalb wie außerhalb der Verwaltung. Die übrigen Verwaltungsansichten bleiben linksbündig.
+- Ansichten mit Spalten (Chat, Dateien, Gruppen) füllen die Fläche und scrollen je Spalte. Lese- und Formularansichten (Seite, Ankündigung, Listen, „Mein Konto“, Statusseiten) scrollen als Ganzes, begrenzen ihren Inhalt auf `--width-prose` und stehen mit Kopf und Aktion zentriert in der Fläche (`.view`). Text und Kommentare halten dabei höchstens 75 Zeichen je Zeile. Der Editor ist ebenfalls zentriert, aber bis `--width-editor` breit, innerhalb wie außerhalb der Verwaltung. Die übrigen Verwaltungsansichten bleiben linksbündig.
 - Kopf einer Ansicht (`ViewHeader`): Brotkrumen (`--text-sm`, `--text-muted`, Trenner „/“) nur, wo es einen übergeordneten Ort gibt, darunter Seitentitel `--font-size-page-title` fett mit optionalem Zähler (`--text-md`, `--text-muted`) oder Badge und rechts höchstens eine primäre Aktion, davor höchstens eine sekundäre („Importieren“ vor „Teilnehmer anlegen“). Einzige Ausnahme ist die Ankündigung: Dort steht rechts ihre Werkzeugleiste mit zwei Icon-Knöpfen mit Tooltip („Bearbeiten“ sowie „Von der Startseite nehmen“ bzw. „Wieder veröffentlichen“), kein Menü „Aktionen“. Darunter ggf. Angaben zum Inhalt (Autor, Datum). Innenabstand der Ansicht `--space-5` senkrecht, `--space-7` waagerecht. Ein Editor hat nur diesen Kopf, keinen Kasten mit eigener Überschrift.
-- Unter `--breakpoint-narrow` entfällt der Abstand zum Fensterrand und der Radius; die Fläche beginnt unter der schmalen Kopfleiste.
+- Unter `--breakpoint-narrow` entfällt der Abstand zum Fensterrand und der Radius, die Fläche beginnt unter der schmalen Kopfleiste.
 - Links zu Ansichten der App nutzen `AppLink` (auch über `ButtonLink` und `IconLink`) und wechseln ohne Neuladen, damit Uploads und Live-Verbindung bleiben. Downloads, Abmelden, Anmelden nach Sitzungsende und die Wege aus der Serverfehlerseite sind echte Seitenaufrufe. Eine Ansicht mit ungespeicherter Eingabe meldet sich mit `useLeaveGuard` und fragt selbst, bevor sie verlassen wird.
 
 ### Sitzungsende
 
-- Endet die Sitzung bei offener Seite (abgelaufen, abgemeldet, Konto deaktiviert), steht unten rechts im Toast-Bereich eine Fehlermeldung mit dem Link „Anmelden“ (`SignedOutToast`). Sie lässt sich nicht schließen und gilt für jede Ansicht; der Link ist ein echter Seitenaufruf und führt zur aktuellen Ansicht zurück. Die Verbindungszeile im Chat bleibt daneben bestehen. Solange die Meldung steht, hält die Inhaltsfläche unten `--space-24` frei, damit sie weder Eingaben noch das Seitenende verdeckt.
+- Endet die Sitzung bei offener Seite (abgelaufen, abgemeldet, Konto deaktiviert), steht unten rechts im Toast-Bereich eine Fehlermeldung mit dem Link „Anmelden“ (`SignedOutToast`). Sie lässt sich nicht schließen und gilt für jede Ansicht. Der Link ist ein echter Seitenaufruf und führt zur aktuellen Ansicht zurück. Die Verbindungszeile im Chat bleibt daneben bestehen. Solange die Meldung steht, hält die Inhaltsfläche unten `--space-24` frei, damit sie weder Eingaben noch das Seitenende verdeckt.
 
 ### Listen mit Detailpanel
 
-- Zeilen: Höhe mindestens `--space-11`, Innenabstand `--space-2`/`--space-3`, Lücke `--space-3`; Avatar oder Icon-Kachel links, Name `--weight-semibold`, Nebenangaben `--text-muted`; Trennlinie `--line-subtle` oder `--radius-md` mit Hover `--state-hover`.
-- Die ganze Zeile ist ein Link bzw. Knopf; die Auswahl steht in der Adresse (`?id=…`), damit Neuladen und Zurück funktionieren. Gewählte Zeile mit `--state-selected` und `aria-current="true"`.
+- Zeilen: Höhe mindestens `--space-11`, Innenabstand `--space-2`/`--space-3`, Lücke `--space-3`. Avatar oder Icon-Kachel links, Name `--weight-semibold`, Nebenangaben `--text-muted`. Trennlinie `--line-subtle` oder `--radius-md` mit Hover `--state-hover`.
+- Die ganze Zeile ist ein Link bzw. Knopf, die Auswahl steht in der Adresse (`?id=…`), damit Neuladen und Zurück funktionieren. Gewählte Zeile mit `--state-selected` und `aria-current="true"`.
 - Filterleiste über der Liste: Suchfeld (`--space-8` hoch, `--surface-sunken`) und Filterknöpfe als Geister-Knöpfe mit Dropdown, beschriftet mit der Wahl („Status: Alle“).
 - Das Detailpanel steht rechts mit `--width-detail-panel`, Trennlinie `--line-subtle` links, Innenabstand `--space-5`. Kopf: großer Avatar (`--space-14`), Titel `--font-size-column-title`, Status als Punkt plus Text, Schließen-Knopf rechts oben. Darunter Eigenschaften als Beschreibungsliste (Begriffe in `--text-muted` in einer schmalen ersten Spalte, Werte daneben), Gruppen als Chips, Aktionen gestapelt am unteren Ende, Gefahr-Aktion zuletzt.
 - Unter `--breakpoint-narrow` öffnet die Auswahl das Panel als eigene Ansicht mit „Zurück“ an der Stelle der Liste.
@@ -326,20 +326,20 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 
 ### Tabellen
 
-- Nur für Daten mit mehreren vergleichbaren Spalten (Rechte-Matrix, Seitenliste). Kopf in `--text-xs`, `--weight-semibold`, `--text-muted`; Zeilen wie Listenzeilen mit `--line-subtle`.
-- Aktionen einer Zeile liegen in einem Zeilenmenü (Icon-Knopf „Aktionen“ mit Dropdown), nicht als Knopfreihe. Jeder Eintrag hat ein Icon; „Löschen“ steht zuletzt in `--danger`.
-- Unter `--breakpoint-narrow` wird jede Zeile zur Karte mit beschrifteten Werten; das Zeilenmenü bleibt erreichbar.
+- Nur für Daten mit mehreren vergleichbaren Spalten (Rechte-Matrix, Seitenliste). Kopf in `--text-xs`, `--weight-semibold`, `--text-muted`. Zeilen wie Listenzeilen mit `--line-subtle`.
+- Aktionen einer Zeile liegen in einem Zeilenmenü (Icon-Knopf „Aktionen“ mit Dropdown), nicht als Knopfreihe. Jeder Eintrag hat ein Icon, „Löschen“ steht zuletzt in `--danger`.
+- Unter `--breakpoint-narrow` wird jede Zeile zur Karte mit beschrifteten Werten, das Zeilenmenü bleibt erreichbar.
 
 ### Formulare
 
-- Beschriftung über dem Feld (`--text-sm`, `--weight-semibold`), Hilfetext und Fehlermeldung darunter (`--text-sm`). Pflichtfelder sind die Regel; optionale tragen „(optional)“.
+- Beschriftung über dem Feld (`--text-sm`, `--weight-semibold`), Hilfetext und Fehlermeldung darunter (`--text-sm`). Pflichtfelder sind die Regel, optionale tragen „(optional)“.
 - Felder `--space-9` hoch, `--surface-sunken`, Rand `--line-input` bzw. `--edge-sunken`, `--radius-md`, Innenabstand `--space-3`.
 - Das Suchfeld einer Listenspalte (Chats, Personen, Dateien) ist der Baustein `SearchField`: Lupe im Feld, `--space-8` hoch, die Beschriftung zugleich Platzhalter.
-- Eine primäre Aktion pro Formular, rechts unten bzw. unter dem letzten Feld; Abbrechen als Geister-Knopf links daneben. Speicherergebnis erscheint als Meldung im Formular oder als Toast, nie nur als Farbwechsel.
+- Eine primäre Aktion pro Formular, rechts unten bzw. unter dem letzten Feld, Abbrechen als Geister-Knopf links daneben. Speicherergebnis erscheint als Meldung im Formular oder als Toast, nie nur als Farbwechsel.
 
 ### Kontrollkästchen und Optionsfelder
 
-- Immer native `input type="checkbox"` bzw. `radio`; das Aussehen kommt allein aus `shell.css` und den `--control-*`-Tokens, Features gestalten sie nicht selbst (höchstens ihre Größe). Semantik und Tastaturbedienung bleiben die des Browsers.
+- Immer native `input type="checkbox"` bzw. `radio`. Das Aussehen kommt allein aus `shell.css` und den `--control-*`-Tokens, Features gestalten sie nicht selbst (höchstens ihre Größe). Semantik und Tastaturbedienung bleiben die des Browsers.
 - Catppuccin Mocha zeigt die Elemente des Browsers in `--control-accent`.
 - CS 1.6 zeichnet beide gleich, nach dem Vorbild der Radios im Spiel: kleiner runder, dunkel eingelassener Knopf (`--control-background`, Kante `--edge-sunken`), gewählt mit goldgelbem Punkt (`--accent`) in der Mitte. Dies ist die eine Ausnahme von den eckigen Formen des Skins.
 - Eine sichtbare Beschriftung umschließt ihr Element (`label`) und ist gewählt in `--control-label-checked`. Steht das Element direkt im `label`, sind beide mittig ausgerichtet mit `--space-1` Abstand.
@@ -360,12 +360,12 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 
 ### Turniere im Programm
 
-- Je Tag stehen die Turniere über dem Programm der Orga unter der Überschrift „Turniere“ als Kacheln nebeneinander, die umbrechen (schmal untereinander): `--surface-raised` mit `--edge-raised`, `--radius-md`. Eine Kachel nennt Titel mit Pokal-Icon, die Zeiten des Tages und den Ort; die ganze Kachel öffnet das Turnier. Laufende Zeiten tragen „Läuft“, vergangene sind gedämpft.
+- Je Tag stehen die Turniere über dem Programm der Orga unter der Überschrift „Turniere“ als Kacheln nebeneinander, die umbrechen (schmal untereinander): `--surface-raised` mit `--edge-raised`, `--radius-md`. Eine Kachel nennt Titel mit Pokal-Icon, die Zeiten des Tages und den Ort. Die ganze Kachel öffnet das Turnier. Laufende Zeiten tragen „Läuft“, vergangene sind gedämpft.
 
 ### Karten
 
 - Für getrennte Formulare und Angaben einer Ansicht („Mein Konto“, Anmeldung, Statusseiten), nicht als Rahmen um eine ganze Lese- oder Editoransicht und nie ineinander.
-- Baustein `Card`: `--surface-raised` mit der Kante `--edge-raised`, `--radius-lg`, Innenabstand `--space-5`, Titel `--font-size-section-title` in `--font-heading`. CS 1.6 setzt vor den Titel sein quadratisches Zeichen in `--accent`. MMO rahmt Karten, Dialoge, Menüs, Toasts und Panels doppelt, setzt in die Ecken von Karten und Dialogen goldene Beschläge. RTS rahmt dieselben Flächen in Eisen mit dunkler Fuge, setzt Nieten in die Ecken von Karten und Dialogen und zeigt den aktuellen Navigationseintrag als blaue Platte mit Goldschrift. In RTS sind auch sekundäre Knöpfe solche Platten (Tokens des primären Knopfs) in dunkler Eisenfassung: Der primäre leuchtet in der Mitte, die anderen erst bei Hover; Geister-, Gefahr- und deaktivierte Knöpfe bleiben wie in den anderen Skins. Auswahlfelder sind dieselben Platten (ungültige behalten den roten Rand, deaktivierte bleiben Felder), Tabs kleine Platten, deren aktueller eingedrückt ist und einen goldenen Rand hat. MMO und RTS schreiben Überschriften über `--heading-color` in Gold mit dunklem Schatten. Ziffern in Überschriften kommen in MMO und RTS aus Inter, weil die „1“ von Marcellus und Cinzel wie ein „I“ aussieht.
+- Baustein `Card`: `--surface-raised` mit der Kante `--edge-raised`, `--radius-lg`, Innenabstand `--space-5`, Titel `--font-size-section-title` in `--font-heading`. CS 1.6 setzt vor den Titel sein quadratisches Zeichen in `--accent`. MMO rahmt Karten, Dialoge, Menüs, Toasts und Panels doppelt, setzt in die Ecken von Karten und Dialogen goldene Beschläge. RTS rahmt dieselben Flächen in Eisen mit dunkler Fuge, setzt Nieten in die Ecken von Karten und Dialogen und zeigt den aktuellen Navigationseintrag als blaue Platte mit Goldschrift. In RTS sind auch sekundäre Knöpfe solche Platten (Tokens des primären Knopfs) in dunkler Eisenfassung: Der primäre leuchtet in der Mitte, die anderen erst bei Hover. Geister-, Gefahr- und deaktivierte Knöpfe bleiben wie in den anderen Skins. Auswahlfelder sind dieselben Platten (ungültige behalten den roten Rand, deaktivierte bleiben Felder), Tabs kleine Platten, deren aktueller eingedrückt ist und einen goldenen Rand hat. MMO und RTS schreiben Überschriften über `--heading-color` in Gold mit dunklem Schatten. Ziffern in Überschriften kommen in MMO und RTS aus Inter, weil die „1“ von Marcellus und Cinzel wie ein „I“ aussieht.
 - Meldungen in Karten tragen ihre Art mit dem Rand, ohne getönte Fläche (wie in Dialogen).
 
 ### Dialoge
@@ -378,7 +378,7 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 
 ### Druckansicht
 
-- Was zum Ausdrucken gedacht ist (Zugangszettel nach dem Kontenimport), ist ein eigener Block direkt im `body`, den nur `@media print` zeigt; alles andere, auch die Seitenleiste, wird dabei ausgeblendet.
+- Was zum Ausdrucken gedacht ist (Zugangszettel nach dem Kontenimport), ist ein eigener Block direkt im `body`, den nur `@media print` zeigt. Alles andere, auch die Seitenleiste, wird dabei ausgeblendet.
 - Gedruckt wird in jedem Skin gleich: `--print-ink` auf `--print-paper` (schwarz auf weiß), ohne Texturen und Schatten. Ein zusammengehöriger Abschnitt (ein Zettel) bricht nicht über zwei Seiten.
 
 ### Leere Zustände
@@ -390,36 +390,36 @@ Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekom
 ### Ladeplatzhalter
 
 - Skelettzeilen in Form und Größe des späteren Inhalts, Fläche `--surface-raised`, `--radius-sm`, ohne Text.
-- Sie pulsieren mit `--duration-normal`-basierter Animation nur ohne `prefers-reduced-motion`; im CS-1.6-Skin stehen sie still.
-- Der Bereich trägt `aria-busy="true"`; ein visuell verstecktes „Lädt …“ informiert Screenreader.
+- Sie pulsieren mit `--duration-normal`-basierter Animation nur ohne `prefers-reduced-motion`. Im CS-1.6-Skin stehen sie still.
+- Der Bereich trägt `aria-busy="true"`, ein visuell verstecktes „Lädt …“ informiert Screenreader.
 
 ### Turnierbaum
 
-- Je Runde eine Spalte der Breite `--width-match` mit Rundenname als Überschrift und der Startzeit darunter; für Screenreader eine Überschrift mit der Liste ihrer Spiele. Spalten stehen mit `--space-6` Abstand, jedes Spiel mittig zwischen den beiden, die zu ihm führen; Freilose lassen ihren Platz leer. Das Spiel um Platz 3 steht unter dem Finale.
+- Je Runde eine Spalte der Breite `--width-match` mit Rundenname als Überschrift und der Startzeit darunter, für Screenreader eine Überschrift mit der Liste ihrer Spiele. Spalten stehen mit `--space-6` Abstand, jedes Spiel mittig zwischen den beiden, die zu ihm führen. Freilose lassen ihren Platz leer. Das Spiel um Platz 3 steht unter dem Finale.
 - Ein Spiel ist eine Fläche in `--surface-raised` mit `--edge-raised`: oben Spielnummer und Zustand als Punkt plus Text, darunter die zwei Teilnehmer mit Stand. Der Sieger ist fett und trägt einen Haken, der Verlierer steht in `--text-muted`, die eigene Seite trägt „Du“. Offene Plätze nennen ihre Herkunft („Sieger Spiel 5“) in `--text-muted`.
 - Verbindungslinien in `--line-input`.
-- Passt der Baum nicht, scrollt er in seinem eigenen Bereich, nie die Seite; beim Öffnen ist die laufende Runde sichtbar.
-- Ein Klick auf ein Spiel öffnet es nach „Listen mit Detailpanel“ (Auswahl in der Adresse: `?match=…`), die Auswahl mit `--state-selected` und einem Rand in `--accent` (in Catppuccin Mocha ist `--state-selected` so hell wie die Spielfläche); beim Öffnen scrollt der Baum zum gewählten Spiel. Der Reiter ist so breit wie der Editor (`--width-editor`).
-- Unter `--breakpoint-narrow` zeigt der Baum eine Runde auf einmal, gewählt per Segment-Auswahl (ab vier Runden per Auswahlfeld) und vorbelegt mit der laufenden; unter jedem Spiel steht, wohin es führt („Sieger ins Finale“). Linien entfallen.
+- Passt der Baum nicht, scrollt er in seinem eigenen Bereich, nie die Seite. Beim Öffnen ist die laufende Runde sichtbar.
+- Ein Klick auf ein Spiel öffnet es nach „Listen mit Detailpanel“ (Auswahl in der Adresse: `?match=…`), die Auswahl mit `--state-selected` und einem Rand in `--accent` (in Catppuccin Mocha ist `--state-selected` so hell wie die Spielfläche). Beim Öffnen scrollt der Baum zum gewählten Spiel. Der Reiter ist so breit wie der Editor (`--width-editor`).
+- Unter `--breakpoint-narrow` zeigt der Baum eine Runde auf einmal, gewählt per Segment-Auswahl (ab vier Runden per Auswahlfeld) und vorbelegt mit der laufenden. Unter jedem Spiel steht, wohin es führt („Sieger ins Finale“). Linien entfallen.
 - Zustände eines Spiels: „Wartet“ und „Beendet“ neutral, „Spielbereit“ `success`, „Gemeldet“ `warning`, „Strittig“ `danger`.
 - „Dein Spiel“: wer mitspielt, sieht über dem Baum eine erhabene Leiste (`--surface-raised`, `--edge-raised`, `--radius-lg`) mit dem nächsten Schritt und höchstens einem Knopf. Er ist primär, wenn eine eigene Aktion ansteht und kein Spiel offen ist. Ist das eigene Spiel im Detailpanel offen, entfällt die Leiste.
 - Warten strittige Ergebnisse auf die Turnierleitung, steht für sie unter dem Kopf auf jedem Reiter ein `Notice` mit dem Link „2 Ergebnisse warten auf dich“, der das erste öffnet.
-- Ein kampflos entschiedenes Spiel ist „Beendet“; beim Sieger steht „Kampflos“ statt eines Stands. Wer ausgeschieden ist, trägt im Baum „Ausgeschieden“, in Teilnehmer- und Teamliste und im Detailpanel einen Punkt `warning` mit demselben Text. Ein Platz, auf den niemand mehr kommt, heißt „Kein Teilnehmer“.
-- Die Turnierleitung korrigiert im Detailpanel mit „Ergebnis korrigieren“ (nie primär); Ausscheiden und seine Rücknahme liegen im Zeilenmenü des Teilnehmers bzw. Teams. Verliert dabei ein anderes Spiel Meldung oder Ergebnis, und bei jeder Rücknahme, nennt ein Dialog vorher, wer weiterkommt und welche Spiele geleert werden, je Spiel mit Nummer, Runde, Gegnern und Stand. Sein Knopf ist `danger`, wenn etwas gelöscht wird.
+- Ein kampflos entschiedenes Spiel ist „Beendet“, beim Sieger steht „Kampflos“ statt eines Stands. Wer ausgeschieden ist, trägt im Baum „Ausgeschieden“, in Teilnehmer- und Teamliste und im Detailpanel einen Punkt `warning` mit demselben Text. Ein Platz, auf den niemand mehr kommt, heißt „Kein Teilnehmer“.
+- Die Turnierleitung korrigiert im Detailpanel mit „Ergebnis korrigieren“ (nie primär). Ausscheiden und seine Rücknahme liegen im Zeilenmenü des Teilnehmers bzw. Teams. Verliert dabei ein anderes Spiel Meldung oder Ergebnis, und bei jeder Rücknahme, nennt ein Dialog vorher, wer weiterkommt und welche Spiele geleert werden, je Spiel mit Nummer, Runde, Gegnern und Stand. Sein Knopf ist `danger`, wenn etwas gelöscht wird.
 
 ### Turniertabelle
 
 - Reiter „Tabelle“ (Jeder gegen jeden) bzw. „Gruppen“: je Gruppe eine Überschrift, bei Gruppen der Satz, wer weiterkommt, die Tabelle und darunter die Spieltage mit ihrer Startzeit. „Dein Spiel“ und das Detailpanel verhalten sich wie beim Turnierbaum. Der Reiter ist so breit wie der Editor (`--width-editor`).
-- Spalten: Platz, Teilnehmer bzw. Team, Spiele, Siege, Unentschieden, Niederlagen, Differenz, Punkte. Zahlen stehen rechtsbündig mit Tabellenziffern; kurze Überschriften („Sp.“, „Pkt.“) haben den vollen Namen für Screenreader. Die eigene Zeile ist mit `--state-selected` hinterlegt und trägt „Du“; Ausgeschiedene stehen unten mit Punkt `warning`.
+- Spalten: Platz, Teilnehmer bzw. Team, Spiele, Siege, Unentschieden, Niederlagen, Differenz, Punkte. Zahlen stehen rechtsbündig mit Tabellenziffern. Kurze Überschriften („Sp.“, „Pkt.“) haben den vollen Namen für Screenreader. Die eigene Zeile ist mit `--state-selected` hinterlegt und trägt „Du“. Ausgeschiedene stehen unten mit Punkt `warning`.
 - Unter `--breakpoint-narrow` bleibt es eine Tabelle: Siege, Unentschieden und Niederlagen entfallen. Das ist eine bewusste Ausnahme von „Tabellen als Karten“, weil sich eine Rangfolge sonst nicht vergleichen lässt.
-- Ein Spiel ist eine Listenzeile mit Nummer, beiden Gegnern, Stand (sonst „gegen“, „kampflos“) und Zustand; der Sieger ist fett.
+- Ein Spiel ist eine Listenzeile mit Nummer, beiden Gegnern, Stand (sonst „gegen“, „kampflos“) und Zustand. Der Sieger ist fett.
 - Vor dem Start der K.-o.-Phase zeigt der Turnierbaum die Paarungen mit ihrer Herkunft („1. Gruppe A“). Die Turnierleitung startet sie mit der primären Aktion „K.-o.-Phase starten“ im Kopf, sobald alle Gruppenspiele ein Ergebnis haben.
 
 ### Rangliste
 
 - Reiter „Rangliste“, so breit wie der Editor (`--width-editor`): „Dein Spiel“, die Rangliste und darunter alle Versuche, je mit Überschrift. Ein Detailpanel gibt es nicht.
-- Die Rangliste ist eine Turniertabelle mit Platz, Teilnehmer bzw. Team, Versuche und bestem Wert; ohne gültigen Versuch steht „–“. Alle Spalten bleiben auch unter `--breakpoint-narrow`.
-- Ein Versuch ist eine Listenzeile mit Teilnehmer, Wert, wer ihn wann gemeldet hat und Zustand als Punkt plus Text („Offen“ `warning`, „Gültig“ `success`, „Abgelehnt“ `danger`). Offene stehen oben. Die Turnierleitung hat an offenen „Bestätigen“ und „Ablehnen“, an gültigen „Ablehnen“ im Zeilenmenü; Ablehnen fragt nach.
+- Die Rangliste ist eine Turniertabelle mit Platz, Teilnehmer bzw. Team, Versuche und bestem Wert. Ohne gültigen Versuch steht „–“. Alle Spalten bleiben auch unter `--breakpoint-narrow`.
+- Ein Versuch ist eine Listenzeile mit Teilnehmer, Wert, wer ihn wann gemeldet hat und Zustand als Punkt plus Text („Offen“ `warning`, „Gültig“ `success`, „Abgelehnt“ `danger`). Offene stehen oben. Die Turnierleitung hat an offenen „Bestätigen“ und „Ablehnen“, an gültigen „Ablehnen“ im Zeilenmenü. Ablehnen fragt nach.
 - Gemeldet („Versuch melden“ in „Dein Spiel“, primär) und eingetragen („Versuch eintragen“ über der Liste) wird in einem Dialog.
 - Die Turnierleitung schließt mit „Rangliste abschließen“ im Kopf ab und öffnet mit „Wieder öffnen“, beide nicht primär. Offene Versuche zählen im `Notice` „… warten auf dich“.
 - Wer noch nicht angemeldet ist, sieht in „Dein Spiel“ den Weg „Zur Anmeldung“.

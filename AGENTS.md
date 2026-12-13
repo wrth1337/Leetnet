@@ -15,6 +15,8 @@ Lege Verzeichnisse mit ihrem ersten echten Anwendungsfall an. Halte zusammengeh�
 
 Verwende Englisch für technische Bezeichner, Dateinamen, Routen, Kommentare und Programmausgaben. Die Texte in der Weboberfläche sind Deutsch.
 
+In Dokumenten für Menschen (`README.md`, `docs/`) stehen in Sätzen keine Semikolons. Trenne stattdessen in zwei Sätze oder verbinde mit Komma, „und“, „denn“ oder einem Doppelpunkt. In Code, Codeblöcken und Inline-Code bleiben sie erlaubt.
+
 ### Frontend
 
 - Halte Zustand beim Feature, das ihn verändert. Leite Filter, Zähler und Sichtbarkeit aus den vorhandenen Daten ab. Kapsle Socket-Abonnements und deren Aufräumen an einer Stelle. Nach erneutem Öffnen darf eine Nachricht nur einmal erscheinen.

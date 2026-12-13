@@ -6,9 +6,9 @@
 
 ## What is Leetnet?
 
-Leetnet is the one address every guest opens when they sit down at your LAN party. It brings together what usually ends up spread over a group chat, a USB stick going round, a whiteboard and a paper bracket. The organisers install it on a single Linux machine with Docker; guests only need a browser. Everything, including fonts and icons, is served from that machine, so it keeps working when the internet connection goes down.
+Leetnet is the one address every guest opens when they sit down at your LAN party. It brings together what usually ends up spread over a group chat, a USB stick going round, a whiteboard and a paper bracket. The organisers install it on a single Linux machine with Docker, and guests only need a browser. Everything, including fonts and icons, is served from that machine, so it keeps working when the internet connection goes down.
 
-The interface is available in English and German; every guest picks their own language and one of four looks (skins).
+The interface is available in English and German. Every guest picks their own language and one of four looks (skins), on a PC as well as on a phone.
 
 ## Features
 
@@ -16,7 +16,7 @@ The interface is available in English and German; every guest picks their own la
 
 ![Chat with the room list on the left and the room “General” with a “New messages” marker on the right](docs/screenshots/en/chat.webp)
 
-Rooms for everyone or for a few groups, plus direct messages between guests. Messages arrive live, unread counts show where something happened, and the history is still there after a reload or a lost connection.
+Rooms for everyone or for a few groups, plus direct messages between guests. Messages arrive live, unread counts show where something happened, and the history is still there after a reload or a lost connection. A link to a file from the file storage shows up as a card with name and size.
 
 ### File storage
 
@@ -28,7 +28,7 @@ Share patches, maps and photos at LAN speed instead of passing around USB sticks
 
 ![Open notification panel under the bell with new messages, a tournament result to confirm and announcements](docs/screenshots/en/notifications.webp)
 
-Organisers post announcements on the home page, for everyone or for selected groups, and guests can comment on them. The bell collects new messages, announcements and tournament events; new ones also pop up as a toast, with an optional sound and a counter in the browser tab.
+Organisers post announcements on the home page, for everyone or for selected groups, and guests can comment on them. The bell collects new messages, announcements and tournament events. New ones also pop up as a toast, with an optional sound and a counter in the browser tab.
 
 ### Schedule and tournaments
 
@@ -38,11 +38,24 @@ Organisers post announcements on the home page, for everyone or for selected gro
 
 The schedule shows what happens when and where. Tournaments come in four formats (knockout, round robin, group stage with knockout, leaderboard) for single players or teams. Players report their own results and the opponent confirms them, so the bracket keeps itself up to date.
 
-### Administration: groups, permissions and feature switches
+### Pages
+
+Pages hold everything that would otherwise be pinned to the wall: house rules, directions, network settings, the menu. Organisers write them in a simple text format with headings, lists and links, nest them one level deep and put them into the sidebar. A page can be limited to certain groups, so the network crew keeps its notes to itself.
+
+### Administration: participants, groups, permissions and feature switches
 
 ![Permission overview with one row per group and switches for pages, announcements, schedule and tournaments](docs/screenshots/en/admin-permissions.webp)
 
-Admins manage participants and groups and decide per group who may publish pages and announcements, maintain the schedule, run tournaments, and use which chat rooms and file categories. Features your party does not need, such as tournaments, can be switched off completely; their data is kept. Your own pages hold rules, directions or network information.
+Admins create participants one by one or import a whole list, note their seats, reset forgotten passwords and deactivate accounts after the party. Groups decide who may publish pages and announcements, maintain the schedule, run tournaments, and use which chat rooms and file categories. The permissions of all groups of an account add up. Features your party does not need, such as tournaments, can be switched off completely, and their data is kept until you switch them on again.
+
+![Participant list with nicknames, seats and group chips, and the detail panel of one participant with actions such as “Edit seat” and “Reset password”](docs/screenshots/en/admin-participants.webp)
+
+### Your account, on any screen
+
+Under “My account” every guest changes their nickname, password and seat and chooses language and skin. Below 800 pixels the sidebar folds into a menu button, so Leetnet works on a phone as well.
+
+| ![“My account” with profile, seat, appearance with language and skin, security and session](docs/screenshots/en/account.webp) | ![Home page on a phone with the menu button in the top bar](docs/screenshots/en/home-mobile.webp) |
+| --- | --- |
 
 ## Skins
 
@@ -80,9 +93,9 @@ The installer asks for the admin password, the name of your party, the port and 
 
 - **Server:** Linux on amd64 (x86_64) with Docker Engine and Compose 2 or newer. Raspberry Pi, Windows and macOS are not supported.
 - **Hardware (provisional guide until the first real LAN test):** two CPU cores, 2 GB of RAM and 2 GB of free disk space for Docker, plus room for uploads and backups. In load tests with 60 simulated guests the Leetnet process stayed under 600 MB of memory (the database comes on top).
-- **Ports:** guests reach Leetnet on one TCP port, `3000` by default (chosen during installation). Open it in the server's firewall; nothing else needs to be reachable.
-- **HTTPS:** Leetnet itself speaks plain HTTP, which is fine inside a LAN. If you want HTTPS, put a reverse proxy with a certificate in front of it; it must pass WebSockets through (see [proxy notes](docs/operations.md#vorgeschalteter-proxy)).
-- **Guests:** a current browser on a PC, laptop or phone; no installation and no internet.
+- **Ports:** guests reach Leetnet on one TCP port, `3000` by default (chosen during installation). Open it in the server's firewall. Nothing else needs to be reachable.
+- **HTTPS:** Leetnet itself speaks plain HTTP, which is fine inside a LAN. If you want HTTPS, put a reverse proxy with a certificate in front of it. The proxy must pass WebSockets through (see [proxy notes](docs/operations.md#vorgeschalteter-proxy)).
+- **Guests:** a current browser on a PC, laptop or phone. They need no installation and no internet.
 
 ## Update, backup and restore
 
@@ -117,4 +130,4 @@ It builds on the work of others:
 
 - the [Catppuccin](https://catppuccin.com/palette/) Mocha palette for the default skin (MIT License),
 - icons from [Lucide](https://lucide.dev) ([ISC License](public/third-party/lucide-LICENSE.txt)),
-- the fonts Inter, Marcellus, Cinzel and Pixelify Sans (SIL Open Font License 1.1) and ArialPixel from [cs16.css](https://github.com/ekmas/cs16.css); sources and licenses are listed in [public/fonts](public/fonts/README.md).
+- the fonts Inter, Marcellus, Cinzel and Pixelify Sans (SIL Open Font License 1.1) and ArialPixel from [cs16.css](https://github.com/ekmas/cs16.css). Sources and licenses are listed in [public/fonts](public/fonts/README.md).
