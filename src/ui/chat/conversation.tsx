@@ -21,6 +21,7 @@ import { useReadTracking } from './use-read-tracking';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { EmptyState } from '@/ui/components/empty-state';
+import { AdminBadge } from '@/ui/components/admin-badge';
 import { PersonLink } from '@/ui/components/person-link';
 import { useTexts } from '@/ui/i18n/language-provider';
 
@@ -140,7 +141,10 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
         <ChatBackLink />
         <Avatar id={direct?.id}>{direct ? direct.initials : <RoomIcon />}</Avatar>
         <div className="chat-conversation-title">
-          <h2 ref={heading} tabIndex={-1}>{direct ? <PersonLink id={direct.id}>{name}</PersonLink> : name}</h2>
+          <div className="chat-conversation-name">
+            <h2 ref={heading} tabIndex={-1}>{direct ? <PersonLink id={direct.id}><bdi>{name}</bdi></PersonLink> : name}</h2>
+            {direct?.isAdmin && <AdminBadge />}
+          </div>
           <div className="chat-conversation-meta">
             <ChatConnectionStatus />
             {direct && <span className="chat-partner-name">{fullName(direct)}</span>}

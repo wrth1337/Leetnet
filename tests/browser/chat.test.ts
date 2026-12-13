@@ -539,3 +539,34 @@ test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue 
   await Promise.all([tina.waitForURL(`${origin}/chat`), tina.getByLabel('Passwort').press('Enter')]);
   await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
 });
+
+test('Ein Name in RTL-Schrift steht isoliert, und nur Admin-Konten tragen die Marke „Admin“.', async (t) => {
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const hash = await hashPassword('Passwort-Chat-1');
+  await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}'), ('שלום', 'Schalom', 'Gast', '${hash}')`);
+  await sql(`INSERT INTO chat_messages (sender_id, room_id, client_message_id, body)
+    SELECT a.id, r.id, gen_random_uuid(), 'Hallo von ' || a.nickname FROM accounts a, chat_rooms r
+    WHERE r.is_system AND a.nickname IN ('Admin', 'שלום') ORDER BY a.id`);
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await launchChromium({ executablePath });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
+  await signIn(page, origin, 'Tina', 'Passwort-Chat-1');
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
+  const log = page.getByRole('log', { name: 'Nachrichten in Allgemein' });
+  await log.getByText('Hallo von Admin', { exact: true }).waitFor();
+
+  const sender = (name: string) => log.locator('.chat-sender').filter({ has: page.getByRole('link', { name }) });
+  assert.equal(await sender('שלום').locator('bdi').innerText(), 'שלום');
+  const isolation = await sender('שלום').getByRole('link').evaluate((link) => getComputedStyle(link).unicodeBidi);
+  assert.equal(isolation, 'isolate');
+  assert.equal(await sender('שלום').locator('.badge').count(), 0);
+  assert.equal(await sender('Admin').locator('.badge').innerText(), 'Admin');
+
+  await page.getByRole('button', { name: 'Neuer Chat' }).click();
+  const options = page.getByRole('listbox', { name: 'Personen' }).getByRole('option');
+  await options.first().waitFor();
+  assert.equal(await options.filter({ hasText: 'Leetnet Admin' }).locator('.badge').innerText(), 'Admin');
+  assert.equal(await options.filter({ hasText: 'Schalom Gast' }).locator('.badge').count(), 0);
+});

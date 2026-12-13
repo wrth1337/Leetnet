@@ -85,7 +85,7 @@ test('Der Verlauf liefert die jüngsten 20 Nachrichten und davor liegende, auch 
   assert.deepEqual(newest.messages.map((message) => message.body), Array.from({ length: 20 }, (_, index) => `Nummer ${index + 6}`));
   assert.equal(newest.complete, false);
   assert.equal(new Set(newest.messages.map((message) => message.createdAt)).size, 1);
-  assert.deepEqual(newest.messages[0]!.sender, { id: await sql("SELECT id FROM accounts WHERE nickname = 'Anna'"), nickname: 'Anna', initials: 'AA' });
+  assert.deepEqual(newest.messages[0]!.sender, { id: await sql("SELECT id FROM accounts WHERE nickname = 'Anna'"), nickname: 'Anna', isAdmin: false, initials: 'AA' });
   const older = await read(anna, general, newest.messages[0]!.id);
   assert.deepEqual(older.messages.map((message) => message.body), ['Nummer 1', 'Nummer 2', 'Nummer 3', 'Nummer 4', 'Nummer 5']);
   assert.equal(older.complete, true);

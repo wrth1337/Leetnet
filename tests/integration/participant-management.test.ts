@@ -43,6 +43,18 @@ test('Admins pflegen Namen, setzen Ersatzpasswörter und deaktivieren Konten; Te
 
   // Names: validation and success; admins appear in the list and keep editable names.
   assert.equal((await act(admin, victimId, { ...names, firstName: '  ' })).status, 422);
+  assert.equal((await act(admin, victimId, { ...names, lastName: '\u202eemaN' })).status, 422);
+  assert.equal((await act(admin, victimId, { ...names, firstName: '\u0410nna' })).status, 422);
+  assert.equal((await act(admin, victimId, { ...names, firstName: 'Ａnna' })).status, 200);
+  assert.equal(await installation.sql("SELECT first_name FROM accounts WHERE nickname = 'Opfer'"), 'Anna');
+  const create = (firstName: string, lastName: string) => request('/admin/api/participants', {
+    method: 'POST', headers: { Cookie: admin, Origin: origin }, body: new URLSearchParams({ firstName, lastName }),
+  });
+  assert.equal((await create('Eve', 'x\u200d')).status, 422);
+  // The nickname made from the names would look like the admin's.
+  const lookalike = await create('A', 'dmin');
+  assert.equal(lookalike.status, 201);
+  assert.equal(((await lookalike.json()) as { nickname: string }).nickname, 'Admin2');
   assert.equal((await act(admin, adminId, { intent: 'names', firstName: 'Leetnet', lastName: 'Orga' })).status, 200);
   // Neither the built-in admin nor the acting account can be disabled.
   assert.equal((await act(admin, adminId, { intent: 'disable' })).status, 409);

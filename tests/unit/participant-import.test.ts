@@ -90,7 +90,7 @@ test('Ein Name ist eine Zeile ohne Steuerzeichen, beim Import wie beim einzelnen
   assert.equal(normalizePersonName('Jö\trg'), null);
   assert.equal(normalizePersonName('Jö\nrg'), null);
   const [row] = planImport('de', rowsOf('Vorname;Nachname\n"Jö\nrg";Müller'), [], []);
-  assert.deepEqual(row?.errors, ['Vorname enthält ungültige Zeichen']);
+  assert.deepEqual(row?.errors, ['Vorname enthält unsichtbare Zeichen oder mischt verschiedene Alphabete']);
 });
 
 test('Nicknames sind auch innerhalb des Imports und ohne Unterscheidung der Schreibweise eindeutig.', () => {

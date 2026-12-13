@@ -37,7 +37,7 @@ test('Die Gruppe „Admin“ ist die einzige Quelle für Admin-Status; der einge
   // The participant list shows admins, and the admin group shows all rights instead of switches.
   const participantsHtml = await (await participantsPage(admin)).text();
   // Its row carries the admin group as a red chip; the default group is left out of the rows.
-  assert.ok(/>@Admin<\/span><\/span><span class="list-row-trailing"><span class="chips"><span class="chip" data-color="red">Admin<\/span><\/span><\/span><\/a>/.test(participantsHtml), 'The built-in admin is missing from the participant list.');
+  assert.ok(/>@(<!-- -->)?<bdi>Admin<\/bdi>(<!-- -->)?<\/span><\/span><span class="list-row-trailing"><span class="chips"><span class="chip" data-color="red">Admin<\/span><\/span><\/span><\/a>/.test(participantsHtml), 'The built-in admin is missing from the participant list.');
   const html = await (await dashboard(admin)).text();
   const allRights = new RegExp(`<th scope="row"><span class="chip" data-color="red">Admin</span></th><td colspan="${grantableActions.length}">Alle Rechte</td>`, 'i');
   assert.ok(allRights.test(html), 'The admin group does not show all rights.');

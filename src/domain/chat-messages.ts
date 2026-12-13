@@ -32,7 +32,7 @@ export function newestPageSize(fromHere: number): number {
 export type ChatMessage = {
   id: string;
   clientMessageId: string;
-  sender: { id: string; nickname: string; initials: string };
+  sender: { id: string; nickname: string; initials: string; isAdmin: boolean };
   // null: removed by moderation.
   body: string | null;
   // ISO 8601 in UTC with microseconds, so it sorts like the database sorts.

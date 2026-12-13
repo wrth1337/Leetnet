@@ -9,7 +9,7 @@ import { formatDayHeading } from '../../src/domain/time-format';
 function message(id: string, createdAt = '2026-12-03T10:00:00.000000Z', senderId = '1'): ChatMessage {
   return {
     id, createdAt, clientMessageId: `client-${id}`, body: `Nachricht ${id}`,
-    sender: { id: senderId, nickname: 'Anna', initials: 'AA' },
+    sender: { id: senderId, nickname: 'Anna', initials: 'AA', isAdmin: false },
   };
 }
 const ids = (messages: ChatMessage[]) => messages.map((entry) => entry.id);

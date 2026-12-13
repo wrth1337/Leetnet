@@ -21,6 +21,7 @@ export const common: typeof source = {
   changeFailed: 'The change could not be saved. Try again.',
 
   defaultGroupNames: { admin: 'Admin', participants: 'Participants' },
+  adminBadge: 'Admin',
   systemRoomName: 'General',
   close: 'Close',
   back: 'Back',

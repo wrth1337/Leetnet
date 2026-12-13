@@ -7,6 +7,8 @@ test('Nicknames werden getrimmt und nach Länge und Zeichen geprüft.', () => {
   assert.equal(normalizeNickname('   '), null);
   assert.equal(normalizeNickname('a\0b'), null);
   assert.equal(normalizeNickname('a\nb'), null);
+  assert.equal(normalizeNickname('\u202enimdA'), null);
+  assert.equal(normalizeNickname('Ｊürgen'), 'Jürgen');
   assert.equal(normalizeNickname(42), null);
   assert.equal(normalizeNickname('x'.repeat(maximumNicknameLength)), 'x'.repeat(maximumNicknameLength));
   assert.equal(normalizeNickname('x'.repeat(maximumNicknameLength + 1)), null);

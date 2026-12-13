@@ -10,6 +10,7 @@ import { hashPassword } from './accounts/password';
 import { getDatabasePool, inTransaction } from './database';
 import { isAdminGroupSql } from './groups';
 import { endAccount } from './accounts/connections';
+import { lockNicknames } from './accounts/nicknames';
 
 export type CreatedParticipant = { nickname: string; password: string };
 
@@ -58,6 +59,7 @@ export async function createParticipant(
   for (let attempt = 0; attempt < maximumAttempts; attempt += 1) {
     try {
       return await inTransaction(async (client) => {
+        await lockNicknames(client);
         const { rows: nicknames } = await client.query<{ nickname: string }>('SELECT nickname FROM accounts');
         const nickname = generateDefaultNickname(firstName, lastName, nicknames.map((row) => row.nickname));
         await insertParticipant(client, { nickname, firstName, lastName, passwordHash, seat: null });

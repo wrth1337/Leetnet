@@ -9,6 +9,7 @@ import { TrashIcon } from '@/ui/icons';
 import type { PendingMessage } from './use-chat-messages';
 import { useNow } from '@/ui/components/use-now';
 import { usePart } from '@/ui/features';
+import { AdminBadge } from '@/ui/components/admin-badge';
 import { Avatar } from '@/ui/components/avatar';
 import { PersonLink } from '@/ui/components/person-link';
 import { FileCardView } from './file-card';
@@ -76,8 +77,9 @@ export function MessageList({ messages, pending, ownId, showSenders, firstNewId,
               <p className="chat-sender">
                 <PersonLink id={message.sender.id}>
                   <Avatar id={message.sender.id} size="sm">{message.sender.initials}</Avatar>
-                  <span>{message.sender.nickname}</span>
+                  <bdi>{message.sender.nickname}</bdi>
                 </PersonLink>
+                {message.sender.isAdmin && <AdminBadge />}
               </p>
             )}
             <div className="chat-message-row">

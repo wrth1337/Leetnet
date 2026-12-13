@@ -51,6 +51,12 @@ test('Admins importieren Konten ganz oder gar nicht; Teilnehmer dürfen das nich
   assert.match(((await unreadable.json()) as { error: string }).error, /Unbekannte Spalte/);
   assert.equal(await accountCount(), before);
 
+  // Names follow the same rule as everywhere; a nickname that would look like a taken one gets a number.
+  const spoofed = await send(admin, 'preview', 'Vorname;Nachname\nMax\u200f;Muster\n\u0421;\u043e\u0441\u0430\nＡ;lpha\n');
+  const spoofedPlan = ((await spoofed.json()) as { plan: Plan }).plan;
+  assert.deepEqual(spoofedPlan.map((row) => row.errors), [['Vorname enthält unsichtbare Zeichen oder mischt verschiedene Alphabete'], [], []]);
+  assert.equal(spoofedPlan[2]!.nickname, 'Alpha');
+
   // A group disappears between preview and creation.
   await installation.sql("DELETE FROM groups WHERE name = 'Helfer'");
   assert.equal((await send(admin, 'create', csv)).status, 422);

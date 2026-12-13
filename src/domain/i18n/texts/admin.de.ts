@@ -143,8 +143,8 @@ export const admin = {
     active: 'Aktiv',
     disabled: 'Deaktiviert',
     nothingFound: 'Keine Konten gefunden. Passe die Suche oder die Filter an.',
-    handle: (nickname: string) => `@${nickname}`,
-    handleWithSeat: (nickname: string, seat: string) => `@${nickname} · Platz ${seat}`,
+    // Follows the nickname, which stands on its own as `@nickname`.
+    seatAfterHandle: (seat: string) => ` · Platz ${seat}`,
     sharedSeat: 'doppelt',
     nickname: 'Nickname',
     firstName: 'Vorname',
@@ -274,7 +274,7 @@ export const admin = {
     row: {
       missing: (label: string) => `${label} fehlt`,
       tooLong: (label: string) => `${label} zu lang`,
-      invalidCharacters: (label: string) => `${label} enthält ungültige Zeichen`,
+      invalidCharacters: (label: string) => `${label} enthält unsichtbare Zeichen oder mischt verschiedene Alphabete`,
       firstName: 'Vorname',
       lastName: 'Nachname',
       seatTooLong: 'Platz zu lang',
@@ -292,7 +292,7 @@ export const admin = {
     protectedAccount: 'Das eingebaute Admin-Konto und dein eigenes Konto können weder deaktiviert noch gelöscht werden.',
     hasContent: 'Dieses Konto hat eigene Inhalte und kann nur deaktiviert werden.',
     seatTooLong: (maximum: number) => `Gib höchstens ${maximum} Zeichen ein.`,
-    invalidNames: 'Gib Vor- und Nachnamen mit jeweils 1 bis 80 Zeichen ein.',
+    invalidNames: 'Gib Vor- und Nachnamen mit jeweils 1 bis 80 Zeichen ein, ohne unsichtbare Zeichen und nicht aus verschiedenen Alphabeten gemischt.',
     createFailed: 'Das Konto konnte nicht angelegt werden. Versuche es erneut.',
     groupNotFound: 'Diese Gruppe oder dieses Konto gibt es nicht oder es ist nicht änderbar.',
     invalidGroupName: 'Gib einen Gruppennamen mit 1 bis 80 Zeichen ein.',

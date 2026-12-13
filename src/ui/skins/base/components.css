@@ -639,6 +639,8 @@ textarea.form-input {
 .person-link {
   color: inherit;
   text-decoration: none;
+  /* A right-to-left name does not reorder the text around it. */
+  unicode-bidi: isolate;
 }
 
 .person-link:hover {

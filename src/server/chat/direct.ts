@@ -6,16 +6,19 @@ import type { ChatPerson, SearchedPerson } from '@/domain/chat-targets';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
 import { getDatabasePool } from '../database';
+import { isAdminAccountSql } from '../groups';
 
 type Actor = Parameters<typeof partnerChatAccess>[0] & { id: string };
 type Db = Pick<pg.Pool, 'query'>;
-export type PersonRow = { id: string; nickname: string; firstName: string; lastName: string; active: boolean };
+export type PersonRow = {
+  id: string; nickname: string; firstName: string; lastName: string; active: boolean; isAdmin: boolean;
+};
 
 export const personColumns = `a.id::text AS id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName",
-  a.status = 'active' AS active`;
+  a.status = 'active' AS active, ${isAdminAccountSql('a.id')} AS "isAdmin"`;
 
-export const toPerson = ({ id, nickname, firstName, lastName }: PersonRow): ChatPerson =>
-  ({ id, nickname, firstName, lastName, initials: initialsOf(firstName, lastName, nickname) });
+export const toPerson = ({ id, nickname, firstName, lastName, isAdmin }: PersonRow): ChatPerson =>
+  ({ id, nickname, firstName, lastName, isAdmin, initials: initialsOf(firstName, lastName, nickname) });
 
 export type DirectChat = {
   partner: ChatPerson;

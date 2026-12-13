@@ -14,10 +14,10 @@ const room = (id: string, name: string, lastMessage: ChatPreview | null = null, 
   ({ kind: 'room', id, name, isSystem: false, createdAt: at(created), access: 'write', lastMessage, favorite: false });
 const direct = (accountId: string, nickname: string, lastMessage: ChatPreview): ChatListEntry => ({
   kind: 'direct', lastMessage, favorite: false,
-  partner: { id: accountId, nickname, firstName: 'Paula', lastName: 'Sommer', initials: 'PS' },
+  partner: { id: accountId, nickname, firstName: 'Paula', lastName: 'Sommer', initials: 'PS', isAdmin: false },
 });
 const message = (id: number, minute: number, body: string): ChatMessage => ({
-  id: String(id), clientMessageId: '', body, createdAt: at(minute), sender: { id: '2', nickname: 'Pixel', initials: 'P' },
+  id: String(id), clientMessageId: '', body, createdAt: at(minute), sender: { id: '2', nickname: 'Pixel', initials: 'P', isAdmin: false },
 });
 const names = (entries: readonly ChatListEntry[]) => entries.map(entryName);
 

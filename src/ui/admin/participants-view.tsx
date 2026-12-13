@@ -146,8 +146,13 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
               muted={person.status === 'disabled'}
               leading={<Avatar id={person.id}>{initials(person)}</Avatar>}
               title={fullName(person)}
-              meta={person.seat === null ? texts.handle(person.nickname) : (
-                <>{texts.handleWithSeat(person.nickname, person.seat)}{sharedSeat.has(person.id) && <> <SharedSeatBadge /></>}</>
+              // Only the nickname is isolated: a right-to-left one must not move the seat.
+              meta={(
+                <>
+                  @<bdi>{person.nickname}</bdi>
+                  {person.seat !== null && texts.seatAfterHandle(person.seat)}
+                  {sharedSeat.has(person.id) && <> <SharedSeatBadge /></>}
+                </>
               )}
               trailing={<RowTags person={person} groups={data.groups} />} />
           ))}
@@ -208,7 +213,7 @@ function ParticipantDetail({ person, sharedSeat, groups, currentAccountId, headi
         ? <StatusDot tone="success">{texts.active}</StatusDot>
         : <StatusDot>{texts.disabled}</StatusDot>}
       properties={[
-        { term: texts.nickname, value: <code>{person.nickname}</code> },
+        { term: texts.nickname, value: <code><bdi>{person.nickname}</bdi></code> },
         { term: texts.firstName, value: person.firstName },
         { term: texts.lastName, value: person.lastName },
         { term: texts.seat, value: person.seat === null ? '–' : <>{person.seat}{sharedSeat && <> <SharedSeatBadge /></>}</> },

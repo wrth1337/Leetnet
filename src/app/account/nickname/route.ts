@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     if (result === 'locked') return failure(403, texts.profile.nicknameLocked);
     if (result === 'invalid') return failure(422, texts.profile.nicknameInvalid(maximumNicknameLength));
     if (result === 'taken') return failure(409, texts.profile.nicknameTaken);
+    if (result === 'confusable') return failure(409, texts.profile.nicknameConfusable);
     return answer(result);
   });
 }

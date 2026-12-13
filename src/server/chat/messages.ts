@@ -15,6 +15,7 @@ import { isEntityId } from '@/domain/entity-id';
 import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
+import { isAdminAccountSql } from '../groups';
 import { loadFirstUnread } from '../unread';
 import { loadChatTarget, loadNamedRoom, type ChatRef } from './access';
 import { findConversationId, loadDirectChat } from './direct';
@@ -39,18 +40,19 @@ export async function loadRoom(actor: Actor, id: string, language: Language): Pr
 
 type MessageRow = {
   id: string; clientMessageId: string; senderId: string; nickname: string; firstName: string; lastName: string;
-  body: string | null; createdAt: string;
+  isAdmin: boolean; body: string | null; createdAt: string;
 };
 
 const selectMessages = `
   SELECT m.id::text AS id, m.client_message_id::text AS "clientMessageId", m.sender_id::text AS "senderId",
          a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", m.body,
+         ${isAdminAccountSql('a.id')} AS "isAdmin",
          ${utcTimestamp('m.created_at')} AS "createdAt"
   FROM chat_messages m JOIN accounts a ON a.id = m.sender_id`;
 
-const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, body, createdAt }: MessageRow): ChatMessage => ({
+const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, isAdmin, body, createdAt }: MessageRow): ChatMessage => ({
   id, clientMessageId, body, createdAt,
-  sender: { id: senderId, nickname, initials: initialsOf(firstName, lastName, nickname) },
+  sender: { id: senderId, nickname, isAdmin, initials: initialsOf(firstName, lastName, nickname) },
 });
 
 const chatColumn = (chat: ChatRef) => chat.kind === 'room' ? 'room_id' : 'conversation_id';

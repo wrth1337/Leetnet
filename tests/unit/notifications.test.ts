@@ -9,7 +9,7 @@ const at = (minute: number) => `2026-12-04T10:${String(minute).padStart(2, '0')}
 const announcement = (id: string, minute: number, unread: boolean): NotificationEntry & { unread: boolean } =>
   ({ kind: 'announcement', id, title: `A${id}`, preview: '', createdAt: at(minute), unread });
 const direct = (partnerId: string, minute: number, count: number): NotificationEntry & { unread: boolean } => ({
-  kind: 'direct', partner: { id: partnerId, nickname: 'Ben', firstName: '', lastName: '', initials: 'B' },
+  kind: 'direct', partner: { id: partnerId, nickname: 'Ben', firstName: '', lastName: '', initials: 'B', isAdmin: false },
   count, lastMessageId: '5', preview: 'Hi', createdAt: at(minute), unread: count > 0,
 });
 

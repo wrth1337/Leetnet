@@ -1,3 +1,4 @@
+import { normalizeNameText } from './names';
 import { characterCount } from './text';
 
 export const maximumNicknameLength = 32;
@@ -5,10 +6,8 @@ export const minimumPasswordLength = 8;
 export const maximumPasswordLength = 128;
 
 export function normalizeNickname(input: unknown): string | null {
-  if (typeof input !== 'string') return null;
-  const nickname = input.trim();
-  if (!nickname || /[\0\p{Cc}]/u.test(nickname) || characterCount(nickname) > maximumNicknameLength) return null;
-  return nickname;
+  const nickname = normalizeNameText(input);
+  return nickname === null || characterCount(nickname) > maximumNicknameLength ? null : nickname;
 }
 
 export function isAcceptablePassword(input: unknown): input is string {

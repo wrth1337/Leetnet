@@ -19,6 +19,10 @@ export type GroupWithGrants = {
 export const isAdminGroupSql = (groupId: string) =>
   `EXISTS (SELECT 1 FROM installation i WHERE i.admin_group_id = ${groupId})`;
 
+// Whether an account is in the admin group; `account_id` is the column naming the account.
+export const isAdminAccountSql = (accountId: string) =>
+  `EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.account_id = ${accountId} AND ${isAdminGroupSql('gm.group_id')})`;
+
 // Which default group shows its name in the language of the viewer: null for every group with a name of its own.
 // `group_id` is the column naming the group, `flag` the column `default_name` of the same row.
 export const defaultNameSql = (groupId: string, flag: string) => `CASE

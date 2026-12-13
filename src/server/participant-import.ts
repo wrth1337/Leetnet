@@ -12,6 +12,7 @@ import { getDatabasePool, inTransaction } from './database';
 import { defaultNameSql } from './groups';
 import { insertParticipant } from './participants';
 import { readPartyName } from './party-name';
+import { lockNicknames } from './accounts/nicknames';
 
 type Admin = Parameters<typeof canPerformGlobalAction>[0];
 type Rejected = 'forbidden' | { kind: 'file-error'; message: string };
@@ -78,6 +79,7 @@ export async function importParticipants(language: Language, actor: Admin, csv: 
   for (let attempt = 0; attempt < maximumAttempts; attempt += 1) {
     try {
       return await inTransaction(async (client) => {
+        await lockNicknames(client);
         const plan = await planAgainstDatabase(language, client, file.rows, true);
         if (!isImportable(plan)) return { kind: 'invalid' as const, plan };
         const accounts: ImportedAccount[] = [];

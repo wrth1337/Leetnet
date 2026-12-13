@@ -83,10 +83,12 @@ export type ImportPlanRow = {
   errors: string[];
 };
 
-function checkName(texts: ReturnType<typeof rowTexts>, value: string, label: string): string | null {
-  if (!value) return texts.missing(label);
-  if (characterCount(value) > maximumPersonNameLength) return texts.tooLong(label);
-  return normalizePersonName(value) === null ? texts.invalidCharacters(label) : null;
+// `name` is the form that is stored; with an error it stays as entered.
+function checkName(texts: ReturnType<typeof rowTexts>, value: string, label: string): { name: string; error: string | null } {
+  if (!value) return { name: value, error: texts.missing(label) };
+  if (characterCount(value) > maximumPersonNameLength) return { name: value, error: texts.tooLong(label) };
+  const name = normalizePersonName(value);
+  return name === null ? { name: value, error: texts.invalidCharacters(label) } : { name, error: null };
 }
 
 const rowTexts = (language: Language) => textsFor(language).admin.import.row;
@@ -100,8 +102,9 @@ export function planImport(
     [group.name, ...(group.otherNames ?? [])].map((name) => [name.toLocaleLowerCase('de'), group] as const)));
   const taken = [...existingNicknames];
   return rows.map((row) => {
-    const errors = [checkName(texts, row.firstName, texts.firstName), checkName(texts, row.lastName, texts.lastName)]
-      .filter((error) => error !== null);
+    const first = checkName(texts, row.firstName, texts.firstName);
+    const last = checkName(texts, row.lastName, texts.lastName);
+    const errors = [first.error, last.error].filter((error) => error !== null);
     const seat = normalizeSeat(row.seat);
     if (seat === null) {
       errors.push(characterCount(row.seat) > maximumSeatLength ? texts.seatTooLong : texts.seatInvalid);
@@ -120,13 +123,13 @@ export function planImport(
 
     let nickname: string | null = null;
     if (errors.length === 0) {
-      nickname = generateDefaultNickname(row.firstName, row.lastName, taken);
+      nickname = generateDefaultNickname(first.name, last.name, taken);
       taken.push(nickname);
     }
     return {
       line: row.line,
-      firstName: row.firstName,
-      lastName: row.lastName,
+      firstName: first.name,
+      lastName: last.name,
       seat: seat ? seat.seat : row.seat,
       groupIds: [...chosen.keys()],
       groups: [

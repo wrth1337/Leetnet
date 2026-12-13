@@ -23,3 +23,12 @@ test('The first free number is used when there is a gap in the sequence.', () =>
 test('Nickname availability follows the case-insensitive account collation.', () => {
   assert.equal(generateDefaultNickname('Jack', 'Spreckelsen', ['jspreckelsen']), 'JSpreckelsen2');
 });
+
+test('A nickname that looks like a protected or a taken one counts as occupied.', () => {
+  assert.equal(generateDefaultNickname('A', 'dmin', []), 'Admin2');
+  assert.equal(generateDefaultNickname('С', 'оса', ['Coca']), 'Соса2');
+});
+
+test('With a first and a last name in different alphabets the last name alone is the base.', () => {
+  assert.equal(generateDefaultNickname('Иван', 'Schmidt', []), 'Schmidt');
+});

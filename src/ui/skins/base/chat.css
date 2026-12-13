@@ -136,7 +136,15 @@
   color: var(--accent);
 }
 
+.chat-person-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .chat-entry-name {
+  unicode-bidi: isolate;
   min-width: 0;
   overflow: hidden;
   font-weight: var(--weight-semibold);
@@ -317,7 +325,14 @@
   min-width: 0;
 }
 
+.chat-conversation-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .chat-conversation-head h2 {
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font-family: var(--font-heading);

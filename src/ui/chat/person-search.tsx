@@ -6,6 +6,7 @@ import { matchesName } from '@/domain/participant-search';
 import { Button, IconButton } from '@/ui/components/button';
 import { SearchField } from '@/ui/components/search-field';
 import { BackIcon } from '@/ui/icons';
+import { AdminBadge } from '@/ui/components/admin-badge';
 import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
 import { useTexts } from '@/ui/i18n/language-provider';
@@ -82,7 +83,10 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
             >
               <Avatar id={person.id}>{person.initials}</Avatar>
               <span className="chat-person-names">
-                <span className="chat-entry-name">{person.nickname}</span>
+                <span className="chat-person-head">
+                  <bdi className="chat-entry-name">{person.nickname}</bdi>
+                  {person.isAdmin && <AdminBadge />}
+                </span>
                 <span className="chat-person-line">
                   <span className="chat-person-full">{fullName(person)}</span>
                   {person.seat !== null && <span className="chat-person-seat">· {texts.people.seat(person.seat)}</span>}

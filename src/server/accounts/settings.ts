@@ -3,10 +3,12 @@ import type { PoolClient } from 'pg';
 import { isLanguage, type Language } from '@/domain/i18n/languages';
 import { isSkinId, type SkinId } from '@/domain/skins';
 import { isAcceptablePassword, maximumPasswordLength, normalizeNickname } from '@/domain/credentials';
-import { getDatabasePool } from '../database';
+import { nicknameConflict } from '@/domain/names';
+import { getDatabasePool, inTransaction } from '../database';
 import { hashPassword } from './password';
 import { checkPassword } from './password-check';
 import { endOtherSessions } from './connections';
+import { lockNicknames } from './nicknames';
 import { readTokenHash } from './sessions';
 
 // The account created at installation keeps the nickname "Admin", its admin status and its active state for good.
@@ -22,17 +24,29 @@ export async function isBuiltInAdmin(accountId: string, client: Pick<PoolClient,
 export async function changeNickname(
   accountId: string,
   nicknameInput: unknown,
-): Promise<'invalid' | 'taken' | 'locked' | { nickname: string }> {
+): Promise<'invalid' | 'taken' | 'confusable' | 'locked' | { nickname: string }> {
   if (await isBuiltInAdmin(accountId)) return 'locked';
   const nickname = normalizeNickname(nicknameInput);
   if (nickname === null) return 'invalid';
   try {
-    // The UNIQUE constraint decides concurrent claims; sessions and memberships follow the account id.
-    const { rowCount } = await getDatabasePool().query(
-      "UPDATE accounts SET nickname = $2 WHERE id = $1 AND status = 'active'",
-      [accountId, nickname],
-    );
-    return rowCount === 1 ? { nickname } : 'invalid';
+    return await inTransaction(async (client) => {
+      await lockNicknames(client);
+      const { rows } = await client.query<{ nickname: string; own: boolean }>(
+        'SELECT nickname, id = $1 AS own FROM accounts',
+        [accountId],
+      );
+      // A name from before the rules may be saved again unchanged.
+      if (!rows.some((row) => row.own && row.nickname === nickname)) {
+        const conflict = nicknameConflict(nickname, rows.filter((row) => !row.own).map((row) => row.nickname));
+        if (conflict !== null) return conflict;
+      }
+      // Sessions and memberships follow the account id.
+      const { rowCount } = await client.query(
+        "UPDATE accounts SET nickname = $2 WHERE id = $1 AND status = 'active'",
+        [accountId, nickname],
+      );
+      return rowCount === 1 ? { nickname } : 'invalid' as const;
+    });
   } catch (error) {
     if ((error as { code?: string }).code === '23505') return 'taken';
     throw error;

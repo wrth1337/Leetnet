@@ -48,6 +48,23 @@ test('Teilnehmer ändern Nickname und Passwort und behalten Konto-ID und Gruppen
   // A taken nickname (even in another letter case) is refused and the old login keeps working.
   assert.equal((await post('/account/nickname', cookie, { nickname: 'bwirth2' })).status, 409);
   assert.equal((await post('/account/nickname', cookie, { nickname: '   ' })).status, 422);
+
+  // Nobody passes for another account: no reordering characters, no mixed alphabets, no lookalikes of names in
+  // use or of protected ones.
+  await post('/account/nickname', cookie, { nickname: 'Coca' });
+  const holder = await cookieFor('Coca', 'Altes-Passwort-1');
+  assert.equal((await post('/account/nickname', holder, { nickname: '\u202enimdA' })).status, 422);
+  assert.equal((await post('/account/nickname', holder, { nickname: '\u0410dmin' })).status, 422);
+  for (const nickname of ['Adm1n', 'ADMINISTRATOR']) {
+    const refused = await post('/account/nickname', holder, { nickname });
+    assert.equal(refused.status, 409);
+    assert.match(((await refused.json()) as { error: string }).error, /zu ähnlich/);
+  }
+  const otherCookie = await cookieFor('BWirth2', 'Altes-Passwort-1');
+  // Cyrillic letters only, but it looks exactly like "Coca".
+  assert.equal((await post('/account/nickname', otherCookie, { nickname: '\u0421\u043e\u0441\u0430' })).status, 409);
+  assert.equal((await post('/account/nickname', holder, { nickname: 'Jürgen' })).status, 200);
+  assert.equal((await post('/account/nickname', holder, { nickname: 'BWirth' })).status, 200);
   assert.equal((await login('BWirth', 'Altes-Passwort-1')).status, 303);
 
   // A free nickname applies to the next sign-in; the old one no longer opens the account.
