@@ -10,15 +10,17 @@ import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
+import { Select } from '@/ui/components/select';
 import { Switch } from '@/ui/components/switch';
 import { useLanguage, useStoredLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { switchLanguage, useAfterLanguageSwitch } from '@/ui/i18n/switch-language';
 import { VolumeIcon } from '@/ui/icons';
 import { previewSound } from '@/ui/notifications/sound';
+import { saveSkin, useSkin } from '@/ui/skin';
 
 type Message = { kind: 'ok' | 'error'; text: string };
 
-async function post(url: string, body: FormData, unreachable: string): Promise<{ ok: boolean; data: { error?: string; nickname?: string; seat?: string | null; skin?: string; sound?: boolean } }> {
+async function post(url: string, body: FormData, unreachable: string): Promise<{ ok: boolean; data: { error?: string; nickname?: string; seat?: string | null; sound?: boolean } }> {
   try {
     const response = await fetch(url, { method: 'POST', body });
     return { ok: response.ok, data: await response.json() };
@@ -111,18 +113,16 @@ function LanguageChoice() {
   const [chosen, setChosen] = useState<Language>(language);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const options = useRef<HTMLFieldSetElement>(null);
+  const field = useRef<HTMLDivElement>(null);
 
   useAfterLanguageSwitch('account', () => {
-    options.current?.querySelector<HTMLInputElement>('input:checked')?.focus();
+    field.current?.querySelector<HTMLButtonElement>('button')?.focus();
     setMessage({ kind: 'ok', text: texts.saved });
   });
 
-  // The preselected option may only follow the browser; choosing it still has to save it.
-  const saveShown = (entry: Language) => { if (entry === language && stored === null) void choose(entry); };
-
   async function choose(next: Language) {
-    if (busy) return;
+    // The preselected option may only follow the browser; choosing it still has to save it.
+    if (busy || next === stored) return;
     setChosen(next);
     setBusy(true);
     setMessage(null);
@@ -134,54 +134,27 @@ function LanguageChoice() {
   }
 
   return (
-    <div className="language-setting">
-      <fieldset ref={options} className="skin-options">
-        <legend>{texts.label}</legend>
-        {languages.map((entry) => (
-          <label key={entry} className="skin-option" lang={entry}>
-            <span className="skin-option-label">
-              <input type="radio" name="language" value={entry} checked={chosen === entry}
-                onChange={() => void choose(entry)}
-                onClick={() => saveShown(entry)}
-                // The space bar does not click a radio button that is already selected.
-                onKeyUp={(event) => { if (event.key === ' ') saveShown(entry); }} />
-              {' '}{languageNames[entry]}
-            </span>
-          </label>
-        ))}
-      </fieldset>
+    <div ref={field} className="language-setting">
+      <Select id="language" label={texts.label} options={languageOptions} value={chosen} reportUnchanged
+        onChange={(next) => void choose(next as Language)} />
       <MessageLine message={message} />
     </div>
   );
 }
 
+const languageOptions = languages.map((value) => ({ value, label: languageNames[value] }));
+
 export function AppearanceCard({ skin }: { skin: SkinId }) {
   const texts = useTexts().account;
   const unreachable = useTexts().common.unreachable;
-  const [saved, setSaved] = useState<SkinId>(skin);
-  const [chosen, setChosen] = useState<SkinId>(skin);
-  const [busy, setBusy] = useState(false);
+  const chosen = useSkin(skin);
   const [message, setMessage] = useState<Message | null>(null);
 
-  // Choosing a skin applies it at once and saves it for the account; a failure restores the old one.
   async function choose(next: SkinId) {
-    if (busy) return;
-    setChosen(next);
-    setBusy(true);
     setMessage(null);
-    document.documentElement.dataset.skin = next;
-    const body = new FormData();
-    body.set('skin', next);
-    const { ok, data } = await post('/account/skin', body, unreachable);
-    setBusy(false);
-    if (ok && data.skin) {
-      setSaved(next);
-      setMessage({ kind: 'ok', text: texts.appearance.skinSaved });
-    } else {
-      setChosen(saved);
-      document.documentElement.dataset.skin = saved;
-      setMessage({ kind: 'error', text: data.error ?? texts.appearance.skinFailed });
-    }
+    const error = await saveSkin(next, { unreachable, failed: texts.appearance.skinFailed });
+    if (error === undefined) return;
+    setMessage(error === null ? { kind: 'ok', text: texts.appearance.skinSaved } : { kind: 'error', text: error });
   }
 
   return (

@@ -4,7 +4,7 @@ import type { Locator, Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
-import { openSidebar, openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
+import { openSidebar, openUserMenuEntry, openAdminArea, skinInUserMenu } from '../fixtures/user-menu';
 
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const skinOf = (page: Page) => page.evaluate(() => document.documentElement.dataset.skin);
@@ -57,6 +57,36 @@ test('An account chooses its skin in "My account"; it persists after reload, in 
   await signIn(second, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await skinOf(second), 'catppuccin-mocha');
   assert.equal(await background(second), defaultBackground);
+});
+
+test('The user menu chooses the skin at once and saves it; if saving fails the old one stays and a toast says so.', async (t) => {
+  const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const browser = await launchChromium();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  const stored = () => installation.sql(`SELECT skin FROM accounts WHERE nickname = 'Admin'`);
+
+  await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
+  await page.waitForLoadState('networkidle');
+  const saved = page.waitForResponse('**/account/skin');
+  await (await skinInUserMenu(page, 'MMO')).press('Enter');
+  await saved;
+  assert.equal(await skinOf(page), 'mmo');
+  assert.equal(await stored(), 'mmo');
+  // "My account" shows the same choice without loading again.
+  assert.ok(await page.locator('.skin-option').getByRole('radio', { name: 'MMO' }).isChecked());
+
+  await page.route('**/account/skin', (route) => route.abort());
+  await (await skinInUserMenu(page, 'RTS')).press('Enter');
+  await page.getByText('Der Server ist nicht erreichbar').waitFor();
+  assert.equal(await skinOf(page), 'mmo');
+  assert.equal(await stored(), 'mmo');
+  assert.ok(await (await skinInUserMenu(page, 'MMO')).isChecked());
+
+  await page.unroute('**/account/skin');
+  await page.reload();
+  assert.equal(await skinOf(page), 'mmo');
 });
 
 const fontOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).fontFamily);

@@ -5,7 +5,7 @@ import { useDisclosure } from './use-disclosure';
 
 // A button that opens a list of links and buttons. `children` are the <li> items.
 // A `floating` list is placed against the window, so a scrolling container cannot clip it.
-export function DisclosureMenu({ label, accessibleName, current = false, className = '', buttonClassName = '', floating = false, lazy = false, children }: {
+export function DisclosureMenu({ label, accessibleName, current = false, className = '', buttonClassName = '', floating = false, lazy = false, onOpen, children }: {
   label: ReactNode;
   accessibleName?: string;
   current?: boolean;
@@ -14,9 +14,10 @@ export function DisclosureMenu({ label, accessibleName, current = false, classNa
   floating?: boolean;
   // Renders the items from the first opening on; for long lists of menus, where unopened ones would weigh the page.
   lazy?: boolean;
+  onOpen?: () => void;
   children: ReactNode;
 }) {
-  const { open, setOpen, close, button, container: list, rootProps } = useDisclosure<HTMLUListElement>();
+  const { open, setOpen, close, button, container: list, rootProps } = useDisclosure<HTMLUListElement>(onOpen);
   const listId = useId();
   // Kept after closing: an item acts during the click that closes the menu, so it must not vanish with it.
   const [opened, setOpened] = useState(false);
@@ -66,7 +67,9 @@ export function DisclosureMenu({ label, accessibleName, current = false, classNa
         // A plain button acts in place and may open a dialog: close first, so the focus comes back to the menu button.
         // The same for a link: a download keeps the page open, and so does a link to the current one.
         onClickCapture={(event) => {
-          if (!(event.target as Element).closest('button[type="button"], a[href]')) return;
+          // An item that only shows more of the menu keeps it open.
+          const item = (event.target as Element).closest('button[type="button"], a[href]');
+          if (!item || item.hasAttribute('data-keep-open')) return;
           close();
         }}
       >

@@ -68,7 +68,7 @@ test('The language is saved on the account; signed out, cookie and browser langu
   assert.equal((await post('en', session)).status, 200);
   assert.equal(await languageOf('BWirth'), 'en');
   assert.equal(await langOf({ Cookie: `${session}; leetnet-language=de`, 'Accept-Language': 'de-DE' }), 'en');
-  assert.match(await html({ Cookie: session }, '/account'), /checked="" value="en"/);
+  assert.match(await html({ Cookie: session }, '/account'), /<span class="select-value">English<\/span>/);
 
   // Signing in on another device sets the cookie to the choice of the account, whatever it held before.
   const otherDevice = await signIn('BWirth', 'leetnet-language=de');

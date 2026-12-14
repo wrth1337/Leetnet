@@ -4,13 +4,14 @@ import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { version } from '../../package.json';
 
 // Checks a status page and takes its way back to the start page.
 async function expectStatusPage(page: Page, origin: string, heading: string, message: RegExp, title: string) {
   await page.getByRole('heading', { level: 1, name: heading }).waitFor();
   assert.match(await page.locator('main .notice').innerText(), message);
   await page.waitForFunction((expected) => document.title === expected, title);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
+  assert.equal((await page.locator('footer').innerText()).trim(), `Leetnet ${version}`);
   const back = page.getByRole('link', { name: 'Zur Startseite', exact: true });
   await back.focus();
   await Promise.all([page.waitForURL(`${origin}/`), page.keyboard.press('Enter')]);

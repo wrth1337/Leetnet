@@ -9,7 +9,7 @@ export type SelectOption = { value: string; label: string };
 // A select with the look of the design system. The button holds the focus; the open list is
 // operated with the arrow keys, Home/End, Enter/Space, Escape and by typing the first letters.
 // With `name` a hidden field carries the value in forms.
-export function Select({ id, label, options, value, onChange, name, disabled, help }: {
+export function Select({ id, label, options, value, onChange, name, disabled, help, reportUnchanged = false }: {
   id: string;
   label: string;
   options: readonly SelectOption[];
@@ -18,6 +18,8 @@ export function Select({ id, label, options, value, onChange, name, disabled, he
   name?: string;
   disabled?: boolean;
   help?: string;
+  // Calls onChange also when the option already shown is chosen.
+  reportUnchanged?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -71,7 +73,7 @@ export function Select({ id, label, options, value, onChange, name, disabled, he
 
   function choose(index: number) {
     const option = options[index];
-    if (option && option.value !== value) onChange(option.value);
+    if (option && (reportUnchanged || option.value !== value)) onChange(option.value);
     setOpen(false);
   }
 

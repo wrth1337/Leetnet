@@ -1,7 +1,7 @@
 export const navigation = {
   homeLink: (partyName: string) => `${partyName} – zur Startseite`,
   caption: 'Das LAN-Portal',
-  poweredBy: 'Powered by Leetnet',
+  appVersion: (version: string) => `Leetnet ${version}`,
   menu: 'Menü',
   mainNavigation: 'Hauptnavigation',
   subpagesOf: (title: string) => `Unterseiten von „${title}“`,

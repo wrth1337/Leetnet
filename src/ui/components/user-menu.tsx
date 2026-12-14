@@ -1,7 +1,13 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useAfterLanguageSwitch } from '@/ui/i18n/switch-language';
 import { AppLink } from './app-link';
 import { Avatar } from './avatar';
 import { useTexts } from '@/ui/i18n/language-provider';
 import { DisclosureMenu } from './disclosure-menu';
+import { LanguageMenuEntry } from './language-menu';
+import { SkinMenuEntry } from './skin-menu-entry';
 
 // Only what the sidebar needs about the signed-in account.
 export type HeaderUser = {
@@ -14,29 +20,49 @@ export type HeaderUser = {
 };
 
 // Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
-export function UserMenu({ user, current }: { user: HeaderUser; current?: boolean }) {
+// `reveal` makes the menu visible again where it sits behind the sidebar's menu button.
+export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?: boolean; reveal?: () => void }) {
   const texts = useTexts().navigation;
+  // Only one of the two choices is open at a time.
+  const [shown, setShown] = useState<'skin' | 'language' | null>(null);
+  const toggle = (choice: 'skin' | 'language') => setShown(shown === choice ? null : choice);
+  const container = useRef<HTMLDivElement>(null);
+
+  // The language was chosen here: the focus goes back to the menu after the page has loaded anew.
+  useAfterLanguageSwitch('menu', () => {
+    const button = () => container.current?.querySelector<HTMLElement>('.disclosure-button');
+    // Hidden elements cannot take the focus.
+    if (button()?.checkVisibility()) return button()?.focus();
+    reveal?.();
+    requestAnimationFrame(() => button()?.focus());
+  });
+
   return (
-    <DisclosureMenu
-      className="user-menu"
-      accessibleName={texts.userMenu(user.nickname)}
-      current={current}
-      label={(
-        <>
-          <Avatar id={user.id} size="sm">{user.initials}</Avatar>
-          <span className="user-menu-text">
-            <span className="user-menu-name">{user.nickname}</span>
-            {user.fullName && <span className="user-menu-full-name">{user.fullName}</span>}
-          </span>
-        </>
-      )}
-    >
-      <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>{texts.myAccount}</AppLink></li>
-      <li>
-        <form action="/logout" method="post">
-          <button type="submit">{texts.signOut}</button>
-        </form>
-      </li>
-    </DisclosureMenu>
+    <div ref={container} className="user-menu-anchor">
+      <DisclosureMenu
+        onOpen={() => setShown(null)}
+        className="user-menu"
+        accessibleName={texts.userMenu(user.nickname)}
+        current={current}
+        label={(
+          <>
+            <Avatar id={user.id} size="sm">{user.initials}</Avatar>
+            <span className="user-menu-text">
+              <span className="user-menu-name">{user.nickname}</span>
+              {user.fullName && <span className="user-menu-full-name">{user.fullName}</span>}
+            </span>
+          </>
+        )}
+      >
+        <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>{texts.myAccount}</AppLink></li>
+        <SkinMenuEntry open={shown === 'skin'} onToggle={() => toggle('skin')} />
+        <LanguageMenuEntry open={shown === 'language'} onToggle={() => toggle('language')} />
+        <li>
+          <form action="/logout" method="post">
+            <button type="submit">{texts.signOut}</button>
+          </form>
+        </li>
+      </DisclosureMenu>
+    </div>
   );
 }

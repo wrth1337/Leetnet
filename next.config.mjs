@@ -1,3 +1,6 @@
+import process from 'node:process';
+import packageJson from './package.json' with { type: 'json' };
+
 // No other page may embed Leetnet in a frame, and browsers must not guess content types.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -15,6 +18,8 @@ const nextConfig = {
   // Enables forbidden() and app/forbidden.tsx, the "no access" page with status 403.
   experimental: { authInterrupts: true },
   poweredByHeader: false,
+  // Shown below the user menu. A release build passes its own version (scripts/release.sh).
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.LEETNET_VERSION || packageJson.version },
   headers: async () => [
     { source: '/:path*', headers: securityHeaders },
     { source: '/fonts/:path*', headers: staticFileHeaders },

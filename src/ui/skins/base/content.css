@@ -24,16 +24,49 @@
   width: 100%;
 }
 
-/* The language switch below the form is not a button of the form. */
-.login-card .language-switch {
+/* The language choice sits in the top right corner of the sign-in page. */
+.page-content.sign-in {
+  position: relative;
+}
+
+.language-menu {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+.language-menu .disclosure-button {
   display: flex;
-  justify-content: center;
-  margin-top: var(--space-4);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.language-menu .disclosure-button:hover,
+.language-menu .disclosure-button[aria-expanded='true'] {
+  background: var(--state-hover);
+}
+
+.language-menu .disclosure-list {
+  right: 0;
+  left: auto;
 }
 
 @media (max-width: 800px) {
   .page-content.sign-in {
-    padding-top: var(--space-8);
+    padding-top: var(--space-16);
+  }
+
+  .language-menu .disclosure-button {
+    min-height: var(--space-11);
   }
 }
 

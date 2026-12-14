@@ -17,7 +17,7 @@ web="$prefix/leetnet-web:$version"
 migrate="$prefix/leetnet-migrate:$version"
 database=$(sed -n 's/^ *image: *\(postgres:.*\)$/\1/p' "$root/compose.yaml")
 
-docker build --platform linux/amd64 -t "$web" -f "$root/Dockerfile" "$root"
+docker build --platform linux/amd64 --build-arg "LEETNET_VERSION=$version" -t "$web" -f "$root/Dockerfile" "$root"
 docker build --platform linux/amd64 -t "$migrate" -f "$root/Dockerfile.migrate" "$root"
 docker image inspect "$database" >/dev/null 2>&1 || docker pull --platform linux/amd64 "$database"
 

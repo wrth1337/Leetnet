@@ -13,6 +13,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+# The version the release script builds; without it the one of package.json applies.
+ARG LEETNET_VERSION
+ENV LEETNET_VERSION=$LEETNET_VERSION
 RUN npm run build && rm -rf .next/cache
 
 FROM node:24.14.0-alpine AS runtime

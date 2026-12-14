@@ -9,7 +9,6 @@ import { useTexts } from '@/ui/i18n/language-provider';
 import { AnnouncementsIcon, ScheduleIcon, ChatIcon, ChevronDownIcon, FilesIcon, HomeIcon, MenuIcon, TrophyIcon } from '@/ui/icons';
 import { NotificationBell } from '@/ui/notifications/notification-bell';
 import { AppLink } from './app-link';
-import { LanguageSwitch } from './language-switch';
 import { UnreadCount } from './unread-count';
 import { useFeatures, usePart } from '@/ui/features';
 import { UserMenu, type HeaderUser } from './user-menu';
@@ -35,8 +34,9 @@ function SiteBrand({ name, fullLoad }: { name: string; fullLoad?: boolean }) {
   );
 }
 
-function PoweredBy() {
-  return <footer className="sidebar-footer">{useTexts().navigation.poweredBy}</footer>;
+// Set at build time (next.config.mjs).
+function AppVersion() {
+  return <footer className="sidebar-footer">{useTexts().navigation.appVersion(process.env.NEXT_PUBLIC_APP_VERSION!)}</footer>;
 }
 
 // For the error page, which knows neither the account nor the pages.
@@ -44,7 +44,7 @@ export function BrandSidebar({ partyName }: { partyName: string }) {
   return (
     <div className="app-sidebar" data-bare>
       <div className="sidebar-head"><SiteBrand name={partyName} fullLoad /></div>
-      <div className="sidebar-body"><PoweredBy /></div>
+      <div className="sidebar-body"><AppVersion /></div>
     </div>
   );
 }
@@ -224,13 +224,10 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
         </div>
         <div className="sidebar-user">
           {user ? (
-            <>
-              <UserMenu user={user} current={current === 'account'} />
-              <LanguageSwitch reveal={() => setOpen(true)} />
-            </>
+            <UserMenu user={user} current={current === 'account'} reveal={() => setOpen(true)} />
           ) : <a className="sidebar-sign-in" href="/#login">{texts.signIn}</a>}
         </div>
-        <PoweredBy />
+        <AppVersion />
       </div>
     </div>
   );

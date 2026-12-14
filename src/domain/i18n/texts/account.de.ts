@@ -30,6 +30,7 @@ export const account = {
   appearance: {
     title: 'Darstellung',
     skin: 'Skin',
+    skinCurrent: (name: string) => `Skin: ${name}`,
     skinSaved: 'Dein Skin wurde gespeichert und gilt auf allen Geräten.',
     skinFailed: 'Der Skin konnte nicht gespeichert werden.',
     skinFailedRetry: 'Der Skin konnte nicht gespeichert werden. Versuche es erneut.',

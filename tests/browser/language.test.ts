@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
-import { interactive, openSidebar } from '../fixtures/user-menu';
+import { interactive, languageInUserMenu } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Zwei-1';
 const languageOf = (page: Page) => page.evaluate(() => document.documentElement.lang);
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? null);
+// The signed-in choice gives the focus back to the user menu.
+const onUserMenu = (page: Page) => page.waitForFunction(() => /^(Benutzermenü|User menu):/.test(document.activeElement?.getAttribute('aria-label') ?? ''));
 
 async function signIn(page: Page, origin: string, labels: { password: string }) {
   await page.goto(origin);
@@ -27,14 +29,15 @@ test('The language can be switched by keyboard and still applies after reloading
   await signIn(page, origin, { password: 'Passwort' });
   assert.equal(await languageOf(page), 'de');
 
-  // The switch sits in the sidebar; the keyboard reaches it and the focus is back on it afterwards.
-  const english = page.getByRole('group', { name: 'Sprache' }).getByRole('button', { name: 'English', exact: true });
-  await (await interactive(english)).focus();
+  // The choice sits in the user menu; the keyboard reaches it and the focus is back on the menu afterwards.
+  const english = await languageInUserMenu(page, 'English');
+  await english.focus();
   await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Files', exact: true }).waitFor();
   assert.equal(await languageOf(page), 'en');
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'English');
-  assert.equal(await page.getByRole('button', { name: 'English', exact: true }).getAttribute('aria-pressed'), 'true');
+  await onUserMenu(page);
+  assert.ok(await (await languageInUserMenu(page, 'English')).isChecked());
+  await page.keyboard.press('Escape');
 
   await page.reload();
   assert.equal(await languageOf(page), 'en');
@@ -46,12 +49,12 @@ test('The language can be switched by keyboard and still applies after reloading
   assert.equal(await languageOf(secondDevice), 'en');
 
   // "My account" offers the same choice, saves it at once and says so in the new language.
-  const german = page.getByRole('radio', { name: 'Deutsch', exact: true });
-  await (await interactive(german)).focus();
-  await Promise.all([page.waitForEvent('load'), page.keyboard.press('Space')]);
+  await (await interactive(page.getByRole('combobox', { name: 'Language' }))).press('Enter');
+  await page.keyboard.press('Home');
+  await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
   await page.getByText('Deine Sprache wurde gespeichert und gilt auf allen Geräten.').waitFor();
   assert.equal(await languageOf(page), 'de');
-  assert.ok(await german.isChecked());
+  assert.equal((await page.getByRole('combobox', { name: 'Sprache' }).innerText()).trim(), 'Deutsch');
 });
 
 test('Signed out, the browser language decides until a language is chosen at the sign-in.', async (t) => {
@@ -66,23 +69,22 @@ test('Signed out, the browser language decides until a language is chosen at the
   await page.getByRole('heading', { name: 'Your portal for the LAN party.' }).waitFor();
   await page.getByRole('region', { name: 'Sign in' }).getByLabel('Password').waitFor();
 
-  const german = page.getByRole('button', { name: 'Deutsch', exact: true });
-  await (await interactive(german)).focus();
+  await (await interactive(page.getByRole('button', { name: 'Language: English' }))).press('Enter');
+  await page.getByRole('radio', { name: 'Deutsch', exact: true }).focus();
   await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
   await page.getByRole('region', { name: 'Anmeldung' }).waitFor();
   assert.equal(await languageOf(page), 'de');
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Deutsch');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Sprache: Deutsch');
 
-  // The account takes the choice over, and the sidebar of a narrow screen shows the switch in its menu.
+  // The account takes the choice over, and on a narrow screen the user menu sits behind the menu button.
   await signIn(page, origin, { password: 'Passwort' });
   assert.equal(await languageOf(page), 'de');
-  await openSidebar(page);
-  const english = page.getByRole('button', { name: 'English', exact: true });
-  await (await interactive(english)).focus();
+  const english = await languageInUserMenu(page, 'English');
+  await english.focus();
   await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
-  // The menu opens again so the focus can return to the switch.
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'English');
-  assert.equal(await focused(page), 'English');
+  // The sidebar opens again so the focus can return to the user menu.
+  await onUserMenu(page);
+  assert.equal(await focused(page), 'User menu: Zweiter');
   assert.equal(await languageOf(page), 'en');
 });
 
@@ -97,15 +99,15 @@ test('An account without a choice also saves the language the browser already sh
   await signIn(page, origin, { password: 'Password' });
   assert.equal(await stored(), 'none');
 
-  const english = page.getByRole('button', { name: 'English', exact: true });
-  await Promise.all([page.waitForEvent('load'), (await interactive(english)).press('Enter')]);
+  const english = await languageInUserMenu(page, 'English');
+  await Promise.all([page.waitForEvent('load'), english.press('Enter')]);
   assert.equal(await stored(), 'en');
 
-  // The same in "My account", where the option is already selected.
+  // The same in "My account", where the language is already selected.
   await installation.sql("UPDATE accounts SET language = NULL WHERE nickname = 'Zweiter'");
   await page.reload();
-  const option = page.getByRole('radio', { name: 'English', exact: true });
-  await Promise.all([page.waitForEvent('load'), (await interactive(option)).press('Space')]);
+  await (await interactive(page.getByRole('combobox', { name: 'Language' }))).press('Enter');
+  await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
   assert.equal(await stored(), 'en');
 });
 

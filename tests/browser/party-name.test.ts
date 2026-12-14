@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
+import { version } from '../../package.json';
 
 test('After renaming, the LAN name appears in a second browser too.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -15,7 +16,7 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
   await page.waitForFunction(() => document.title === 'Leetnet');
   assert.equal(await page.getByRole('link', { name: 'Leetnet – zur Startseite' }).count(), 1);
   assert.match(await page.locator('main').innerText(), /Leetnet bringt alles zusammen/);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
+  assert.equal((await page.locator('footer').innerText()).trim(), `Leetnet ${version}`);
 
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
@@ -57,7 +58,7 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
   await page.goto(origin);
   await page.waitForFunction(() => document.title === 'ColdOak LAN');
   assert.equal(await page.getByRole('heading', { level: 1, name: 'ColdOak LAN' }).count(), 1);
-  assert.equal((await page.locator('footer').innerText()).trim(), 'Powered by Leetnet');
+  assert.equal((await page.locator('footer').innerText()).trim(), `Leetnet ${version}`);
 
   const secondBrowser = await launchChromium({ executablePath });
   t.after(() => secondBrowser.close());
@@ -66,6 +67,6 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
   await secondPage.waitForFunction(() => document.title === 'ColdOak LAN');
   assert.equal(await secondPage.getByRole('link', { name: 'ColdOak LAN – zur Startseite' }).count(), 1);
   assert.match(await secondPage.locator('main').innerText(), /ColdOak LAN bringt alles zusammen/);
-  assert.equal((await secondPage.locator('footer').innerText()).trim(), 'Powered by Leetnet');
+  assert.equal((await secondPage.locator('footer').innerText()).trim(), `Leetnet ${version}`);
   assert.equal(await secondPage.getByLabel('Nickname').count(), 1);
 });

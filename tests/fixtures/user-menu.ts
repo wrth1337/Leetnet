@@ -24,6 +24,25 @@ export async function openUserMenuEntry(page: Page, name: 'Mein Konto' | 'Abmeld
   await page.getByRole(name === 'Abmelden' ? 'button' : 'link', { name, exact: true }).and(page.locator('.user-menu *')).press('Enter');
 }
 
+// The skins sit below "Skin: …" in the user menu. Operated by keyboard up to the option.
+export async function skinInUserMenu(page: Page, name: 'Catppuccin Mocha' | 'FPS' | 'MMO' | 'RTS') {
+  await openSidebar(page);
+  const button = await interactive(page.getByRole('button', { name: /^Benutzermenü:/ }));
+  await button.press('Enter');
+  await page.getByRole('button', { name: /^Skin:/ }).press('Enter');
+  return page.getByRole('radio', { name, exact: true }).and(page.locator('.user-menu *'));
+}
+
+// The language sits below "Sprache: …" in the user menu. Operated by keyboard up to the option.
+export async function languageInUserMenu(page: Page, name: 'Deutsch' | 'English') {
+  await openSidebar(page);
+  const button = await interactive(page.getByRole('button', { name: /^(Benutzermenü|User menu):/ }));
+  await button.press('Enter');
+  const entry = page.getByRole('button', { name: /^(Sprache|Language):/ });
+  await entry.press('Enter');
+  return page.getByRole('radio', { name, exact: true });
+}
+
 // The admin views are a section of the sidebar. Enters it at "Settings", by keyboard.
 export async function openAdminArea(page: Page) {
   await openSidebar(page);

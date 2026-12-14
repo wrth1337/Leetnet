@@ -1123,6 +1123,39 @@ a.list-row.list-row-muted {
   display: none;
 }
 
+/* A radio list in a menu: language and skin (menu-choice.tsx). */
+.menu-choice-options {
+  display: grid;
+  gap: var(--space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disclosure-list .menu-choice-entry,
+.disclosure-list .menu-choice-options button {
+  justify-content: space-between;
+}
+
+.menu-choice-entry + .menu-choice-options {
+  padding-left: var(--space-4);
+}
+
+.menu-choice-entry .icon {
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.menu-choice-entry[aria-expanded='true'] .icon {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 800px) {
+  .disclosure-list .menu-choice-entry,
+  .disclosure-list .menu-choice-options button {
+    min-height: var(--space-11);
+  }
+}
+
 /* Row menus in tables: disclosure-menu.tsx places them against the window. */
 .disclosure-list-floating {
   position: fixed;

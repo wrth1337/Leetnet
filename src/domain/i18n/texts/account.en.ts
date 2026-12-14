@@ -32,6 +32,7 @@ export const account: typeof source = {
   appearance: {
     title: 'Appearance',
     skin: 'Skin',
+    skinCurrent: (name) => `Skin: ${name}`,
     skinSaved: 'Your skin was saved and applies on all devices.',
     skinFailed: 'The skin could not be saved.',
     skinFailedRetry: 'The skin could not be saved. Try again.',

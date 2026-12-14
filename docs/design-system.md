@@ -298,7 +298,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Pages with subpages have an expand button (chevron, `aria-expanded`), and the subpages appear below, indented by `--space-6`. The page itself stays a link.
 - The “Administration” section appears only for admins and contains its items directly.
 - The current entry has `--state-selected`, `--text-primary`, `--weight-semibold` and `aria-current="page"`.
-- At the bottom the user box: avatar of `--space-7`, nickname in bold, name in `--text-muted`. It opens the user menu (My account, Sign out) upwards. Below it the line “Powered by Leetnet” (`--text-xs`, `--text-muted`). Only the entries above scroll.
+- At the bottom the user box: avatar of `--space-7`, nickname in bold, name in `--text-muted`. It opens the user menu (My account, “Skin: …”, “Language: …”, Sign out) upwards. The skin and language entries expand their radio list inside the menu, the current one marked with a check; only one is open at a time. A skin applies at once and is saved; if that fails, the old one stays and an error toast says why. The sign-in page has a small globe button with the language code in its top right corner that opens the same list. Below it the app version, “Leetnet 0.9.0” (`--text-xs`, `--text-muted`). Only the entries above scroll.
 - Signed out, the bar shows “Home” and “Sign in”. When narrow, the menu button and navigation are dropped, and the brand and “Sign in” stay in the top bar.
 - Below `--breakpoint-narrow` the bar disappears, and a narrow top bar with menu button, LAN name and bell slides it in as an overlay from the left (`--surface-ground`, `--shadow-overlay`, Escape and a click outside close it, focus moves in and back).
 

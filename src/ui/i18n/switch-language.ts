@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import type { Language } from '@/domain/i18n/languages';
 
-export type LanguageControl = 'switch' | 'account';
+export type LanguageControl = 'menu' | 'account';
 
 const storageKey = 'leetnet-language-switched';
 
