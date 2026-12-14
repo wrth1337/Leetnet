@@ -34,7 +34,7 @@ a {
 }
 
 /*
- * Checkboxes and radios (docs/design-system.md, "Kontrollkästchen und Optionsfelder"). A skin keeps the browser's
+ * Checkboxes and radios (docs/design-system.md, "Checkboxes and radios"). A skin keeps the browser's
  * controls (--control-appearance: auto, which ignores the border and background here) or has them drawn from
  * tokens: a round sunken knob with a dot when checked. Being tokens, this also holds inside skin previews.
  */
@@ -105,7 +105,7 @@ input {
 }
 
 /*
- * The app frame (docs/design-system.md, "Seitenleiste" and "Inhaltsfläche"): the sidebar on the ground surface,
+ * The app frame (docs/design-system.md, "Sidebar" and "Content surface"): the sidebar on the ground surface,
  * next to it the content as its own surface over the remaining width. The page scrolls, the sidebar stays.
  */
 .app-frame {

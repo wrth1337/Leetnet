@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent } from 'react';
 
-// A list next to the detail of one entry (docs/design-system.md, "Listen mit Detailpanel"). The chosen entry is
+// A list next to the detail of one entry (docs/design-system.md, "Lists with a detail panel"). The chosen entry is
 // in the address, so reloading and "back" work. A plain click switches in place without reloading; the focus
 // moves into the detail and, when it closes, back to the row it came from.
 export function useListSelection<T extends { id: string }>(items: readonly T[], listHref: string, parameter = 'id') {

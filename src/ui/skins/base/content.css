@@ -851,7 +851,7 @@
   }
 }
 
-/* The bracket of a knockout tournament (docs/design-system.md, "Turnierbaum"): one column per round, and in each
+/* The bracket of a knockout tournament (docs/design-system.md, "Tournament bracket"): one column per round, and in each
    column every match in the middle between the two that lead to it. */
 .bracket-split {
   display: flex;
@@ -1068,7 +1068,7 @@ a.match[aria-current='true'] {
   width: min(var(--width-detail-panel), 45%);
 }
 
-/* Round robins and group stages (docs/design-system.md, "Turniertabelle"): each group with its table and matchdays. */
+/* Round robins and group stages (docs/design-system.md, "Tournament table"): each group with its table and matchdays. */
 .group {
   display: grid;
   gap: var(--space-3);

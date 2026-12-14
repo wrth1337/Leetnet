@@ -12,7 +12,7 @@ import type { Texts } from '@/domain/i18n/texts';
 
 type MatchStep = Extract<NextStep, { match: unknown }>;
 
-// The next step of whoever plays, above the tree or the table (docs/design-system.md, "Turnierbaum").
+// The next step of whoever plays, above the tree or the table (docs/design-system.md, "Tournament bracket").
 export function MyMatchBar({ tournament, state, step, primary, matchLink }: {
   tournament: TournamentDetail;
   state: TournamentState;

@@ -1,5 +1,5 @@
 /*
- * Scales shared by every skin (docs/design-system.md, "Skalen für alle Skins"). This file and the token block
+ * Scales shared by every skin (docs/design-system.md, "Scales for all skins"). This file and the token block
  * [data-skin='<id>'] of each skin are the only places with literal colour and pixel values
  * (npm run check:styles). Skins do not override these tokens.
  */

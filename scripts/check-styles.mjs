@@ -1,4 +1,4 @@
-// Stylesheet rule (docs/design-system.md, "Tokens im Code"): colours and pixel values live only in tokens.
+// Stylesheet rule (docs/design-system.md, "Tokens in code"): colours and pixel values live only in tokens.
 // Literal values are allowed in src/ui/skins/base/tokens.css and in the token block [data-skin='<id>'] of a
 // skin file (src/ui/skins/<id>.css). Everywhere else a stylesheet uses var(--…). Media queries may only use the
 // --breakpoint-* values from tokens.css (and +1px for min-width). There are no exceptions.

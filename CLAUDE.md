@@ -6,7 +6,7 @@ Die Regeln oben gelten unverändert; AGENTS.md bleibt die einzige Quelle. Dieser
 
 - Arbeitsplan und Produktplan liegen lokal in `planning/`. Der Ordner steht in `.gitignore` und gehört nicht zum Repository.
 - Ein Auftrag ist eine offene ID aus `planning/Leetnet-Arbeitsplan.md`. `/schritt <ID>` startet ihn mit dem festen Ablauf aus `.claude/skills/schritt/SKILL.md`. Bearbeite keine weiteren IDs ungefragt.
-- [docs/design-system.md](docs/design-system.md) ist die verbindliche Grundlage für jede neue Oberfläche: Tokens, Bausteine aus `src/ui/components/` und die Regeln unter „Muster“. Abweichungen werden nicht im Code beschlossen, sondern mit dem Nutzer geklärt und dann im Dokument festgehalten.
+- [docs/design-system.md](docs/design-system.md) ist die verbindliche Grundlage für jede neue Oberfläche: Tokens, Bausteine aus `src/ui/components/` und die Regeln unter „Patterns“. Abweichungen werden nicht im Code beschlossen, sondern mit dem Nutzer geklärt und dann im Dokument festgehalten.
 - Jede neue abschaltbare Funktion trägt sich in die Funktionsliste `src/domain/features.ts` ein (Schlüssel, abhängige Teile; Name und Beschreibung stehen in beiden Sprachen im Textmodul `features`) und prüft `isFeatureEnabled` aus `src/server/features.ts` an ihren Seiten, HTTP- und Socket.IO-Einstiegen. Das gilt auch, wenn der Auftrag es nicht erwähnt.
 - Oberflächentexte immer in Deutsch und Englisch (Textmodule unter `src/domain/i18n/texts/`). Die Regel `leetnet/no-untranslated-text` meldet fest eingetragene Texte; wer die Texte einer Datei übersetzt, streicht sie aus `eslint-rules/untranslated-files.json` (ein Harness-Test verlangt das).
 - Antworte dem Nutzer auf Deutsch. Technische Bezeichner, Dateinamen, Kommentare und Programmausgaben bleiben Englisch (siehe oben).
@@ -47,7 +47,7 @@ Passt ein Bereich nicht, findet `grep -l "<Adresse>" tests/browser/*.ts tests/in
 - Eine Sitzung pro Arbeitsplan-ID. Nach der Übergabe nicht in derselben Sitzung mit der nächsten ID weitermachen.
 - Lies nur die Dateien, die der Schritt berührt. `package-lock.json`, `tsconfig.tsbuildinfo`, `node_modules/` und `.next/` sind gesperrt.
 - Volle Testsuiten nur am Ende des Schritts, nicht nach jeder Änderung.
-- Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: Überschrift oder ID per Grep finden, dann nur diesen Bereich mit Offset und Limit. Für Gestaltung reicht meist `docs/design-checkliste.md`.
+- Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: Überschrift oder ID per Grep finden, dann nur diesen Bereich mit Offset und Limit. Für Gestaltung reicht meist `docs/design-checklist.md`.
 - Breite Suchen über viele Dateien an den Explore-Subagenten geben; in den eigenen Kontext kommt nur das Ergebnis.
 - Diffs erst mit `git diff --stat`, dann je Datei; Logs nur mit `--tail` (etwa `docker compose logs --tail=100 web`); keine großen Ausgaben ungefiltert in den Kontext.
 - `planning/arbeitsplan-archiv.md`, alte Review-Ordner und Testberichte sind gesperrt; sie werden für die Arbeit nicht gebraucht.

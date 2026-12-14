@@ -7,7 +7,7 @@ import { useTexts } from '@/ui/i18n/language-provider';
 import { useRealtime } from './connection';
 
 // The session ended while the page stayed open: nothing on it is updated any more, and only signing in helps,
-// so the message cannot be closed (docs/design-system.md, "Sitzungsende").
+// so the message cannot be closed (docs/design-system.md, "End of session").
 export function SignedOutToast() {
   const { status } = useRealtime();
   const texts = useTexts().common;

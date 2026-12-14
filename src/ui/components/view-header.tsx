@@ -7,7 +7,7 @@ import { AppLink } from './app-link';
 // The last crumb is the current view; it has no `href`.
 export type Crumb = { label: string; href?: string };
 
-// The head of a view (docs/design-system.md, "Inhaltsfläche"): breadcrumbs, the title with an optional count or
+// The head of a view (docs/design-system.md, "Content surface"): breadcrumbs, the title with an optional count or
 // badge and at most one primary action, before it at most one secondary one. `children` follow below the title, e.g. who wrote the content and when.
 export function ViewHeader({ crumbs, title, titleId, level = 1, count, badge, action, children }: {
   crumbs?: Crumb[];

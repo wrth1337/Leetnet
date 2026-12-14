@@ -1,433 +1,433 @@
-# Leetnet-Designsystem „Klar“
+# Leetnet design system “Klar”
 
-Verbindliche Grundlage für jede neue Oberfläche ab v0.2.5. Es setzt Richtung B „Klar“ aus dem [Design-Canvas „LANtern v0.5 – Designrichtungen“](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) um (Artboards „B „Klar“ · Chat“ und „B „Klar“ · Verwaltung“) und gilt für alle Skins.
+Binding basis for every new interface from v0.2.5 on. It implements direction B “Klar” from the [design canvas “LANtern v0.5 – Designrichtungen”](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) (artboards “B „Klar“ · Chat” and “B „Klar“ · Verwaltung”) and applies to all skins.
 
-Die Tokens stehen in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.css) (für alle Skins gleich) und im Token-Block `[data-skin='<id>']` der Skin-Dateien [`catppuccin-mocha.css`](../src/ui/skins/catppuccin-mocha.css), [`cs16.css`](../src/ui/skins/cs16.css) und [`mmo.css`](../src/ui/skins/mmo.css). Die Tabellen dieses Dokuments sind die Quelle: Ein Unit-Test ([`skins.test.ts`](../tests/unit/skins.test.ts)) prüft, dass Namen und Werte in Dokument und Stylesheets übereinstimmen.
+The tokens are in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.css) (the same for all skins) and in the token block `[data-skin='<id>']` of the skin files [`catppuccin-mocha.css`](../src/ui/skins/catppuccin-mocha.css), [`cs16.css`](../src/ui/skins/cs16.css), [`mmo.css`](../src/ui/skins/mmo.css) and [`rts.css`](../src/ui/skins/rts.css). The tables of this document are the source: a unit test ([`skins.test.ts`](../tests/unit/skins.test.ts)) checks that names and values in the document and the stylesheets match.
 
-## Grundsätze
+## Principles
 
-- **Seitenleiste und Inhaltsfläche.** Die Seitenleiste liegt auf der Grundfläche, der Inhalt daneben als abgesetzte Fläche über die volle restliche Breite. Es gibt keine Kopf- und keine Fußzeile in App-Ansichten.
-- **Flächen statt Rahmen.** Gruppen entstehen durch Flächenebenen und Abstand, nicht durch verschachtelte Rahmen. Eine Trennlinie (`--line-subtle`) trennt höchstens Spalten oder Listenzeilen.
-- **Ruhige Typografie.** Grundschrift 14 px, wenige Größen, Gewicht statt Größe für Betonung. Überschriften nutzen `--font-heading` (im CS-1.6-Skin die Pixelschrift, sonst nirgends) und damit immer auch `--heading-color` und `--heading-shadow`. Ein Skin färbt Überschriften nur über diese Tokens, nie über eine Liste von Klassen.
-- **Akzent sparsam.** Der Akzent markiert die eine Hauptaktion einer Ansicht, Auswahl, Zähler und eigene Chatnachrichten. Alles andere bleibt in Textfarben.
-- **Chips und Statuspunkte statt Text.** Gruppen erscheinen als Chips, Zustände (verbunden, aktiv, deaktiviert) als Punkt mit Farbe plus Text oder `aria-label`, denn Farbe allein trägt nie die Bedeutung.
-- **Detailpanel statt Dialogkette.** Listen der Verwaltung öffnen die gewählte Zeile in einem Panel rechts. Dialoge bleiben für Bestätigungen und kurze Eingaben.
-- **Alle Skins gleichwertig.** Bausteine sind dieselben, nur Tokens unterscheiden sich: Catppuccin Mocha weich und flach, CS 1.6 eckig mit 3D-Kanten, olivgrünen Flächen, gelbem Akzent und harten Wechseln ohne Animation, MMO dunkler Stein mit goldener Abschrägung, goldenen Serifenüberschriften und rotem Primärknopf, RTS kühler Schiefer mit eckigen Eisenkanten und Nieten, goldenen Versalüberschriften, königsblauem Primärknopf und kräftigen Teamfarben. Eine Skin-Datei darf außerhalb ihres Token-Blocks verzieren (nur mit `var(--…)`), aber weder Maße noch Anordnung der Bausteine ändern.
+- **Sidebar and content surface.** The sidebar lies on the ground surface, the content next to it as a separate surface across the full remaining width. App views have no header and no footer.
+- **Surfaces instead of frames.** Groups come from surface levels and spacing, not from nested frames. A dividing line (`--line-subtle`) separates at most columns or list rows.
+- **Calm typography.** Base size 14 px, few sizes, weight instead of size for emphasis. Headings use `--font-heading` (in the CS 1.6 skin the pixel font, nowhere else) and therefore always `--heading-color` and `--heading-shadow` too. A skin colours headings only through these tokens, never through a list of classes.
+- **Accent sparingly.** The accent marks the one main action of a view, selection, counters and own chat messages. Everything else stays in text colours.
+- **Chips and status dots instead of text.** Groups appear as chips, states (connected, active, deactivated) as a coloured dot plus text or `aria-label`, because colour never carries the meaning alone.
+- **Detail panel instead of a chain of dialogs.** Lists in the administration open the chosen row in a panel on the right. Dialogs remain for confirmations and short input.
+- **All skins are equal.** The components are the same and only the tokens differ: Catppuccin Mocha soft and flat. CS 1.6 square with 3D edges, olive surfaces, yellow accent and hard changes without animation. MMO dark stone with a golden bevel, golden serif headings and a red primary button. RTS cool slate with square iron edges and rivets, golden small-caps headings, a royal blue primary button and strong team colours. A skin file may decorate outside its token block (only with `var(--…)`), but may change neither the sizes nor the arrangement of the components.
 
-## Skalen für alle Skins
+## Scales for all skins
 
-Diese Tokens stehen in `tokens.css` unter `:root`. Skins überschreiben sie nicht.
+These tokens are in `tokens.css` under `:root`. Skins do not override them.
 
-### Abstände und kleine Maße (4-px-Raster)
+### Spacing and small sizes (4 px grid)
 
-Der Index ist das Vielfache von 4 px. Dieselbe Skala gilt für Innen- und Außenabstände, Lücken, Versatz und kleine feste Maße (Icons, Avatare, Steuerhöhen). `--space-0-5` dient nur optischer Korrektur (etwa Badge-Innenabstand oben/unten), nicht als Layout-Abstand.
+The index is the multiple of 4 px. The same scale applies to padding and margins, gaps, offsets and small fixed sizes (icons, avatars, control heights). `--space-0-5` serves only optical correction (such as badge padding top and bottom), not as layout spacing.
 
-| Token | Wert | Typische Verwendung |
+| Token | Value | Typical use |
 | --- | --- | --- |
-| `--space-0-5` | `2px` | Optische Korrektur, Badge innen oben/unten |
-| `--space-1` | `4px` | Abstand Icon–Zähler, Chip-Lücke |
-| `--space-2` | `8px` | Lücke in Zeilen, Zeilen-Innenabstand, Abstand der Inhaltsfläche zum Fensterrand |
-| `--space-3` | `12px` | Lücke Avatar–Text, Feld-Innenabstand waagerecht |
-| `--space-4` | `16px` | Innenabstand von Listenköpfen und Spalten |
-| `--space-5` | `20px` | Innenabstand von Gesprächs- und Detailbereichen |
-| `--space-6` | `24px` | Abstand zwischen Abschnitten |
-| `--space-7` | `28px` | Seitenränder der Inhaltsfläche waagerecht, Avatar klein |
-| `--space-8` | `32px` | Steuerhöhe klein (Filter, Icon-Knopf) |
-| `--space-9` | `36px` | Steuerhöhe Standard, Avatar in Listen |
-| `--space-10` | `40px` | Steuerhöhe groß (Senden) |
-| `--space-11` | `44px` | Mindestgröße für Touch-Ziele unter `--breakpoint-narrow` |
-| `--space-12` | `48px` | Großer Abschnittsabstand, Icon in leeren Zuständen |
-| `--space-14` | `56px` | Avatar im Detailpanel |
-| `--space-16` | `64px` | Abstand vor leeren Zuständen |
-| `--space-24` | `96px` | Großer Seitenabstand (Anmeldung) |
+| `--space-0-5` | `2px` | Optical correction, badge padding top/bottom |
+| `--space-1` | `4px` | Gap icon–counter, chip gap |
+| `--space-2` | `8px` | Gap in rows, row padding, distance of the content surface to the window edge |
+| `--space-3` | `12px` | Gap avatar–text, horizontal field padding |
+| `--space-4` | `16px` | Padding of list heads and columns |
+| `--space-5` | `20px` | Padding of conversation and detail areas |
+| `--space-6` | `24px` | Distance between sections |
+| `--space-7` | `28px` | Horizontal margins of the content surface, small avatar |
+| `--space-8` | `32px` | Small control height (filter, icon button) |
+| `--space-9` | `36px` | Default control height, avatar in lists |
+| `--space-10` | `40px` | Large control height (send) |
+| `--space-11` | `44px` | Minimum size of touch targets below `--breakpoint-narrow` |
+| `--space-12` | `48px` | Large section distance, icon in empty states |
+| `--space-14` | `56px` | Avatar in the detail panel |
+| `--space-16` | `64px` | Distance above empty states |
+| `--space-24` | `96px` | Large page distance (sign in) |
 
-### Typografie
+### Typography
 
-| Token | Wert | Verwendung |
+| Token | Value | Use |
 | --- | --- | --- |
-| `--text-xs` | `12px` | Meta, Zeitangaben, Abschnittsüberschriften der Seitenleiste, Badges, Tabellenkopf |
-| `--text-sm` | `13px` | Vorschautexte in Listen, Filter, Brotkrumen, Hilfetexte |
-| `--text-md` | `14px` | Fließtext, Steuerelemente, Listenzeilen (Grundschrift) |
-| `--text-lg` | `16px` | Gesprächstitel, Abschnittstitel in Panels |
-| `--text-xl` | `18px` | Titel im Detailpanel und von Listenspalten |
-| `--text-2xl` | `22px` | Seitentitel der Inhaltsfläche |
-| `--text-3xl` | `28px` | Anmeldung, Titel großer leerer Zustände |
-| `--leading-tight` | `1.25` | Überschriften, einzeilige Steuerelemente |
-| `--leading-normal` | `1.5` | Fließtext, Nachrichten |
-| `--weight-regular` | `400` | Fließtext |
-| `--weight-medium` | `500` | Zähler neben Titeln, Segment-Auswahl |
-| `--weight-semibold` | `600` | Namen in Listen, aktueller Navigationseintrag, Knöpfe |
-| `--weight-bold` | `700` | Seitentitel, Initialen, Badges |
+| `--text-xs` | `12px` | Meta, times, section headings of the sidebar, badges, table head |
+| `--text-sm` | `13px` | Preview texts in lists, filters, breadcrumbs, help texts |
+| `--text-md` | `14px` | Body text, controls, list rows (base size) |
+| `--text-lg` | `16px` | Conversation titles, section titles in panels |
+| `--text-xl` | `18px` | Title in the detail panel and of list columns |
+| `--text-2xl` | `22px` | Page title of the content surface |
+| `--text-3xl` | `28px` | Sign in, titles of large empty states |
+| `--leading-tight` | `1.25` | Headings, single-line controls |
+| `--leading-normal` | `1.5` | Body text, messages |
+| `--weight-regular` | `400` | Body text |
+| `--weight-medium` | `500` | Counters next to titles, segmented selection |
+| `--weight-semibold` | `600` | Names in lists, current navigation entry, buttons |
+| `--weight-bold` | `700` | Page title, initials, badges |
 
-Überschriften setzen zusätzlich `--font-heading`, `--weight-heading`, `--heading-color` und `--heading-shadow` (Skin). Zahlen in Tabellen und Zählern nutzen `font-variant-numeric: tabular-nums`.
+Headings additionally set `--font-heading`, `--weight-heading`, `--heading-color` and `--heading-shadow` (skin). Numbers in tables and counters use `font-variant-numeric: tabular-nums`.
 
-### Linien, Fokus, Icons, Breiten und Umbrüche
+### Lines, focus, icons, widths and breakpoints
 
-| Token | Wert | Verwendung |
+| Token | Value | Use |
 | --- | --- | --- |
-| `--print-ink` | `#000` | Schrift und Linien auf Papier |
-| `--print-paper` | `#fff` | Papier |
-| `--hairline` | `1px` | Trennlinien, Ränder ohne Skin-Kante, visuell versteckte Elemente |
-| `--focus-ring-width` | `2px` | Breite des Fokusrings |
-| `--focus-ring-offset` | `2px` | Abstand des Fokusrings |
-| `--icon-sm` | `16px` | Icons in Knöpfen, Feldern, Listen |
-| `--icon-md` | `20px` | Icons der Seitenleiste und freistehende Icon-Knöpfe |
-| `--width-sidebar` | `240px` | Seitenleiste |
-| `--width-list` | `320px` | Listenspalte (Chats, Kategorien, Gruppen) |
-| `--width-detail-panel` | `360px` | Detailpanel rechts |
-| `--width-match` | `240px` | Spalte einer Runde im Turnierbaum |
-| `--width-dialog-sm` | `440px` | Bestätigungsdialog |
-| `--width-dialog-md` | `560px` | Dialog mit Formular |
-| `--width-prose` | `720px` | Lesebreite für Seiten, Ankündigungen und Formulare |
-| `--width-editor` | `960px` | Editor für Seiten und Ankündigungen |
-| `--breakpoint-compact` | `520px` | Telefon: eine Spalte, Dialoge über die volle Breite |
-| `--breakpoint-narrow` | `800px` | Seitenleiste hinter Menüknopf, Tabellen als Karten, Detailpanel als eigene Ansicht |
-| `--hover-brightness` | `1.25` | Aufleuchten des primären Knopfs bei Hover |
+| `--print-ink` | `#000` | Text and lines on paper |
+| `--print-paper` | `#fff` | Paper |
+| `--hairline` | `1px` | Dividing lines, borders without a skin edge, visually hidden elements |
+| `--focus-ring-width` | `2px` | Width of the focus ring |
+| `--focus-ring-offset` | `2px` | Offset of the focus ring |
+| `--icon-sm` | `16px` | Icons in buttons, fields, lists |
+| `--icon-md` | `20px` | Icons of the sidebar and free-standing icon buttons |
+| `--width-sidebar` | `240px` | Sidebar |
+| `--width-list` | `320px` | List column (chats, categories, groups) |
+| `--width-detail-panel` | `360px` | Detail panel on the right |
+| `--width-match` | `240px` | Column of a round in the tournament bracket |
+| `--width-dialog-sm` | `440px` | Confirmation dialog |
+| `--width-dialog-md` | `560px` | Dialog with a form |
+| `--width-prose` | `720px` | Reading width for pages, announcements and forms |
+| `--width-editor` | `960px` | Editor for pages and announcements |
+| `--breakpoint-compact` | `520px` | Phone: one column, dialogs across the full width |
+| `--breakpoint-narrow` | `800px` | Sidebar behind a menu button, tables as cards, detail panel as its own view |
+| `--hover-brightness` | `1.25` | Lighting up of the primary button on hover |
 
-Media Queries können keine Custom Properties lesen. Sie verwenden deshalb die Zahlen der `--breakpoint-*`-Tokens direkt: `max-width: 800px` bzw. `min-width: 801px`. Die Stylesheet-Regel lässt in `@media` nur diese Werte zu.
+Media queries cannot read custom properties. They therefore use the numbers of the `--breakpoint-*` tokens directly: `max-width: 800px` or `min-width: 801px`. The stylesheet rule allows only these values in `@media`.
 
-## Skin-Tokens
+## Skin tokens
 
-Jeder Skin definiert alle folgenden Tokens in seinem Block `[data-skin='<id>']`. Ein neuer Skin ist eine weitere Spalte.
+Every skin defines all of the following tokens in its block `[data-skin='<id>']`. A new skin is a further column.
 
-### Flächenebenen
+### Surface levels
 
-Von unten nach oben: Grund → Inhalt → erhaben → kräftig. Eingelassen und Überlagerung stehen daneben.
+From bottom to top: ground → content → raised → strong. Sunken and overlay stand beside them.
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App-Hintergrund, Seitenleiste |
-| `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Inhaltsfläche neben der Seitenleiste |
-| `--surface-raised` | `#313244` | `#4c5844` | `#241f18` | `#252a31` | Karten, fremde Chatblasen, Chips. In CS 1.6 durch `--edge-raised` abgesetzt |
-| `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip auf erhabener Fläche, gedrückter Knopf |
-| `--surface-sunken` | `#11111b` | `#3e4637` | `#0f0d0a` | `#101317` | Eingabefelder, Suchfelder, Fortschrittsspur |
-| `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menüs, Dialoge, Toasts |
-| `--backdrop` | `rgb(17 17 27 / 0.7)` | `rgb(0 0 0 / 0.6)` | `rgb(0 0 0 / 0.7)` | `rgb(0 0 0 / 0.7)` | Abdunklung hinter Dialogen |
+| `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App background, sidebar |
+| `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Content surface next to the sidebar |
+| `--surface-raised` | `#313244` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In CS 1.6 set apart by `--edge-raised` |
+| `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip on a raised surface, pressed button |
+| `--surface-sunken` | `#11111b` | `#3e4637` | `#0f0d0a` | `#101317` | Input fields, search fields, progress track |
+| `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menus, dialogs, toasts |
+| `--backdrop` | `rgb(17 17 27 / 0.7)` | `rgb(0 0 0 / 0.6)` | `rgb(0 0 0 / 0.7)` | `rgb(0 0 0 / 0.7)` | Dimming behind dialogs |
 
-### Text und Akzent
+### Text and accent
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--text-primary` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Fließtext, Titel |
-| `--text-secondary` | `#bac2de` | `#d0d4c9` | `#e2d6bc` | `#d4d6d8` | Navigationseinträge, Vorschautexte |
-| `--text-muted` | `#a6adc8` | `#c8ccbf` | `#c2b396` | `#a9b0b8` | Meta, Zeitangaben, Abschnittsköpfe, Platzhalter |
-| `--text-disabled` | `#7f849c` | `#aeb4a7` | `#7d7262` | `#6b727b` | Deaktivierte Steuerelemente (vom Kontrastgebot ausgenommen) |
-| `--accent` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Hauptaktion, Zähler, Auswahlmarke |
-| `--on-accent` | `#11111b` | `#292c21` | `#1a1206` | `#14110a` | Text auf `--accent` |
-| `--accent-subtle` | `rgb(203 166 247 / 0.14)` | `#292c21` | `#3a2e12` | `#3a3210` | Admin-Chip, Icon-Kachel des gewählten Raums (eigene Chatnachrichten: `--chat-own-background`) |
-| `--link` | `#89b4fa` | `#e8de8a` | `#8cc4ff` | `#7fb2ff` | Links im Fließtext (immer unterstrichen) |
-| `--focus` | `#b4befe` | `#e9c987` | `#ffe28a` | `#ffe066` | Fokusring |
+| `--text-primary` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Body text, titles |
+| `--text-secondary` | `#bac2de` | `#d0d4c9` | `#e2d6bc` | `#d4d6d8` | Navigation entries, preview texts |
+| `--text-muted` | `#a6adc8` | `#c8ccbf` | `#c2b396` | `#a9b0b8` | Meta, times, section heads, placeholders |
+| `--text-disabled` | `#7f849c` | `#aeb4a7` | `#7d7262` | `#6b727b` | Disabled controls (exempt from the contrast rule) |
+| `--accent` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Main action, counters, selection mark |
+| `--on-accent` | `#11111b` | `#292c21` | `#1a1206` | `#14110a` | Text on `--accent` |
+| `--accent-subtle` | `rgb(203 166 247 / 0.14)` | `#292c21` | `#3a2e12` | `#3a3210` | Admin chip, icon tile of the chosen room (own chat messages: `--chat-own-background`) |
+| `--link` | `#89b4fa` | `#e8de8a` | `#8cc4ff` | `#7fb2ff` | Links in body text (always underlined) |
+| `--focus` | `#b4befe` | `#e9c987` | `#ffe28a` | `#ffe066` | Focus ring |
 
 ### Status
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--success` | `#a6e3a1` | `#b8d68a` | `#7ddf64` | `#5fd35a` | Verbunden, aktiv, gespeichert |
-| `--success-subtle` | `rgb(166 227 161 / 0.14)` | `#292c21` | `#16280f` | `#10270f` | Hintergrund von Erfolgsmeldung und -Badge |
-| `--warning` | `#f9e2af` | `#f0d890` | `#ffb057` | `#ffa53a` | Hinweis, Verbindung unterbrochen |
-| `--warning-subtle` | `rgb(249 226 175 / 0.14)` | `#292c21` | `#2e1f0a` | `#2e1d08` | Hintergrund von Hinweis und -Badge |
-| `--danger` | `#f38ba8` | `#ffc4b3` | `#ff8a7a` | `#ff7b6e` | Fehler, Gefahr-Knopf, ungültiges Feld |
-| `--danger-subtle` | `rgb(243 139 168 / 0.14)` | `#292c21` | `#33120e` | `#33100e` | Hintergrund von Fehlermeldung und -Badge |
+| `--success` | `#a6e3a1` | `#b8d68a` | `#7ddf64` | `#5fd35a` | Connected, active, saved |
+| `--success-subtle` | `rgb(166 227 161 / 0.14)` | `#292c21` | `#16280f` | `#10270f` | Background of success message and badge |
+| `--warning` | `#f9e2af` | `#f0d890` | `#ffb057` | `#ffa53a` | Notice, connection interrupted |
+| `--warning-subtle` | `rgb(249 226 175 / 0.14)` | `#292c21` | `#2e1f0a` | `#2e1d08` | Background of notice and badge |
+| `--danger` | `#f38ba8` | `#ffc4b3` | `#ff8a7a` | `#ff7b6e` | Error, danger button, invalid field |
+| `--danger-subtle` | `rgb(243 139 168 / 0.14)` | `#292c21` | `#33120e` | `#33100e` | Background of error message and badge |
 
-### Linien und Zustände
+### Lines and states
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--line-subtle` | `rgb(205 214 244 / 0.08)` | `#292c21` | `rgb(212 172 82 / 0.22)` | `rgb(150 160 175 / 0.22)` | Trennlinien zwischen Spalten und Listenzeilen |
-| `--line-input` | `#7f849c` | `#aeb4a7` | `#8f783f` | `#7c8794` | Einfarbiger Rand von Feldern, Schaltern, Kontrollkästchen (mind. 3:1) |
-| `--state-hover` | `rgb(205 214 244 / 0.06)` | `rgb(222 223 214 / 0.06)` | `rgb(242 201 76 / 0.09)` | `rgb(127 178 255 / 0.1)` | Überlagerung bei Hover auf Zeilen und Geister-Knöpfen |
-| `--state-selected` | `#313244` | `#3e4637` | `#2e2619` | `#2c3440` | Gewählte Zeile, aktueller Navigationseintrag |
-| `--selection` | `rgb(203 166 247 / 0.35)` | `rgb(233 201 135 / 0.35)` | `rgb(242 201 76 / 0.35)` | `rgb(60 100 230 / 0.5)` | Textmarkierung |
+| `--line-subtle` | `rgb(205 214 244 / 0.08)` | `#292c21` | `rgb(212 172 82 / 0.22)` | `rgb(150 160 175 / 0.22)` | Dividing lines between columns and list rows |
+| `--line-input` | `#7f849c` | `#aeb4a7` | `#8f783f` | `#7c8794` | Single-colour border of fields, switches, checkboxes (at least 3:1) |
+| `--state-hover` | `rgb(205 214 244 / 0.06)` | `rgb(222 223 214 / 0.06)` | `rgb(242 201 76 / 0.09)` | `rgb(127 178 255 / 0.1)` | Overlay on hover over rows and ghost buttons |
+| `--state-selected` | `#313244` | `#3e4637` | `#2e2619` | `#2c3440` | Chosen row, current navigation entry |
+| `--selection` | `rgb(203 166 247 / 0.35)` | `rgb(233 201 135 / 0.35)` | `rgb(242 201 76 / 0.35)` | `rgb(60 100 230 / 0.5)` | Text selection |
 
-### Avatare
+### Avatars
 
-Initialen-Avatare wählen ihre Farbe stabil aus der Konto-ID (`id mod 4`).
+Initials avatars choose their colour stably from the account ID (`id mod 4`).
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--avatar-1` | `#fab387` | `#6b5c3a` | `#7a3b1d` | `#b0211c` | Avatarfarbe 1 |
-| `--avatar-2` | `#cba6f7` | `#5e6b47` | `#4a2f6b` | `#1f45c4` | Avatarfarbe 2 |
-| `--avatar-3` | `#a6e3a1` | `#475a66` | `#2f5a2a` | `#137a66` | Avatarfarbe 3 |
-| `--avatar-4` | `#89b4fa` | `#664652` | `#1f4a73` | `#5b2a8f` | Avatarfarbe 4 |
-| `--avatar-text` | `#11111b` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Initialen auf allen Avatarfarben |
+| `--avatar-1` | `#fab387` | `#6b5c3a` | `#7a3b1d` | `#b0211c` | Avatar colour 1 |
+| `--avatar-2` | `#cba6f7` | `#5e6b47` | `#4a2f6b` | `#1f45c4` | Avatar colour 2 |
+| `--avatar-3` | `#a6e3a1` | `#475a66` | `#2f5a2a` | `#137a66` | Avatar colour 3 |
+| `--avatar-4` | `#89b4fa` | `#664652` | `#1f4a73` | `#5b2a8f` | Avatar colour 4 |
+| `--avatar-text` | `#11111b` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Initials on all avatar colours |
 
-### Gruppenfarben
+### Group colours
 
-Jede Gruppe hat eine Farbe aus der festen Palette in `src/domain/group-colors.ts`. Jeder Skin bildet jede Farbe auf Fläche, Text und Rand des Gruppen-Chips ab: Catppuccin Mocha als gedämpfte Tönung der Palette, CS 1.6 oliv gedämpft, MMO als dunkle Edelsteintöne, RTS in kräftigen Teamfarben.
+Every group has a colour from the fixed palette in `src/domain/group-colors.ts`. Every skin maps every colour to the surface, text and border of the group chip: Catppuccin Mocha as a muted tint of the palette, CS 1.6 muted olive, MMO as dark gemstone tones, RTS in strong team colours.
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--group-neutral-background` | `#45475a` | `#5a6a50` | `#3a342b` | `#3b4452` | Neutral: Fläche |
-| `--group-neutral-text` | `#cdd6f4` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Neutral: Text |
-| `--group-neutral-edge` | `#585b70` | `#8c9a7c` | `#8a7a56` | `#8b96a8` | Neutral: Rand |
-| `--group-red-background` | `#53303f` | `#6e3128` | `#5c1512` | `#a31a15` | Rot: Fläche |
-| `--group-red-text` | `#f5b3c4` | `#ffe3dc` | `#ffd9c9` | `#ffffff` | Rot: Text |
-| `--group-red-edge` | `#a45e74` | `#b0675a` | `#b8553f` | `#e8605a` | Rot: Rand |
-| `--group-orange-background` | `#533a2f` | `#74461a` | `#5e3008` | `#9a4a00` | Orange: Fläche |
-| `--group-orange-text` | `#fcc7a6` | `#ffe9cc` | `#ffd9a8` | `#ffffff` | Orange: Text |
-| `--group-orange-edge` | `#a9765a` | `#b9824a` | `#c07f30` | `#f29a3c` | Orange: Rand |
-| `--group-yellow-background` | `#4c4433` | `#645a14` | `#4d3d05` | `#fcd312` | Gelb: Fläche |
-| `--group-yellow-text` | `#f9e2af` | `#fff3b0` | `#ffe58a` | `#17130a` | Gelb: Text |
-| `--group-yellow-edge` | `#9d8c5e` | `#ab9d46` | `#b59a2c` | `#fff08a` | Gelb: Rand |
-| `--group-green-background` | `#31473a` | `#2f5a22` | `#143f17` | `#11651f` | Grün: Fläche |
-| `--group-green-text` | `#bdeab9` | `#dcf5cc` | `#c4f0b4` | `#ffffff` | Grün: Text |
-| `--group-green-edge` | `#66946a` | `#6c9a56` | `#4f9a45` | `#4cc261` | Grün: Rand |
-| `--group-teal-background` | `#264648` | `#1f5750` | `#0b3f3c` | `#0c6455` | Türkis: Fläche |
-| `--group-teal-text` | `#a8e8dd` | `#d0f2ea` | `#b2efe4` | `#ffffff` | Türkis: Text |
-| `--group-teal-edge` | `#559590` | `#57958a` | `#37958a` | `#35c0a8` | Türkis: Rand |
-| `--group-blue-background` | `#2c3a5c` | `#2c4a66` | `#132f5c` | `#1f45c4` | Blau: Fläche |
-| `--group-blue-text` | `#b5cefb` | `#dbeaf8` | `#c3dcff` | `#ffffff` | Blau: Text |
-| `--group-blue-edge` | `#5b7ab5` | `#6288ac` | `#4676bd` | `#6d90ff` | Blau: Rand |
-| `--group-purple-background` | `#413357` | `#4c3a64` | `#351a55` | `#5b2a8f` | Lila: Fläche |
-| `--group-purple-text` | `#dcc2fa` | `#ebe0f8` | `#e4cdff` | `#ffffff` | Lila: Text |
-| `--group-purple-edge` | `#8566ae` | `#8a72a8` | `#8456b8` | `#a972e0` | Lila: Rand |
-| `--group-pink-background` | `#523352` | `#6a3456` | `#551439` | `#9c1f68` | Pink: Fläche |
-| `--group-pink-text` | `#f7ceea` | `#fbe0f0` | `#ffcde8` | `#ffffff` | Pink: Text |
-| `--group-pink-edge` | `#a46a95` | `#a96a90` | `#b4528a` | `#ec6cb4` | Pink: Rand |
+| `--group-neutral-background` | `#45475a` | `#5a6a50` | `#3a342b` | `#3b4452` | Neutral: surface |
+| `--group-neutral-text` | `#cdd6f4` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Neutral: text |
+| `--group-neutral-edge` | `#585b70` | `#8c9a7c` | `#8a7a56` | `#8b96a8` | Neutral: border |
+| `--group-red-background` | `#53303f` | `#6e3128` | `#5c1512` | `#a31a15` | Red: surface |
+| `--group-red-text` | `#f5b3c4` | `#ffe3dc` | `#ffd9c9` | `#ffffff` | Red: text |
+| `--group-red-edge` | `#a45e74` | `#b0675a` | `#b8553f` | `#e8605a` | Red: border |
+| `--group-orange-background` | `#533a2f` | `#74461a` | `#5e3008` | `#9a4a00` | Orange: surface |
+| `--group-orange-text` | `#fcc7a6` | `#ffe9cc` | `#ffd9a8` | `#ffffff` | Orange: text |
+| `--group-orange-edge` | `#a9765a` | `#b9824a` | `#c07f30` | `#f29a3c` | Orange: border |
+| `--group-yellow-background` | `#4c4433` | `#645a14` | `#4d3d05` | `#fcd312` | Yellow: surface |
+| `--group-yellow-text` | `#f9e2af` | `#fff3b0` | `#ffe58a` | `#17130a` | Yellow: text |
+| `--group-yellow-edge` | `#9d8c5e` | `#ab9d46` | `#b59a2c` | `#fff08a` | Yellow: border |
+| `--group-green-background` | `#31473a` | `#2f5a22` | `#143f17` | `#11651f` | Green: surface |
+| `--group-green-text` | `#bdeab9` | `#dcf5cc` | `#c4f0b4` | `#ffffff` | Green: text |
+| `--group-green-edge` | `#66946a` | `#6c9a56` | `#4f9a45` | `#4cc261` | Green: border |
+| `--group-teal-background` | `#264648` | `#1f5750` | `#0b3f3c` | `#0c6455` | Teal: surface |
+| `--group-teal-text` | `#a8e8dd` | `#d0f2ea` | `#b2efe4` | `#ffffff` | Teal: text |
+| `--group-teal-edge` | `#559590` | `#57958a` | `#37958a` | `#35c0a8` | Teal: border |
+| `--group-blue-background` | `#2c3a5c` | `#2c4a66` | `#132f5c` | `#1f45c4` | Blue: surface |
+| `--group-blue-text` | `#b5cefb` | `#dbeaf8` | `#c3dcff` | `#ffffff` | Blue: text |
+| `--group-blue-edge` | `#5b7ab5` | `#6288ac` | `#4676bd` | `#6d90ff` | Blue: border |
+| `--group-purple-background` | `#413357` | `#4c3a64` | `#351a55` | `#5b2a8f` | Purple: surface |
+| `--group-purple-text` | `#dcc2fa` | `#ebe0f8` | `#e4cdff` | `#ffffff` | Purple: text |
+| `--group-purple-edge` | `#8566ae` | `#8a72a8` | `#8456b8` | `#a972e0` | Purple: border |
+| `--group-pink-background` | `#523352` | `#6a3456` | `#551439` | `#9c1f68` | Pink: surface |
+| `--group-pink-text` | `#f7ceea` | `#fbe0f0` | `#ffcde8` | `#ffffff` | Pink: text |
+| `--group-pink-edge` | `#a46a95` | `#a96a90` | `#b4528a` | `#ec6cb4` | Pink: border |
 
-### Form: Kanten, Radien, Schatten
+### Shape: edges, radii, shadows
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--border-width` | `1px` | `1px` | `2px` | `2px` | Breite aller Skin-Kanten |
-| `--edge-raised` | `#585b70` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Randfarben erhabener Flächen (vier Werte möglich) |
-| `--edge-sunken` | `#7f849c` | `#292c21 #8c9284 #8c9284 #292c21` | `#4a3814 #a8884a #a8884a #4a3814` | `#4d5662 #7c8794 #7c8794 #4d5662` | Randfarben eingelassener Flächen und Felder |
-| `--radius-sm` | `6px` | `0` | `2px` | `0` | Kleine Knöpfe in Zeilen, Kopierknopf |
-| `--radius-md` | `8px` | `0` | `3px` | `0` | Steuerelemente, Navigationseinträge, Listenzeilen |
-| `--radius-lg` | `12px` | `0` | `4px` | `0` | Inhaltsfläche, Panels, Dialoge, Chatblasen |
-| `--radius-full` | `999px` | `0` | `999px` | `999px` | Chips, Badges, Avatare, Statuspunkte |
-| `--shadow-raised` | `0 4px 16px rgb(0 0 0 / 0.25)` | `none` | `0 6px 20px rgb(0 0 0 / 0.55)` | `0 4px 12px rgb(0 0 0 / 0.6)` | Inhaltsfläche |
-| `--shadow-overlay` | `0 18px 48px rgb(17 17 27 / 0.65)` | `none` | `0 18px 48px rgb(0 0 0 / 0.75)` | `0 14px 36px rgb(0 0 0 / 0.8)` | Menüs, Dialoge, Toasts |
+| `--border-width` | `1px` | `1px` | `2px` | `2px` | Width of all skin edges |
+| `--edge-raised` | `#585b70` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of raised surfaces (four values possible) |
+| `--edge-sunken` | `#7f849c` | `#292c21 #8c9284 #8c9284 #292c21` | `#4a3814 #a8884a #a8884a #4a3814` | `#4d5662 #7c8794 #7c8794 #4d5662` | Border colours of sunken surfaces and fields |
+| `--radius-sm` | `6px` | `0` | `2px` | `0` | Small buttons in rows, copy button |
+| `--radius-md` | `8px` | `0` | `3px` | `0` | Controls, navigation entries, list rows |
+| `--radius-lg` | `12px` | `0` | `4px` | `0` | Content surface, panels, dialogs, chat bubbles |
+| `--radius-full` | `999px` | `0` | `999px` | `999px` | Chips, badges, avatars, status dots |
+| `--shadow-raised` | `0 4px 16px rgb(0 0 0 / 0.25)` | `none` | `0 6px 20px rgb(0 0 0 / 0.55)` | `0 4px 12px rgb(0 0 0 / 0.6)` | Content surface |
+| `--shadow-overlay` | `0 18px 48px rgb(17 17 27 / 0.65)` | `none` | `0 18px 48px rgb(0 0 0 / 0.75)` | `0 14px 36px rgb(0 0 0 / 0.8)` | Menus, dialogs, toasts |
 
-### Schrift, Icons, Bewegung
+### Fonts, icons, motion
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--font-body` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | Fließtext und Steuerelemente |
-| `--font-heading` | `'Inter', system-ui, sans-serif` | `'Arial Pixel', 'Pixelify Sans', sans-serif` | `'Marcellus', 'Inter', Georgia, serif` | `'Cinzel', 'Inter', Georgia, serif` | Überschriften, Marke, Panel-Titel |
-| `--weight-heading` | `600` | `normal` | `normal` | `700` | Gewicht der Überschriften |
-| `--heading-color` | `currentColor` | `currentColor` | `var(--accent)` | `var(--accent)` | Farbe aller Überschriften. Die Basis-Stylesheets setzen sie überall, wo sie `--font-heading` verwenden |
-| `--heading-shadow` | `none` | `none` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | Ihr Textschatten |
-| `--font-size-brand` | `var(--text-md)` | `var(--text-xl)` | `var(--text-lg)` | `var(--text-md)` | LAN-Name neben der Marke. Die Pixelschrift wirkt bei gleicher Größe kleiner und steht deshalb zwei Stufen höher |
-| `--font-size-dialog-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Dialogtitel, aus demselben Grund |
-| `--font-size-column-title` | `var(--text-xl)` | `var(--text-3xl)` | `var(--text-2xl)` | `var(--text-xl)` | Titel einer Listenspalte („Chats“, „Neuer Chat“), eines Detailpanels und einer gewählten Gruppe, aus demselben Grund |
-| `--font-size-conversation-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Gesprächstitel, aus demselben Grund |
-| `--font-size-page-title` | `var(--text-2xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Seitentitel im Kopf einer Ansicht, aus demselben Grund |
-| `--font-size-section-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Abschnittstitel unter dem Seitentitel, aus demselben Grund |
-| `--icon-stroke` | `2` | `2.5` | `2` | `2.25` | Strichstärke der Lucide-Icons |
-| `--duration-fast` | `120ms` | `0ms` | `120ms` | `80ms` | Hover, Fokus, Farbwechsel |
-| `--duration-normal` | `200ms` | `0ms` | `200ms` | `140ms` | Aufklappen, Panel, Toast |
-| `--easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | `linear` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | Alle Übergänge |
-| `--scrollbar-color` | `#6c7086 #181825` | `auto` | `#8f783f #0f0d0a` | `#1f45c4 #101317` | Bildlaufleisten |
-| `--scrollbar-width` | `thin` | `auto` | `thin` | `auto` | Bildlaufleisten |
-| `--control-accent` | `#cba6f7` | `auto` | `auto` | `auto` | `accent-color` von Kontrollkästchen und Optionsfeldern |
-| `--control-appearance` | `auto` | `none` | `none` | `none` | `appearance` dieser Elemente: Browserdarstellung oder aus Tokens gezeichnet |
-| `--control-size` | `auto` | `var(--space-4)` | `var(--space-4)` | `var(--space-4)` | Ihre Kantenlänge |
-| `--control-background` | `transparent` | `#292c21` | `#0f0d0a` | `#05070a` | Fläche des gezeichneten Knopfs |
-| `--control-label-checked` | `currentColor` | `var(--accent)` | `var(--accent)` | `var(--accent)` | Beschriftung eines gewählten Elements |
+| `--font-body` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | Body text and controls |
+| `--font-heading` | `'Inter', system-ui, sans-serif` | `'Arial Pixel', 'Pixelify Sans', sans-serif` | `'Marcellus', 'Inter', Georgia, serif` | `'Cinzel', 'Inter', Georgia, serif` | Headings, brand, panel titles |
+| `--weight-heading` | `600` | `normal` | `normal` | `700` | Weight of the headings |
+| `--heading-color` | `currentColor` | `currentColor` | `var(--accent)` | `var(--accent)` | Colour of all headings. The base stylesheets set it wherever they use `--font-heading` |
+| `--heading-shadow` | `none` | `none` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | Their text shadow |
+| `--font-size-brand` | `var(--text-md)` | `var(--text-xl)` | `var(--text-lg)` | `var(--text-md)` | LAN name next to the brand mark. The pixel font looks smaller at the same size and therefore sits two steps higher |
+| `--font-size-dialog-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Dialog title, for the same reason |
+| `--font-size-column-title` | `var(--text-xl)` | `var(--text-3xl)` | `var(--text-2xl)` | `var(--text-xl)` | Title of a list column (“Chats”, “New chat”), of a detail panel and of a chosen group, for the same reason |
+| `--font-size-conversation-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Conversation title, for the same reason |
+| `--font-size-page-title` | `var(--text-2xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Page title in the head of a view, for the same reason |
+| `--font-size-section-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Section title below the page title, for the same reason |
+| `--icon-stroke` | `2` | `2.5` | `2` | `2.25` | Stroke width of the Lucide icons |
+| `--duration-fast` | `120ms` | `0ms` | `120ms` | `80ms` | Hover, focus, colour change |
+| `--duration-normal` | `200ms` | `0ms` | `200ms` | `140ms` | Expanding, panel, toast |
+| `--easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | `linear` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | All transitions |
+| `--scrollbar-color` | `#6c7086 #181825` | `auto` | `#8f783f #0f0d0a` | `#1f45c4 #101317` | Scrollbars |
+| `--scrollbar-width` | `thin` | `auto` | `thin` | `auto` | Scrollbars |
+| `--control-accent` | `#cba6f7` | `auto` | `auto` | `auto` | `accent-color` of checkboxes and radios |
+| `--control-appearance` | `auto` | `none` | `none` | `none` | `appearance` of these elements: browser rendering or drawn from tokens |
+| `--control-size` | `auto` | `var(--space-4)` | `var(--space-4)` | `var(--space-4)` | Their edge length |
+| `--control-background` | `transparent` | `#292c21` | `#0f0d0a` | `#05070a` | Surface of the drawn control |
+| `--control-label-checked` | `currentColor` | `var(--accent)` | `var(--accent)` | `var(--accent)` | Label of a checked element |
 
-Bei `prefers-reduced-motion: reduce` setzt `tokens.css` beide Dauern in jedem Skin auf `0ms`, auch in Skin-Vorschauen. Bewegung zeigt nur Zustandswechsel (Aufklappen, Erscheinen), nie Dekoration.
+With `prefers-reduced-motion: reduce`, `tokens.css` sets both durations to `0ms` in every skin, in skin previews too. Motion only shows changes of state (expanding, appearing), never decoration.
 
-### Knöpfe
+### Buttons
 
-Nur der primäre Knopf hat eigene Tokens, alle anderen Knöpfe nutzen die Rollen oben (Ausnahme RTS, siehe „Karten“).
+Only the primary button has its own tokens, all other buttons use the roles above (exception RTS, see “Cards”).
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--button-primary-background` | `var(--accent)` | `var(--accent)` | `#75150f` | `#1b2f9e` | Fläche des primären Knopfs |
-| `--button-primary-text` | `var(--on-accent)` | `var(--on-accent)` | `#ffd75e` | `#ffd84a` | Seine Beschriftung (mind. 4,5:1) |
-| `--button-primary-edge` | `var(--accent)` | `var(--accent)` | `#e0bb62 #6e5020 #6e5020 #e0bb62` | `#6f8cff #0b1650 #0b1650 #6f8cff` | Seine Kante (vier Werte möglich) |
+| `--button-primary-background` | `var(--accent)` | `var(--accent)` | `#75150f` | `#1b2f9e` | Surface of the primary button |
+| `--button-primary-text` | `var(--on-accent)` | `var(--on-accent)` | `#ffd75e` | `#ffd84a` | Its label (at least 4.5:1) |
+| `--button-primary-edge` | `var(--accent)` | `var(--accent)` | `#e0bb62 #6e5020 #6e5020 #e0bb62` | `#6f8cff #0b1650 #0b1650 #6f8cff` | Its edge (four values possible) |
 
-### Feature-Tokens
+### Feature tokens
 
-Ein Feature erhält eigene Skin-Tokens nur, wenn seine Form in den Skins grundsätzlich verschieden ist und die Rollen oben nicht reichen. Sie werden beim Feature festgelegt.
+A feature gets its own skin tokens only if its form differs fundamentally between the skins and the roles above are not enough. They are defined with the feature.
 
-| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--chat-own-background` | `rgb(203 166 247 / 0.2)` | `#292c21` | `#3d1612` | `#14224f` | Eigene Chatnachricht |
-| `--chat-own-text` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Text eigener Chatnachrichten |
-| `--chat-own-edge` | `transparent` | `#292c21 #8c9284 #8c9284 #292c21` | `#a8884a #5c4317 #5c4317 #a8884a` | `#6f8cff #0b1650 #0b1650 #6f8cff` | Kante eigener Chatnachrichten |
-| `--files-progress-track` | `#181825` | `#3e4637` | `#0f0d0a` | `#05070a` | Spur des Upload-Fortschritts |
-| `--files-progress-fill` | `#cba6f7` | `repeating-linear-gradient(90deg, #e9c987 0 10px, transparent 10px 13px)` | `linear-gradient(180deg, #ffe28a, #b8860b)` | `linear-gradient(180deg, #7fb2ff, #1b2f9e)` | Füllung des Upload-Fortschritts |
-| `--files-progress-radius` | `999px` | `0` | `2px` | `0` | Ecken des Fortschrittsbalkens |
-| `--files-drop-background` | `rgb(203 166 247 / 0.12)` | `#292c21` | `#2a2210` | `#14224f` | Ablagefläche beim Ziehen |
-| `--files-drop-edge` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Gestrichelte Kante der Ablagefläche |
+| `--chat-own-background` | `rgb(203 166 247 / 0.2)` | `#292c21` | `#3d1612` | `#14224f` | Own chat message |
+| `--chat-own-text` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Text of own chat messages |
+| `--chat-own-edge` | `transparent` | `#292c21 #8c9284 #8c9284 #292c21` | `#a8884a #5c4317 #5c4317 #a8884a` | `#6f8cff #0b1650 #0b1650 #6f8cff` | Edge of own chat messages |
+| `--files-progress-track` | `#181825` | `#3e4637` | `#0f0d0a` | `#05070a` | Track of the upload progress |
+| `--files-progress-fill` | `#cba6f7` | `repeating-linear-gradient(90deg, #e9c987 0 10px, transparent 10px 13px)` | `linear-gradient(180deg, #ffe28a, #b8860b)` | `linear-gradient(180deg, #7fb2ff, #1b2f9e)` | Fill of the upload progress |
+| `--files-progress-radius` | `999px` | `0` | `2px` | `0` | Corners of the progress bar |
+| `--files-drop-background` | `rgb(203 166 247 / 0.12)` | `#292c21` | `#2a2210` | `#14224f` | Drop area while dragging |
+| `--files-drop-edge` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Dashed edge of the drop area |
 
-### Kontrast
+### Contrast
 
-Text braucht mindestens 4,5:1, Fokusring und einfarbige Feldränder 3:1. Der Unit-Test prüft diese Paare für jeden Skin:
+Text needs at least 4.5:1, the focus ring and single-colour field borders 3:1. The unit test checks these pairs for every skin:
 
-- `--text-primary`, `--text-secondary`, `--text-muted`, `--accent`, `--link`, `--success`, `--warning` und `--danger` auf `--surface-ground`, `--surface-content`, `--surface-raised`, `--surface-sunken` und `--surface-overlay`,
-- `--text-primary` auf `--surface-strong` und `--state-selected`, `--heading-color` (sofern nicht `currentColor`) auf allen diesen Flächen, `--on-accent` auf `--accent`, `--button-primary-text` auf `--button-primary-background`, `--avatar-text` auf jeder Avatarfarbe, `--group-<Farbe>-text` auf `--group-<Farbe>-background`,
-- `--focus` auf allen Flächen, `--line-input` auf `--surface-content`, `--surface-raised`, `--surface-sunken` und `--surface-overlay`.
+- `--text-primary`, `--text-secondary`, `--text-muted`, `--accent`, `--link`, `--success`, `--warning` and `--danger` on `--surface-ground`, `--surface-content`, `--surface-raised`, `--surface-sunken` and `--surface-overlay`,
+- `--text-primary` on `--surface-strong` and `--state-selected`, `--heading-color` (unless `currentColor`) on all these surfaces, `--on-accent` on `--accent`, `--button-primary-text` on `--button-primary-background`, `--avatar-text` on every avatar colour, `--group-<colour>-text` on `--group-<colour>-background`,
+- `--focus` on all surfaces, `--line-input` on `--surface-content`, `--surface-raised`, `--surface-sunken` and `--surface-overlay`.
 
-Auf `--surface-strong` steht nur `--text-primary`, gedämpfter Text nicht. Halbtransparente Tokens (`*-subtle`, `--state-hover`) tragen keinen Text eigener Farbe außer ihrer Grundfarbe (etwa `--danger` auf `--danger-subtle`). Die 3D-Kanten von CS 1.6 sind vom 3:1-Gebot für Feldränder ausgenommen, denn dort grenzt die eingelassene Kante das Feld ab.
+Only `--text-primary` stands on `--surface-strong`, muted text does not. Semi-transparent tokens (`*-subtle`, `--state-hover`) carry no text in a colour of its own except their base colour (such as `--danger` on `--danger-subtle`). The 3D edges of CS 1.6 are exempt from the 3:1 rule for field borders, because there the sunken edge sets the field apart.
 
-## Zustände
+## States
 
-| Zustand | Darstellung |
+| State | Appearance |
 | --- | --- |
-| Hover | `--state-hover` über der Fläche, Übergang `--duration-fast`. Nie nur die Textfarbe ändern. Auf Touch-Geräten (`hover: none`) keine Hover-Effekte, die Information tragen. Knöpfe je Typ siehe „Hover der Knöpfe“. |
-| Fokus | Ring `--focus-ring-width` in `--focus` mit `--focus-ring-offset`, nur bei `:focus-visible`. Nie entfernen, in dichten Listen innen (`outline-offset` negativ über `calc(-1 * var(--focus-ring-width))`). |
-| Ausgewählt / aktuell | `--state-selected`, Text `--text-primary` in `--weight-semibold`, dazu `aria-current` bzw. `aria-selected`. |
-| Gedrückt / an | Knöpfe: `--surface-strong` (CS 1.6: `--edge-sunken`). Schalter und Segmente: `--accent`-Füllung mit `--on-accent`, dazu `aria-pressed`/`aria-checked`. |
-| Deaktiviert | `--text-disabled`, kein Hover, `cursor: not-allowed`, natives `disabled`. Deaktivierte Aktionen erklären per Tooltip oder Hilfetext, warum. |
-| Fehler | Feld mit Rand `--danger`, darunter die Meldung in `--danger` mit Icon, verbunden über `aria-invalid` und `aria-describedby`. Formularweite Fehler als Meldung über den Aktionen. |
-| Laden | Ladeplatzhalter (siehe unten), erst nach 300 ms sichtbar, damit schnelle Antworten nicht flackern. Knöpfe mit laufender Aktion bleiben gleich breit und zeigen „… “ im Text. |
-| Kein Recht | Eigener leerer Zustand „Dafür fehlt dir das Recht.“ statt einer leeren Liste. |
+| Hover | `--state-hover` over the surface, transition `--duration-fast`. Never change only the text colour. On touch devices (`hover: none`) no hover effects that carry information. For buttons by type see “Button hover”. |
+| Focus | Ring `--focus-ring-width` in `--focus` with `--focus-ring-offset`, only on `:focus-visible`. Never remove it. In dense lists it sits inside (negative `outline-offset` through `calc(-1 * var(--focus-ring-width))`). |
+| Selected / current | `--state-selected`, text `--text-primary` in `--weight-semibold`, plus `aria-current` or `aria-selected`. |
+| Pressed / on | Buttons: `--surface-strong` (CS 1.6: `--edge-sunken`). Switches and segments: `--accent` fill with `--on-accent`, plus `aria-pressed`/`aria-checked`. |
+| Disabled | `--text-disabled`, no hover, `cursor: not-allowed`, native `disabled`. Disabled actions explain why in a tooltip or help text. |
+| Error | Field with a `--danger` border, the message below in `--danger` with an icon, connected through `aria-invalid` and `aria-describedby`. Errors of the whole form as a message above the actions. |
+| Loading | Loading placeholders (see below), visible only after 300 ms so that fast answers do not flicker. Buttons with a running action keep their width and show “… ” in the text. |
+| No permission | Its own empty state “You don't have the permission for that.” instead of an empty list. |
 
-### Hover der Knöpfe
+### Button hover
 
-Beim Überfahren ändert sich die Fläche, nie die Größe, und kein Knopf bekommt einen zusätzlichen Rahmen oder Ring. Gilt gleich für Knöpfe, Icon-Knöpfe und Links als Knopf (`Button`, `IconButton`, `ButtonLink`, `IconLink`).
+On hover the surface changes, never the size, and no button gets an additional frame or ring. This applies equally to buttons, icon buttons and links styled as buttons (`Button`, `IconButton`, `ButtonLink`, `IconLink`).
 
-| Typ | Hover |
+| Type | Hover |
 | --- | --- |
-| Primär | Der ganze Knopf leuchtet auf (`filter: brightness(var(--hover-brightness))`), Kante und Fassung bleiben. |
-| Sekundär | `--state-hover` über der Fläche. Catppuccin Mocha hellt zusätzlich den vorhandenen Rand auf `--line-input` auf. In RTS leuchtet die Platte stattdessen in der Mitte. |
-| Geist, Gefahr | `--state-hover` über der Fläche, ihr Rand bleibt, wie er ist (keiner bzw. `--danger`). |
-| Deaktiviert | Keine Änderung. |
+| Primary | The whole button lights up (`filter: brightness(var(--hover-brightness))`), edge and setting stay. |
+| Secondary | `--state-hover` over the surface. Catppuccin Mocha also brightens the existing border to `--line-input`. In RTS the plate glows in the middle instead. |
+| Ghost, danger | `--state-hover` over the surface, their border stays as it is (none or `--danger`). |
+| Disabled | No change. |
 
-## Muster
+## Patterns
 
-### Seitenleiste
+### Sidebar
 
-- Breite `--width-sidebar` auf `--surface-ground`, Innenabstand `--space-3` waagerecht, `--space-2` Lücke zwischen Gruppen.
-- Oben die Marke (Kachel `--space-7` in `--accent` mit Initiale, `--radius-md`) mit LAN-Name (`--font-size-brand`, `--font-heading`, fett) und darunter „Das LAN-Portal“ (`--text-xs`, `--text-muted`). Rechts daneben steht für angemeldete Konten die Glocke (Geister-Icon-Knopf `--space-8` mit Zähler-Badge in `.sidebar-actions`). Sie öffnet das Benachrichtigungspanel als Überlagerung unter dem Kopf der Leiste. Einzelheiten im Produktplan unter „Benachrichtigungen im Einzelnen“.
-- Hauptbereiche (Startseite, Chat, Dateien) mit Icon `--icon-md` und Text `--text-md` in `--text-secondary`, Zeile `--space-9` hoch, `--radius-md`. Ungelesene Zahl rechts in `--accent`, `--text-xs`, fett.
-- Abschnittsköpfe („Seiten“, „Verwaltung“) in `--text-xs`, `--weight-semibold`, `--text-muted`, Abstand oben `--space-4`.
-- Seiten mit Unterseiten haben einen Aufklappknopf (Chevron, `aria-expanded`), die Unterseiten erscheinen darunter um `--space-6` eingerückt. Die Seite selbst bleibt ein Link.
-- Der Abschnitt „Verwaltung“ erscheint nur für Admins und enthält seine Unterpunkte direkt.
-- Der aktuelle Eintrag hat `--state-selected`, `--text-primary`, `--weight-semibold` und `aria-current="page"`.
-- Unten das Benutzerfeld: Avatar `--space-7`, Nickname fett, Name in `--text-muted`. Sie öffnet das Benutzermenü (Mein Konto, Abmelden) nach oben. Darunter die Zeile „Powered by Leetnet“ (`--text-xs`, `--text-muted`). Nur die Einträge darüber scrollen.
-- Abgemeldet zeigt die Leiste „Startseite“ und „Anmeldung“. Schmal entfallen Menüknopf und Navigation, Marke und „Anmeldung“ bleiben in der Kopfleiste.
-- Unter `--breakpoint-narrow` verschwindet die Leiste, eine schmale Kopfleiste mit Menüknopf, LAN-Name und Glocke blendet sie als Überlagerung von links ein (`--surface-ground`, `--shadow-overlay`, Escape und Klick außerhalb schließen, Fokus wandert hinein und zurück).
+- Width `--width-sidebar` on `--surface-ground`, horizontal padding `--space-3`, gap of `--space-2` between groups.
+- At the top the brand (tile of `--space-7` in `--accent` with the initial, `--radius-md`) with the LAN name (`--font-size-brand`, `--font-heading`, bold) and below it “The LAN portal” (`--text-xs`, `--text-muted`). To its right signed-in accounts have the bell (ghost icon button of `--space-8` with a counter badge in `.sidebar-actions`). It opens the notification panel as an overlay below the head of the bar. Details are in the product plan under “Benachrichtigungen im Einzelnen”.
+- Main areas (home, chat, files) with an icon of `--icon-md` and text in `--text-md` and `--text-secondary`, row `--space-9` high, `--radius-md`. Unread count on the right in `--accent`, `--text-xs`, bold.
+- Section heads (“Pages”, “Administration”) in `--text-xs`, `--weight-semibold`, `--text-muted`, `--space-4` of space above.
+- Pages with subpages have an expand button (chevron, `aria-expanded`), and the subpages appear below, indented by `--space-6`. The page itself stays a link.
+- The “Administration” section appears only for admins and contains its items directly.
+- The current entry has `--state-selected`, `--text-primary`, `--weight-semibold` and `aria-current="page"`.
+- At the bottom the user box: avatar of `--space-7`, nickname in bold, name in `--text-muted`. It opens the user menu (My account, Sign out) upwards. Below it the line “Powered by Leetnet” (`--text-xs`, `--text-muted`). Only the entries above scroll.
+- Signed out, the bar shows “Home” and “Sign in”. When narrow, the menu button and navigation are dropped, and the brand and “Sign in” stay in the top bar.
+- Below `--breakpoint-narrow` the bar disappears, and a narrow top bar with menu button, LAN name and bell slides it in as an overlay from the left (`--surface-ground`, `--shadow-overlay`, Escape and a click outside close it, focus moves in and back).
 
-### Inhaltsfläche
+### Content surface
 
-- Liegt mit `--space-2` Abstand oben, rechts und unten neben der Seitenleiste, `--surface-content`, `--radius-lg`, `--shadow-raised` (CS 1.6: `--edge-raised`), volle restliche Breite und Höhe.
-- Ansichten mit Spalten (Chat, Dateien, Gruppen) füllen die Fläche und scrollen je Spalte. Lese- und Formularansichten (Seite, Ankündigung, Listen, „Mein Konto“, Statusseiten) scrollen als Ganzes, begrenzen ihren Inhalt auf `--width-prose` und stehen mit Kopf und Aktion zentriert in der Fläche (`.view`). Text und Kommentare halten dabei höchstens 75 Zeichen je Zeile. Der Editor ist ebenfalls zentriert, aber bis `--width-editor` breit, innerhalb wie außerhalb der Verwaltung. Die übrigen Verwaltungsansichten bleiben linksbündig.
-- Kopf einer Ansicht (`ViewHeader`): Brotkrumen (`--text-sm`, `--text-muted`, Trenner „/“) nur, wo es einen übergeordneten Ort gibt, darunter Seitentitel `--font-size-page-title` fett mit optionalem Zähler (`--text-md`, `--text-muted`) oder Badge und rechts höchstens eine primäre Aktion, davor höchstens eine sekundäre („Importieren“ vor „Teilnehmer anlegen“). Einzige Ausnahme ist die Ankündigung: Dort steht rechts ihre Werkzeugleiste mit zwei Icon-Knöpfen mit Tooltip („Bearbeiten“ sowie „Von der Startseite nehmen“ bzw. „Wieder veröffentlichen“), kein Menü „Aktionen“. Darunter ggf. Angaben zum Inhalt (Autor, Datum). Innenabstand der Ansicht `--space-5` senkrecht, `--space-7` waagerecht. Ein Editor hat nur diesen Kopf, keinen Kasten mit eigener Überschrift.
-- Unter `--breakpoint-narrow` entfällt der Abstand zum Fensterrand und der Radius, die Fläche beginnt unter der schmalen Kopfleiste.
-- Links zu Ansichten der App nutzen `AppLink` (auch über `ButtonLink` und `IconLink`) und wechseln ohne Neuladen, damit Uploads und Live-Verbindung bleiben. Downloads, Abmelden, Anmelden nach Sitzungsende und die Wege aus der Serverfehlerseite sind echte Seitenaufrufe. Eine Ansicht mit ungespeicherter Eingabe meldet sich mit `useLeaveGuard` und fragt selbst, bevor sie verlassen wird.
+- Sits next to the sidebar with `--space-2` of space at the top, right and bottom, `--surface-content`, `--radius-lg`, `--shadow-raised` (CS 1.6: `--edge-raised`), full remaining width and height.
+- Views with columns (chat, files, groups) fill the surface and scroll per column. Reading and form views (page, announcement, lists, “My account”, status pages) scroll as a whole, limit their content to `--width-prose` and stand centred in the surface together with head and action (`.view`). Text and comments keep to at most 75 characters per line. The editor is centred too, but up to `--width-editor` wide, inside and outside the administration. The other administration views stay left-aligned.
+- Head of a view (`ViewHeader`): breadcrumbs (`--text-sm`, `--text-muted`, separator “/”) only where there is a parent place, below them the page title in `--font-size-page-title`, bold, with an optional counter (`--text-md`, `--text-muted`) or badge, and on the right at most one primary action with at most one secondary action before it (“Import” before “Create participant”). The only exception is the announcement: there its toolbar stands on the right with two icon buttons with tooltips (“Edit” as well as “Take off the home page” or “Publish again”), no “Actions” menu. Below it, where applicable, details about the content (author, date). The padding of the view is `--space-5` vertically, `--space-7` horizontally. An editor has only this head, no box with a heading of its own.
+- Below `--breakpoint-narrow` the distance to the window edge and the radius are dropped, and the surface begins below the narrow top bar.
+- Links to views of the app use `AppLink` (also through `ButtonLink` and `IconLink`) and switch without reloading, so that uploads and the live connection stay. Downloads, signing out, signing in after the session has ended and the ways out of the server error page are real page loads. A view with unsaved input registers with `useLeaveGuard` and asks itself before it is left.
 
-### Sitzungsende
+### End of session
 
-- Endet die Sitzung bei offener Seite (abgelaufen, abgemeldet, Konto deaktiviert), steht unten rechts im Toast-Bereich eine Fehlermeldung mit dem Link „Anmelden“ (`SignedOutToast`). Sie lässt sich nicht schließen und gilt für jede Ansicht. Der Link ist ein echter Seitenaufruf und führt zur aktuellen Ansicht zurück. Die Verbindungszeile im Chat bleibt daneben bestehen. Solange die Meldung steht, hält die Inhaltsfläche unten `--space-24` frei, damit sie weder Eingaben noch das Seitenende verdeckt.
+- If the session ends while a page is open (expired, signed out, account deactivated), an error message with the link “Sign in” stands at the bottom right in the toast area (`SignedOutToast`). It cannot be closed and applies to every view. The link is a real page load and leads back to the current view. The connection line in the chat remains next to it. While the message stands, the content surface keeps `--space-24` free at the bottom so that it covers neither inputs nor the end of the page.
 
-### Listen mit Detailpanel
+### Lists with a detail panel
 
-- Zeilen: Höhe mindestens `--space-11`, Innenabstand `--space-2`/`--space-3`, Lücke `--space-3`. Avatar oder Icon-Kachel links, Name `--weight-semibold`, Nebenangaben `--text-muted`. Trennlinie `--line-subtle` oder `--radius-md` mit Hover `--state-hover`.
-- Die ganze Zeile ist ein Link bzw. Knopf, die Auswahl steht in der Adresse (`?id=…`), damit Neuladen und Zurück funktionieren. Gewählte Zeile mit `--state-selected` und `aria-current="true"`.
-- Filterleiste über der Liste: Suchfeld (`--space-8` hoch, `--surface-sunken`) und Filterknöpfe als Geister-Knöpfe mit Dropdown, beschriftet mit der Wahl („Status: Alle“).
-- Das Detailpanel steht rechts mit `--width-detail-panel`, Trennlinie `--line-subtle` links, Innenabstand `--space-5`. Kopf: großer Avatar (`--space-14`), Titel `--font-size-column-title`, Status als Punkt plus Text, Schließen-Knopf rechts oben. Darunter Eigenschaften als Beschreibungsliste (Begriffe in `--text-muted` in einer schmalen ersten Spalte, Werte daneben), Gruppen als Chips, Aktionen gestapelt am unteren Ende, Gefahr-Aktion zuletzt.
-- Unter `--breakpoint-narrow` öffnet die Auswahl das Panel als eigene Ansicht mit „Zurück“ an der Stelle der Liste.
-- Beim Öffnen wandert der Fokus auf den Titel des Panels, beim Schließen zurück auf die Zeile. Ohne Auswahl nimmt die Liste die ganze Breite ein. Liste und Panel füllen die Inhaltsfläche und scrollen jeweils in sich.
-- Mitgliedschaften im Panel sind Chips mit Entfernen-Knopf (nur wo erlaubt), dahinter ein Geister-Knopf mit Menü zum Ergänzen.
+- Rows: height at least `--space-11`, padding `--space-2`/`--space-3`, gap `--space-3`. Avatar or icon tile on the left, name in `--weight-semibold`, secondary details in `--text-muted`. Dividing line `--line-subtle`, or `--radius-md` with hover `--state-hover`.
+- The whole row is a link or button, and the selection is in the address (`?id=…`) so that reloading and going back work. The chosen row has `--state-selected` and `aria-current="true"`.
+- Filter bar above the list: search field (`--space-8` high, `--surface-sunken`) and filter buttons as ghost buttons with a dropdown, labelled with the choice (“Status: All”).
+- The detail panel stands on the right with `--width-detail-panel`, a `--line-subtle` dividing line on the left, padding `--space-5`. Head: large avatar (`--space-14`), title in `--font-size-column-title`, status as a dot plus text, close button at the top right. Below it the properties as a description list (terms in `--text-muted` in a narrow first column, values next to them), groups as chips, actions stacked at the lower end, the danger action last.
+- Below `--breakpoint-narrow` the selection opens the panel as its own view with “Back” in place of the list.
+- On opening, focus moves to the title of the panel, on closing back to the row. Without a selection the list takes the whole width. List and panel fill the content surface and each scroll within themselves.
+- Memberships in the panel are chips with a remove button (only where allowed), followed by a ghost button with a menu for adding.
 
-### Tabellen
+### Tables
 
-- Nur für Daten mit mehreren vergleichbaren Spalten (Rechte-Matrix, Seitenliste). Kopf in `--text-xs`, `--weight-semibold`, `--text-muted`. Zeilen wie Listenzeilen mit `--line-subtle`.
-- Aktionen einer Zeile liegen in einem Zeilenmenü (Icon-Knopf „Aktionen“ mit Dropdown), nicht als Knopfreihe. Jeder Eintrag hat ein Icon, „Löschen“ steht zuletzt in `--danger`.
-- Unter `--breakpoint-narrow` wird jede Zeile zur Karte mit beschrifteten Werten, das Zeilenmenü bleibt erreichbar.
+- Only for data with several comparable columns (permission matrix, page list). Head in `--text-xs`, `--weight-semibold`, `--text-muted`. Rows like list rows with `--line-subtle`.
+- The actions of a row are in a row menu (icon button “Actions” with a dropdown), not in a row of buttons. Every entry has an icon, and “Delete” stands last in `--danger`.
+- Below `--breakpoint-narrow` every row becomes a card with labelled values, and the row menu stays reachable.
 
-### Formulare
+### Forms
 
-- Beschriftung über dem Feld (`--text-sm`, `--weight-semibold`), Hilfetext und Fehlermeldung darunter (`--text-sm`). Pflichtfelder sind die Regel, optionale tragen „(optional)“.
-- Felder `--space-9` hoch, `--surface-sunken`, Rand `--line-input` bzw. `--edge-sunken`, `--radius-md`, Innenabstand `--space-3`.
-- Das Suchfeld einer Listenspalte (Chats, Personen, Dateien) ist der Baustein `SearchField`: Lupe im Feld, `--space-8` hoch, die Beschriftung zugleich Platzhalter.
-- Eine primäre Aktion pro Formular, rechts unten bzw. unter dem letzten Feld, Abbrechen als Geister-Knopf links daneben. Speicherergebnis erscheint als Meldung im Formular oder als Toast, nie nur als Farbwechsel.
+- Label above the field (`--text-sm`, `--weight-semibold`), help text and error message below (`--text-sm`). Required fields are the rule, optional ones carry “(optional)”.
+- Fields `--space-9` high, `--surface-sunken`, border `--line-input` or `--edge-sunken`, `--radius-md`, padding `--space-3`.
+- The search field of a list column (chats, people, files) is the `SearchField` component: magnifying glass inside the field, `--space-8` high, the label doubling as the placeholder.
+- One primary action per form, at the bottom right or below the last field, cancel as a ghost button to its left. The result of saving appears as a message in the form or as a toast, never only as a change of colour.
 
-### Kontrollkästchen und Optionsfelder
+### Checkboxes and radios
 
-- Immer native `input type="checkbox"` bzw. `radio`. Das Aussehen kommt allein aus `shell.css` und den `--control-*`-Tokens, Features gestalten sie nicht selbst (höchstens ihre Größe). Semantik und Tastaturbedienung bleiben die des Browsers.
-- Catppuccin Mocha zeigt die Elemente des Browsers in `--control-accent`.
-- CS 1.6 zeichnet beide gleich, nach dem Vorbild der Radios im Spiel: kleiner runder, dunkel eingelassener Knopf (`--control-background`, Kante `--edge-sunken`), gewählt mit goldgelbem Punkt (`--accent`) in der Mitte. Dies ist die eine Ausnahme von den eckigen Formen des Skins.
-- Eine sichtbare Beschriftung umschließt ihr Element (`label`) und ist gewählt in `--control-label-checked`. Steht das Element direkt im `label`, sind beide mittig ausgerichtet mit `--space-1` Abstand.
-- Fokusring wie überall. Deaktiviert: ohne dunkle Fläche, Rand und Punkt in `--text-disabled`.
-- MMO und RTS zeichnen sie aus denselben Tokens: Kontrollkästchen eckig mit goldenem Quadrat, Optionsfelder rund mit goldenem Punkt.
-- Für Ein/Aus-Einstellungen, die sofort wirken, bleibt der Schalter (`Switch`) der Baustein.
+- Always native `input type="checkbox"` or `radio`. The appearance comes only from `shell.css` and the `--control-*` tokens, and features do not style them themselves (at most their size). Semantics and keyboard operation remain those of the browser.
+- Catppuccin Mocha shows the browser's elements in `--control-accent`.
+- CS 1.6 draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle. This is the one exception to the square shapes of the skin.
+- A visible label wraps its element (`label`) and is shown in `--control-label-checked` when checked. If the element stands directly in the `label`, both are centred with `--space-1` between them.
+- Focus ring as everywhere. Disabled: without the dark surface, border and dot in `--text-disabled`.
+- MMO and RTS draw them from the same tokens: checkboxes square with a golden square, radios round with a golden dot.
+- For on/off settings that take effect immediately, the switch (`Switch`) remains the component.
 
-### Gruppen
+### Groups
 
-- Wo eine Gruppe genannt wird, ist sie der Baustein `GroupChip` (in einer `Chips`-Liste) bzw. `GroupTag` (allein, etwa im Tabellenkopf oder in einer Listenzeile) in ihrer Farbe. Die Farbe ist nie der einzige Träger der Information: Der Name steht immer dabei. In Auswahllisten und Menüs bleibt die Gruppe reiner Text.
-- Die Farbe wählt man mit `ColorSwatches`: native Optionsfelder, je eines mit Farbmuster und Farbname. Beim Anlegen gilt die Wahl mit dem Speichern, im Gruppen-Detail sofort.
+- Wherever a group is named, it is the `GroupChip` component (in a `Chips` list) or `GroupTag` (on its own, such as in a table head or a list row) in its colour. Colour is never the only carrier of the information: the name always stands with it. In selection lists and menus the group stays plain text.
+- The colour is chosen with `ColorSwatches`: native radios, one each with a colour sample and colour name. When creating, the choice applies on saving, in the group detail immediately.
 
-### Personennamen
+### Names of people
 
-- Wo eine Person genannt wird, ist ihr Name der Baustein `PersonLink` zum Profil. Ein Avatar daneben führt ebenfalls dorthin, ohne eigenen Tabstopp (`avatarOnly`).
-- Der Name sieht aus wie der Text um ihn herum und wird bei Hover unterstrichen. Auf Geräten ohne Hover (`hover: none`) ist er dauerhaft dezent in `--line-input` unterstrichen.
-- Unter `--breakpoint-narrow` reicht die Trefferfläche über den Text hinaus auf mindestens `--space-11` Höhe, ohne das Layout zu verschieben.
+- Wherever a person is named, their name is the `PersonLink` component to the profile. An avatar next to it leads there too, without a tab stop of its own (`avatarOnly`).
+- The name looks like the text around it and is underlined on hover. On devices without hover (`hover: none`) it is permanently and discreetly underlined in `--line-input`.
+- Below `--breakpoint-narrow` the hit area extends beyond the text to at least `--space-11` in height without shifting the layout.
 
-### Turniere im Programm
+### Tournaments in the schedule
 
-- Je Tag stehen die Turniere über dem Programm der Orga unter der Überschrift „Turniere“ als Kacheln nebeneinander, die umbrechen (schmal untereinander): `--surface-raised` mit `--edge-raised`, `--radius-md`. Eine Kachel nennt Titel mit Pokal-Icon, die Zeiten des Tages und den Ort. Die ganze Kachel öffnet das Turnier. Laufende Zeiten tragen „Läuft“, vergangene sind gedämpft.
+- For each day, the tournaments stand above the organisers' schedule under the heading “Tournaments” as tiles next to each other that wrap (below each other when narrow): `--surface-raised` with `--edge-raised`, `--radius-md`. A tile names the title with a trophy icon, the times of the day and the place. The whole tile opens the tournament. Running times carry “Running”, past ones are muted.
 
-### Karten
+### Cards
 
-- Für getrennte Formulare und Angaben einer Ansicht („Mein Konto“, Anmeldung, Statusseiten), nicht als Rahmen um eine ganze Lese- oder Editoransicht und nie ineinander.
-- Baustein `Card`: `--surface-raised` mit der Kante `--edge-raised`, `--radius-lg`, Innenabstand `--space-5`, Titel `--font-size-section-title` in `--font-heading`. CS 1.6 setzt vor den Titel sein quadratisches Zeichen in `--accent`. MMO rahmt Karten, Dialoge, Menüs, Toasts und Panels doppelt, setzt in die Ecken von Karten und Dialogen goldene Beschläge. RTS rahmt dieselben Flächen in Eisen mit dunkler Fuge, setzt Nieten in die Ecken von Karten und Dialogen und zeigt den aktuellen Navigationseintrag als blaue Platte mit Goldschrift. In RTS sind auch sekundäre Knöpfe solche Platten (Tokens des primären Knopfs) in dunkler Eisenfassung: Der primäre leuchtet in der Mitte, die anderen erst bei Hover. Geister-, Gefahr- und deaktivierte Knöpfe bleiben wie in den anderen Skins. Auswahlfelder sind dieselben Platten (ungültige behalten den roten Rand, deaktivierte bleiben Felder), Tabs kleine Platten, deren aktueller eingedrückt ist und einen goldenen Rand hat. MMO und RTS schreiben Überschriften über `--heading-color` in Gold mit dunklem Schatten. Ziffern in Überschriften kommen in MMO und RTS aus Inter, weil die „1“ von Marcellus und Cinzel wie ein „I“ aussieht.
-- Meldungen in Karten tragen ihre Art mit dem Rand, ohne getönte Fläche (wie in Dialogen).
+- For separate forms and details of a view (“My account”, sign in, status pages), not as a frame around a whole reading or editor view and never inside each other.
+- `Card` component: `--surface-raised` with the edge `--edge-raised`, `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. CS 1.6 puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
+- Messages in cards show their kind through the border, without a tinted surface (as in dialogs).
 
-### Dialoge
+### Dialogs
 
-- Für Bestätigungen und kurze Eingaben, nicht für Detailansichten. Breite `--width-dialog-sm` (Bestätigung) bzw. `--width-dialog-md` (Formular), `--surface-overlay`, `--radius-lg`, `--shadow-overlay`, Hintergrund `--backdrop`.
-- Titel `--font-size-dialog-title`, Fokus beim Öffnen auf dem ersten Feld bzw. der sicheren Aktion, Fokus bleibt im Dialog, Escape schließt, danach Fokus zurück zum Auslöser.
-- Gefährliche Aktionen benennen das Objekt („Konto „LKoch“ löschen“) und nutzen die Gefahr-Variante des Knopfs. Endgültiges Löschen aus der Verwaltung oder der Dateiablage heißt auf dem Knopf „Endgültig löschen“.
-- Aktionen stehen rechtsbündig (`.dialog-actions`): „Abbrechen“, „Schließen“ bzw. die sichere Aktion zuerst, die Haupt- oder Gefahr-Aktion rechts daneben. Diese Reihenfolge gilt auch im Dokument, damit Fokus und Tastatur zuerst die sichere Aktion erreichen.
-- Unter `--breakpoint-compact` füllt der Dialog die Breite bis auf `--space-2` Rand.
+- For confirmations and short input, not for detail views. Width `--width-dialog-sm` (confirmation) or `--width-dialog-md` (form), `--surface-overlay`, `--radius-lg`, `--shadow-overlay`, background `--backdrop`.
+- Title in `--font-size-dialog-title`, focus on opening on the first field or the safe action, focus stays in the dialog, Escape closes, afterwards focus returns to the trigger.
+- Dangerous actions name the object (“Delete account “LKoch””) and use the danger variant of the button. Permanent deletion from the administration or the file storage says “Delete for good” on the button.
+- Actions are right-aligned (`.dialog-actions`): “Cancel”, “Close” or the safe action first, the main or danger action to its right. This order applies in the document too, so that focus and keyboard reach the safe action first.
+- Below `--breakpoint-compact` the dialog fills the width except for a margin of `--space-2`.
 
-### Druckansicht
+### Print view
 
-- Was zum Ausdrucken gedacht ist (Zugangszettel nach dem Kontenimport), ist ein eigener Block direkt im `body`, den nur `@media print` zeigt. Alles andere, auch die Seitenleiste, wird dabei ausgeblendet.
-- Gedruckt wird in jedem Skin gleich: `--print-ink` auf `--print-paper` (schwarz auf weiß), ohne Texturen und Schatten. Ein zusammengehöriger Abschnitt (ein Zettel) bricht nicht über zwei Seiten.
+- What is meant for printing (access slips after the account import) is a block of its own directly in the `body` that only `@media print` shows. Everything else, the sidebar too, is hidden then.
+- Printing is the same in every skin: `--print-ink` on `--print-paper` (black on white), without textures and shadows. A coherent section (a slip) does not break across two pages.
 
-### Leere Zustände
+### Empty states
 
-- Mittig in der Fläche: Icon `--space-12` in `--text-muted`, ein Satz in `--text-md` (was hier erscheint), darunter ggf. eine Aktion.
-- Drei Fälle sind unterscheidbar: leer („Noch keine Dateien in „Patches“.“ mit „Hochladen“, wenn erlaubt), kein Recht („Dafür fehlt dir das Recht.“), Fehler („Laden fehlgeschlagen.“ mit „Erneut versuchen“).
-- Ein vierter Fall „erledigt“ sagt, dass nichts mehr offen ist (Benachrichtigungspanel: „Alles gelesen“): Haken `--icon-md` in `--accent` auf einer runden Kachel `--space-12` in `--accent-subtle`. Ein optionaler Titel steht fett in `--text-primary` über dem Satz, der dann in `--text-muted` steht.
+- Centred in the surface: icon of `--space-12` in `--text-muted`, one sentence in `--text-md` (what appears here), below it an action where applicable.
+- Three cases are distinguishable: empty (“No files in “Patches” yet.” with “Upload” if allowed), no permission (“You don't have the permission for that.”), error (“Loading failed.” with “Try again”).
+- A fourth case “done” says that nothing is left open (notification panel: “All caught up”): a check mark of `--icon-md` in `--accent` on a round tile of `--space-12` in `--accent-subtle`. An optional title stands in bold `--text-primary` above the sentence, which is then in `--text-muted`.
 
-### Ladeplatzhalter
+### Loading placeholders
 
-- Skelettzeilen in Form und Größe des späteren Inhalts, Fläche `--surface-raised`, `--radius-sm`, ohne Text.
-- Sie pulsieren mit `--duration-normal`-basierter Animation nur ohne `prefers-reduced-motion`. Im CS-1.6-Skin stehen sie still.
-- Der Bereich trägt `aria-busy="true"`, ein visuell verstecktes „Lädt …“ informiert Screenreader.
+- Skeleton rows in the shape and size of the later content, surface `--surface-raised`, `--radius-sm`, without text.
+- They pulse with an animation based on `--duration-normal`, only without `prefers-reduced-motion`. In the CS 1.6 skin they stand still.
+- The area carries `aria-busy="true"`, and a visually hidden “Loading …” informs screen readers.
 
-### Turnierbaum
+### Tournament bracket
 
-- Je Runde eine Spalte der Breite `--width-match` mit Rundenname als Überschrift und der Startzeit darunter, für Screenreader eine Überschrift mit der Liste ihrer Spiele. Spalten stehen mit `--space-6` Abstand, jedes Spiel mittig zwischen den beiden, die zu ihm führen. Freilose lassen ihren Platz leer. Das Spiel um Platz 3 steht unter dem Finale.
-- Ein Spiel ist eine Fläche in `--surface-raised` mit `--edge-raised`: oben Spielnummer und Zustand als Punkt plus Text, darunter die zwei Teilnehmer mit Stand. Der Sieger ist fett und trägt einen Haken, der Verlierer steht in `--text-muted`, die eigene Seite trägt „Du“. Offene Plätze nennen ihre Herkunft („Sieger Spiel 5“) in `--text-muted`.
-- Verbindungslinien in `--line-input`.
-- Passt der Baum nicht, scrollt er in seinem eigenen Bereich, nie die Seite. Beim Öffnen ist die laufende Runde sichtbar.
-- Ein Klick auf ein Spiel öffnet es nach „Listen mit Detailpanel“ (Auswahl in der Adresse: `?match=…`), die Auswahl mit `--state-selected` und einem Rand in `--accent` (in Catppuccin Mocha ist `--state-selected` so hell wie die Spielfläche). Beim Öffnen scrollt der Baum zum gewählten Spiel. Der Reiter ist so breit wie der Editor (`--width-editor`).
-- Unter `--breakpoint-narrow` zeigt der Baum eine Runde auf einmal, gewählt per Segment-Auswahl (ab vier Runden per Auswahlfeld) und vorbelegt mit der laufenden. Unter jedem Spiel steht, wohin es führt („Sieger ins Finale“). Linien entfallen.
-- Zustände eines Spiels: „Wartet“ und „Beendet“ neutral, „Spielbereit“ `success`, „Gemeldet“ `warning`, „Strittig“ `danger`.
-- „Dein Spiel“: wer mitspielt, sieht über dem Baum eine erhabene Leiste (`--surface-raised`, `--edge-raised`, `--radius-lg`) mit dem nächsten Schritt und höchstens einem Knopf. Er ist primär, wenn eine eigene Aktion ansteht und kein Spiel offen ist. Ist das eigene Spiel im Detailpanel offen, entfällt die Leiste.
-- Warten strittige Ergebnisse auf die Turnierleitung, steht für sie unter dem Kopf auf jedem Reiter ein `Notice` mit dem Link „2 Ergebnisse warten auf dich“, der das erste öffnet.
-- Ein kampflos entschiedenes Spiel ist „Beendet“, beim Sieger steht „Kampflos“ statt eines Stands. Wer ausgeschieden ist, trägt im Baum „Ausgeschieden“, in Teilnehmer- und Teamliste und im Detailpanel einen Punkt `warning` mit demselben Text. Ein Platz, auf den niemand mehr kommt, heißt „Kein Teilnehmer“.
-- Die Turnierleitung korrigiert im Detailpanel mit „Ergebnis korrigieren“ (nie primär). Ausscheiden und seine Rücknahme liegen im Zeilenmenü des Teilnehmers bzw. Teams. Verliert dabei ein anderes Spiel Meldung oder Ergebnis, und bei jeder Rücknahme, nennt ein Dialog vorher, wer weiterkommt und welche Spiele geleert werden, je Spiel mit Nummer, Runde, Gegnern und Stand. Sein Knopf ist `danger`, wenn etwas gelöscht wird.
+- One column of width `--width-match` per round with the round name as its heading and the start time below, for screen readers a heading with the list of its matches. Columns stand `--space-6` apart, each match centred between the two that lead to it. Byes leave their place empty. The match for third place stands below the final.
+- A match is a surface in `--surface-raised` with `--edge-raised`: at the top the match number and the state as a dot plus text, below it the two participants with the score. The winner is bold and carries a check mark, the loser stands in `--text-muted`, one's own side carries “You”. Open places name their origin (“Winner of match 5”) in `--text-muted`.
+- Connecting lines in `--line-input`.
+- If the bracket does not fit, it scrolls in its own area, never the page. On opening, the current round is visible.
+- A click on a match opens it as in “Lists with a detail panel” (selection in the address: `?match=…`), the selection with `--state-selected` and a border in `--accent` (in Catppuccin Mocha `--state-selected` is as light as the match surface). On opening, the bracket scrolls to the chosen match. The tab is as wide as the editor (`--width-editor`).
+- Below `--breakpoint-narrow` the bracket shows one round at a time, chosen with a segmented control (with a select field from four rounds on) and preset to the current one. Below every match it says where it leads (“Winner to the final”). There are no lines.
+- States of a match: “Waiting” and “Finished” neutral, “Ready to play” `success`, “Reported” `warning`, “Disputed” `danger`.
+- “Your match”: whoever takes part sees a raised bar above the bracket (`--surface-raised`, `--edge-raised`, `--radius-lg`) with the next step and at most one button. It is primary when an action of one's own is due and no match is open. If one's own match is open in the detail panel, the bar is dropped.
+- When disputed results wait for the tournament officials, a `Notice` stands for them below the head on every tab with the link “2 results are waiting for you”, which opens the first one.
+- A match decided without play is “Finished”, and the winner carries “Walkover” instead of a score. Whoever has dropped out carries “Dropped out” in the bracket, and a `warning` dot with the same text in the participant and team list and in the detail panel. A place nobody will come to any more says “No participant”.
+- The tournament officials correct in the detail panel with “Correct result” (never primary). Dropping out and taking it back are in the row menu of the participant or team. If another match loses its report or result through this, and on every taking back, a dialog names beforehand who advances and which matches are cleared, for each match its number, round, opponents and score. Its button is `danger` if something is deleted.
 
-### Turniertabelle
+### Tournament table
 
-- Reiter „Tabelle“ (Jeder gegen jeden) bzw. „Gruppen“: je Gruppe eine Überschrift, bei Gruppen der Satz, wer weiterkommt, die Tabelle und darunter die Spieltage mit ihrer Startzeit. „Dein Spiel“ und das Detailpanel verhalten sich wie beim Turnierbaum. Der Reiter ist so breit wie der Editor (`--width-editor`).
-- Spalten: Platz, Teilnehmer bzw. Team, Spiele, Siege, Unentschieden, Niederlagen, Differenz, Punkte. Zahlen stehen rechtsbündig mit Tabellenziffern. Kurze Überschriften („Sp.“, „Pkt.“) haben den vollen Namen für Screenreader. Die eigene Zeile ist mit `--state-selected` hinterlegt und trägt „Du“. Ausgeschiedene stehen unten mit Punkt `warning`.
-- Unter `--breakpoint-narrow` bleibt es eine Tabelle: Siege, Unentschieden und Niederlagen entfallen. Das ist eine bewusste Ausnahme von „Tabellen als Karten“, weil sich eine Rangfolge sonst nicht vergleichen lässt.
-- Ein Spiel ist eine Listenzeile mit Nummer, beiden Gegnern, Stand (sonst „gegen“, „kampflos“) und Zustand. Der Sieger ist fett.
-- Vor dem Start der K.-o.-Phase zeigt der Turnierbaum die Paarungen mit ihrer Herkunft („1. Gruppe A“). Die Turnierleitung startet sie mit der primären Aktion „K.-o.-Phase starten“ im Kopf, sobald alle Gruppenspiele ein Ergebnis haben.
+- Tab “Table” (round robin) or “Groups”: for each group a heading, for groups the sentence on who advances, the table and below it the matchdays with their start time. “Your match” and the detail panel behave as in the tournament bracket. The tab is as wide as the editor (`--width-editor`).
+- Columns: rank, participant or team, matches, wins, draws, losses, difference, points. Numbers are right-aligned with tabular figures. Short headings (“P”, “Pts.”) have the full name for screen readers. One's own row is backed with `--state-selected` and carries “You”. Those who have dropped out stand at the bottom with a `warning` dot.
+- Below `--breakpoint-narrow` it remains a table: wins, draws and losses are dropped. This is a deliberate exception to “tables as cards”, because a ranking cannot be compared otherwise.
+- A match is a list row with number, both opponents, score (otherwise “vs”, “walkover”) and state. The winner is bold.
+- Before the knockout stage starts, the tournament bracket shows the pairings with their origin (“1st in group A”). The tournament officials start it with the primary action “Start knockout stage” in the head as soon as all group matches have a result.
 
-### Rangliste
+### Leaderboard
 
-- Reiter „Rangliste“, so breit wie der Editor (`--width-editor`): „Dein Spiel“, die Rangliste und darunter alle Versuche, je mit Überschrift. Ein Detailpanel gibt es nicht.
-- Die Rangliste ist eine Turniertabelle mit Platz, Teilnehmer bzw. Team, Versuche und bestem Wert. Ohne gültigen Versuch steht „–“. Alle Spalten bleiben auch unter `--breakpoint-narrow`.
-- Ein Versuch ist eine Listenzeile mit Teilnehmer, Wert, wer ihn wann gemeldet hat und Zustand als Punkt plus Text („Offen“ `warning`, „Gültig“ `success`, „Abgelehnt“ `danger`). Offene stehen oben. Die Turnierleitung hat an offenen „Bestätigen“ und „Ablehnen“, an gültigen „Ablehnen“ im Zeilenmenü. Ablehnen fragt nach.
-- Gemeldet („Versuch melden“ in „Dein Spiel“, primär) und eingetragen („Versuch eintragen“ über der Liste) wird in einem Dialog.
-- Die Turnierleitung schließt mit „Rangliste abschließen“ im Kopf ab und öffnet mit „Wieder öffnen“, beide nicht primär. Offene Versuche zählen im `Notice` „… warten auf dich“.
-- Wer noch nicht angemeldet ist, sieht in „Dein Spiel“ den Weg „Zur Anmeldung“.
+- Tab “Leaderboard”, as wide as the editor (`--width-editor`): “Your match”, the leaderboard and below it all attempts, each with a heading. There is no detail panel.
+- The leaderboard is a tournament table with rank, participant or team, attempts and best value. Without a valid attempt it shows “–”. All columns stay below `--breakpoint-narrow` too.
+- An attempt is a list row with participant, value, who reported it and when, and the state as a dot plus text (“Open” `warning`, “Valid” `success`, “Rejected” `danger`). Open ones stand at the top. The tournament officials have “Confirm” and “Reject” on open ones, and “Reject” in the row menu on valid ones. Rejecting asks first.
+- Reporting (“Report attempt” in “Your match”, primary) and entering (“Enter attempt” above the list) happen in a dialog.
+- The tournament officials finish with “Close leaderboard” in the head and open again with “Reopen”, neither primary. Open attempts count in the `Notice` “… are waiting for you”.
+- Whoever has not registered yet sees the way “Go to registration” in “Your match”.
 
-## Tokens im Code
+## Tokens in code
 
-- Stylesheets in `src/` verwenden für Farben und Pixelmaße ausschließlich `var(--…)`. Literale Werte stehen nur in `tokens.css` und im Token-Block eines Skins. `em`, `rem`, `%`, `fr`, `vh`/`vw`, Zahlen ohne Einheit und `0` sind erlaubt, wenn sie relativ sind (etwa `1.5` als Zeilenhöhe, `1fr` als Spalte).
-- Eine Feature-Datei darf eigene Custom Properties nur als Verweis definieren (`--row-gap: var(--space-3)`), nicht mit Literalwerten.
-- `npm run check:styles` ([Prüfung](../scripts/check-styles.mjs), Teil von `npm run check`) meldet Verstöße mit Datei, Zeile und Regel: `no-color-literal`, `no-px-literal`, `no-token-outside-token-file`, `media-breakpoint`. Ausnahmen gibt es nicht.
-- Inline-Stile in TSX gibt es nur für berechnete Positionen (Tooltip, Menüplatzierung).
-- Abstände und Größen, die nicht auf der Skala liegen, sind kein Grund für ein neues Token: auf die nächste Stufe runden.
+- Stylesheets in `src/` use only `var(--…)` for colours and pixel sizes. Literal values appear only in `tokens.css` and in the token block of a skin. `em`, `rem`, `%`, `fr`, `vh`/`vw`, unitless numbers and `0` are allowed when they are relative (such as `1.5` as a line height, `1fr` as a column).
+- A feature file may define custom properties of its own only as a reference (`--row-gap: var(--space-3)`), not with literal values.
+- `npm run check:styles` ([check](../scripts/check-styles.mjs), part of `npm run check`) reports violations with file, line and rule: `no-color-literal`, `no-px-literal`, `no-token-outside-token-file`, `media-breakpoint`. There are no exceptions.
+- Inline styles in TSX exist only for computed positions (tooltip, menu placement).
+- Spacing and sizes that are not on the scale are no reason for a new token: round to the next step.

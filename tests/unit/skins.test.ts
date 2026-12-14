@@ -20,8 +20,8 @@ const designSystem = readFileSync(new URL('../../docs/design-system.md', import.
 const between = (start: string, end: string) => designSystem.slice(designSystem.indexOf(start), designSystem.indexOf(end));
 const tableRows = (text: string) => [...text.matchAll(/^\| `(--[a-z0-9-]+)` \|((?: `[^`]+` \|)+)/gm)]
   .map((match) => [match[1]!, [...match[2]!.matchAll(/`([^`]+)`/g)].map((value) => value[1]!)] as const);
-const documentedShared = tableRows(between('## Skalen für alle Skins', '## Skin-Tokens'));
-const documentedSkin = tableRows(between('## Skin-Tokens', '### Kontrast'));
+const documentedShared = tableRows(between('## Scales for all skins', '## Skin tokens'));
+const documentedSkin = tableRows(between('## Skin tokens', '### Contrast'));
 test('Every registered skin has a stylesheet and every stylesheet is registered.', () => {
   const files = readdirSync(folder).filter((name) => name.endsWith('.css')).map((name) => name.slice(0, -4));
   assert.deepEqual(files.sort(), skins.map((skin) => skin.id).sort());
@@ -51,7 +51,7 @@ test('tokens.css and the skins carry exactly the tokens and values of docs/desig
   for (const [name, [value]] of documentedShared) assert.equal(sharedTokens[name], value, name);
 
   // The skin columns follow the order of the registry.
-  const header = between('## Skin-Tokens', '### Kontrast').split('\n').find((line) => line.startsWith('| Token |'))!;
+  const header = between('## Skin tokens', '### Contrast').split('\n').find((line) => line.startsWith('| Token |'))!;
   assert.deepEqual(header.split('|').map((cell) => cell.trim()).slice(2, 2 + skins.length), skins.map((skin) => skin.label));
   skins.forEach((skin, index) => {
     const tokens = tokensOf(skin.id);
@@ -129,7 +129,7 @@ function contrast(foreground: string, background: string) {
 const textPairs: Record<string, string[]> = {};
 const nonTextPairs: Record<string, string[]> = {};
 
-// The design system roles (docs/design-system.md, "Kontrast").
+// The design system roles (docs/design-system.md, "Contrast").
 const surfaces = ['--surface-ground', '--surface-content', '--surface-raised', '--surface-sunken', '--surface-overlay'];
 for (const role of ['--text-primary', '--text-secondary', '--text-muted', '--accent', '--link', '--success', '--warning', '--danger']) {
   textPairs[role] = surfaces;
