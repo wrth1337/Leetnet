@@ -118,9 +118,9 @@ input {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  margin: var(--content-inset) var(--content-inset) var(--content-inset) 0;
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--surface-content);
   box-shadow: var(--shadow-raised);
 }
@@ -231,8 +231,8 @@ input {
 }
 
 .sidebar-link[aria-current='page'] {
-  background: var(--state-selected);
-  color: var(--text-primary);
+  background: var(--accent-subtle);
+  color: var(--accent);
   font-weight: var(--weight-semibold);
 }
 

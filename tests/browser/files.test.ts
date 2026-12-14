@@ -23,21 +23,20 @@ async function openFiles(page: Page, origin: string) {
   await Promise.all([page.waitForURL(`${origin}/files`), navigation.getByRole('link', { name: 'Dateien', exact: true }).click()]);
 }
 
-// The file list sits on the sunken surface of the skin, separated from the categories by its subtle line.
+// The file list sits on the content surface like the categories, separated from them by the subtle line.
 async function expectDesignSystemSurfaces(page: Page) {
   // No named helpers inside evaluate: tsx would wrap them in a function the browser does not know.
   const colors = await page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('div'));
-    probe.style.backgroundColor = 'var(--surface-sunken)';
     probe.style.color = 'var(--line-subtle)';
     const result = {
-      list: [getComputedStyle(document.querySelector('.files-content')!).backgroundColor, getComputedStyle(probe).backgroundColor],
+      list: getComputedStyle(document.querySelector('.files-content')!).backgroundColor,
       line: [getComputedStyle(document.querySelector('.files-sidebar')!).borderRightColor, getComputedStyle(probe).color],
     };
     probe.remove();
     return result;
   });
-  assert.equal(colors.list[0], colors.list[1]);
+  assert.equal(colors.list, 'rgba(0, 0, 0, 0)');
   assert.equal(colors.line[0], colors.line[1]);
 }
 

@@ -1,7 +1,7 @@
 /*
  * Catppuccin Mocha: the default skin. Colours come from the Catppuccin Mocha palette
  * (https://catppuccin.com/palette/, MIT licence, see README). Shape is soft and flat: rounded
- * corners, thin borders, light shadows. The font is Inter (OFL), bundled in /public/fonts.
+ * corners, surface levels instead of borders, light shadows. The font is Inter (OFL), bundled in /public/fonts.
  */
 @font-face {
   font-family: 'Inter';
@@ -18,10 +18,11 @@
   /* Surfaces, from the ground up */
   --surface-ground: #11111b;
   --surface-content: #1e1e2e;
-  --surface-raised: #313244;
+  --surface-raised: #25253a;
   --surface-strong: #45475a;
-  --surface-sunken: #11111b;
+  --surface-sunken: #181825;
   --surface-overlay: #313244;
+  --fill-subtle: rgb(205 214 244 / 0.1);
   --backdrop: rgb(17 17 27 / 0.7);
 
   /* Text and accent */
@@ -44,10 +45,10 @@
   --danger-subtle: rgb(243 139 168 / 0.14);
 
   /* Lines and states */
-  --line-subtle: rgb(205 214 244 / 0.08);
+  --line-subtle: rgb(205 214 244 / 0.07);
   --line-input: #7f849c;
-  --state-hover: rgb(205 214 244 / 0.06);
-  --state-selected: #313244;
+  --state-hover: rgb(205 214 244 / 0.05);
+  --state-selected: #2c2c43;
   --selection: rgb(203 166 247 / 0.35);
 
   /* Initial avatars */
@@ -60,56 +61,59 @@
   /* Group colours */
   --group-neutral-background: #45475a;
   --group-neutral-text: #cdd6f4;
-  --group-neutral-edge: #585b70;
+  --group-neutral-edge: transparent;
   --group-red-background: #53303f;
   --group-red-text: #f5b3c4;
-  --group-red-edge: #a45e74;
+  --group-red-edge: transparent;
   --group-orange-background: #533a2f;
   --group-orange-text: #fcc7a6;
-  --group-orange-edge: #a9765a;
+  --group-orange-edge: transparent;
   --group-yellow-background: #4c4433;
   --group-yellow-text: #f9e2af;
-  --group-yellow-edge: #9d8c5e;
+  --group-yellow-edge: transparent;
   --group-green-background: #31473a;
   --group-green-text: #bdeab9;
-  --group-green-edge: #66946a;
+  --group-green-edge: transparent;
   --group-teal-background: #264648;
   --group-teal-text: #a8e8dd;
-  --group-teal-edge: #559590;
+  --group-teal-edge: transparent;
   --group-blue-background: #2c3a5c;
   --group-blue-text: #b5cefb;
-  --group-blue-edge: #5b7ab5;
+  --group-blue-edge: transparent;
   --group-purple-background: #413357;
   --group-purple-text: #dcc2fa;
-  --group-purple-edge: #8566ae;
+  --group-purple-edge: transparent;
   --group-pink-background: #523352;
   --group-pink-text: #f7ceea;
-  --group-pink-edge: #a46a95;
+  --group-pink-edge: transparent;
 
   /* Shape: edges, radii, shadows */
   --border-width: 1px;
-  --edge-raised: #585b70;
+  --edge-raised: transparent;
   --edge-sunken: #7f849c;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --edge-overlay: rgb(205 214 244 / 0.08);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-full: 999px;
+  --content-inset: var(--space-2);
   --shadow-raised: 0 4px 16px rgb(0 0 0 / 0.25);
-  --shadow-overlay: 0 18px 48px rgb(17 17 27 / 0.65);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.45);
 
   /* Type, icons, motion */
   --font-body: 'Inter', system-ui, sans-serif;
   --font-heading: 'Inter', system-ui, sans-serif;
-  --weight-heading: 600;
+  --weight-heading: 650;
   --heading-color: currentColor;
   --heading-shadow: none;
   --font-size-brand: var(--text-md);
   --font-size-dialog-title: var(--text-lg);
   --font-size-column-title: var(--text-xl);
   --font-size-conversation-title: var(--text-lg);
-  --font-size-page-title: var(--text-2xl);
-  --font-size-section-title: var(--text-lg);
-  --icon-stroke: 2;
+  --font-size-page-title: var(--text-3xl);
+  --font-size-section-title: var(--text-title);
+  --icon-stroke: 1.75;
   --duration-fast: 120ms;
   --duration-normal: 200ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -148,7 +152,22 @@
   background: var(--selection);
 }
 
-/* Only the secondary button: the others keep their own rim, or none. */
-[data-skin='catppuccin-mocha'] .button:not(.button-primary, .button-ghost, .button-danger, :disabled):hover {
-  border-color: var(--line-input);
+/* Surfaces instead of frames: only fields, controls and overlays keep an edge. */
+[data-skin='catppuccin-mocha'] .button:not(:disabled):active,
+[data-skin='catppuccin-mocha'] .button[aria-pressed='true'] {
+  border-color: transparent;
+}
+
+/* A sunken fill instead of the red outline: a tint would push the text below 4.5:1 on dialogs. */
+[data-skin='catppuccin-mocha'] .button-danger:not(:disabled) {
+  border-color: transparent;
+  background-color: var(--surface-sunken);
+}
+
+[data-skin='catppuccin-mocha'] :is(.segmented, .notice, .code-block pre, .editor-preview) {
+  border-color: transparent;
+}
+
+[data-skin='catppuccin-mocha'] .editor-preview {
+  background: var(--surface-raised);
 }

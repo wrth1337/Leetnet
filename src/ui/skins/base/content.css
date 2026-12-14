@@ -134,7 +134,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding-top: var(--space-5);
-  border-top: var(--hairline) solid var(--line-subtle);
 }
 
 .comments h2 {
@@ -163,7 +162,6 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: var(--hairline) solid var(--line-subtle);
 }
 
 .comment-main {
@@ -246,8 +244,6 @@
 }
 
 .markdown h2 {
-  padding-bottom: var(--space-1);
-  border-bottom: var(--hairline) solid var(--line-subtle);
   font-family: var(--font-heading);
   color: var(--heading-color);
   text-shadow: var(--heading-shadow);
@@ -507,7 +503,6 @@
 .content-list > li {
   position: relative; /* the link of an entry covers its whole row */
   padding: var(--space-3);
-  border-bottom: var(--hairline) solid var(--line-subtle);
   border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
@@ -629,10 +624,6 @@
   gap: var(--space-4);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-}
-
-.schedule-item + .schedule-item {
-  border-top: var(--border-width) solid var(--line-subtle);
 }
 
 /* The edges set the running item apart where a skin has no separate raised surface. */
@@ -827,10 +818,6 @@
   overflow-wrap: anywhere;
 }
 
-.tournament-row + .tournament-row {
-  border-top: var(--hairline) solid var(--line-subtle);
-}
-
 .tournament-row:has(h3 a):hover {
   background: var(--state-hover);
 }
@@ -942,7 +929,6 @@
 /* Teams: "Your team" and the tab "Teams" (ui/tournaments/team-*.tsx). */
 .team + .team {
   padding-top: var(--space-4);
-  border-top: var(--hairline) solid var(--line-subtle);
 }
 
 .team-head {

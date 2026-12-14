@@ -236,7 +236,11 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
         </ViewHeader>
         <Card title={texts.header.security} titleId={`${skin}-card`}>
           <FormField id={`${skin}-card-password`} label={texts.header.newPassword} type="password" />
-          <Button type="button" variant="primary">{texts.header.changePassword}</Button>
+          <div className="gallery-row">
+            <Button type="button" variant="primary">{texts.header.changePassword}</Button>
+            <Button type="button">{texts.messages.cancel}</Button>
+            <Badge>{texts.chips.neutral}</Badge>
+          </div>
         </Card>
       </Block>
 

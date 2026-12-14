@@ -14,8 +14,9 @@ Skins: Catppuccin Mocha (default, soft and flat), FPS (square, 3D edges, pixel f
 ## Tokens (→ Scales, Skin tokens)
 
 - Spacing and small sizes only from `--space-*` (4 px grid). Font sizes only `--text-*` or the `--font-size-*` roles. Radii `--radius-*`, widths `--width-*`. Media queries only `800px`/`801px` or `520px`.
-- Surfaces instead of nested frames. The dividing line `--line-subtle` only between columns or list rows.
-- Accent only for the one main action, selection, counters and own chat messages, text colours otherwise.
+- Surfaces instead of frames: cards, lists and panels without lines. Edges only on fields and controls, overlays (`--edge-overlay`) and at focus. `--line-subtle` only between columns and below the head of a list, never between rows.
+- Anything filled that may sit on a card or a dialog uses `--fill-subtle`, not `--surface-raised`.
+- Accent only for the one main action, the current navigation entry, selection, counters and own chat messages, text colours otherwise.
 - Headings through `--font-heading`, `--weight-heading`, `--heading-color`, `--heading-shadow`.
 - No fixed colour or pixel values outside the tokens.
 

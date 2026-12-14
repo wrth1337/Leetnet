@@ -25,6 +25,7 @@
   --surface-strong: #3a414b;
   --surface-sunken: #101317;
   --surface-overlay: #20242a;
+  --fill-subtle: var(--surface-raised);
   --backdrop: rgb(0 0 0 / 0.7);
 
   /* Text and accent */
@@ -93,10 +94,13 @@
   --border-width: 2px;
   --edge-raised: #8a939e #2b3036 #2b3036 #8a939e;
   --edge-sunken: #4d5662 #7c8794 #7c8794 #4d5662;
+  --edge-overlay: #8a939e #2b3036 #2b3036 #8a939e;
   --radius-sm: 0;
   --radius-md: 0;
   --radius-lg: 0;
+  --radius-xl: 0;
   --radius-full: 999px;
+  --content-inset: var(--space-2);
   --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.6);
   --shadow-overlay: 0 14px 36px rgb(0 0 0 / 0.8);
 

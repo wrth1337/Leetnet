@@ -645,6 +645,8 @@
 }
 
 .chat-new-messages {
+  /* It floats over the messages, so its fill is opaque. */
+  background-color: var(--surface-overlay);
   position: absolute;
   bottom: var(--space-2);
   left: 50%;
@@ -656,7 +658,6 @@
   flex: none;
   margin: 0;
   padding: var(--space-3) var(--space-5) var(--space-4);
-  border-top: var(--hairline) solid var(--line-subtle);
 }
 
 .chat-composer-row {

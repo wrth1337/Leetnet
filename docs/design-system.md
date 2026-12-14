@@ -7,7 +7,7 @@ The tokens are in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.c
 ## Principles
 
 - **Sidebar and content surface.** The sidebar lies on the ground surface, the content next to it as a separate surface across the full remaining width. App views have no header and no footer.
-- **Surfaces instead of frames.** Groups come from surface levels and spacing, not from nested frames. A dividing line (`--line-subtle`) separates at most columns or list rows.
+- **Surfaces instead of frames.** Cards, lists and panels stand out through surface levels and spacing, not through lines. Edges remain on input fields and controls (at least 3:1), around overlays (menus, popovers, dialogs, toasts) and at focus. A dividing line (`--line-subtle`) separates only columns and the head of a list from its content, never rows. FPS, MMO and RTS share this structure and keep their bevelled edges.
 - **Calm typography.** Base size 14 px, few sizes, weight instead of size for emphasis. Headings use `--font-heading` (in the FPS skin the pixel font, nowhere else) and therefore always `--heading-color` and `--heading-shadow` too. A skin colours headings only through these tokens, never through a list of classes.
 - **Accent sparingly.** The accent marks the one main action of a view, selection, counters and own chat messages. Everything else stays in text colours.
 - **Chips and status dots instead of text.** Groups appear as chips, states (connected, active, deactivated) as a coloured dot plus text or `aria-label`, because colour never carries the meaning alone.
@@ -48,6 +48,7 @@ The index is the multiple of 4 px. The same scale applies to padding and margins
 | `--text-xs` | `12px` | Meta, times, section headings of the sidebar, badges, table head |
 | `--text-sm` | `13px` | Preview texts in lists, filters, breadcrumbs, help texts |
 | `--text-md` | `14px` | Body text, controls, list rows (base size) |
+| `--text-title` | `15px` | Section titles of the default skin |
 | `--text-lg` | `16px` | Conversation titles, section titles in panels |
 | `--text-xl` | `18px` | Title in the detail panel and of list columns |
 | `--text-2xl` | `22px` | Page title of the content surface |
@@ -98,10 +99,11 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 | --- | --- | --- | --- | --- | --- |
 | `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App background, sidebar |
 | `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Content surface next to the sidebar |
-| `--surface-raised` | `#313244` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In FPS set apart by `--edge-raised` |
+| `--surface-raised` | `#25253a` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In FPS set apart by `--edge-raised` |
 | `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip on a raised surface, pressed button |
-| `--surface-sunken` | `#11111b` | `#3e4637` | `#0f0d0a` | `#101317` | Input fields, search fields, progress track |
+| `--surface-sunken` | `#181825` | `#3e4637` | `#0f0d0a` | `#101317` | Input fields, search fields, progress track |
 | `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menus, dialogs, toasts |
+| `--fill-subtle` | `rgb(205 214 244 / 0.1)` | `var(--surface-raised)` | `var(--surface-raised)` | `var(--surface-raised)` | Filled things that must show on every surface: secondary buttons, badges, loading placeholders |
 | `--backdrop` | `rgb(17 17 27 / 0.7)` | `rgb(0 0 0 / 0.6)` | `rgb(0 0 0 / 0.7)` | `rgb(0 0 0 / 0.7)` | Dimming behind dialogs |
 
 ### Text and accent
@@ -133,10 +135,10 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 
 | Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--line-subtle` | `rgb(205 214 244 / 0.08)` | `#292c21` | `rgb(212 172 82 / 0.22)` | `rgb(150 160 175 / 0.22)` | Dividing lines between columns and list rows |
+| `--line-subtle` | `rgb(205 214 244 / 0.07)` | `#292c21` | `rgb(212 172 82 / 0.22)` | `rgb(150 160 175 / 0.22)` | Dividing lines between columns and below the head of a list |
 | `--line-input` | `#7f849c` | `#aeb4a7` | `#8f783f` | `#7c8794` | Single-colour border of fields, switches, checkboxes (at least 3:1) |
-| `--state-hover` | `rgb(205 214 244 / 0.06)` | `rgb(222 223 214 / 0.06)` | `rgb(242 201 76 / 0.09)` | `rgb(127 178 255 / 0.1)` | Overlay on hover over rows and ghost buttons |
-| `--state-selected` | `#313244` | `#3e4637` | `#2e2619` | `#2c3440` | Chosen row, current navigation entry |
+| `--state-hover` | `rgb(205 214 244 / 0.05)` | `rgb(222 223 214 / 0.06)` | `rgb(242 201 76 / 0.09)` | `rgb(127 178 255 / 0.1)` | Overlay on hover over rows and ghost buttons |
+| `--state-selected` | `#2c2c43` | `#3e4637` | `#2e2619` | `#2c3440` | Chosen row, current navigation entry |
 | `--selection` | `rgb(203 166 247 / 0.35)` | `rgb(233 201 135 / 0.35)` | `rgb(242 201 76 / 0.35)` | `rgb(60 100 230 / 0.5)` | Text selection |
 
 ### Avatars
@@ -159,45 +161,48 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | --- | --- | --- | --- | --- | --- |
 | `--group-neutral-background` | `#45475a` | `#5a6a50` | `#3a342b` | `#3b4452` | Neutral: surface |
 | `--group-neutral-text` | `#cdd6f4` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Neutral: text |
-| `--group-neutral-edge` | `#585b70` | `#8c9a7c` | `#8a7a56` | `#8b96a8` | Neutral: border |
+| `--group-neutral-edge` | `transparent` | `#8c9a7c` | `#8a7a56` | `#8b96a8` | Neutral: border |
 | `--group-red-background` | `#53303f` | `#6e3128` | `#5c1512` | `#a31a15` | Red: surface |
 | `--group-red-text` | `#f5b3c4` | `#ffe3dc` | `#ffd9c9` | `#ffffff` | Red: text |
-| `--group-red-edge` | `#a45e74` | `#b0675a` | `#b8553f` | `#e8605a` | Red: border |
+| `--group-red-edge` | `transparent` | `#b0675a` | `#b8553f` | `#e8605a` | Red: border |
 | `--group-orange-background` | `#533a2f` | `#74461a` | `#5e3008` | `#9a4a00` | Orange: surface |
 | `--group-orange-text` | `#fcc7a6` | `#ffe9cc` | `#ffd9a8` | `#ffffff` | Orange: text |
-| `--group-orange-edge` | `#a9765a` | `#b9824a` | `#c07f30` | `#f29a3c` | Orange: border |
+| `--group-orange-edge` | `transparent` | `#b9824a` | `#c07f30` | `#f29a3c` | Orange: border |
 | `--group-yellow-background` | `#4c4433` | `#645a14` | `#4d3d05` | `#fcd312` | Yellow: surface |
 | `--group-yellow-text` | `#f9e2af` | `#fff3b0` | `#ffe58a` | `#17130a` | Yellow: text |
-| `--group-yellow-edge` | `#9d8c5e` | `#ab9d46` | `#b59a2c` | `#fff08a` | Yellow: border |
+| `--group-yellow-edge` | `transparent` | `#ab9d46` | `#b59a2c` | `#fff08a` | Yellow: border |
 | `--group-green-background` | `#31473a` | `#2f5a22` | `#143f17` | `#11651f` | Green: surface |
 | `--group-green-text` | `#bdeab9` | `#dcf5cc` | `#c4f0b4` | `#ffffff` | Green: text |
-| `--group-green-edge` | `#66946a` | `#6c9a56` | `#4f9a45` | `#4cc261` | Green: border |
+| `--group-green-edge` | `transparent` | `#6c9a56` | `#4f9a45` | `#4cc261` | Green: border |
 | `--group-teal-background` | `#264648` | `#1f5750` | `#0b3f3c` | `#0c6455` | Teal: surface |
 | `--group-teal-text` | `#a8e8dd` | `#d0f2ea` | `#b2efe4` | `#ffffff` | Teal: text |
-| `--group-teal-edge` | `#559590` | `#57958a` | `#37958a` | `#35c0a8` | Teal: border |
+| `--group-teal-edge` | `transparent` | `#57958a` | `#37958a` | `#35c0a8` | Teal: border |
 | `--group-blue-background` | `#2c3a5c` | `#2c4a66` | `#132f5c` | `#1f45c4` | Blue: surface |
 | `--group-blue-text` | `#b5cefb` | `#dbeaf8` | `#c3dcff` | `#ffffff` | Blue: text |
-| `--group-blue-edge` | `#5b7ab5` | `#6288ac` | `#4676bd` | `#6d90ff` | Blue: border |
+| `--group-blue-edge` | `transparent` | `#6288ac` | `#4676bd` | `#6d90ff` | Blue: border |
 | `--group-purple-background` | `#413357` | `#4c3a64` | `#351a55` | `#5b2a8f` | Purple: surface |
 | `--group-purple-text` | `#dcc2fa` | `#ebe0f8` | `#e4cdff` | `#ffffff` | Purple: text |
-| `--group-purple-edge` | `#8566ae` | `#8a72a8` | `#8456b8` | `#a972e0` | Purple: border |
+| `--group-purple-edge` | `transparent` | `#8a72a8` | `#8456b8` | `#a972e0` | Purple: border |
 | `--group-pink-background` | `#523352` | `#6a3456` | `#551439` | `#9c1f68` | Pink: surface |
 | `--group-pink-text` | `#f7ceea` | `#fbe0f0` | `#ffcde8` | `#ffffff` | Pink: text |
-| `--group-pink-edge` | `#a46a95` | `#a96a90` | `#b4528a` | `#ec6cb4` | Pink: border |
+| `--group-pink-edge` | `transparent` | `#a96a90` | `#b4528a` | `#ec6cb4` | Pink: border |
 
 ### Shape: edges, radii, shadows
 
 | Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--border-width` | `1px` | `1px` | `2px` | `2px` | Width of all skin edges |
-| `--edge-raised` | `#585b70` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of raised surfaces (four values possible) |
+| `--edge-raised` | `transparent` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of raised surfaces (four values possible) |
 | `--edge-sunken` | `#7f849c` | `#292c21 #8c9284 #8c9284 #292c21` | `#4a3814 #a8884a #a8884a #4a3814` | `#4d5662 #7c8794 #7c8794 #4d5662` | Border colours of sunken surfaces and fields |
-| `--radius-sm` | `6px` | `0` | `2px` | `0` | Small buttons in rows, copy button |
-| `--radius-md` | `8px` | `0` | `3px` | `0` | Controls, navigation entries, list rows |
-| `--radius-lg` | `12px` | `0` | `4px` | `0` | Content surface, panels, dialogs, chat bubbles |
+| `--edge-overlay` | `rgb(205 214 244 / 0.08)` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of overlays: menus, popovers, tooltips, dialogs, toasts, upload panel |
+| `--radius-sm` | `8px` | `0` | `2px` | `0` | Small buttons in rows, copy button |
+| `--radius-md` | `10px` | `0` | `3px` | `0` | Buttons, fields, navigation entries, list rows |
+| `--radius-lg` | `14px` | `0` | `4px` | `0` | Cards, panels, chat bubbles |
+| `--radius-xl` | `18px` | `0` | `4px` | `0` | Content surface and dialogs |
 | `--radius-full` | `999px` | `0` | `999px` | `999px` | Chips, badges, avatars, status dots |
+| `--content-inset` | `var(--space-2)` | `0` | `var(--space-2)` | `var(--space-2)` | Distance of the content surface to the window edge |
 | `--shadow-raised` | `0 4px 16px rgb(0 0 0 / 0.25)` | `none` | `0 6px 20px rgb(0 0 0 / 0.55)` | `0 4px 12px rgb(0 0 0 / 0.6)` | Content surface |
-| `--shadow-overlay` | `0 18px 48px rgb(17 17 27 / 0.65)` | `none` | `0 18px 48px rgb(0 0 0 / 0.75)` | `0 14px 36px rgb(0 0 0 / 0.8)` | Menus, dialogs, toasts |
+| `--shadow-overlay` | `0 12px 32px rgb(0 0 0 / 0.45)` | `none` | `0 18px 48px rgb(0 0 0 / 0.75)` | `0 14px 36px rgb(0 0 0 / 0.8)` | Menus, dialogs, toasts |
 
 ### Fonts, icons, motion
 
@@ -205,16 +210,16 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | --- | --- | --- | --- | --- | --- |
 | `--font-body` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | Body text and controls |
 | `--font-heading` | `'Inter', system-ui, sans-serif` | `'Arial Pixel', 'Pixelify Sans', sans-serif` | `'Marcellus', 'Inter', Georgia, serif` | `'Cinzel', 'Inter', Georgia, serif` | Headings, brand, panel titles |
-| `--weight-heading` | `600` | `normal` | `normal` | `700` | Weight of the headings |
+| `--weight-heading` | `650` | `normal` | `normal` | `700` | Weight of the headings |
 | `--heading-color` | `currentColor` | `currentColor` | `var(--accent)` | `var(--accent)` | Colour of all headings. The base stylesheets set it wherever they use `--font-heading` |
 | `--heading-shadow` | `none` | `none` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | `var(--hairline) var(--hairline) 0 var(--surface-ground)` | Their text shadow |
 | `--font-size-brand` | `var(--text-md)` | `var(--text-xl)` | `var(--text-lg)` | `var(--text-md)` | LAN name next to the brand mark. The pixel font looks smaller at the same size and therefore sits two steps higher |
 | `--font-size-dialog-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Dialog title, for the same reason |
 | `--font-size-column-title` | `var(--text-xl)` | `var(--text-3xl)` | `var(--text-2xl)` | `var(--text-xl)` | Title of a list column (“Chats”, “New chat”), of a detail panel and of a chosen group, for the same reason |
 | `--font-size-conversation-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Conversation title, for the same reason |
-| `--font-size-page-title` | `var(--text-2xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Page title in the head of a view, for the same reason |
-| `--font-size-section-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Section title below the page title, for the same reason |
-| `--icon-stroke` | `2` | `2.5` | `2` | `2.25` | Stroke width of the Lucide icons |
+| `--font-size-page-title` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Page title in the head of a view, for the same reason |
+| `--font-size-section-title` | `var(--text-title)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Section title below the page title, for the same reason |
+| `--icon-stroke` | `1.75` | `2.5` | `2` | `2.25` | Stroke width of the Lucide icons |
 | `--duration-fast` | `120ms` | `0ms` | `120ms` | `80ms` | Hover, focus, colour change |
 | `--duration-normal` | `200ms` | `0ms` | `200ms` | `140ms` | Expanding, panel, toast |
 | `--easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | `linear` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | All transitions |
@@ -270,7 +275,7 @@ Only `--text-primary` stands on `--surface-strong`, muted text does not. Semi-tr
 | Hover | `--state-hover` over the surface, transition `--duration-fast`. Never change only the text colour. On touch devices (`hover: none`) no hover effects that carry information. For buttons by type see “Button hover”. |
 | Focus | Ring `--focus-ring-width` in `--focus` with `--focus-ring-offset`, only on `:focus-visible`. Never remove it. In dense lists it sits inside (negative `outline-offset` through `calc(-1 * var(--focus-ring-width))`). |
 | Selected / current | `--state-selected`, text `--text-primary` in `--weight-semibold`, plus `aria-current` or `aria-selected`. |
-| Pressed / on | Buttons: `--surface-strong` (FPS: `--edge-sunken`). Switches and segments: `--accent` fill with `--on-accent`, plus `aria-pressed`/`aria-checked`. |
+| Pressed / on | Buttons: `--surface-strong` (FPS, MMO, RTS also `--edge-sunken`). Switches and segments: `--accent` fill with `--on-accent`, plus `aria-pressed`/`aria-checked`. |
 | Disabled | `--text-disabled`, no hover, `cursor: not-allowed`, native `disabled`. Disabled actions explain why in a tooltip or help text. |
 | Error | Field with a `--danger` border, the message below in `--danger` with an icon, connected through `aria-invalid` and `aria-describedby`. Errors of the whole form as a message above the actions. |
 | Loading | Loading placeholders (see below), visible only after 300 ms so that fast answers do not flicker. Buttons with a running action keep their width and show “… ” in the text. |
@@ -283,8 +288,8 @@ On hover the surface changes, never the size, and no button gets an additional f
 | Type | Hover |
 | --- | --- |
 | Primary | The whole button lights up (`filter: brightness(var(--hover-brightness))`), edge and setting stay. |
-| Secondary | `--state-hover` over the surface. Catppuccin Mocha also brightens the existing border to `--line-input`. In RTS the plate glows in the middle instead. |
-| Ghost, danger | `--state-hover` over the surface, their border stays as it is (none or `--danger`). |
+| Secondary | `--state-hover` over the surface. The button is a `--fill-subtle` surface. In RTS the plate glows in the middle instead. |
+| Ghost, danger | `--state-hover` over the surface, their border stays as it is (none, or `--danger` in FPS, MMO and RTS). |
 | Disabled | No change. |
 
 ## Patterns
@@ -297,14 +302,14 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Section heads (“Pages”, “Administration”) in `--text-xs`, `--weight-semibold`, `--text-muted`, `--space-4` of space above.
 - Pages with subpages have an expand button (chevron, `aria-expanded`), and the subpages appear below, indented by `--space-6`. The page itself stays a link.
 - The “Administration” section appears only for admins and contains its items directly.
-- The current entry has `--state-selected`, `--text-primary`, `--weight-semibold` and `aria-current="page"`.
+- The current entry has `--accent-subtle`, text and icon in `--accent`, `--weight-semibold` and `aria-current="page"`.
 - At the bottom the user box: avatar of `--space-7`, nickname in bold, name in `--text-muted`. It opens the user menu (My account, “Skin: …”, “Language: …”, Sign out) upwards. The skin and language entries expand their radio list inside the menu, the current one marked with a check; only one is open at a time. A skin applies at once and is saved; if that fails, the old one stays and an error toast says why. The sign-in page has a small globe button with the language code in its top right corner that opens the same list. Below it the app version, “Leetnet 0.9.0” (`--text-xs`, `--text-muted`). Only the entries above scroll.
 - Signed out, the bar shows “Home” and “Sign in”. When narrow, the menu button and navigation are dropped, and the brand and “Sign in” stay in the top bar.
 - Below `--breakpoint-narrow` the bar disappears, and a narrow top bar with menu button, LAN name and bell slides it in as an overlay from the left (`--surface-ground`, `--shadow-overlay`, Escape and a click outside close it, focus moves in and back).
 
 ### Content surface
 
-- Sits next to the sidebar with `--space-2` of space at the top, right and bottom, `--surface-content`, `--radius-lg`, `--shadow-raised` (FPS: `--edge-raised`), full remaining width and height.
+- Sits next to the sidebar with `--content-inset` of space at the top, right and bottom, `--surface-content`, `--radius-xl`, `--shadow-raised` (FPS: `--edge-raised` instead, without inset and radius), full remaining width and height.
 - Views with columns (chat, files, groups) fill the surface and scroll per column. Reading and form views (page, announcement, lists, “My account”, status pages) scroll as a whole, limit their content to `--width-prose` and stand centred in the surface together with head and action (`.view`). Text and comments keep to at most 75 characters per line. The editor is centred too, but up to `--width-editor` wide, inside and outside the administration. The other administration views stay left-aligned.
 - Head of a view (`ViewHeader`): breadcrumbs (`--text-sm`, `--text-muted`, separator “/”) only where there is a parent place, below them the page title in `--font-size-page-title`, bold, with an optional counter (`--text-md`, `--text-muted`) or badge, and on the right at most one primary action with at most one secondary action before it (“Import” before “Create participant”). The only exception is the announcement: there its toolbar stands on the right with two icon buttons with tooltips (“Edit” as well as “Take off the home page” or “Publish again”), no “Actions” menu. Below it, where applicable, details about the content (author, date). The padding of the view is `--space-5` vertically, `--space-7` horizontally. An editor has only this head, no box with a heading of its own.
 - Below `--breakpoint-narrow` the distance to the window edge and the radius are dropped, and the surface begins below the narrow top bar.
@@ -316,7 +321,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 ### Lists with a detail panel
 
-- Rows: height at least `--space-11`, padding `--space-2`/`--space-3`, gap `--space-3`. Avatar or icon tile on the left, name in `--weight-semibold`, secondary details in `--text-muted`. Dividing line `--line-subtle`, or `--radius-md` with hover `--state-hover`.
+- Rows: height at least `--space-11`, padding `--space-2`/`--space-3`, gap `--space-3`. Avatar or icon tile on the left, name in `--weight-semibold`, secondary details in `--text-muted`. No dividing line between rows: `--radius-md` with hover `--state-hover`.
 - The whole row is a link or button, and the selection is in the address (`?id=…`) so that reloading and going back work. The chosen row has `--state-selected` and `aria-current="true"`.
 - Filter bar above the list: search field (`--space-8` high, `--surface-sunken`) and filter buttons as ghost buttons with a dropdown, labelled with the choice (“Status: All”).
 - The detail panel stands on the right with `--width-detail-panel`, a `--line-subtle` dividing line on the left, padding `--space-5`. Head: large avatar (`--space-14`), title in `--font-size-column-title`, status as a dot plus text, close button at the top right. Below it the properties as a description list (terms in `--text-muted` in a narrow first column, values next to them), groups as chips, actions stacked at the lower end, the danger action last.
@@ -326,7 +331,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 ### Tables
 
-- Only for data with several comparable columns (permission matrix, page list). Head in `--text-xs`, `--weight-semibold`, `--text-muted`. Rows like list rows with `--line-subtle`.
+- Only for data with several comparable columns (permission matrix, page list). Head in `--text-xs`, `--weight-semibold`, `--text-muted`, with a `--line-subtle` below it. No lines between the rows.
 - The actions of a row are in a row menu (icon button “Actions” with a dropdown), not in a row of buttons. Every entry has an icon, and “Delete” stands last in `--danger`.
 - Below `--breakpoint-narrow` every row becomes a card with labelled values, and the row menu stays reachable.
 
@@ -365,12 +370,12 @@ On hover the surface changes, never the size, and no button gets an additional f
 ### Cards
 
 - For separate forms and details of a view (“My account”, sign in, status pages), not as a frame around a whole reading or editor view and never inside each other.
-- `Card` component: `--surface-raised` with the edge `--edge-raised`, `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. FPS puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
-- Messages in cards show their kind through the border, without a tinted surface (as in dialogs).
+- `Card` component: `--surface-raised` with the edge `--edge-raised` (transparent in the default skin), `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. FPS puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
+- Messages in cards show their kind through icon and text colour (FPS, MMO and RTS also through the border), without a tinted surface (as in dialogs).
 
 ### Dialogs
 
-- For confirmations and short input, not for detail views. Width `--width-dialog-sm` (confirmation) or `--width-dialog-md` (form), `--surface-overlay`, `--radius-lg`, `--shadow-overlay`, background `--backdrop`.
+- For confirmations and short input, not for detail views. Width `--width-dialog-sm` (confirmation) or `--width-dialog-md` (form), `--surface-overlay` with the edge `--edge-overlay`, `--radius-xl`, `--shadow-overlay`, background `--backdrop`.
 - Title in `--font-size-dialog-title`, focus on opening on the first field or the safe action, focus stays in the dialog, Escape closes, afterwards focus returns to the trigger.
 - Dangerous actions name the object (“Delete account “LKoch””) and use the danger variant of the button. Permanent deletion from the administration or the file storage says “Delete for good” on the button.
 - Actions are right-aligned (`.dialog-actions`): “Cancel”, “Close” or the safe action first, the main or danger action to its right. This order applies in the document too, so that focus and keyboard reach the safe action first.

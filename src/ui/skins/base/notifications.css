@@ -49,7 +49,7 @@
   max-height: calc(100dvh - var(--space-16));
   overflow: hidden;
   border: var(--border-width) solid;
-  border-color: var(--edge-raised);
+  border-color: var(--edge-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-overlay);
@@ -93,10 +93,6 @@
 
 .notification-list .skeleton {
   padding: var(--space-3) var(--space-4);
-}
-
-.notification-section + .notification-section {
-  border-top: var(--hairline) solid var(--line-subtle);
 }
 
 .notification-section h3 {

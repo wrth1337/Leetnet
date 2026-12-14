@@ -217,7 +217,7 @@
   position: sticky;
   z-index: 1;
   top: 0;
-  background: var(--surface-sunken);
+  background: var(--surface-content);
 }
 
 .files-table .files-name {
@@ -296,7 +296,7 @@
   max-height: 40%;
   margin: var(--space-3);
   border: var(--border-width) solid;
-  border-color: var(--edge-raised);
+  border-color: var(--edge-overlay);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
 }
@@ -330,7 +330,6 @@
 
 .upload-row {
   padding: var(--space-2) var(--space-3);
-  border-top: var(--hairline) solid var(--line-subtle);
 }
 
 .upload-row p {
@@ -413,12 +412,6 @@
 
 .files-back {
   display: none;
-}
-
-.files-content {
-  background: var(--surface-sunken);
-  /* Follow the rounded corners of the content surface. */
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }
 
 .files-empty {
@@ -524,13 +517,11 @@
     column-gap: var(--space-1);
     align-items: center;
     padding: var(--space-2) 0;
-    border-bottom: var(--hairline) solid var(--line-subtle);
   }
 
   .files-table.data-table tbody th,
   .files-table.data-table tbody td {
     padding: 0;
-    border-bottom: 0;
   }
 
   .files-name {
@@ -580,9 +571,6 @@
     border-right: 0;
   }
 
-  .files-content {
-    border-radius: 0;
-  }
 
   /* One view at a time: the categories at /files, the files of a category at its own address. */
   .files:has([data-narrow-view='list']) .files-content,
