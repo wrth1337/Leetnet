@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mayPlaySound } from '../../src/domain/notification-sound';
 import { arrivedEntries, badgeLabel, buildNotifications, entryKey, notificationAddress, playsSound, readEntryRefs,
   showsToast,
-  stackToasts, titleWithCount, type NotificationEntry, type TabState } from '../../src/domain/notifications';
+  stackToasts, tabTitleCount, titleWithCount, type NotificationEntry, type TabState } from '../../src/domain/notifications';
 
 const at = (minute: number) => `2026-12-04T10:${String(minute).padStart(2, '0')}:00.000000Z`;
 const announcement = (id: string, minute: number, unread: boolean): NotificationEntry & { unread: boolean } =>
@@ -45,6 +45,12 @@ for (const [title, count, expected] of [
   test(`titleWithCount: "${title}" with ${count} gives "${expected}".`, () =>
     assert.equal(titleWithCount(title, count), expected));
 }
+
+test('tabTitleCount: a direct conversation in the bell is not counted a second time.', () => {
+  const fresh = [{ kind: 'direct' }, { kind: 'announcement' }, { kind: 'invitation' }] as NotificationEntry[];
+  assert.equal(tabTitleCount(3, fresh), 5);
+  assert.equal(tabTitleCount(0, []), 0);
+});
 
 test('readEntryRefs: accepts messages and announcements.', () => {
   const refs = [{ kind: 'message', messageId: '4' }, { kind: 'announcement', id: '9' }];

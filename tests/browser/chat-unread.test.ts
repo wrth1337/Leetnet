@@ -77,7 +77,12 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   const conversation = (page: Page) => page.getByRole('region', { name: 'Gespräch' });
   const divider = (page: Page) => conversation(page).getByText('Neue Nachrichten', { exact: true }).and(page.locator('p'));
 
+  // The window title counts chats with something unread, not their messages.
+  const titleCount = (page: Page, count: number) => page.waitForFunction((value) =>
+    value ? document.title.startsWith(`(${value}) `) : !/^\(\d+\)/.test(document.title), count);
+
   // The sum sits at "Chat" on every page; the chat is entered from there.
+  await titleCount(first, 1);
   await chatLink(first, 30).waitFor();
   await Promise.all([first.waitForURL(`${origin}/chat`), chatLink(first, 30).click()]);
   await entry(first, 'Marktplatz', 30).waitFor();
@@ -89,6 +94,7 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
     await entry(page, 'Turniere', 1).waitFor();
     await chatLink(page, 31).waitFor();
     assert.equal(await bell(page).getAttribute('aria-label'), 'Benachrichtigungen');
+    await titleCount(page, 2);
   }
   const counter = entry(first, 'Turniere', 1).locator('.unread-count');
   assert.ok(await counter.evaluate((element) => element.classList.contains('unread-count-neutral')));
@@ -100,6 +106,7 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   for (const page of [first, second]) {
     await entry(page, 'Turniere', 0).waitFor();
     await chatLink(page, 30).waitFor();
+    await titleCount(page, 1);
   }
   assert.ok(await divider(first).isVisible());
 
@@ -109,6 +116,8 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await chatLink(second, 31).waitFor();
   assert.ok(await entry(second, 'Ben', 1).locator('.unread-count').evaluate((element) => element.classList.contains('unread-count-accent')));
   await second.getByRole('button', { name: 'Benachrichtigungen, 1 neu', exact: true }).waitFor();
+  // The direct chat is in the bell too and still counts once.
+  await titleCount(second, 2);
 
   // While the tab is in the background, an arriving message stays unread, with the divider before it.
   await setVisibility(second, 'hidden');
@@ -123,6 +132,7 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await entry(second, 'Ben', 0).waitFor();
   await entry(first, 'Ben', 0).waitFor();
   await second.getByRole('button', { name: 'Benachrichtigungen', exact: true }).waitFor();
+  await titleCount(second, 1);
 
   // A longer backlog opens at its first message, and only what has been scrolled to is read.
   await entry(first, 'Marktplatz', 30).click();

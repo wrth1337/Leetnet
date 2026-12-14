@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  badgeLabel, entryKey, invitationTitle, notificationAddress, readEntryRefOf, resultTitle, type NotificationEntry,
+  badgeLabel, entryKey, invitationTitle, notificationAddress, readEntryRefOf, resultTitle, tabTitleCount, type NotificationEntry,
 } from '@/domain/notifications';
 import { unreadLabel } from '@/domain/unread';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
@@ -14,6 +14,7 @@ import { useDisclosure } from '@/ui/components/use-disclosure';
 import { useNow } from '@/ui/components/use-now';
 import { BellIcon, CheckAllIcon } from '@/ui/icons';
 import { EntryPicture, previewText } from './entry-parts';
+import { useUnreadChats } from '@/ui/chat/unread-chats';
 import { useTabSignals } from './tab-signals';
 import { useNotifications } from './use-notifications';
 import { AppLink } from '@/ui/components/app-link';
@@ -76,7 +77,8 @@ export function NotificationBell({ onOpen }: { onOpen?: () => void }) {
   const now = useNow();
   const pathname = usePathname();
   const count = notifications?.fresh.length ?? 0;
-  useTabSignals(count);
+  // Without the bell there is no chat either, so the title has nothing to count then.
+  useTabSignals(tabTitleCount(useUnreadChats().length, notifications?.fresh ?? []), count > 0);
 
   // An entry that moves to another section is a new element; the focus follows it.
   useLayoutEffect(() => {

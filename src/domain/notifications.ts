@@ -159,7 +159,12 @@ export function playsSound(own: TabState, others: readonly TabState[], address: 
 
 export const badgeLabel = (count: number) => count >= 10 ? '9+' : String(count);
 
-// The number of new notifications in front of the window title; a number already there is replaced.
+// The number in the window title: every chat with something unread once, rooms included, plus the new entries of
+// the bell. A direct conversation is among the chats already.
+export const tabTitleCount = (unreadChats: number, fresh: readonly NotificationEntry[]) =>
+  unreadChats + fresh.filter((entry) => entry.kind !== 'direct').length;
+
+// Puts that number in front of the window title; a number already there is replaced.
 export function titleWithCount(title: string, count: number): string {
   const plain = title.replace(/^\(\d+\) /, '');
   return count > 0 ? `(${count}) ${plain}` : plain;

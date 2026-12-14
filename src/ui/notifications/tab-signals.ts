@@ -31,8 +31,8 @@ async function dottedIcon(source: string): Promise<string | null> {
   return canvas.toDataURL('image/png');
 }
 
-// Shows the number of new notifications in the window title and a dot on the favicon.
-export function useTabSignals(count: number) {
+// Shows the number of unread things in the window title, and a dot on the favicon while the bell has something new.
+export function useTabSignals(count: number, dot: boolean) {
   useEffect(() => {
     writeTitle(count);
     // Next.js writes the title again after navigating.
@@ -44,9 +44,8 @@ export function useTabSignals(count: number) {
     };
   }, [count]);
 
-  const unread = count > 0;
   useEffect(() => {
-    if (!unread) return;
+    if (!dot) return;
     let cancelled = false;
     const originals = iconLinks().map((link) => ({ link, href: link.getAttribute('href')!, type: link.getAttribute('type') }));
     if (originals.length === 0) return;
@@ -65,5 +64,5 @@ export function useTabSignals(count: number) {
         link.setAttribute('href', href);
       }
     };
-  }, [unread]);
+  }, [dot]);
 }
