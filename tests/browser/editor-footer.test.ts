@@ -18,7 +18,7 @@ test('The formatting help opens by keyboard, the character counter follows and t
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const adminNavigation = page.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([page.waitForURL('**/admin/pages'), adminNavigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
 
   // The help is closed at first and opens with the keyboard.
   const help = page.getByRole('table').filter({ hasText: 'Du schreibst' });
@@ -56,7 +56,7 @@ test('The formatting help opens by keyboard, the character counter follows and t
 
   // Announcements use the same editor footer.
   await Promise.all([page.waitForURL('**/admin/announcements'), adminNavigation.getByRole('link', { name: 'Ankündigungen' }).press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Neue Ankündigung' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Ankündigung verfassen' }).press('Enter')]);
   await page.locator('summary', { hasText: 'Formatierungshilfe' }).press('Enter');
   await help.waitFor();
   await page.getByText('0 / 20.000 Zeichen').waitFor();

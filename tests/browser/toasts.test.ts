@@ -142,7 +142,7 @@ test('Toasts: direct message and announcement, reachable by keyboard, in one tab
   await none(first);
   await none(second);
 
-  // With the tab used last hidden, the visible one shows it; narrow it takes the width, in CS 1.6 square.
+  // With the tab used last hidden, the visible one shows it; narrow it takes the width, in FPS square.
   await second.setViewportSize({ width: 390, height: 844 });
   await second.evaluate(() => { document.documentElement.dataset.skin = 'cs16'; });
   await setVisibility(second, 'visible');

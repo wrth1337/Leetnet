@@ -23,7 +23,7 @@ test('An admin creates "Netzwerk" with two subpages, sorts them and follows the 
   ]);
 
   const createPage = async (title: string, parent?: string) => {
-    await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+    await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
     await page.getByLabel('Titel').fill(title);
     if (parent) {
       await page.getByRole('combobox', { name: 'Übergeordnete Seite' }).click();

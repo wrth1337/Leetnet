@@ -89,7 +89,7 @@ test('The file storage is reachable through the navigation and shows its empty f
   const narrow = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   assert.ok(narrow[0]! <= narrow[1]!, `File storage scrolls horizontally at 390 px (${narrow[0]} > ${narrow[1]})`);
 
-  // The same layout in the CS 1.6 skin.
+  // The same layout in the FPS skin.
   const pixel = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(pixel, origin, 'Pixel', 'Passwort-Dateien-1');
   await openFiles(pixel, origin);
@@ -206,12 +206,17 @@ test('A file link leads a signed-out visitor to the sign-in and then back to the
   await page.goto(`${origin}/files/999999`);
   await page.waitForURL(`${origin}/?login=required&next=%2Ffiles%2F999999#login`);
   await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('falsch');
+  await page.waitForLoadState('networkidle'); // the form keeps the nickname with its client code
+  await Promise.all([page.waitForURL(/login=invalid-credentials/), page.getByLabel('Passwort').press('Enter')]);
+  await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#nickname')?.value === 'Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
   await Promise.all([page.waitForURL(`${origin}/files/999999`), page.getByLabel('Passwort').press('Enter')]);
 
   await page.getByRole('heading', { level: 1, name: 'Datei nicht verfügbar' }).waitFor();
   assert.ok(await page.getByText('Diese Datei gibt es nicht oder du hast keinen Zugriff.').isVisible());
   assert.ok(await page.getByRole('main').getByRole('link', { name: 'Zur Startseite' }).isVisible());
+  assert.match(await page.title(), /^Nicht gefunden/);
 });
 
 // A 1x1 PNG; the trailing bytes tell two uploads apart.

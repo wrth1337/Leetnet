@@ -5,7 +5,7 @@ export const content = {
     compose: 'Ankündigung verfassen',
     withdrawnLink: 'Zurückgenommene',
     withdrawnTitle: 'Zurückgenommene Ankündigungen',
-    newTitle: 'Neue Ankündigung',
+    newTitle: 'Ankündigung verfassen',
     editTitle: 'Ankündigung bearbeiten',
     loadFailed: 'Die Ankündigungen konnten nicht geladen werden.',
     loadFailedReload: 'Die Ankündigungen konnten nicht geladen werden. Lade die Seite erneut.',
@@ -34,7 +34,7 @@ export const content = {
   },
   pages: {
     title: 'Alle Seiten',
-    newTitle: 'Neue Seite',
+    newTitle: 'Seite verfassen',
     editTitle: 'Seite bearbeiten',
     home: 'Startseite',
     edit: 'Bearbeiten',

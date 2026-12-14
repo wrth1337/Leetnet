@@ -269,7 +269,7 @@
   color: var(--text-secondary);
 }
 
-/* In CS 1.6 the raised surface only stands out by its edge. */
+/* In FPS the raised surface only stands out by its edge. */
 .home-tile:not(.home-tile-announcement) {
   border: var(--border-width) solid;
   border-color: var(--edge-raised);

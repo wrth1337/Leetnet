@@ -71,7 +71,7 @@ test('A running upload survives page changes through sidebar, brand, user menu a
   await page.waitForURL('**/account');
   await follow(page, page.getByRole('link', { name: 'Zur Verwaltung' }), '/admin');
   await follow(page, admin.getByRole('link', { name: 'Seiten' }), '/admin/pages');
-  await follow(page, page.getByRole('link', { name: 'Neue Seite' }), '/admin/pages/new');
+  await follow(page, page.getByRole('link', { name: 'Seite verfassen' }), '/admin/pages/new');
   // Breadcrumb of the editor.
   await follow(page, page.getByRole('navigation', { name: 'Brotkrumenpfad' }).getByRole('link', { name: 'Seiten' }), '/admin/pages');
   await finish();
@@ -81,7 +81,7 @@ test('The editor itself asks before it is left without reloading while text is u
   const { page, finish } = await startUpload(t);
   const admin = page.getByRole('navigation', { name: 'Verwaltung' });
   await follow(page, admin.getByRole('link', { name: 'Seiten' }), '/admin/pages');
-  await follow(page, page.getByRole('link', { name: 'Neue Seite' }), '/admin/pages/new');
+  await follow(page, page.getByRole('link', { name: 'Seite verfassen' }), '/admin/pages/new');
   const title = page.getByLabel('Titel');
   await title.fill('Entwurf');
   const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });

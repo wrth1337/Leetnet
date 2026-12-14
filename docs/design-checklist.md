@@ -2,7 +2,7 @@
 
 Short version of [`docs/design-system.md`](design-system.md) for reviews and new interfaces. When in doubt or for exact values, look up the named section there specifically (`grep -n "^### <section>" docs/design-system.md`, then read only that range), not the whole file. If the two disagree, `design-system.md` applies.
 
-Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixel font only in headings and the brand, no animation), MMO (dark stone, golden edges, serif headings, red primary button), RTS (slate, square iron edges, golden small-caps headings). All use the same components, and they differ only through tokens.
+Skins: Catppuccin Mocha (default, soft and flat), FPS (square, 3D edges, pixel font only in headings and the brand, no animation), MMO (dark stone, golden edges, serif headings, red primary button), RTS (slate, square iron edges, golden small-caps headings). All use the same components, and they differ only through tokens.
 
 ## Frame (→ Principles, Sidebar, Content surface)
 

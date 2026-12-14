@@ -161,7 +161,7 @@ export const adminContent = {
 
   pages: {
     title: 'Seiten',
-    create: 'Neue Seite',
+    create: 'Seite verfassen',
     editTitle: 'Seite bearbeiten',
     navigationSaved: 'Die Navigation wurde gespeichert.',
     orderSaved: 'Die Reihenfolge wurde gespeichert.',
@@ -201,7 +201,7 @@ export const adminContent = {
 
   announcements: {
     title: 'Ankündigungen',
-    create: 'Neue Ankündigung',
+    create: 'Ankündigung verfassen',
     editTitle: 'Ankündigung bearbeiten',
     saved: 'Die Änderung wurde gespeichert.',
     loadFailed: 'Die Ankündigungen konnten nicht geladen werden. Lade die Seite erneut.',

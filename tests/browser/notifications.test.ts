@@ -97,7 +97,7 @@ test('Bell: the empty notification panel opens by keyboard from the sidebar, wid
   assert.equal(await bell.getAttribute('aria-expanded'), 'false');
   assert.ok(await isFocused(bell));
 
-  // CS 1.6: square panel.
+  // FPS: square panel.
   await openUserMenuEntry(page, 'Abmelden');
   await page.waitForURL(`${origin}/#login`);
   await page.setViewportSize({ width: 1280, height: 800 });

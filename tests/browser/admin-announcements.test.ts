@@ -27,7 +27,7 @@ test('An admin creates an announcement, withdraws it, publishes it again and del
   await withdrawn.getByText('Es gibt keine zurückgenommene Ankündigung.').waitFor();
 
   // The shared editor opens inside the admin area from the visible button.
-  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Neue Ankündigung' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Ankündigung verfassen' }).press('Enter')]);
   assert.equal(await page.getByRole('navigation', { name: 'Verwaltung' }).count(), 1);
   await page.getByLabel('Titel').fill('Pizza bis 19 Uhr bestellen');
   await page.getByLabel('Text', { exact: true }).fill('Bestellung in der **Küche** abgeben.');

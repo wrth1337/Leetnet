@@ -6,7 +6,7 @@ import { assertSameLook } from '../fixtures/screenshots';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-const sections = [{ label: 'Catppuccin Mocha', skin: 'catppuccin-mocha' }, { label: 'CS 1.6', skin: 'cs16' }, { label: 'MMO', skin: 'mmo' }, { label: 'RTS', skin: 'rts' }];
+const sections = [{ label: 'Catppuccin Mocha', skin: 'catppuccin-mocha' }, { label: 'FPS', skin: 'cs16' }, { label: 'MMO', skin: 'mmo' }, { label: 'RTS', skin: 'rts' }];
 
 async function signInAsAdmin(page: Page, origin: string) {
   await page.goto(origin);

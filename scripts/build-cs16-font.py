@@ -54,13 +54,21 @@ def add_pixel_glyph(font, name, rows, advance):
 def main():
     font = TTFont(SOURCE, recalcTimestamp=False)
     umlauts = [
-        ("Adieresis", "A", (256, 384), 640, "Ä"),
+        ("Adieresis", "A", (128, 256), 640, "Ä"),
         ("Odieresis", "O", (128, 320), 640, "Ö"),
         ("Udieresis", "U", (128, 256), 640, "Ü"),
         ("adieresis", "a", (64, 256), 512, "ä"),
         ("odieresis", "o", (64, 256), 512, "ö"),
         ("udieresis", "u", (64, 256), 512, "ü"),
     ]
+    # The source sets "A" two pixels further right than "E", which reads as a gap ("L AN-Party").
+    a = font["glyf"]["A"]
+    shift = a.xMin
+    a.coordinates.translate((-shift, 0))
+    a.recalcBounds(font["glyf"])
+    advance, _ = font["hmtx"]["A"]
+    font["hmtx"]["A"] = (advance - shift, 0)
+
     characters = {}
     for name, base, dots, height, character in umlauts:
         add_dieresis(font, name, base, dots, height)

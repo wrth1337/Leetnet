@@ -56,7 +56,7 @@ test('Every icon button in participants, permissions, pages and announcements ha
   await expectNamedTooltips(page, 'Rechte (Teilnehmer)', 1);
 
   await Promise.all([page.waitForURL('**/admin/pages'), navigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
   await page.getByLabel('Titel').fill('Netzwerk und Strom');
   await page.getByLabel('Text', { exact: true }).fill('Kabel und Steckdosen.');
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');
@@ -65,7 +65,7 @@ test('Every icon button in participants, permissions, pages and announcements ha
   await expectNamedEntries(page, 'Netzwerk und Strom', ['Bearbeiten', 'In Navigation aufnehmen', 'Löschen']);
 
   await Promise.all([page.waitForURL('**/admin/announcements'), navigation.getByRole('link', { name: 'Ankündigungen' }).press('Enter')]);
-  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Neue Ankündigung' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Ankündigung verfassen' }).press('Enter')]);
   await page.getByLabel('Titel').fill('Pizza bis 19 Uhr bestellen');
   await page.getByLabel('Text', { exact: true }).fill('Bestellung in der Küche abgeben.');
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');

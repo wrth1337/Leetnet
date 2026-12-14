@@ -89,7 +89,7 @@ export const chat = {
     confirmBefore: 'Nachricht von ',
     confirmAfter: ' für alle löschen? Das lässt sich nicht rückgängig machen.',
     failed: 'Die Nachricht konnte nicht gelöscht werden.',
-    submit: 'Löschen',
+    submit: 'Für alle löschen',
   },
   preview: {
     none: 'Noch keine Nachrichten',

@@ -4,7 +4,11 @@ import { FeatureOffPage } from '@/app/feature-off';
 import { isFeatureEnabled } from '@/server/features';
 import { notFound } from 'next/navigation';
 import { requireAccount } from '@/app/auth-http';
+import { notFoundTitle } from '@/app/status-titles';
 import { findDownload } from '@/server/files/download';
+
+// Next.js ignores the metadata of a nested not-found page, so the title is set here.
+export const generateMetadata = async () => await isFeatureEnabled('files') ? { title: await notFoundTitle() } : {};
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   if (!await isFeatureEnabled('files')) return <FeatureOffPage />;

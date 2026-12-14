@@ -70,7 +70,7 @@ test('Admins delete a room message by keyboard; readers see "Message removed".',
   assert.ok(await dialog.isVisible());
   await dialog.getByRole('button', { name: 'Abbrechen' }).press('Enter');
   await remove.press('Enter');
-  await dialog.getByRole('button', { name: 'Löschen' }).press('Enter');
+  await dialog.getByRole('button', { name: 'Für alle löschen' }).press('Enter');
   await dialog.waitFor({ state: 'hidden' });
 
   for (const page of [admin, tina]) {

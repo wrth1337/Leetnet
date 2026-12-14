@@ -137,14 +137,14 @@
 
 }
 
-/* CS 1.6 decoration: the content surface is set off by the raised edge instead of a shadow. */
+/* FPS decoration: the content surface is set off by the raised edge instead of a shadow. */
 @media (min-width: 801px) {
   [data-skin='cs16'] .app-content {
     border-color: var(--edge-raised);
   }
 }
 
-/* CS 1.6 decoration: the square marker in front of card titles. */
+/* FPS decoration: the square marker in front of card titles. */
 [data-skin='cs16'] .card-title::before {
   content: '';
   flex: none;

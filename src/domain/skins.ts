@@ -1,7 +1,7 @@
 // The skin registry. Each id needs a stylesheet src/ui/skins/<id>.css.
 export const skins = [
   { id: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
-  { id: 'cs16', label: 'CS 1.6' },
+  { id: 'cs16', label: 'FPS' },
   { id: 'mmo', label: 'MMO' },
   { id: 'rts', label: 'RTS' },
 ] as const;

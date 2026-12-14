@@ -67,7 +67,7 @@ test('"My account" shows the profile card with the account ID and changes the ni
 
   // The skin choice applies at once and shows a preview per skin.
   assert.equal(await page.locator('.skin-preview').count(), skins.length);
-  await page.getByLabel('CS 1.6').focus();
+  await page.getByLabel('FPS').focus();
   await page.keyboard.press('Space');
   await page.getByRole('region', { name: 'Darstellung' }).getByText('Dein Skin wurde gespeichert').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'cs16');

@@ -160,7 +160,7 @@ export const adminContent: typeof source = {
 
   pages: {
     title: 'Pages',
-    create: 'New page',
+    create: 'Write page',
     editTitle: 'Edit page',
     navigationSaved: 'The navigation was saved.',
     orderSaved: 'The order was saved.',
@@ -199,7 +199,7 @@ export const adminContent: typeof source = {
 
   announcements: {
     title: 'Announcements',
-    create: 'New announcement',
+    create: 'Write announcement',
     editTitle: 'Edit announcement',
     saved: 'The change was saved.',
     loadFailed: "The announcements couldn't be loaded. Reload the page.",

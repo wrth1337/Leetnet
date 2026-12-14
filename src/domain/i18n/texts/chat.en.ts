@@ -89,7 +89,7 @@ export const chat: typeof source = {
     confirmBefore: 'Delete the message from ',
     confirmAfter: ' for everyone? This cannot be undone.',
     failed: 'The message could not be deleted.',
-    submit: 'Delete',
+    submit: 'Delete for everyone',
   },
   preview: {
     none: 'No messages yet',

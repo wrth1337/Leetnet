@@ -20,7 +20,7 @@ test('An announcement is opened from the home page and withdrawn through the too
     page.waitForURL('**/admin/announcements'),
     page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Ankündigungen' }).press('Enter'),
   ]);
-  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Neue Ankündigung' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/announcements/new'), page.getByRole('link', { name: 'Ankündigung verfassen' }).press('Enter')]);
   await page.getByLabel('Titel').fill('Pizza bis 19 Uhr bestellen');
   await page.getByLabel('Text', { exact: true }).fill('Bestellung in der **Küche** abgeben.\nKarte: https://pizza.lan/karte.');
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');

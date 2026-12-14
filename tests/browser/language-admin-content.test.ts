@@ -78,9 +78,9 @@ test("The administration's chat rooms, files, pages and announcements appear in 
   // Pages and announcements.
   await openAdminView(page, 'Pages', '/admin/pages');
   await page.getByText('There are no pages yet.').waitFor();
-  await page.getByRole('link', { name: 'New page' }).waitFor();
+  await page.getByRole('link', { name: 'Write page' }).waitFor();
   await openAdminView(page, 'Announcements', '/admin/announcements');
   await page.getByRole('heading', { level: 2, name: 'Active announcements' }).waitFor();
   await page.getByText('There is no withdrawn announcement.').waitFor();
-  await page.getByRole('link', { name: 'New announcement' }).waitFor();
+  await page.getByRole('link', { name: 'Write announcement' }).waitFor();
 });

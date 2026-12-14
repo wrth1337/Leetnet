@@ -6,7 +6,7 @@ export const content: typeof source = {
     compose: 'Write announcement',
     withdrawnLink: 'Withdrawn',
     withdrawnTitle: 'Withdrawn announcements',
-    newTitle: 'New announcement',
+    newTitle: 'Write announcement',
     editTitle: 'Edit announcement',
     loadFailed: "The announcements couldn't be loaded.",
     loadFailedReload: "The announcements couldn't be loaded. Reload the page.",
@@ -35,7 +35,7 @@ export const content: typeof source = {
   },
   pages: {
     title: 'All pages',
-    newTitle: 'New page',
+    newTitle: 'Write page',
     editTitle: 'Edit page',
     home: 'Home',
     edit: 'Edit',

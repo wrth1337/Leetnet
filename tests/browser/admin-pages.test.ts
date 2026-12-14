@@ -24,7 +24,7 @@ test('An admin creates a page with a list, checks the preview, adds it to the na
   await page.getByText('Es gibt noch keine Seiten.').waitFor();
 
   // The editor opens inside the admin area from the visible button.
-  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/pages/new'), page.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
   assert.equal(await page.getByRole('navigation', { name: 'Verwaltung' }).count(), 1);
   await page.getByLabel('Titel').fill('Netzwerk und Strom');
   await page.getByLabel('Text', { exact: true }).fill('## Anschluss\n\n- Kabel\n- Steckdose\n\nMit **Vorsicht** und <b>ohne HTML</b>.');

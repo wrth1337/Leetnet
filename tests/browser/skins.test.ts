@@ -37,7 +37,7 @@ test('An account chooses its skin in "My account"; it persists after reload, in 
   // The choice is reachable through the main navigation and works with the keyboard.
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
   await page.waitForLoadState('networkidle'); // the form needs its client code before it can save
-  await page.getByLabel('CS 1.6').focus();
+  await page.getByLabel('FPS').focus();
   await page.keyboard.press('Space');
   await page.getByText('Dein Skin wurde gespeichert').waitFor();
   assert.equal(await skinOf(page), 'cs16');
@@ -129,7 +129,7 @@ test('The default skin Catppuccin Mocha is modern: Inter instead of pixel font, 
   await page.keyboard.press('Escape');
 });
 
-test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; navigation, body text, list and input field use Inter.', async (t) => {
+test('In the FPS skin the pixel font is reserved for headings and the brand; navigation, body text, list and input field use Inter.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -138,10 +138,10 @@ test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; 
   const isPixel = (family: string) => assert.ok(/Arial Pixel/.test(family), `expected pixel font, got ${family}`);
   const isNormal = (family: string) => assert.ok(/Inter/.test(family) && !/Pixel/i.test(family), `expected normal font, got ${family}`);
 
-  // Choose CS 1.6 in "My account"; the sign-in lands there.
+  // Choose FPS in "My account"; the sign-in lands there.
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
   await page.waitForLoadState('networkidle'); // the form needs its client code before it can save
-  await page.getByLabel('CS 1.6').focus();
+  await page.getByLabel('FPS').focus();
   await page.keyboard.press('Space');
   await page.getByText('Dein Skin wurde gespeichert').waitFor();
   assert.equal(await skinOf(page), 'cs16');
@@ -151,6 +151,15 @@ test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; 
   await page.waitForLoadState('networkidle');
   isPixel(await fontOf(page.getByRole('heading', { level: 1 })));
   isPixel(await fontOf(page.locator('.brand-name')));
+  // No gap before "A": it starts as close to its left neighbour as "E" does ("LAN", not "L AN").
+  const [a, e] = await page.locator('.brand-name').evaluate(async (element) => {
+    const font = `64px ${getComputedStyle(element).fontFamily}`;
+    await document.fonts.load(font);
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = font;
+    return ['A', 'E'].map((letter) => context.measureText(letter).actualBoundingBoxLeft);
+  });
+  assert.equal(a, e);
   isNormal(await fontOf(page.getByRole('navigation').first().getByRole('link').first()));
   isNormal(await fontOf(page.locator('.home-greeting')));
 
@@ -170,7 +179,7 @@ const lookOf = (locator: Locator) => locator.evaluate((element) => {
 });
 const colorOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color);
 
-test("In the CS 1.6 skin, checkboxes and radios are round buttons with a dot and can be toggled by keyboard; Catppuccin Mocha keeps the browser's.", async (t) => {
+test("In the FPS skin, checkboxes and radios are round buttons with a dot and can be toggled by keyboard; Catppuccin Mocha keeps the browser's.", async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -199,15 +208,15 @@ test("In the CS 1.6 skin, checkboxes and radios are round buttons with a dot and
   };
 
   await openAccount();
-  const chosen = page.getByRole('radio', { name: 'CS 1.6' });
+  const chosen = page.getByRole('radio', { name: 'FPS' });
   const other = page.getByRole('radio', { name: 'Catppuccin Mocha' });
   assert.equal((await lookOf(other)).appearance, 'auto');
-  await choose('CS 1.6');
+  await choose('FPS');
   assert.deepEqual({ ...await lookOf(other) }, { appearance: 'none', radius: '50%', dot: 'none' });
   assert.match((await lookOf(chosen)).dot, /radial-gradient/);
   // The visible label of the chosen radio is golden too, the other one is not.
   const label = (name: string) => page.locator('.skin-option-label').filter({ hasText: name });
-  assert.equal(await colorOf(label('CS 1.6')), 'rgb(233, 201, 135)');
+  assert.equal(await colorOf(label('FPS')), 'rgb(233, 201, 135)');
   assert.notEqual(await colorOf(label('Catppuccin Mocha')), 'rgb(233, 201, 135)');
 
   // A right is switched with the keyboard under Verwaltung → Rechte; the checkbox stays a checkbox.

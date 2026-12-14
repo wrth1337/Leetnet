@@ -65,7 +65,7 @@ test('After the first save the post stays open at its edit address.', async (t) 
   await openAdminArea(admin);
   const navigation = admin.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([admin.waitForURL('**/admin/pages'), navigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);
-  await Promise.all([admin.waitForURL('**/admin/pages/new'), admin.getByRole('link', { name: 'Neue Seite' }).press('Enter')]);
+  await Promise.all([admin.waitForURL('**/admin/pages/new'), admin.getByRole('link', { name: 'Seite verfassen' }).press('Enter')]);
   // Its editor has a single head: the title of the editor below the way back to the list.
   const crumbs = admin.getByRole('navigation', { name: 'Brotkrumenpfad' });
   assert.deepEqual(await admin.getByRole('heading', { level: 1 }).allInnerTexts(), ['Seite verfassen']);
