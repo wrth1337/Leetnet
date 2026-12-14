@@ -70,7 +70,7 @@ function NotificationToast({ entry, depth, onHold, onDismiss, onOpen }: {
 
   const time = new Date(entry.createdAt);
   return (
-    // A click anywhere opens the target; the keyboard has "Öffnen" for that.
+    // A click anywhere opens the target; the keyboard has "Open" for that.
     <article
       ref={toast}
       className="toast notification-toast"

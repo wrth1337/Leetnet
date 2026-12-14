@@ -801,7 +801,7 @@
   }
 }
 
-/* Teams: "Dein Team" and the tab "Teams" (ui/tournaments/team-*.tsx). */
+/* Teams: "Your team" and the tab "Teams" (ui/tournaments/team-*.tsx). */
 .team + .team {
   padding-top: var(--space-4);
   border-top: var(--hairline) solid var(--line-subtle);
@@ -872,7 +872,7 @@
   display: none;
 }
 
-/* "Dein Spiel": the next step of whoever plays, raised above the tree. */
+/* "Your match": the next step of whoever plays, raised above the tree. */
 .my-match {
   display: flex;
   flex-wrap: wrap;
@@ -1410,7 +1410,7 @@ a.match[aria-current='true'] {
     font-size: var(--text-sm);
   }
 
-  /* The chosen match takes the place of the tree; "Zurück" leads to it again. */
+  /* The chosen match takes the place of the tree; "Back" leads to it again. */
   .bracket-split[data-view='detail'] > .bracket-area {
     display: none;
   }

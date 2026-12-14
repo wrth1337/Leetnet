@@ -1,6 +1,6 @@
 'use client';
 
-// What "Dein Team" and the tab "Teams" share: the members of a team and the questions before changing it.
+// What "Your team" and the tab "Teams" share: the members of a team and the questions before changing it.
 import { useState } from 'react';
 import { fullName } from '@/domain/chat-targets';
 import { initialsOf } from '@/domain/initials';

@@ -1,7 +1,7 @@
 // The areas an admin can switch off, in the order of the sidebar. Every new area of this kind adds
 // itself here, names and describes itself in both languages in the text module `features`, and asks
 // `isFeatureEnabled` (src/server/features.ts) at its pages, HTTP and Socket.IO entries.
-// Sign-in, accounts, profiles, groups and permissions, the admin area, "Mein Konto" and the home page
+// Sign-in, accounts, profiles, groups and permissions, the admin area, "My account" and the home page
 // are always on.
 export const features = [
   { key: 'chat' },

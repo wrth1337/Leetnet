@@ -34,7 +34,7 @@ export type RoomGroup = { id: string; name: string; color: GroupColor };
 
 type OpenDialog = { kind: 'create' } | { kind: 'rename' | 'grants' | 'delete'; room: Room } | null;
 
-// One entry per group with access, as "Orga: Schreiben".
+// One entry per group with access, as "Orga: Write".
 function grantsOf(language: Language, room: Room, groups: readonly RoomGroup[]) {
   return groups.flatMap((group) => {
     const access = room.grants.find((grant) => grant.groupId === group.id)?.access;

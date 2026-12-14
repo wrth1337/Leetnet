@@ -53,7 +53,7 @@ const formatDayAndMonth = (language: Language, time: Date) => {
   const digits = language === 'de' ? '2-digit' : 'numeric';
   return format(language, { day: digits, month: digits }, time);
 };
-// The clock of the server as the programme shows it to those who maintain it: "Fr., 11.12. 18:42".
+// The clock of the server as the programme shows it to those who maintain it: "Fr., 11.12. 18:42" / "Fri, 12/11 6:42 PM".
 export const formatServerTime = (language: Language, time: Date) =>
   `${formatShortWeekday(language, time)}, ${formatDayAndMonth(language, time)} ${formatClock(language, time)}`;
 
@@ -86,7 +86,7 @@ export function formatChatListTime(language: Language, time: Date, now: Date): s
   return format(language, { day: digits, month: digits, year: '2-digit' }, time);
 }
 
-// How long something has been running: "42 s", "4 Min. 3 s", "1 Std. 5 Min.".
+// How long something has been running: "42 s", "4 min 3 s", "1 hr 5 min".
 export function formatDuration(language: Language, totalSeconds: number): string {
   const texts = textsFor(language).time;
   const seconds = Math.floor(totalSeconds);

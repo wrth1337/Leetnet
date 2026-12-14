@@ -114,7 +114,7 @@ export function playArrivalSound(kind: Kind) {
   play(context, kind);
 }
 
-// "Ton anhören": the sound of a direct message, asked for and therefore never held back. False if it cannot play.
+// "Play sound": the sound of a direct message, asked for and therefore never held back. False if it cannot play.
 export async function previewSound(): Promise<boolean> {
   try {
     await unlock();

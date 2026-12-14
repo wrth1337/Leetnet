@@ -11,7 +11,7 @@ const tabs = [
 
 export type PermissionsTab = (typeof tabs)[number]['key'];
 
-// Two views of "Rechte" with their own addresses; the links work without client code.
+// Two views of "Permissions" with their own addresses; the links work without client code.
 export function PermissionsTabs({ current }: { current: PermissionsTab }) {
   const texts = useTexts().admin.groups;
   const links = tabs.map((tab) => ({ ...tab, label: texts[tab.key === 'overview' ? 'overview' : 'groups'] }));

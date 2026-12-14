@@ -1,4 +1,4 @@
-// Marks content as read: an entry of the bell when it is opened, all shown new ones for "Alle als gelesen",
+// Marks content as read: an entry of the bell when it is opened, all shown new ones for "Mark all as read",
 // and the messages a conversation has been scrolled to.
 import type { NextRequest } from 'next/server';
 import { answer, failure, withSignedInAccount } from '@/app/route-http';

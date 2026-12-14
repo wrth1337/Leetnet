@@ -45,7 +45,7 @@ function accessPaths(actor: ChatActor | null | undefined, chat: ChatTarget): Acc
     paths.push(...actor.groups.filter((group) => group.isAdminGroup)
       .map((group): AccessPath => ({ access: 'moderate', since: group.joinedAt })));
   }
-  // The system room "Allgemein" is open to every active account regardless of groups.
+  // The system room "General" is open to every active account regardless of groups.
   if (chat.isSystem) return [...paths, { access: 'write', since: null }];
 
   const memberships = new Map(actor.groups.map((group) => [String(group.id), group.joinedAt]));

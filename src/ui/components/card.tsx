@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-// Related content on a raised surface with its own title, e.g. one form of "Mein Konto" or the sign-in.
+// Related content on a raised surface with its own title, e.g. one form of "My account" or the sign-in.
 export function Card({ title, titleId, level = 2, className, children, ...sectionProps }: ComponentProps<'section'> & {
   title: string;
   titleId: string;

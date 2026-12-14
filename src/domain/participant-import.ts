@@ -149,7 +149,7 @@ export type ImportedAccount = {
   firstName: string; lastName: string; seat: string | null; nickname: string; password: string;
 };
 
-// For "Als CSV speichern", with the separator and byte order mark that a spreadsheet in Germany expects.
+// For "Save as CSV", with the separator and byte order mark that a spreadsheet in Germany expects.
 export function formatCredentialsCsv(language: Language, accounts: readonly ImportedAccount[]): string {
   const quote = (value: string) => /[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
   const lines = [

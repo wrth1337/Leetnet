@@ -1,4 +1,4 @@
-// The line under an upload's progress bar: "1,2 GB von 19,8 GB · 85 MB/s · noch 4 Min.".
+// The line under an upload's progress bar: "1.2 GB of 19.8 GB · 85 MB/s · 4 min left".
 import { formatFileSize } from './file-size';
 import type { Language } from './i18n/languages';
 import { textsFor } from './i18n/texts';

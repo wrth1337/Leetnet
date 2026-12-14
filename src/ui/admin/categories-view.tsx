@@ -42,7 +42,7 @@ type Props = {
 
 type OpenDialog = { kind: 'create' } | { kind: 'rename' | 'grants' | 'delete'; category: Category } | null;
 
-// One entry per group with access, as "Orga: Herunterladen"; without any, only admins reach the category.
+// One entry per group with access, as "Orga: Download"; without any, only admins reach the category.
 function grantsOf(language: Language, category: Category, groups: readonly CategoryGroup[]) {
   return groups.flatMap((group) => {
     const access = category.grants.find((grant) => grant.groupId === group.id)?.access;

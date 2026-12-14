@@ -117,7 +117,7 @@ export async function resetParticipantPassword(
   id: string,
 ): Promise<'forbidden' | 'not-found' | 'protected' | { password: string }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
-  // Own password: "Mein Konto" changes it and keeps the current session.
+  // Own password: "My account" changes it and keeps the current session.
   if (id === String(account.id)) return 'protected';
   const password = generateDefaultPassword();
   const passwordHash = await hashPassword(password);

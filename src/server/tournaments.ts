@@ -1,4 +1,4 @@
-// Tournaments. Every signed-in account reads them and signs itself up; leading them needs the right "Turniere leiten".
+// Tournaments. Every signed-in account reads them and signs itself up; leading them needs the right "Run tournaments".
 // Changes run through changeTournament, which locks the tournament; teams live in tournament-teams.
 import 'server-only';
 import type { PoolClient } from 'pg';

@@ -11,7 +11,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
 import { useTexts } from '@/ui/i18n/language-provider';
 
-// "Neuer Chat": replaces the chat list. The focus stays in the field; the arrow keys move through the people.
+// "New chat": replaces the chat list. The focus stays in the field; the arrow keys move through the people.
 export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPerson) => void; onBack: () => void }) {
   const texts = useTexts().chat;
   const [people, setPeople] = useState<SearchedPerson[] | 'loading' | 'error'>('loading');

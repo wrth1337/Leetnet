@@ -1,6 +1,6 @@
 'use client';
 
-// One of a few choices shown side by side, e.g. "Schreiben" and "Vorschau". An option with a short label can
+// One of a few choices shown side by side, e.g. "Write" and "Preview". An option with a short label can
 // carry its full name for screen readers, with the language of that name.
 export function Segmented<T extends string>({ label, options, value, onChange }: {
   label: string;

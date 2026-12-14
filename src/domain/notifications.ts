@@ -6,7 +6,7 @@ import { chatAddress, type ChatPerson } from './chat-targets';
 import type { Language } from './i18n/languages';
 import { textsFor } from './i18n/texts';
 
-// Read entries kept under "Früher".
+// Read entries kept under "Earlier".
 export const earlierLimit = 20;
 // The most entries one request may mark as read; the browser sends more in several requests.
 export const readBatchLimit = 100;
@@ -14,7 +14,7 @@ export const readBatchLimit = 100;
 type DirectNotification = {
   kind: 'direct';
   partner: ChatPerson;
-  // Unread messages of the conversation; 0 under "Früher".
+  // Unread messages of the conversation; 0 under "Earlier".
   count: number;
   // The last received message: marking it reads the whole conversation.
   lastMessageId: string;
@@ -85,11 +85,11 @@ export function notificationAddress(entry: NotificationEntry) {
 // The page of an address. Tabs tell their path without a query, which only chooses something on that page.
 export const pageOf = (address: string) => address.split('?')[0]!;
 
-// "LKoch lädt dich ins Team Null Pointer ein"
+// "LKoch invites you to team Null Pointer"
 export const invitationTitle = (language: Language, { inviter, teamName }: InvitationNotification) =>
   textsFor(language).notifications.invitation(inviter.nickname, teamName);
 
-// "Ergebnis bestätigen: Null Pointer 13 : 7 Byte Club", with a score that does not break apart.
+// "Confirm result: Null Pointer 13 : 7 Byte Club", with a score that does not break apart.
 export const resultTitle = (language: Language, { home, homeScore, awayScore, away }: ResultNotification) =>
   textsFor(language).notifications.result(home, homeScore, awayScore, away);
 
@@ -97,7 +97,7 @@ const newestFirst = (a: NotificationEntry, b: NotificationEntry) => a.createdAt 
   ? entryKey(a).localeCompare(entryKey(b))
   : a.createdAt < b.createdAt ? 1 : -1;
 
-// Splits one entry per target into "Neu" and "Früher", each newest first.
+// Splits one entry per target into "New" and "Earlier", each newest first.
 export function buildNotifications(
   entries: readonly (NotificationEntry & { unread: boolean })[],
 ): Notifications {
@@ -115,7 +115,7 @@ export function buildNotifications(
 // The newest time each entry has been seen with.
 export type SeenEntries = ReadonlyMap<string, string>;
 
-// What arrived since `seen`, oldest first: a new entry under "Neu" or a newer message of a conversation. The first
+// What arrived since `seen`, oldest first: a new entry under "New" or a newer message of a conversation. The first
 // state a tab loads (`seen` null) is where it starts from, so nothing of it counts as arrived.
 export function arrivedEntries(seen: SeenEntries | null, { fresh, earlier }: Notifications) {
   const next = new Map(seen);

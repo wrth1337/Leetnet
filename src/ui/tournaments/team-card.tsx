@@ -30,7 +30,7 @@ type Props = {
   onConfirm: (confirmation: Confirmation) => void;
 };
 
-// "Dein Team": the own team with what its member or captain can do, or how to get into one.
+// "Your team": the own team with what its member or captain can do, or how to get into one.
 export function TeamCard(props: Props) {
   const { tournament, viewerId } = props;
   const texts = useTexts().tournamentsTeams.card;

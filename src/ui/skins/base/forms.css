@@ -1,6 +1,6 @@
-/* "Mein Konto" and the skin choice; the shared controls are in components.css. */
+/* "My account" and the skin choice; the shared controls are in components.css. */
 
-/* "Mein Konto": the profile card on top, then two columns of cards (one column where they no longer fit). */
+/* "My account": the profile card on top, then two columns of cards (one column where they no longer fit). */
 .account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(5 * var(--space-16))), 1fr));

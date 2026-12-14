@@ -49,7 +49,7 @@ async function readParticipations(accountId: string, ongoing = false): Promise<P
 
 export type HomeGame = { key: string; href: string; title: string; detail: string; confirm: boolean };
 
-// "Deine Spiele" on the home page; empty if the account has nothing ahead.
+// "Your games" on the home page; empty if the account has nothing ahead.
 export async function loadHomeGames(language: Language, accountId: string, now = new Date()): Promise<HomeGame[]> {
   const texts = textsFor(language).tournaments;
   const games = ownGames(await readParticipations(accountId, true), accountId, now.getTime(), texts);

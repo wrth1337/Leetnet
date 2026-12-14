@@ -427,7 +427,7 @@
   padding: var(--space-4);
 }
 
-/* Holds "Zurück" above an empty state; only narrow screens have it. */
+/* Holds "Back" above an empty state; only narrow screens have it. */
 .files-empty-head {
   display: none;
 }

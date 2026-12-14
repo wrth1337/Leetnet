@@ -15,7 +15,7 @@ import { startTime } from './start-time';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import type { Texts } from '@/domain/i18n/texts';
 
-// The tab "Tabelle" of a round robin and "Gruppen" of a group stage: each group with its table and matchdays, and
+// The tab "Table" of a round robin and "Groups" of a group stage: each group with its table and matchdays, and
 // before the start the leaders' preview of the draw.
 export function StandingsTab(props: MatchTabProps) {
   const { tournament, state, canManage, now, onChanged } = props;

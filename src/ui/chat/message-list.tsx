@@ -47,7 +47,7 @@ export function MessageList({ messages, pending, ownId, showSenders, firstNewId,
   pending: PendingMessage[];
   ownId: string;
   showSenders: boolean;
-  // The message before which "Neue Nachrichten" stands.
+  // The message before which "New messages" stands.
   firstNewId: string | null;
   onResend: (entry: PendingMessage) => void;
   // Set for accounts that may moderate this chat.
@@ -55,7 +55,7 @@ export function MessageList({ messages, pending, ownId, showSenders, firstNewId,
 }) {
   const language = useLanguage();
   const texts = useTexts().chat;
-  // Renders again every minute, so "Heute" and "Gestern" stay right in an open chat.
+  // Renders again every minute, so "Today" and "Yesterday" stay right in an open chat.
   useNow();
   const now = new Date();
   const showCards = usePart('file-cards');

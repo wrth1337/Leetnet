@@ -2,7 +2,7 @@
 
 import { DisclosureMenu } from '@/ui/components/disclosure-menu';
 
-// A filter as a ghost button that names the current choice, e.g. "Status: Alle", with the choices in a menu.
+// A filter as a ghost button that names the current choice, e.g. "Status: All", with the choices in a menu.
 export function FilterMenu<T extends string>({ label, value, options, onChange }: {
   label: string;
   value: T;

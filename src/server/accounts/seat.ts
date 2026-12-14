@@ -9,7 +9,7 @@ export async function readSeat(accountId: string): Promise<string | null> {
   return account?.seat ?? null;
 }
 
-// The one way to set a seat, for "Mein Konto" and for the participant administration.
+// The one way to set a seat, for "My account" and for the participant administration.
 export async function changeSeat(
   actor: Parameters<typeof canChangeSeat>[0],
   accountId: string,

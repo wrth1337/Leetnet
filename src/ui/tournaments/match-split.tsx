@@ -18,7 +18,7 @@ export type MatchTabProps = {
   onChanged: () => void;
 };
 
-// The matches of one tab next to the detail of the chosen one, below "Dein Spiel".
+// The matches of one tab next to the detail of the chosen one, below "Your match".
 export function MatchSplit({ tournament, state, canManage, viewerId, now, onChanged, tab, matches, children }: MatchTabProps & {
   tab: MatchTab;
   // The matches this tab shows.

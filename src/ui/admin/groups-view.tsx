@@ -36,7 +36,7 @@ function useMemberCount() {
 }
 
 export function GroupsView({ tabs, groups, participants }: {
-  // The links between the views of "Rechte"; they stand below the head.
+  // The links between the views of "Permissions"; they stand below the head.
   tabs: ReactNode;
   groups: readonly Group[] | null;
   participants: readonly Candidate[] | null;

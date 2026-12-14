@@ -1,4 +1,4 @@
-// What the tournaments of one account mean for the home page ("Deine Spiele") and for its profile.
+// What the tournaments of one account mean for the home page ("Your games") and for its profile.
 import type { Texts } from './i18n/texts';
 import { matchTab, settledPlaces, type MatchTab } from './tournament-groups';
 import { isDecided } from './tournament-knockout';
@@ -23,7 +23,7 @@ export type OwnGame = {
   match: {
     id: string;
     tab: MatchTab;
-    // "Dora", or where the opponent comes from: "Sieger Spiel 5".
+    // "Dora", or where the opponent comes from: "Winner of match 5".
     opponent: string;
     round: string;
     // A reported result waits for this account.

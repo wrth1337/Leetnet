@@ -107,7 +107,7 @@ function effectiveEnd(item: ScheduleItem, items: readonly ScheduleItem[]): numbe
   }, start + longestOpenEndedItem);
 }
 
-// "18:30", "18:30–20:00", and "22:00 – Sa. 02:00" for an item that ends on another day.
+// "18:30", "18:30–20:00", and "22:00 – Sat 02:00" for an item that ends on another day.
 export function formatScheduleTime(language: Language, startsAt: Date, endsAt: Date | null): string {
   const clock = (time: Date) => formatClock(language, time);
   if (!endsAt) return clock(startsAt);

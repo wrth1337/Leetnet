@@ -1,4 +1,4 @@
-// Sending a message over the live connection; used by the open chat and by "Im Chat teilen".
+// Sending a message over the live connection; used by the open chat and by "Share in chat".
 import type { Socket } from 'socket.io-client';
 import { maximumMessageLength, type ChatMessage, type SendRejection } from '@/domain/chat-messages';
 import type { Texts } from '@/domain/i18n/texts';

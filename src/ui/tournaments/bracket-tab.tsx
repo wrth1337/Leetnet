@@ -22,7 +22,7 @@ function plannedMatches(tournament: TournamentDetail, entryCount: number, order:
   }));
 }
 
-// The tab "Turnierbaum": the tree with the detail of one match, and before the start of a knockout the leaders'
+// The tab "Bracket": the tree with the detail of one match, and before the start of a knockout the leaders'
 // preview of the draw.
 export function BracketTab(props: MatchTabProps) {
   const { tournament, state, canManage, now, onChanged } = props;

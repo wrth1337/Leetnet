@@ -135,7 +135,7 @@ export function PeoplePicker({ tournamentId, people, intent, fields, verb, label
   people: readonly TournamentPerson[];
   intent: 'admit' | 'invite' | 'admit-member';
   fields?: Record<string, string>;
-  // Completes the accessible name of each button: "LKoch einladen".
+  // Completes the accessible name of each button: "invite LKoch".
   verb: string;
   label: string;
   done: (nickname: string) => string;

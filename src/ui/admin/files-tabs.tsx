@@ -9,7 +9,7 @@ const tabs = [
 
 export type FilesTab = (typeof tabs)[number]['key'];
 
-// The views of "Dateiablage" with their own addresses; the links work without client code.
+// The views of "File storage" with their own addresses; the links work without client code.
 export function FilesTabs({ current }: { current: FilesTab }) {
   const texts = useTexts().adminContent;
   return <TabLinks label={texts.filesTabs.label} links={tabs.map(({ key, href }) => ({ key, href, label: texts.filesTabs[key] }))} current={current} />;

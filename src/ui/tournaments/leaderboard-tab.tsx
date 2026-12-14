@@ -37,7 +37,7 @@ type Props = {
 // 'report' is an attempt of one's own, 'enter' one a leader enters for somebody.
 type Entering = 'report' | 'enter' | null;
 
-// The tab "Rangliste": the own next step, the ranking and every attempt (docs/design-system.md, "Leaderboard").
+// The tab "Leaderboard": the own next step, the ranking and every attempt (docs/design-system.md, "Leaderboard").
 export function LeaderboardTab(props: Props) {
   const language = useLanguage();
   const texts = useTexts().tournamentsPlay.leaderboard;

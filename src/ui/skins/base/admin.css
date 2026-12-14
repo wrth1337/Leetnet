@@ -375,7 +375,7 @@
     height: var(--space-11);
   }
 
-  /* The chosen entry takes the place of the list; "Zurück" leads to it again. */
+  /* The chosen entry takes the place of the list; "Back" leads to it again. */
   .admin-split[data-view='detail'] > .admin-column {
     display: none;
   }
@@ -533,7 +533,7 @@
     border-bottom: 0;
   }
 
-  /* "Aktion" has nothing to sort. */
+  /* "Action" has nothing to sort. */
   .member-table.data-table-cards thead th:last-child {
     display: none;
   }

@@ -739,7 +739,7 @@ p.chat-composer.chat-composer-hint {
     width: var(--space-11);
   }
 
-  /* /chat shows only the list here, so no row is chosen, although "Allgemein" is the page's conversation. */
+  /* /chat shows only the list here, so no row is chosen, although "General" is the page's conversation. */
   .chat:has([data-narrow-view='list']) .chat-list-item:has([aria-current='page']) {
     background: transparent;
   }

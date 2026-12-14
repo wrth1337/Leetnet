@@ -1,4 +1,4 @@
-// Where an account sits: optional free text such as "B12" or "Tisch 3/4". Several accounts may name the same seat.
+// Where an account sits: optional free text such as "B12" or "Table 3/4". Several accounts may name the same seat.
 import { adminDashboardAction, canPerformGlobalAction } from './permissions';
 import { characterCount } from './text';
 

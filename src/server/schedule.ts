@@ -1,4 +1,4 @@
-// The programme of the event. Every signed-in account reads it; changing it needs the right "Programm pflegen".
+// The programme of the event. Every signed-in account reads it; changing it needs the right "Maintain the schedule".
 // After a change every open programme loads again.
 import 'server-only';
 import { isEntityId } from '@/domain/entity-id';
