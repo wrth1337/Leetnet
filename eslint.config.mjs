@@ -6,7 +6,7 @@ import leetnet from './eslint-rules/no-untranslated-text.mjs';
 import untranslated from './eslint-rules/untranslated-files.json' with { type: 'json' };
 
 export default defineConfig([
-  globalIgnores(['.next/**', 'out/**', 'dist/**', 'build/**', 'coverage/**', '.cache/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', 'out/**', 'dist/**', 'build/**', 'coverage/**', '.cache/**', '.claude/worktrees/**', 'next-env.d.ts']),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

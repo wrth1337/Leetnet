@@ -7,7 +7,8 @@ const root = resolve(import.meta.dirname, '../..');
 
 function markdownIn(directory: string): string[] {
   return readdirSync(join(root, directory), { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.md'))
+    // Worktrees of other sessions are whole checkouts with their own node_modules.
+    .filter((name) => name.endsWith('.md') && !name.startsWith('worktrees/'))
     .map((name) => join(directory, name));
 }
 
