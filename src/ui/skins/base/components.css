@@ -904,7 +904,7 @@ a.list-row.list-row-muted {
   margin-left: auto;
 }
 
-/* Cards (card.tsx): related content on a raised surface. FPS sets them off by their edge. */
+/* Cards (card.tsx): related content on a raised surface. CS 1.6 sets them off by their edge. */
 .card {
   min-width: 0;
   padding: var(--space-5);
@@ -1507,7 +1507,7 @@ body:has(.toast-session) .app-content {
   width: 60%;
 }
 
-/* The edge sets them apart where the raised surface equals the content surface (FPS). */
+/* The edge sets them apart where the raised surface equals the content surface (CS 1.6). */
 .skeleton-circle,
 .skeleton-line {
   border: var(--border-width) solid;

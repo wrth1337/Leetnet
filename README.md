@@ -61,9 +61,9 @@ Under “My account” every guest changes their nickname, password and seat and
 
 Every guest chooses a skin under “My account”. All four have the same layout and controls.
 
-| Catppuccin Mocha (default) | FPS |
+| Catppuccin Mocha (default) | CS 1.6 |
 | --- | --- |
-| ![Home page in the default skin Catppuccin Mocha: dark, soft and flat](docs/screenshots/en/home.webp) | ![Home page in the skin FPS: olive surfaces, square 3D edges and a yellow accent](docs/screenshots/en/home-cs16.webp) |
+| ![Home page in the default skin Catppuccin Mocha: dark, soft and flat](docs/screenshots/en/home.webp) | ![Home page in the skin CS 1.6: olive surfaces, square 3D edges and a yellow accent](docs/screenshots/en/home-cs16.webp) |
 | **MMO** | **RTS** |
 | ![Home page in the skin MMO: dark stone, golden frames and serif headings](docs/screenshots/en/home-mmo.webp) | ![Home page in the skin RTS: cool slate with iron edges, rivets and a blue main button](docs/screenshots/en/home-rts.webp) |
 

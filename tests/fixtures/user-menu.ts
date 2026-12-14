@@ -25,7 +25,7 @@ export async function openUserMenuEntry(page: Page, name: 'Mein Konto' | 'Abmeld
 }
 
 // The skins sit below "Skin: …" in the user menu. Operated by keyboard up to the option.
-export async function skinInUserMenu(page: Page, name: 'Catppuccin Mocha' | 'FPS' | 'MMO' | 'RTS') {
+export async function skinInUserMenu(page: Page, name: 'Catppuccin Mocha' | 'CS 1.6' | 'MMO' | 'RTS') {
   await openSidebar(page);
   const button = await interactive(page.getByRole('button', { name: /^Benutzermenü:/ }));
   await button.press('Enter');

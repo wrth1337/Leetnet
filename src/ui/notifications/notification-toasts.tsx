@@ -40,7 +40,7 @@ function NotificationToast({ entry, depth, onHold, onDismiss, onOpen }: {
   const held = hovered || focused;
   const running = depth === 0 && !held;
 
-  // Fades out first; without a transition, as in FPS, it is gone at once.
+  // Fades out first; without a transition, as in CS 1.6, it is gone at once.
   const leave = () => {
     const element = toast.current;
     if (!element) return;

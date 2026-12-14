@@ -157,7 +157,7 @@ test('Sidebar: navigation, administration, user menu and mobile view work by key
   await page.goto(`${origin}/account`);
   assert.equal(await page.getByRole('button', { name: 'Anmelden' }).count(), 1);
 
-  // FPS with an ordinary participant: square entries and no "Administration".
+  // CS 1.6 with an ordinary participant: square entries and no "Administration".
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await page.locator('html').getAttribute('data-skin'), 'cs16');

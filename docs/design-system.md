@@ -7,12 +7,12 @@ The tokens are in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.c
 ## Principles
 
 - **Sidebar and content surface.** The sidebar lies on the ground surface, the content next to it as a separate surface across the full remaining width. App views have no header and no footer.
-- **Surfaces instead of frames.** Cards, lists and panels stand out through surface levels and spacing, not through lines. Edges remain on input fields and controls (at least 3:1), around overlays (menus, popovers, dialogs, toasts) and at focus. A dividing line (`--line-subtle`) separates only columns and the head of a list from its content, never rows. FPS, MMO and RTS share this structure and keep their bevelled edges.
-- **Calm typography.** Base size 14 px, few sizes, weight instead of size for emphasis. Headings use `--font-heading` (in the FPS skin the pixel font, nowhere else) and therefore always `--heading-color` and `--heading-shadow` too. A skin colours headings only through these tokens, never through a list of classes.
+- **Surfaces instead of frames.** Cards, lists and panels stand out through surface levels and spacing, not through lines. Edges remain on input fields and controls (at least 3:1), around overlays (menus, popovers, dialogs, toasts) and at focus. A dividing line (`--line-subtle`) separates only columns and the head of a list from its content, never rows. CS 1.6, MMO and RTS share this structure and keep their bevelled edges.
+- **Calm typography.** Base size 14 px, few sizes, weight instead of size for emphasis. Headings use `--font-heading` (in the CS 1.6 skin the pixel font, nowhere else) and therefore always `--heading-color` and `--heading-shadow` too. A skin colours headings only through these tokens, never through a list of classes.
 - **Accent sparingly.** The accent marks the one main action of a view, selection, counters and own chat messages. Everything else stays in text colours.
 - **Chips and status dots instead of text.** Groups appear as chips, states (connected, active, deactivated) as a coloured dot plus text or `aria-label`, because colour never carries the meaning alone.
 - **Detail panel instead of a chain of dialogs.** Lists in the administration open the chosen row in a panel on the right. Dialogs remain for confirmations and short input.
-- **All skins are equal.** The components are the same and only the tokens differ: Catppuccin Mocha soft and flat. FPS square with 3D edges, olive surfaces, yellow accent and hard changes without animation. MMO dark stone with a golden bevel, golden serif headings and a red primary button. RTS cool slate with square iron edges and rivets, golden small-caps headings, a royal blue primary button and strong team colours. A skin file may decorate outside its token block (only with `var(--…)`), but may change neither the sizes nor the arrangement of the components.
+- **All skins are equal.** The components are the same and only the tokens differ: Catppuccin Mocha soft and flat. CS 1.6 square with 3D edges, olive surfaces, yellow accent and hard changes without animation. MMO dark stone with a golden bevel, golden serif headings and a red primary button. RTS cool slate with square iron edges and rivets, golden small-caps headings, a royal blue primary button and strong team colours. A skin file may decorate outside its token block (only with `var(--…)`), but may change neither the sizes nor the arrangement of the components.
 
 ## Scales for all skins
 
@@ -95,11 +95,11 @@ Every skin defines all of the following tokens in its block `[data-skin='<id>']`
 
 From bottom to top: ground → content → raised → strong. Sunken and overlay stand beside them.
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App background, sidebar |
 | `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Content surface next to the sidebar |
-| `--surface-raised` | `#25253a` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In FPS set apart by `--edge-raised` |
+| `--surface-raised` | `#25253a` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In CS 1.6 set apart by `--edge-raised` |
 | `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip on a raised surface, pressed button |
 | `--surface-sunken` | `#181825` | `#3e4637` | `#0f0d0a` | `#101317` | Input fields, search fields, progress track |
 | `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menus, dialogs, toasts |
@@ -108,7 +108,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 
 ### Text and accent
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--text-primary` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Body text, titles |
 | `--text-secondary` | `#bac2de` | `#d0d4c9` | `#e2d6bc` | `#d4d6d8` | Navigation entries, preview texts |
@@ -122,7 +122,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 
 ### Status
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--success` | `#a6e3a1` | `#b8d68a` | `#7ddf64` | `#5fd35a` | Connected, active, saved |
 | `--success-subtle` | `rgb(166 227 161 / 0.14)` | `#292c21` | `#16280f` | `#10270f` | Background of success message and badge |
@@ -133,7 +133,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 
 ### Lines and states
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--line-subtle` | `rgb(205 214 244 / 0.07)` | `#292c21` | `rgb(212 172 82 / 0.22)` | `rgb(150 160 175 / 0.22)` | Dividing lines between columns and below the head of a list |
 | `--line-input` | `#7f849c` | `#aeb4a7` | `#8f783f` | `#7c8794` | Single-colour border of fields, switches, checkboxes (at least 3:1) |
@@ -145,7 +145,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 
 Initials avatars choose their colour stably from the account ID (`id mod 4`).
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--avatar-1` | `#fab387` | `#6b5c3a` | `#7a3b1d` | `#b0211c` | Avatar colour 1 |
 | `--avatar-2` | `#cba6f7` | `#5e6b47` | `#4a2f6b` | `#1f45c4` | Avatar colour 2 |
@@ -155,9 +155,9 @@ Initials avatars choose their colour stably from the account ID (`id mod 4`).
 
 ### Group colours
 
-Every group has a colour from the fixed palette in `src/domain/group-colors.ts`. Every skin maps every colour to the surface, text and border of the group chip: Catppuccin Mocha as a muted tint of the palette, FPS muted olive, MMO as dark gemstone tones, RTS in strong team colours.
+Every group has a colour from the fixed palette in `src/domain/group-colors.ts`. Every skin maps every colour to the surface, text and border of the group chip: Catppuccin Mocha as a muted tint of the palette, CS 1.6 muted olive, MMO as dark gemstone tones, RTS in strong team colours.
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--group-neutral-background` | `#45475a` | `#5a6a50` | `#3a342b` | `#3b4452` | Neutral: surface |
 | `--group-neutral-text` | `#cdd6f4` | `#f0f0e6` | `#f3ead7` | `#ffffff` | Neutral: text |
@@ -189,7 +189,7 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 
 ### Shape: edges, radii, shadows
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--border-width` | `1px` | `1px` | `2px` | `2px` | Width of all skin edges |
 | `--edge-raised` | `transparent` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of raised surfaces (four values possible) |
@@ -206,7 +206,7 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 
 ### Fonts, icons, motion
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--font-body` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | `'Inter', system-ui, sans-serif` | Body text and controls |
 | `--font-heading` | `'Inter', system-ui, sans-serif` | `'Arial Pixel', 'Pixelify Sans', sans-serif` | `'Marcellus', 'Inter', Georgia, serif` | `'Cinzel', 'Inter', Georgia, serif` | Headings, brand, panel titles |
@@ -237,7 +237,7 @@ With `prefers-reduced-motion: reduce`, `tokens.css` sets both durations to `0ms`
 
 Only the primary button has its own tokens, all other buttons use the roles above (exception RTS, see “Cards”).
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--button-primary-background` | `var(--accent)` | `var(--accent)` | `#75150f` | `#1b2f9e` | Surface of the primary button |
 | `--button-primary-text` | `var(--on-accent)` | `var(--on-accent)` | `#ffd75e` | `#ffd84a` | Its label (at least 4.5:1) |
@@ -247,7 +247,7 @@ Only the primary button has its own tokens, all other buttons use the roles abov
 
 A feature gets its own skin tokens only if its form differs fundamentally between the skins and the roles above are not enough. They are defined with the feature.
 
-| Token | Catppuccin Mocha | FPS | MMO | RTS | Use |
+| Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
 | `--chat-own-background` | `rgb(203 166 247 / 0.2)` | `#292c21` | `#3d1612` | `#14224f` | Own chat message |
 | `--chat-own-text` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Text of own chat messages |
@@ -266,7 +266,7 @@ Text needs at least 4.5:1, the focus ring and single-colour field borders 3:1. T
 - `--text-primary` on `--surface-strong` and `--state-selected`, `--heading-color` (unless `currentColor`) on all these surfaces, `--on-accent` on `--accent`, `--button-primary-text` on `--button-primary-background`, `--avatar-text` on every avatar colour, `--group-<colour>-text` on `--group-<colour>-background`,
 - `--focus` on all surfaces, `--line-input` on `--surface-content`, `--surface-raised`, `--surface-sunken` and `--surface-overlay`.
 
-Only `--text-primary` stands on `--surface-strong`, muted text does not. Semi-transparent tokens (`*-subtle`, `--state-hover`) carry no text in a colour of its own except their base colour (such as `--danger` on `--danger-subtle`). The 3D edges of FPS are exempt from the 3:1 rule for field borders, because there the sunken edge sets the field apart.
+Only `--text-primary` stands on `--surface-strong`, muted text does not. Semi-transparent tokens (`*-subtle`, `--state-hover`) carry no text in a colour of its own except their base colour (such as `--danger` on `--danger-subtle`). The 3D edges of CS 1.6 are exempt from the 3:1 rule for field borders, because there the sunken edge sets the field apart.
 
 ## States
 
@@ -275,7 +275,7 @@ Only `--text-primary` stands on `--surface-strong`, muted text does not. Semi-tr
 | Hover | `--state-hover` over the surface, transition `--duration-fast`. Never change only the text colour. On touch devices (`hover: none`) no hover effects that carry information. For buttons by type see “Button hover”. |
 | Focus | Ring `--focus-ring-width` in `--focus` with `--focus-ring-offset`, only on `:focus-visible`. Never remove it. In dense lists it sits inside (negative `outline-offset` through `calc(-1 * var(--focus-ring-width))`). |
 | Selected / current | `--state-selected`, text `--text-primary` in `--weight-semibold`, plus `aria-current` or `aria-selected`. |
-| Pressed / on | Buttons: `--surface-strong` (FPS, MMO, RTS also `--edge-sunken`). Switches and segments: `--accent` fill with `--on-accent`, plus `aria-pressed`/`aria-checked`. |
+| Pressed / on | Buttons: `--surface-strong` (CS 1.6, MMO, RTS also `--edge-sunken`). Switches and segments: `--accent` fill with `--on-accent`, plus `aria-pressed`/`aria-checked`. |
 | Disabled | `--text-disabled`, no hover, `cursor: not-allowed`, native `disabled`. Disabled actions explain why in a tooltip or help text. |
 | Error | Field with a `--danger` border, the message below in `--danger` with an icon, connected through `aria-invalid` and `aria-describedby`. Errors of the whole form as a message above the actions. |
 | Loading | Loading placeholders (see below), visible only after 300 ms so that fast answers do not flicker. Buttons with a running action keep their width and show “… ” in the text. |
@@ -289,7 +289,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 | --- | --- |
 | Primary | The whole button lights up (`filter: brightness(var(--hover-brightness))`), edge and setting stay. |
 | Secondary | `--state-hover` over the surface. The button is a `--fill-subtle` surface. In RTS the plate glows in the middle instead. |
-| Ghost, danger | `--state-hover` over the surface, their border stays as it is (none, or `--danger` in FPS, MMO and RTS). |
+| Ghost, danger | `--state-hover` over the surface, their border stays as it is (none, or `--danger` in CS 1.6, MMO and RTS). |
 | Disabled | No change. |
 
 ## Patterns
@@ -309,7 +309,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 ### Content surface
 
-- Sits next to the sidebar with `--content-inset` of space at the top, right and bottom, `--surface-content`, `--radius-xl`, `--shadow-raised` (FPS: `--edge-raised` instead, without inset and radius), full remaining width and height.
+- Sits next to the sidebar with `--content-inset` of space at the top, right and bottom, `--surface-content`, `--radius-xl`, `--shadow-raised` (CS 1.6: `--edge-raised` instead, without inset and radius), full remaining width and height.
 - Views with columns (chat, files, groups) fill the surface and scroll per column. Reading and form views (page, announcement, lists, “My account”, status pages) scroll as a whole, limit their content to `--width-prose` and stand centred in the surface together with head and action (`.view`). Text and comments keep to at most 75 characters per line. The editor is centred too, but up to `--width-editor` wide, inside and outside the administration. The other administration views stay left-aligned.
 - Head of a view (`ViewHeader`): breadcrumbs (`--text-sm`, `--text-muted`, separator “/”) only where there is a parent place, below them the page title in `--font-size-page-title`, bold, with an optional counter (`--text-md`, `--text-muted`) or badge, and on the right at most one primary action with at most one secondary action before it (“Import” before “Create participant”). The only exception is the announcement: there its toolbar stands on the right with two icon buttons with tooltips (“Edit” as well as “Take off the home page” or “Publish again”), no “Actions” menu. Below it, where applicable, details about the content (author, date). The padding of the view is `--space-5` vertically, `--space-7` horizontally. An editor has only this head, no box with a heading of its own.
 - Below `--breakpoint-narrow` the distance to the window edge and the radius are dropped, and the surface begins below the narrow top bar.
@@ -346,7 +346,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 - Always native `input type="checkbox"` or `radio`. The appearance comes only from `shell.css` and the `--control-*` tokens, and features do not style them themselves (at most their size). Semantics and keyboard operation remain those of the browser.
 - Catppuccin Mocha shows the browser's elements in `--control-accent`.
-- FPS draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle. This is the one exception to the square shapes of the skin.
+- CS 1.6 draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle. This is the one exception to the square shapes of the skin.
 - A visible label wraps its element (`label`) and is shown in `--control-label-checked` when checked. If the element stands directly in the `label`, both are centred with `--space-1` between them.
 - Focus ring as everywhere. Disabled: without the dark surface, border and dot in `--text-disabled`.
 - MMO and RTS draw them from the same tokens: checkboxes square with a golden square, radios round with a golden dot.
@@ -370,8 +370,8 @@ On hover the surface changes, never the size, and no button gets an additional f
 ### Cards
 
 - For separate forms and details of a view (“My account”, sign in, status pages), not as a frame around a whole reading or editor view and never inside each other.
-- `Card` component: `--surface-raised` with the edge `--edge-raised` (transparent in the default skin), `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. FPS puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
-- Messages in cards show their kind through icon and text colour (FPS, MMO and RTS also through the border), without a tinted surface (as in dialogs).
+- `Card` component: `--surface-raised` with the edge `--edge-raised` (transparent in the default skin), `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. CS 1.6 puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
+- Messages in cards show their kind through icon and text colour (CS 1.6, MMO and RTS also through the border), without a tinted surface (as in dialogs).
 
 ### Dialogs
 
@@ -400,7 +400,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 ### Loading placeholders
 
 - Skeleton rows in the shape and size of the later content, surface `--surface-raised`, `--radius-sm`, without text.
-- They pulse with an animation based on `--duration-normal`, only without `prefers-reduced-motion`. In the FPS skin they stand still.
+- They pulse with an animation based on `--duration-normal`, only without `prefers-reduced-motion`. In the CS 1.6 skin they stand still.
 - The area carries `aria-busy="true"`, and a visually hidden “Loading …” informs screen readers.
 
 ### Tournament bracket

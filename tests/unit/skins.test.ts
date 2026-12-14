@@ -144,7 +144,7 @@ nonTextPairs['--focus'] = [...surfaces, '--surface-strong'];
 nonTextPairs['--line-input'] = ['--surface-content', '--surface-raised', '--surface-sunken', '--surface-overlay'];
 
 test('Every skin keeps text and focus colours readable on the surfaces they appear on.', () => {
-  // The FPS skin keeps its original look; its border colours are four values and not checked here.
+  // The CS 1.6 skin keeps its original look; its border colours are four values and not checked here.
   for (const skin of skins) {
     const tokens = tokensOf(skin.id);
     const checks: [Record<string, string[]>, number][] = [[textPairs, 4.5], [nonTextPairs, 3]];

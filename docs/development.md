@@ -37,7 +37,7 @@ The harness runs locally after installation. It checks the code with ESLint and 
 
 `npm run check:deadcode` ([check](../scripts/check-deadcode.mjs), configuration in [`knip.json`](../knip.json), part of `check:harness`) reports unused files, exports, types and dependencies with knip, and itself unused CSS classes, design tokens, text keys and scripts. A name counts as used if it occurs anywhere in the code, also as a fixed part of a composed class (`button-${variant}`). Text keys count as used with `.key` or as a string. `--breakpoint-*` tokens are exempt (they are in media queries for documentation). New entry points (scripts, test runners) go under `entry` in `knip.json`, tools that are only loaded through `node --import` (`tsx`) under `ignoreDependencies`.
 
-The pixel font `public/fonts/ArialPixel-Leetnet.ttf` of the skin “FPS” is built from the original font with `python3 scripts/build-cs16-font.py` (needs `fontTools`). The file in the repository is only regenerated after a change to the script.
+The pixel font `public/fonts/ArialPixel-Leetnet.ttf` of the skin “CS 1.6” is built from the original font with `python3 scripts/build-cs16-font.py` (needs `fontTools`). The file in the repository is only regenerated after a change to the script.
 
 | Stage | Command | What it checks |
 | --- | --- | --- |

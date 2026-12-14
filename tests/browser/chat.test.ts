@@ -81,7 +81,7 @@ test('The chat is reachable through the navigation and opens "General", in both 
   await page.waitForURL(`${origin}/chat`);
   await list.waitFor();
 
-  // The same layout in the FPS skin.
+  // The same layout in the CS 1.6 skin.
   const pixel = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(pixel, origin, 'Pixel', 'Passwort-Chat-1');
   await Promise.all([

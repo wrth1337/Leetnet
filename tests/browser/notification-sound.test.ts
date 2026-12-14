@@ -113,7 +113,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   assert.deepEqual(await tones(second), []);
   for (const page of [first, second]) await setVisibility(page, 'visible');
 
-  // FPS beeps differently.
+  // CS 1.6 beeps differently.
   await pause(first);
   await first.keyboard.press('Tab');
   await first.evaluate(() => { document.documentElement.dataset.skin = 'cs16'; });

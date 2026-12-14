@@ -88,7 +88,7 @@ test('The file storage is reachable through the navigation and shows its empty f
   const narrow = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   assert.ok(narrow[0]! <= narrow[1]!, `File storage scrolls horizontally at 390 px (${narrow[0]} > ${narrow[1]})`);
 
-  // The same layout in the FPS skin.
+  // The same layout in the CS 1.6 skin.
   const pixel = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await signIn(pixel, origin, 'Pixel', 'Passwort-Dateien-1');
   await openFiles(pixel, origin);

@@ -1,6 +1,6 @@
 /*
  * Notifications: the bell next to the LAN name and
- * its panel, which lies over sidebar and content. Tokens only; FPS follows from them.
+ * its panel, which lies over sidebar and content. Tokens only; CS 1.6 follows from them.
  */
 .notification-bell-button {
   position: relative;
@@ -76,7 +76,7 @@
   font-family: var(--font-heading);
   color: var(--heading-color);
   text-shadow: var(--heading-shadow);
-  font-size: var(--font-size-dialog-title); /* the pixel font of FPS needs two steps more, like dialogs */
+  font-size: var(--font-size-dialog-title); /* the pixel font of CS 1.6 needs two steps more, like dialogs */
   font-weight: var(--weight-heading);
   line-height: var(--leading-tight);
 }
