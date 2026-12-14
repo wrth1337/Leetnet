@@ -117,7 +117,7 @@ Alle Actions sind auf einen Commit-SHA festgelegt, die Version steht als Komment
 
 `bash scripts/test-backup-restore.sh` führt diese Sicherung und Wiederherstellung mit Testkonten und Gruppen in einem eigenen Compose-Projekt aus. Der Test prüft auch Fremdschlüssel, den LAN-Namen, Flyway und die Anmeldung nach dem Wiederanlauf und entfernt anschließend seine Testdaten.
 
-Die [Abnahme der Dateiablage](../tests/system/files-acceptance.test.ts) läuft im selben Offline-Stack: Bild und ein 320-MB-Archiv hochladen, den Upload durch einen Neustart mitten im Abschnitt unterbrechen und fortsetzen, Abbruch und Rechteentzug prüfen. Sie sichert Datenbank und Speicherverzeichnis mit den Befehlen aus [Sicherung und Wiederherstellung](operations.md#sicherung-und-wiederherstellung), löscht beide Volumes, stellt sie wieder her und vergleicht die Prüfsummen der heruntergeladenen Dateien.
+Die [Abnahme der Dateiablage](../tests/system/files-acceptance.test.ts) läuft im selben Offline-Stack: Bild und ein 320-MB-Archiv hochladen, den Upload durch einen Neustart mitten im Abschnitt unterbrechen und fortsetzen, Abbruch und Rechteentzug prüfen. Sie sichert Datenbank und Speicherverzeichnis mit den Befehlen aus [Sicherung und Wiederherstellung](operations.md#backup-and-restore), löscht beide Volumes, stellt sie wieder her und vergleicht die Prüfsummen der heruntergeladenen Dateien.
 
 ```sh
 npm run test:system -- tests/system/files-acceptance.test.ts

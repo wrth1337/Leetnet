@@ -136,7 +136,7 @@ read -rs LEETNET_ADMIN_PASSWORD && export LEETNET_ADMIN_PASSWORD
 ./leetnet install --yes --no-link
 ```
 
-After the installation, the settings in `.env` count, and these variables no longer override them. You can change further settings there, such as upload limits (see [operations.md](operations.md#konfiguration), in German), then apply them with `leetnet start`.
+After the installation, the settings in `.env` count, and these variables no longer override them. You can change further settings there, such as upload limits (see [operations.md](operations.md#configuration)), then apply them with `leetnet start`.
 
 ## Troubleshooting
 

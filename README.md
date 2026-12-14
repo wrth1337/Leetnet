@@ -94,7 +94,7 @@ The installer asks for the admin password, the name of your party, the port and 
 - **Server:** Linux on amd64 (x86_64) with Docker Engine and Compose 2 or newer. Raspberry Pi, Windows and macOS are not supported.
 - **Hardware (provisional guide until the first real LAN test):** two CPU cores, 2 GB of RAM and 2 GB of free disk space for Docker, plus room for uploads and backups. In load tests with 60 simulated guests the Leetnet process stayed under 600 MB of memory (the database comes on top).
 - **Ports:** guests reach Leetnet on one TCP port, `3000` by default (chosen during installation). Open it in the server's firewall. Nothing else needs to be reachable.
-- **HTTPS:** Leetnet itself speaks plain HTTP, which is fine inside a LAN. If you want HTTPS, put a reverse proxy with a certificate in front of it. The proxy must pass WebSockets through (see [proxy notes](docs/operations.md#vorgeschalteter-proxy)).
+- **HTTPS:** Leetnet itself speaks plain HTTP, which is fine inside a LAN. If you want HTTPS, put a reverse proxy with a certificate in front of it. The proxy must pass WebSockets through (see [proxy notes](docs/operations.md#reverse-proxy)).
 - **Guests:** a current browser on a PC, laptop or phone. They need no installation and no internet.
 
 ## Update, backup and restore

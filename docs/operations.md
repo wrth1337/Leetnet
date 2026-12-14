@@ -1,165 +1,165 @@
-# Betrieb
+# Operations
 
-Betrieb aus dem Quellcode, Konfiguration, Speicher (auch NAS), Proxy, Update, Sicherung und Wiederherstellung. Ausrichter, die aus einem Release installieren, lesen die [Installationsanleitung](installation.md). Sie deckt Installation, [Update](installation.md#update), [Sicherung](installation.md#back-up) und [Wiederherstellung](installation.md#restore) ab.
+Running from source, configuration, storage (including NAS), proxy, update, backup and restore. Organisers who install from a release read the [installation guide](installation.md). It covers installation, [update](installation.md#update), [backup](installation.md#back-up) and [restore](installation.md#restore).
 
-- [Compose im LAN](#compose-im-lan)
-- [Produktionsbuild starten](#produktionsbuild-starten)
-- [PostgreSQL und Migrationen](#postgresql-und-migrationen)
-- [Speicherverzeichnis der Dateiablage](#speicherverzeichnis-der-dateiablage)
-- [Vorgeschalteter Proxy](#vorgeschalteter-proxy)
-- [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
+- [Compose in the LAN](#compose-in-the-lan)
+- [Start the production build](#start-the-production-build)
+- [PostgreSQL and migrations](#postgresql-and-migrations)
+- [File storage directory](#file-storage-directory)
+- [Reverse proxy](#reverse-proxy)
+- [Backup and restore](#backup-and-restore)
 
-## Compose im LAN
+## Compose in the LAN
 
-Ausrichter installieren Leetnet aus einem Release mit dem Befehl `leetnet` ([Anleitung](installation.md)). Aus dem Quellcode baut man den Stack mit `compose.yaml` und dem Zusatz `compose.build.yaml`:
+Organisers install Leetnet from a release with the `leetnet` command ([guide](installation.md)). From source, the stack is built with `compose.yaml` and the addition `compose.build.yaml`:
 
 ```sh
-export LEETNET_DB_PASSWORD='<eigenes Datenbankpasswort>'
-export LEETNET_ADMIN_PASSWORD='<eigenes Admin-Startpasswort>'
+export LEETNET_DB_PASSWORD='<your database password>'
+export LEETNET_ADMIN_PASSWORD='<your initial admin password>'
 docker compose -f compose.yaml -f compose.build.yaml pull db flyway
 docker compose -f compose.yaml -f compose.build.yaml build web
 docker compose -f compose.yaml -f compose.build.yaml up --pull never -d
 ```
 
-`compose.yaml` ist der Stack einer Installation: `db`, die Migrationen (`flyway`), die Erstinitialisierung (`initialize`) und `web`. Die letzten beiden verwenden dasselbe Web-Image (`node build/initialize.mjs` bzw. `node build/server.mjs`). `compose.build.yaml` baut das Web-Image aus dem Quellcode und bindet `db/migrations/` in das offizielle Flyway-Image ein. Compose wartet auf PostgreSQL, die Migrationen und die Erstinitialisierung, bevor die Webapp startet. Scheitert ein Schritt, bleibt die Webapp gestoppt, und `docker compose logs flyway initialize` zeigt die Ursache. `db` und `web` starten nach einem Neustart des Rechners wieder (`restart: unless-stopped`).
+`compose.yaml` is the stack of an installation: `db`, the migrations (`flyway`), the first-time setup (`initialize`) and `web`. The last two use the same web image (`node build/initialize.mjs` and `node build/server.mjs`). `compose.build.yaml` builds the web image from source and mounts `db/migrations/` into the official Flyway image. Compose waits for PostgreSQL, the migrations and the first-time setup before the web app starts. If a step fails, the web app stays stopped, and `docker compose logs flyway initialize` shows the cause. `db` and `web` start again after the computer restarts (`restart: unless-stopped`).
 
-Die Webapp ist unter `http://<Server-LAN-IP>:3000` erreichbar. `LEETNET_WEB_PORT` ändert den Hostport, `LEETNET_WEB_BIND_ADDRESS` kann die Bindung auf eine bestimmte Hostadresse einschränken. Der Datenbankport ist im regulären Compose-Start nicht veröffentlicht. Das PostgreSQL-Volume und das Dateivolume `files_data` bleiben bei `docker compose down` erhalten. Wo die Dateien liegen, beschreibt [Speicherverzeichnis der Dateiablage](#speicherverzeichnis-der-dateiablage).
+The web app is reachable at `http://<server LAN IP>:3000`. `LEETNET_WEB_PORT` changes the host port, `LEETNET_WEB_BIND_ADDRESS` can restrict the binding to one host address. The regular Compose start does not publish the database port. The PostgreSQL volume and the file volume `files_data` are kept by `docker compose down`. Where the files are stored is described under [File storage directory](#file-storage-directory).
 
-Die `compose.yaml` verzichtet auf `:?` innerhalb eines Rückfalls wie `${NEU:-${ALT:?}}`: Compose 2.26 (Debian 13) meldet den Wert dann als fehlend, obwohl `NEU` gesetzt ist.
+`compose.yaml` avoids `:?` inside a fallback such as `${NEW:-${OLD:?}}`: Compose 2.26 (Debian 13) then reports the value as missing although `NEW` is set.
 
-## Produktionsbuild starten
+## Start the production build
 
-Richte die Datenbank mit deinem eigenen Admin-Startpasswort ein ([PostgreSQL und Migrationen](#postgresql-und-migrationen)) und starte dann den Build. `LEETNET_FILES_DIR` nennt ein vorhandenes, beschreibbares Verzeichnis für die Dateiablage ([Speicherverzeichnis](#speicherverzeichnis-der-dateiablage)).
+Set up the database with your own initial admin password ([PostgreSQL and migrations](#postgresql-and-migrations)) and then start the build. `LEETNET_FILES_DIR` names an existing, writable directory for file storage ([storage directory](#file-storage-directory)).
 
 ```sh
 npm run build
-LEETNET_FILES_DIR=/pfad/zum/dateispeicher npm run start
+LEETNET_FILES_DIR=/path/to/file/storage npm run start
 ```
 
-Die Startseite ist unter `http://localhost:3000` erreichbar.
-`npm run build` erzeugt den Next.js-Build unter `.next/` und den gebündelten Servereinstieg `build/server.mjs`. `npm run start` startet diesen Server. Er braucht daneben `node_modules/`, `public/` und `next.config.mjs`, so liegt er auch im Docker-Image. Mit `PORT` oder `npm run start -- --port 3001` lässt sich der Port ändern, `--hostname 127.0.0.1` beschränkt den lokalen Server auf Loopback.
+The home page is reachable at `http://localhost:3000`.
+`npm run build` creates the Next.js build under `.next/` and the bundled server entry `build/server.mjs`. `npm run start` starts this server. It needs `node_modules/`, `public/` and `next.config.mjs` next to it, which is also how it sits in the Docker image. `PORT` or `npm run start -- --port 3001` changes the port, `--hostname 127.0.0.1` restricts the local server to loopback.
 
-## PostgreSQL und Migrationen
+## PostgreSQL and migrations
 
-Docker und das Compose-Plugin müssen installiert sein. Vor dem ersten Start ein Datenbankpasswort und ein eigenes Admin-Startpasswort setzen, zum Beispiel in der Shell oder in einer nicht eingecheckten `.env`-Datei. Der erste Admin erhält den Nickname `Admin` und gehört zu den Standardgruppen `Teilnehmer` und `Admin`. Sein Passwort wird ausschließlich als gesalzener scrypt-Hash gespeichert. Bei späteren Starts wird das Startpasswort nicht erneut angewandt. Ein inzwischen geändertes Passwort bleibt erhalten. `LEETNET_DB_NAME` und `LEETNET_DB_USER` sind optional und lauten standardmäßig `lantern` (der frühere Name der Anwendung, so laufen bestehende Volumes weiter). Das PostgreSQL-Image übernimmt diese Werte beim erstmaligen Anlegen des Volumes. Spätere Änderungen an den Umgebungsvariablen ändern keine bestehenden Zugangsdaten.
+Docker and the Compose plugin must be installed. Before the first start, set a database password and your own initial admin password, for example in the shell or in an `.env` file that is not committed. The first admin gets the nickname `Admin` and belongs to the default groups “Participants” and “Admin”. The password is stored only as a salted scrypt hash. Later starts do not apply the initial password again. A password that has been changed in the meantime is kept. `LEETNET_DB_NAME` and `LEETNET_DB_USER` are optional and default to `lantern` (the former name of the application, so existing volumes keep working). The PostgreSQL image takes these values when it first creates the volume. Later changes to the environment variables do not change existing credentials.
 
 ```sh
-export LEETNET_DB_PASSWORD='<eigenes Datenbankpasswort>'
-export LEETNET_ADMIN_PASSWORD='<eigenes Admin-Startpasswort>'
+export LEETNET_DB_PASSWORD='<your database password>'
+export LEETNET_ADMIN_PASSWORD='<your initial admin password>'
 docker compose -f compose.yaml -f compose.build.yaml build web
 docker compose -f compose.yaml -f compose.build.yaml run --rm initialize
 docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 ```
 
-Für einen Next.js-Server auf demselben Rechner verwende beim Einrichten zusätzlich `compose.local.yaml`. PostgreSQL ist damit auf `127.0.0.1` erreichbar. Der Standardport ist `5432`. Wähle mit `LEETNET_DB_PORT` bei Bedarf einen freien Port und verwende denselben Wert bei Compose und beim Start von Next.js. Next.js liest dieselben Werte für Datenbankname, Benutzer und Passwort wie die Initialisierung. Mit `LEETNET_DB_HOST` lässt sich der Standardhost `127.0.0.1` überschreiben.
+For a Next.js server on the same computer, also use `compose.local.yaml` during setup. PostgreSQL is then reachable on `127.0.0.1`. The default port is `5432`. If needed, pick a free port with `LEETNET_DB_PORT` and use the same value for Compose and when starting Next.js. Next.js reads the same values for database name, user and password as the first-time setup. `LEETNET_DB_HOST` overrides the default host `127.0.0.1`.
 
 ```sh
 export LEETNET_DB_PORT=55432
 docker compose -f compose.yaml -f compose.build.yaml -f compose.local.yaml run --rm initialize
 ```
 
-`up -d` startet die Initialisierung ebenfalls nach erfolgreicher Migration. Sie läuft im Web-Image (`leetnet-web:dev`), ihr Code ist [`cli.ts`](../src/server/installation/cli.ts), den `scripts/dev.sh` auch direkt mit Node ausführt. Beim ersten Einrichten übernimmt sie außerdem den LAN-Namen aus `LEETNET_PARTY_NAME` (1 bis 120 Zeichen), sonst gilt die Vorgabe der Datenbank.
+`up -d` also starts the first-time setup after a successful migration. It runs in the web image (`leetnet-web:dev`), and its code is [`cli.ts`](../src/server/installation/cli.ts), which `scripts/dev.sh` also runs directly with Node. On the first setup it also takes over the LAN name from `LEETNET_PARTY_NAME` (1 to 120 characters), otherwise the database default applies.
 
-Für Migration und Prüfung des aktuellen Schemas:
+To migrate and check the current schema:
 
 ```sh
 docker compose -f compose.yaml -f compose.build.yaml run --rm flyway migrate
 docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 ```
 
-| Konfiguration | Bedeutung |
+| Setting | Meaning |
 | --- | --- |
-| `LEETNET_DB_PASSWORD` | Erforderliches PostgreSQL-Passwort. Bei bestehendem Volume muss es zum gespeicherten Passwort passen. |
-| `LEETNET_ADMIN_PASSWORD`, `LEETNET_PARTY_NAME` | Startpasswort und LAN-Name für die erste Einrichtung. Spätere Änderungen bleiben erhalten. |
-| `LEETNET_DB_NAME`, `LEETNET_DB_USER` | Datenbank und Benutzer, jeweils `lantern`, wenn nicht gesetzt. |
-| `LEETNET_WEB_PORT`, `LEETNET_WEB_BIND_ADDRESS` | Hostport `3000` und Bindung `0.0.0.0`, wenn nicht gesetzt. |
-| `LEETNET_WEB_IMAGE`, `LEETNET_MIGRATE_IMAGE` | Image-Namen, aus dem Quellcode `leetnet-web:dev`, das Flyway-Image ersetzt `compose.build.yaml`. Releases nennen ihre Images fest. |
-| `LEETNET_MIGRATIONS_DIR` | Verzeichnis der Flyway-SQL-Dateien, standardmäßig `db/migrations/`. |
-| `LEETNET_DB_HOST`, `LEETNET_DB_PORT` | Für den lokalen Next.js-Prozess Datenbankhost und -port, standardmäßig `127.0.0.1:5432`. In Compose verwendet die Webapp `db:5432`. |
-| `PORT` | Port des lokalen `npm run start`, standardmäßig `3000`. |
+| `LEETNET_DB_PASSWORD` | Required PostgreSQL password. With an existing volume it must match the stored password. |
+| `LEETNET_ADMIN_PASSWORD`, `LEETNET_PARTY_NAME` | Initial password and LAN name for the first setup. Later changes are kept. |
+| `LEETNET_DB_NAME`, `LEETNET_DB_USER` | Database and user, each `lantern` if not set. |
+| `LEETNET_WEB_PORT`, `LEETNET_WEB_BIND_ADDRESS` | Host port `3000` and binding `0.0.0.0` if not set. |
+| `LEETNET_WEB_IMAGE`, `LEETNET_MIGRATE_IMAGE` | Image names. From source `leetnet-web:dev`, and `compose.build.yaml` replaces the Flyway image. Releases pin their images. |
+| `LEETNET_MIGRATIONS_DIR` | Directory of the Flyway SQL files, `db/migrations/` by default. |
+| `LEETNET_DB_HOST`, `LEETNET_DB_PORT` | Database host and port for the local Next.js process, `127.0.0.1:5432` by default. In Compose the web app uses `db:5432`. |
+| `PORT` | Port of the local `npm run start`, `3000` by default. |
 
-## Speicherverzeichnis der Dateiablage
+## File storage directory
 
-`LEETNET_FILES_DIR` nennt das Verzeichnis der Dateiablage. Inhalte liegen unter `content/<Speicherkennung>`, unvollständige Uploads unter `partial/<Speicherkennung>` ([Speicher](../src/server/files/storage.ts)). Die Speicherkennung ist eine zufällige UUID. Anzeigenamen kommen in keinem Pfad vor. Beide Unterverzeichnisse müssen auf demselben Dateisystem liegen, damit ein Upload mit einem atomaren Umbenennen abgeschlossen wird. Beim Start legt der Server sie an, schreibt eine Probedatei und benennt sie um. Fehlt das Verzeichnis, ist es nicht beschreibbar oder scheitert das Umbenennen, startet er nicht und meldet `File storage is not usable (LEETNET_FILES_DIR): …`. Das Verzeichnis selbst legt er nicht an, damit ein fehlender Mount nicht unbemerkt die Platte darunter füllt.
+`LEETNET_FILES_DIR` names the directory of file storage. Contents are stored under `content/<storage ID>`, incomplete uploads under `partial/<storage ID>` ([storage](../src/server/files/storage.ts)). The storage ID is a random UUID. Display names appear in no path. Both subdirectories must be on the same file system, so that an upload is completed with an atomic rename. At startup the server creates them, writes a probe file and renames it. If the directory is missing, is not writable or the rename fails, the server does not start and reports `File storage is not usable (LEETNET_FILES_DIR): …`. It does not create the directory itself, so that a missing mount does not silently fill the disk underneath.
 
-Compose bindet das Volume `files_data` unter `/var/lib/leetnet/files` ein. Für ein NAS oder eine eigene Platte setzt `LEETNET_FILES_SOURCE` stattdessen einen Pfad auf dem Server (Bind-Mount):
+Compose mounts the volume `files_data` at `/var/lib/leetnet/files`. For a NAS or a separate disk, `LEETNET_FILES_SOURCE` sets a path on the server instead (bind mount):
 
 ```sh
 export LEETNET_FILES_SOURCE=/mnt/nas/leetnet-files
 ```
 
-Das Web-Image läuft als Benutzer `node` (UID und GID 1000). Der Pfad muss ihm gehören bzw. für ihn beschreibbar sein:
+The web image runs as the user `node` (UID and GID 1000). The path must belong to it or be writable for it:
 
 ```sh
 sudo chown -R 1000:1000 /mnt/nas/leetnet-files
 ```
 
-Bei Netzfreigaben bestimmt der Mount die Rechte: NFS etwa mit `all_squash,anonuid=1000,anongid=1000` im Export, CIFS/SMB mit den Mountoptionen `uid=1000,gid=1000`. Die Freigabe muss eingehängt sein, bevor Compose startet.
+On network shares the mount decides the permissions: NFS for example with `all_squash,anonuid=1000,anongid=1000` in the export, CIFS/SMB with the mount options `uid=1000,gid=1000`. The share must be mounted before Compose starts.
 
-### Konfiguration
+### Configuration
 
-Betriebsvariablen heißen `LEETNET_*`. Installationen von vor der Umbenennung dürfen weiter `LANTERN_*` setzen: Die Webapp, die Initialisierung ([`environment.ts`](../src/server/environment.ts)) und `compose.yaml` lesen die alte Variable, solange die neue nicht gesetzt oder leer ist. Für Test- und Entwicklungsvariablen gilt das nicht. Der Compose-Projektname ist fest `leetnet` (in `compose.yaml`), unabhängig vom Verzeichnisnamen. Ein Stack, der vorher unter einem anderen Projektnamen lief, behält seine Volumes nur mit `docker compose -p <alter Name>`.
+Operating variables are named `LEETNET_*`. Installations from before the rename may keep setting `LANTERN_*`: the web app, the first-time setup ([`environment.ts`](../src/server/environment.ts)) and `compose.yaml` read the old variable as long as the new one is not set or empty. This does not apply to test and development variables. The Compose project name is fixed to `leetnet` (in `compose.yaml`), independent of the directory name. A stack that previously ran under another project name keeps its volumes only with `docker compose -p <old name>`.
 
-| Konfiguration | Bedeutung |
+| Setting | Meaning |
 | --- | --- |
-| `LEETNET_WEB_MEMORY_LIMIT` | Nur Compose: Speicherlimit des Dienstes `web`, standardmäßig `1g`. Unter Last liegt der Prozess laut Leistungsbudget unter 600 MB ([performance.md](performance.md)). Bei Überschreitung beendet Docker ihn, und `restart: unless-stopped` startet ihn neu. |
-| `LEETNET_FILES_DIR` | Speicherverzeichnis, erforderlich. In Compose fest `/var/lib/leetnet/files`. |
-| `LEETNET_FILES_SOURCE` | Nur Compose: Volume-Name oder Pfad für das Speicherverzeichnis, standardmäßig `files_data`. |
-| `LEETNET_FILES_RESERVE_MB` | Speicher, den Uploads frei lassen müssen, in MiB, standardmäßig `1024`. |
-| `LEETNET_UPLOAD_CHUNK_MB` | Größte Abschnittsgröße eines Uploads in MiB (1 bis 256), standardmäßig `16`. |
-| `LEETNET_UPLOAD_EXPIRY_HOURS` | Frist in Stunden (1 bis 8760), nach der ein Upload ohne neuen Abschnitt verworfen und sein Teilspeicher frei wird, standardmäßig `24`. |
-| `LEETNET_UPLOAD_UNSTARTED_MINUTES` | Frist in Minuten (1 bis 525600) für Uploads, von denen noch kein Abschnitt ankam, standardmäßig `30`. |
-| `LEETNET_UPLOAD_MAX_OPEN` | Höchste Zahl offener Uploads je Konto (1 bis 100), standardmäßig `3`. |
-| `LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT` | Anteil des freien Speichers in Prozent (1 bis 100), den die offenen Uploads eines Kontos zusammen reservieren dürfen, sobald es mehr als einen hat, standardmäßig `25`. Ein einzelner Upload darf den ganzen verfügbaren Speicher nutzen. |
-| `LEETNET_DOWNLOAD_STALL_SECONDS` | Frist in Sekunden (1 bis 3600), nach der ein großer Download ohne Fortschritt beendet wird und sein Platz frei wird, standardmäßig `60`. |
-| `LEETNET_PREVIEW_MAX_MB` | Größte Bilddatei (PNG, JPEG, GIF, WebP) mit Vorschau im Katalog, in MiB (0 bis 1024). `0` zeigt keine Vorschau, standardmäßig `10`. |
-| `LEETNET_DEV_FILES_DIR` | Speicherverzeichnis von `npm run dev`, standardmäßig `.leetnet-dev/files`. |
+| `LEETNET_WEB_MEMORY_LIMIT` | Compose only: memory limit of the `web` service, `1g` by default. Under load the process stays below 600 MB according to the performance budget ([performance.md](performance.md)). If it exceeds the limit, Docker ends it, and `restart: unless-stopped` starts it again. |
+| `LEETNET_FILES_DIR` | Storage directory, required. Fixed to `/var/lib/leetnet/files` in Compose. |
+| `LEETNET_FILES_SOURCE` | Compose only: volume name or path for the storage directory, `files_data` by default. |
+| `LEETNET_FILES_RESERVE_MB` | Space that uploads must leave free, in MiB, `1024` by default. |
+| `LEETNET_UPLOAD_CHUNK_MB` | Largest chunk size of an upload in MiB (1 to 256), `16` by default. |
+| `LEETNET_UPLOAD_EXPIRY_HOURS` | Time in hours (1 to 8760) after which an upload without a new chunk is discarded and its partial storage freed, `24` by default. |
+| `LEETNET_UPLOAD_UNSTARTED_MINUTES` | Time in minutes (1 to 525600) for uploads of which no chunk has arrived yet, `30` by default. |
+| `LEETNET_UPLOAD_MAX_OPEN` | Highest number of open uploads per account (1 to 100), `3` by default. |
+| `LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT` | Share of the free space in percent (1 to 100) that the open uploads of one account may reserve together once it has more than one, `25` by default. A single upload may use all available space. |
+| `LEETNET_DOWNLOAD_STALL_SECONDS` | Time in seconds (1 to 3600) after which a large download without progress is ended and its slot freed, `60` by default. |
+| `LEETNET_PREVIEW_MAX_MB` | Largest image file (PNG, JPEG, GIF, WebP) with a preview in the catalogue, in MiB (0 to 1024). `0` shows no preview, `10` by default. |
+| `LEETNET_DEV_FILES_DIR` | Storage directory of `npm run dev`, `.leetnet-dev/files` by default. |
 
-## Vorgeschalteter Proxy
+## Reverse proxy
 
-Ein vorgeschalteter Proxy muss WebSockets und den `Host`-Header durchreichen und bei TLS `X-Forwarded-Proto` setzen. Für die Anmeldesperre zählt die Adresse der TCP-Verbindung ([Missbrauchsschutz](architecture.md#missbrauchsschutz-und-sicherheitsheader)).
+A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` header and set `X-Forwarded-Proto` with TLS. The sign-in lock counts the address of the TCP connection ([abuse protection](architecture.md#missbrauchsschutz-und-sicherheitsheader)).
 
-Leetnet begrenzt die Größe von Anfragen selbst ([Missbrauchsschutz](architecture.md#missbrauchsschutz-und-sicherheitsheader)). Ein vorgeschalteter Proxy braucht nur eine Grenze für Anfragen oberhalb der Abschnittsgröße (bei nginx etwa `client_max_body_size 20m`), keine lange Zeitgrenze. Antworten sollte er nicht zwischenspeichern.
+Leetnet limits the size of requests itself ([abuse protection](architecture.md#missbrauchsschutz-und-sicherheitsheader)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
 
-## Sicherung und Wiederherstellung
+## Backup and restore
 
-Eine Installation aus einem Release sichert, stellt wieder her und aktualisiert sich mit `leetnet backup`, `restore` und `update` ([Anleitung](installation.md#back-up)). Die folgenden Schritte von Hand gelten für einen aus dem Quellcode gestarteten Stack (`-f compose.yaml -f compose.build.yaml` an jeden Befehl anhängen). Vor einem Update die Webapp stoppen, damit nach dem Sicherungszeitpunkt keine weiteren Änderungen eingehen. PostgreSQL bleibt dabei für `pg_dump` erreichbar. Das Archiv enthält unter anderem Passwort-Hashes und Sitzungen und gehört an einen geschützten Ort. Es sichert eine Datenbank, keine Dateien, Compose-Konfiguration, Images oder globalen PostgreSQL-Rollen. Die Dateien sichert der Befehl unter [Dateien sichern](#dateien-sichern), das übrige muss separat bereitstehen. Die folgenden Befehle gelten für die oben eingerichtete Compose-Installation:
+An installation from a release backs up, restores and updates itself with `leetnet backup`, `restore` and `update` ([guide](installation.md#back-up)). The following manual steps apply to a stack started from source (append `-f compose.yaml -f compose.build.yaml` to every command). Before an update, stop the web app so that no further changes arrive after the time of the backup. PostgreSQL stays reachable for `pg_dump`. The archive contains, among other things, password hashes and sessions and belongs in a protected place. It backs up one database, but no files, Compose configuration, images or global PostgreSQL roles. The command under [Back up files](#back-up-files) backs up the files, everything else has to be available separately. The following commands apply to the Compose installation set up above:
 
 ```sh
 docker compose stop web
 umask 077
-backup_datei="leetnet-$(date +%Y%m%d-%H%M%S).dump"
-( set -o noclobber; docker compose exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' > "$backup_datei" ) && test -s "$backup_datei"
+backup_file="leetnet-$(date +%Y%m%d-%H%M%S).dump"
+( set -o noclobber; docker compose exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-acl' > "$backup_file" ) && test -s "$backup_file"
 ```
 
-Nur nach erfolgreicher Sicherung fortfahren. Zum Prüfen oder Wiederherstellen zunächst eine **neue, leere** Datenbank anlegen, denn `createdb` bricht ab, wenn der Name schon existiert. Die laufende Datenbank wird dadurch nicht überschrieben. Für die Validierung müssen die zur Sicherung passenden Migrationsdateien vorhanden sein.
+Continue only after a successful backup. To check or restore, first create a **new, empty** database, because `createdb` aborts if the name already exists. The running database is not overwritten by this. Validation needs the migration files that match the backup.
 
 ```sh
 docker compose exec -T db sh -c 'exec createdb -U "$POSTGRES_USER" leetnet_restore_test'
-docker compose exec -T db sh -c 'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d leetnet_restore_test' < "$backup_datei"
+docker compose exec -T db sh -c 'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d leetnet_restore_test' < "$backup_file"
 docker compose run --no-deps --rm -e 'FLYWAY_URL=jdbc:postgresql://db:5432/leetnet_restore_test' flyway validate
 docker compose exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d leetnet_restore_test -c "SELECT a.nickname, g.name FROM accounts a JOIN group_memberships m ON m.account_id = a.id JOIN groups g ON g.id = m.group_id ORDER BY a.nickname, g.name"'
 ```
 
-Ist die Wiederherstellung geprüft und soll diese Datenbank verwendet werden, denselben Namen in der Compose-Konfiguration setzen und die Installation erneut starten. Das ursprüngliche Datenbankvolume und die ursprüngliche Datenbank bleiben dabei erhalten.
+Once the restore has been checked and this database is to be used, set the same name in the Compose configuration and start the installation again. The original database volume and the original database are kept.
 
 ```sh
 export LEETNET_DB_NAME=leetnet_restore_test
 docker compose up --pull never --no-build -d
 ```
 
-### Dateien sichern
+### Back up files
 
-Bei gestoppter Webapp **zuerst die Datenbank, dann das Speicherverzeichnis** sichern. So hat jede Datei der gesicherten Datenbank auch ihren Inhalt in der Dateisicherung.
+With the web app stopped, back up **the database first, then the storage directory**. That way every file of the backed-up database also has its content in the file backup.
 
 ```sh
 docker compose run --no-deps --rm -T --entrypoint tar web -C /var/lib/leetnet/files -cf - . > "leetnet-files-$(date +%Y%m%d-%H%M%S).tar"
 ```
 
-Zum Wiederherstellen das Archiv in ein leeres Speicherverzeichnis bzw. Volume zurückspielen, bevor die Webapp startet:
+To restore, unpack the archive into an empty storage directory or volume before the web app starts:
 
 ```sh
-docker compose run --no-deps --rm -T --entrypoint tar web -C /var/lib/leetnet/files -xf - < leetnet-files-<Zeitstempel>.tar
+docker compose run --no-deps --rm -T --entrypoint tar web -C /var/lib/leetnet/files -xf - < leetnet-files-<timestamp>.tar
 ```
 
-Bei einem Bind-Mount lässt sich das Verzeichnis auch mit den Mitteln des NAS sichern. Passen Datenbank und Dateien nicht zum selben Zeitpunkt, gilt: Teildateien ohne Upload-Sitzung und Inhalte ohne Datei-Eintrag erscheinen nicht im Katalog. Teildateien gibt der Server beim nächsten Start frei. Inhalte ohne Datei-Eintrag bleiben liegen und lassen sich nach einem Abgleich von Hand löschen. Ein Eintrag ohne Inhalt antwortet beim Download mit 404 (Meldung im Serverlog). Eine Upload-Sitzung, deren Teildatei fehlt oder kürzer ist als vermerkt, wird beim Fortsetzen verworfen.
+With a bind mount, the directory can also be backed up with the tools of the NAS. If database and files are not from the same point in time, this applies: partial files without an upload session and contents without a file entry do not appear in the catalogue. The server frees partial files at the next start. Contents without a file entry stay and can be deleted by hand after a comparison. An entry without content answers a download with 404 (message in the server log). An upload session whose partial file is missing or shorter than recorded is discarded when it is resumed.
