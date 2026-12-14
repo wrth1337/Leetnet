@@ -40,15 +40,21 @@ export const utcTimestamp = (column: string) => `to_char(${column} AT TIME ZONE 
 // Runs `work` in one transaction; an error rolls everything back.
 export async function inTransaction<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   const client = await getDatabasePool().connect();
+  // A connection whose ROLLBACK failed may still be inside a transaction, so the pool drops it.
+  let discardConnection = false;
   try {
     await client.query('BEGIN');
     const result = await work(client);
     await client.query('COMMIT');
     return result;
   } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      discardConnection = true;
+    }
     throw error;
   } finally {
-    client.release();
+    client.release(discardConnection);
   }
 }

@@ -116,27 +116,18 @@ export async function changePassword(
   if (check !== 'valid') return check === 'invalid' ? 'wrong-password' : check;
 
   const newHash = await hashPassword(newPassword);
-  const client = await getDatabasePool().connect();
-  try {
-    await client.query('BEGIN');
+  const changed = await inTransaction(async (client) => {
     // Matching the old hash makes a concurrent change lose instead of overwriting silently.
     const { rowCount } = await client.query(
       'UPDATE accounts SET password_hash = $2 WHERE id = $1 AND password_hash = $3',
       [accountId, newHash, account.password_hash],
     );
-    if (rowCount !== 1) {
-      await client.query('ROLLBACK');
-      return 'wrong-password';
-    }
+    if (rowCount !== 1) return false;
     // Other sessions may belong to someone who knew the old password; this one stays signed in.
     await client.query('DELETE FROM sessions WHERE account_id = $1 AND token_hash <> $2', [accountId, keepHash]);
-    await client.query('COMMIT');
-    endOtherSessions(accountId, keepHash);
-    return 'changed';
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+    return true;
+  });
+  if (!changed) return 'wrong-password';
+  endOtherSessions(accountId, keepHash);
+  return 'changed';
 }

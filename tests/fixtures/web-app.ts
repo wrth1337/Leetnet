@@ -95,7 +95,9 @@ async function ownContainerDatabase(t: TestContext, initialPassword: string) {
   return { installation, database: { ...installation.database, LEETNET_DB_HOST: '127.0.0.1', LEETNET_DB_PORT: port } };
 }
 
-async function startWebApp(t: TestContext, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string>) {
+async function startWebApp(
+  t: TestContext, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string | undefined>,
+) {
   const buildDir = fromRunner('LEETNET_TEST_BUILD_DIR');
   // Each server stores its files in a directory of its own, which outlives a restart.
   const filesDir = await mkdtemp(join(tmpdir(), 'leetnet-files-'));
@@ -172,7 +174,7 @@ async function startWebApp(t: TestContext, database: Database, dispose?: () => P
 }
 
 async function webApp<Setup extends { sql: Installation['sql'] }>(
-  t: TestContext, installation: Setup, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string>,
+  t: TestContext, installation: Setup, database: Database, dispose?: () => Promise<unknown>, env?: Record<string, string | undefined>,
 ) {
   const app = await startWebApp(t, database, dispose, env);
   const request = (path: string, init?: RequestInit) => fetch(new URL(path, app.origin), {
@@ -198,10 +200,10 @@ export function startInstalledWebApp(
   t: TestContext, initialPassword: string, options: { ownDatabase: true },
 ): ReturnType<typeof webApp<Installation>>;
 export function startInstalledWebApp(
-  t: TestContext, initialPassword: string, options?: { env: Record<string, string> },
+  t: TestContext, initialPassword: string, options?: { env: Record<string, string | undefined> },
 ): ReturnType<typeof webApp<{ sql: Installation['sql'] }>>;
 export async function startInstalledWebApp(
-  t: TestContext, initialPassword: string, options?: { ownDatabase?: true; env?: Record<string, string> },
+  t: TestContext, initialPassword: string, options?: { ownDatabase?: true; env?: Record<string, string | undefined> },
 ) {
   if (options?.ownDatabase) {
     const { installation, database } = await ownContainerDatabase(t, initialPassword);

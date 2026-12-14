@@ -41,7 +41,8 @@ await prepareFileStorage().catch((error: unknown) => {
   process.exit(1);
 });
 // Next.js attaches its own upgrade handler (hot reloading) to the same server.
-const app = next({ dev: process.env.NODE_ENV !== 'production', hostname, port, httpServer: server });
+// Only NODE_ENV=development starts the development mode. Without NODE_ENV the server runs in production mode.
+const app = next({ dev: process.env.NODE_ENV === 'development', hostname, port, httpServer: server });
 await app.prepare();
 const handle = app.getRequestHandler();
 const realtime = attachRealtime(server);

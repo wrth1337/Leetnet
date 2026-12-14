@@ -265,40 +265,29 @@ export async function movePage(account: Actor, pageId: string, direction: 'up' |
 Promise<'forbidden' | 'not-found' | 'not-sortable' | 'saved'> {
   if (!canManageAllPages(account)) return 'forbidden';
   if (!isEntityId(pageId)) return 'not-found';
-  const client = await getDatabasePool().connect();
-  try {
-    await client.query('BEGIN');
+  return inTransaction(async (client) => {
     // One move at a time, so two swaps never work from the same order.
     await client.query("SELECT pg_advisory_xact_lock(hashtext('leetnet.page-order'))");
     const { rows: [page] } = await client.query<{ parentId: string | null; position: string; inNavigation: boolean }>(
       `SELECT parent_id::text AS "parentId", position::text AS position, navigation_added_at IS NOT NULL AS "inNavigation"
        FROM pages WHERE id = $1 FOR UPDATE`, [pageId],
     );
-    let result: 'not-found' | 'not-sortable' | 'saved' = 'saved';
-    if (!page) result = 'not-found';
-    else if (page.parentId === null && !page.inNavigation) result = 'not-sortable';
-    else {
-      const up = direction === 'up';
-      const { rows: [neighbour] } = await client.query<{ id: string; position: string }>(
-        `SELECT id::text AS id, position::text AS position FROM pages
-         WHERE parent_id IS NOT DISTINCT FROM $1::bigint AND ($1::bigint IS NOT NULL OR navigation_added_at IS NOT NULL)
-           AND (position, id) ${up ? '<' : '>'} ($2::bigint, $3::bigint)
-         ORDER BY position ${up ? 'DESC' : 'ASC'}, id ${up ? 'DESC' : 'ASC'} LIMIT 1 FOR UPDATE`,
-        [page.parentId, page.position, pageId],
+    if (!page) return 'not-found';
+    if (page.parentId === null && !page.inNavigation) return 'not-sortable';
+    const up = direction === 'up';
+    const { rows: [neighbour] } = await client.query<{ id: string; position: string }>(
+      `SELECT id::text AS id, position::text AS position FROM pages
+       WHERE parent_id IS NOT DISTINCT FROM $1::bigint AND ($1::bigint IS NOT NULL OR navigation_added_at IS NOT NULL)
+         AND (position, id) ${up ? '<' : '>'} ($2::bigint, $3::bigint)
+       ORDER BY position ${up ? 'DESC' : 'ASC'}, id ${up ? 'DESC' : 'ASC'} LIMIT 1 FOR UPDATE`,
+      [page.parentId, page.position, pageId],
+    );
+    if (neighbour) {
+      await client.query(
+        'UPDATE pages SET position = CASE WHEN id = $1 THEN $4::bigint ELSE $3::bigint END WHERE id IN ($1, $2)',
+        [pageId, neighbour.id, page.position, neighbour.position],
       );
-      if (neighbour) {
-        await client.query(
-          'UPDATE pages SET position = CASE WHEN id = $1 THEN $4::bigint ELSE $3::bigint END WHERE id IN ($1, $2)',
-          [pageId, neighbour.id, page.position, neighbour.position],
-        );
-      }
     }
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+    return 'saved';
+  });
 }
