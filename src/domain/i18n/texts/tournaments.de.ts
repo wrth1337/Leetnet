@@ -52,6 +52,7 @@ export const tournaments = {
     retry: 'Erneut versuchen',
     loadFailed: 'Die Turniere konnten nicht geladen werden.',
     refreshFailed: 'Die Turniere konnten nicht aktualisiert werden. Lade die Seite erneut.',
+    noneTitle: 'Noch kein Wettkampf',
     none: 'Noch keine Turniere.',
     youPlay: 'du spielst mit',
   },

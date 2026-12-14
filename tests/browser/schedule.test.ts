@@ -40,14 +40,14 @@ test('A programme item created through the sidebar appears for others without re
   const tina = await open('Tina', 'Passwort-Plan-1');
   await openProgramme(tina);
   await tina.getByText('Kein Programm eingetragen.').waitFor();
-  assert.equal(await tina.getByRole('button', { name: 'Programmpunkt anlegen' }).count(), 0);
+  assert.equal(await tina.getByRole('button', { name: 'Programmpunkt anlegen' }).first().count(), 0);
   // A mark that a reload would remove.
   await tina.evaluate(() => { document.body.dataset.notReloaded = 'yes'; });
 
   const admin = await open('Admin', 'Admin-Test-123');
   await openProgramme(admin);
   await admin.getByText(/^Serverzeit:/).waitFor();
-  await (await interactive(admin.getByRole('button', { name: 'Programmpunkt anlegen' }))).click();
+  await (await interactive(admin.getByRole('button', { name: 'Programmpunkt anlegen' }).first())).click();
   const dialog = admin.getByRole('dialog', { name: 'Programmpunkt anlegen' });
   await dialog.getByLabel('Titel').fill('Pizza');
   // Started half an hour ago, so it is running now.

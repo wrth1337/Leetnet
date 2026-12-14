@@ -9,6 +9,7 @@ import { BackIcon } from '@/ui/icons';
 import { AdminBadge } from '@/ui/components/admin-badge';
 import { Avatar } from '@/ui/components/avatar';
 import { EmptyState } from '@/ui/components/empty-state';
+import { Skeleton } from '@/ui/components/skeleton';
 import { useTexts } from '@/ui/i18n/language-provider';
 
 // "New chat": replaces the chat list. The focus stays in the field; the arrow keys move through the people.
@@ -95,7 +96,7 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
             </li>
           ))}
         </ul>
-        {people === 'loading' && <p className="chat-empty" role="status">{texts.people.loading}</p>}
+        {people === 'loading' && <Skeleton rows={4} className="chat-skeleton" label={texts.people.loading} />}
         {people === 'error' && (
           <EmptyState
             kind="error" compact className="chat-empty"

@@ -37,7 +37,12 @@ export function TournamentListView({ initial }: { initial: TournamentList | null
       ) : (
         <>
           {failed && <Notice kind="error">{texts.list.refreshFailed}</Notice>}
-          {list.tournaments.length === 0 && <EmptyState>{texts.list.none}</EmptyState>}
+          {list.tournaments.length === 0 && (
+            <EmptyState title={texts.list.noneTitle}
+              action={list.canManage && <ButtonLink href="/tournaments/new"><PlusIcon />{texts.list.create}</ButtonLink>}>
+              {texts.list.none}
+            </EmptyState>
+          )}
           {groupTournaments(list.tournaments, now, texts).map((section) => (
             <section className="tournament-section" key={section.key} aria-labelledby={`tournaments-${section.key}`}>
               <h2 id={`tournaments-${section.key}`}>{section.heading}</h2>

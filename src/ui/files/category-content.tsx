@@ -7,6 +7,7 @@ import { formatFileCount, formatFileSize } from '@/domain/file-size';
 import { Badge } from '@/ui/components/badge';
 import { Button } from '@/ui/components/button';
 import { EmptyState } from '@/ui/components/empty-state';
+import { Skeleton } from '@/ui/components/skeleton';
 import { BackIcon } from '@/ui/icons';
 import { useDropTarget } from './drop-target';
 import { FileResults } from './file-results';
@@ -41,7 +42,7 @@ export function Column({ narrowView, category, children }: {
           <div className="files-empty-head">
             <BackLink />
           </div>
-          <p className="files-loading" role="status">{t.content.loading}</p>
+          <Skeleton rows={6} className="files-skeleton" label={t.content.loading} />
         </>
       )}
       <UploadPanel />
@@ -120,7 +121,7 @@ export function CategoryContent({ id, narrowView }: { id: string; narrowView?: '
       </div>
       <FileResults key={id} caption={t.categories.filesIn(category.name)} source={{ categoryId: id }}
         empty={(
-          <EmptyState role="status" className="files-empty" action={mayUpload ? <UploadButton target={category} variant="secondary" /> : undefined}>
+          <EmptyState role="status" className="files-empty" title={t.categories.emptyTitle} action={mayUpload ? <UploadButton target={category} variant="secondary" /> : undefined}>
             {mayUpload ? t.categories.emptyCanUpload : t.categories.empty}
           </EmptyState>
         )} />

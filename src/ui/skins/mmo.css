@@ -117,8 +117,8 @@
   --font-size-page-title: var(--text-3xl);
   --font-size-section-title: var(--text-xl);
   --icon-stroke: 2;
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
+  --duration-fast: 150ms;
+  --duration-normal: 150ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --scrollbar-color: #8f783f #0f0d0a;
   --scrollbar-width: thin;

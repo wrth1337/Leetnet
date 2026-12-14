@@ -42,7 +42,7 @@ test('A tournament created through the sidebar accepts a sign-up that appears wi
   await admin.getByText('Noch keine Turniere.').waitFor();
   await Promise.all([
     admin.waitForURL('**/tournaments/new'),
-    (await interactive(admin.getByRole('link', { name: 'Turnier anlegen' }))).click(),
+    (await interactive(admin.getByRole('link', { name: 'Turnier anlegen' }).first())).click(),
   ]);
 
   const hour = 60 * 60 * 1000;
@@ -72,7 +72,7 @@ test('A tournament created through the sidebar accepts a sign-up that appears wi
   // The second account reaches it through the sidebar too, on a narrow screen.
   const tina = await open('Tina', 'Passwort-Turnier-1', 390);
   await openTournaments(tina);
-  assert.equal(await tina.getByRole('link', { name: 'Turnier anlegen' }).count(), 0);
+  assert.equal(await tina.getByRole('link', { name: 'Turnier anlegen' }).first().count(), 0);
   await Promise.all([tina.waitForURL(/\/tournaments\/\d+$/), tina.getByRole('link', { name: 'Mario Kart' }).click()]);
   assert.equal(await tina.getByRole('button', { name: 'Anmeldung schließen' }).count(), 0);
   await (await interactive(tina.getByRole('button', { name: 'Anmelden', exact: true }))).press('Enter');

@@ -164,14 +164,10 @@
   display: none;
 }
 
-.files-loading {
-  display: grid;
+.files-skeleton {
+  align-content: start;
   flex: 1;
-  place-items: center;
-  margin: 0;
   padding: var(--space-4);
-  color: var(--text-muted);
-  text-align: center;
 }
 
 .files-drop-hint {

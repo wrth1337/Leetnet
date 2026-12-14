@@ -1493,14 +1493,14 @@ body:has(.toast-session) .app-content {
   text-align: center;
 }
 
-.empty-state > .icon {
-  width: var(--space-12);
-  height: var(--space-12);
-}
-
 .empty-state p {
   margin: 0;
   color: var(--text-primary);
+}
+
+.empty-state-error .empty-state-mark {
+  background: var(--danger-subtle);
+  color: var(--danger);
 }
 
 .empty-state-error > .icon {
@@ -1517,7 +1517,7 @@ body:has(.toast-session) .app-content {
   color: var(--text-muted);
 }
 
-/* Everything dealt with: a check in a round accent tile. */
+/* The icon of a full-size empty state and of "done", in a round accent tile. */
 .empty-state-mark {
   display: grid;
   place-items: center;
@@ -1599,6 +1599,49 @@ body:has(.toast-session) .app-content {
   to {
     opacity: 0.55;
   }
+}
+
+/* Motion: what opens fades in, what is hovered changes softly. Durations are 0 with reduced motion and in CS 1.6. */
+.menu,
+.disclosure-list,
+.notification-panel,
+.detail-panel,
+.toast,
+.upload-panel {
+  animation: appear var(--duration-normal) var(--easing-standard);
+}
+
+/* Opacity only: a moving box would take the fixed tooltips and menus inside it along. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.sidebar-sign-in,
+.sidebar-toggle,
+.sidebar-expand,
+.chat-list-item,
+.chat-person,
+.chat-message-row,
+.files-category,
+.files-table tbody tr,
+.list-row,
+.list-row-item,
+.disclosure-button,
+.disclosure-list a,
+.disclosure-list button,
+.select-option,
+.segmented-option,
+.tab,
+.home-card,
+.home-figure,
+.home-announcement,
+.content-list > li,
+.schedule-tournament,
+.tournament-row,
+.match {
+  transition: background-color var(--duration-fast) var(--easing-standard);
 }
 
 /* Touch targets on narrow screens. */

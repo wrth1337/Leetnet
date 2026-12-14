@@ -6,6 +6,7 @@ import {
 } from '@/domain/file-catalog';
 import { Button } from '@/ui/components/button';
 import { EmptyState } from '@/ui/components/empty-state';
+import { Skeleton } from '@/ui/components/skeleton';
 import { Notice } from '@/ui/components/notice';
 import { useTexts } from '@/ui/i18n/language-provider';
 import { FileTable } from './file-table';
@@ -106,7 +107,7 @@ export function FileResults({ caption, source, categories, empty }: {
     );
   }
 
-  if (list.status === 'loading') return <p className="files-loading" role="status">{t.content.loading}</p>;
+  if (list.status === 'loading') return <Skeleton rows={6} className="files-skeleton" label={t.content.loading} />;
   if (list.status === 'failed') {
     return (
       <EmptyState kind="error" className="files-empty"

@@ -9,6 +9,7 @@ export const content = {
     editTitle: 'Ankündigung bearbeiten',
     loadFailed: 'Die Ankündigungen konnten nicht geladen werden.',
     loadFailedReload: 'Die Ankündigungen konnten nicht geladen werden. Lade die Seite erneut.',
+    emptyTitle: 'Noch nichts Neues',
     empty: 'Keine aktuellen Ankündigungen.',
     emptyWithdrawn: 'Keine zurückgenommenen Ankündigungen.',
     active: 'Aktiv',

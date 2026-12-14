@@ -32,7 +32,7 @@ export default async function Page() {
       <main className="view" id="start" tabIndex={-1}>
         <ViewHeader title={texts.title} action={write || undefined} />
         {list === null && <EmptyState kind="error" action={<RetryButton />}>{texts.loadFailed}</EmptyState>}
-        {list?.announcements.length === 0 && <EmptyState>{texts.empty}</EmptyState>}
+        {list?.announcements.length === 0 && <EmptyState title={texts.emptyTitle} action={write || undefined}>{texts.empty}</EmptyState>}
         {list && list.announcements.length > 0 && <AnnouncementOverview initial={list} />}
         {canEditAnnouncement(account) && (
           <div className="announcement-links">

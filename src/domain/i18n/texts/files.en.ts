@@ -50,6 +50,7 @@ export const files: typeof source = {
     pickOne: 'The files of a category appear here.',
     lostAccess: 'You no longer have access to this category.',
     downloadOnly: 'Download only',
+    emptyTitle: 'Empty category',
     emptyCanUpload: 'No files yet. Drag files here or choose “Upload”.',
     empty: 'No files in this category yet.',
     filesIn: (category) => `Files in ${category}`,

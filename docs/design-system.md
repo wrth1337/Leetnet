@@ -220,8 +220,8 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | `--font-size-page-title` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Page title in the head of a view, for the same reason |
 | `--font-size-section-title` | `var(--text-title)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Section title below the page title, for the same reason |
 | `--icon-stroke` | `1.75` | `2.5` | `2` | `2.25` | Stroke width of the Lucide icons |
-| `--duration-fast` | `120ms` | `0ms` | `120ms` | `80ms` | Hover, focus, colour change |
-| `--duration-normal` | `200ms` | `0ms` | `200ms` | `140ms` | Expanding, panel, toast |
+| `--duration-fast` | `150ms` | `0ms` | `150ms` | `80ms` | Hover, focus, colour change |
+| `--duration-normal` | `150ms` | `0ms` | `150ms` | `140ms` | Expanding, panel, toast |
 | `--easing-standard` | `cubic-bezier(0.2, 0, 0, 1)` | `linear` | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.2, 0, 0, 1)` | All transitions |
 | `--scrollbar-color` | `#6c7086 #181825` | `auto` | `#8f783f #0f0d0a` | `#1f45c4 #101317` | Scrollbars |
 | `--scrollbar-width` | `thin` | `auto` | `thin` | `auto` | Scrollbars |
@@ -231,7 +231,7 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | `--control-background` | `transparent` | `#292c21` | `#0f0d0a` | `#05070a` | Surface of the drawn control |
 | `--control-label-checked` | `currentColor` | `var(--accent)` | `var(--accent)` | `var(--accent)` | Label of a checked element |
 
-With `prefers-reduced-motion: reduce`, `tokens.css` sets both durations to `0ms` in every skin, in skin previews too. Motion only shows changes of state (expanding, appearing), never decoration.
+With `prefers-reduced-motion: reduce`, `tokens.css` sets both durations to `0ms` in every skin, in skin previews too. Motion only shows changes of state (expanding, appearing), never decoration. Menus, panels and toasts fade in with `--duration-normal`, hover surfaces change with `--duration-fast` (both lists under “Motion” in `components.css`).
 
 ### Buttons
 
@@ -413,9 +413,9 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 ### Empty states
 
-- Centred in the surface: icon of `--space-12` in `--text-muted`, one sentence in `--text-md` (what appears here), below it an action where applicable.
+- Centred in the surface: icon of `--icon-md` in `--accent` on a round tile of `--space-12` in `--accent-subtle` (errors: `--danger` on `--danger-subtle`), a bold title on the main views, one sentence in `--text-md` (what appears here), below it the matching action where applicable. Compact ones in cards and lists carry the bare icon.
 - Three cases are distinguishable: empty (“No files in “Patches” yet.” with “Upload” if allowed), no permission (“You don't have the permission for that.”), error (“Loading failed.” with “Try again”).
-- A fourth case “done” says that nothing is left open (notification panel: “All caught up”): a check mark of `--icon-md` in `--accent` on a round tile of `--space-12` in `--accent-subtle`. An optional title stands in bold `--text-primary` above the sentence, which is then in `--text-muted`.
+- A fourth case “done” says that nothing is left open (notification panel: “All caught up”), with a check mark, also when compact. Below a title the sentence is in `--text-muted`.
 
 ### Code
 

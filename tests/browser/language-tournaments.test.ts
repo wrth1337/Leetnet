@@ -29,7 +29,7 @@ test('Tournament and programme appear in English, from creation to sign-up.', as
   // The list and the form, reached through the sidebar; a rejected field is answered in English.
   await openFromSidebar(page, 'Tournaments', '**/tournaments');
   await page.getByText('No tournaments yet.').waitFor();
-  await Promise.all([page.waitForURL('**/tournaments/new'), (await interactive(page.getByRole('link', { name: 'Create tournament' }))).click()]);
+  await Promise.all([page.waitForURL('**/tournaments/new'), (await interactive(page.getByRole('link', { name: 'Create tournament' }).first())).click()]);
   await page.getByRole('heading', { name: 'Create tournament', level: 1 }).waitFor();
   const hour = 60 * 60 * 1000;
   await page.getByLabel('Title').fill('Mario Kart');

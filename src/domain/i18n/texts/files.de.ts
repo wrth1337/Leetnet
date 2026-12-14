@@ -52,6 +52,7 @@ export const files = {
     pickOne: 'Hier erscheinen die Dateien einer Kategorie.',
     lostAccess: 'Du hast keinen Zugriff mehr auf diese Kategorie.',
     downloadOnly: 'Nur herunterladen',
+    emptyTitle: 'Leere Kategorie',
     emptyCanUpload: 'Noch keine Dateien. Zieh Dateien hierher oder wähle „Hochladen“.',
     empty: 'Noch keine Dateien in dieser Kategorie.',
     filesIn: (category: string) => `Dateien in ${category}`,

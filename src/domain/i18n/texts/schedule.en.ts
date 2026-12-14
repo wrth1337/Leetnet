@@ -7,6 +7,7 @@ export const schedule: typeof source = {
   retry: 'Try again',
   loadFailed: "The schedule couldn't be loaded.",
   refreshFailed: "The schedule couldn't be updated. Reload the page.",
+  emptyTitle: 'Programme to come',
   empty: 'No schedule entered.',
   running: 'Running',
   past: 'Over',

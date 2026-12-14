@@ -5,6 +5,7 @@ export const schedule = {
   retry: 'Erneut versuchen',
   loadFailed: 'Das Programm konnte nicht geladen werden.',
   refreshFailed: 'Das Programm konnte nicht aktualisiert werden. Lade die Seite erneut.',
+  emptyTitle: 'Programm folgt',
   empty: 'Kein Programm eingetragen.',
   running: 'Läuft',
   past: 'Vorbei',

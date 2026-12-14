@@ -43,7 +43,7 @@ test('A team is founded, invites, and the invitation is accepted through the bel
   await openTournaments(admin);
   await Promise.all([
     admin.waitForURL('**/tournaments/new'),
-    (await interactive(admin.getByRole('link', { name: 'Turnier anlegen' }))).click(),
+    (await interactive(admin.getByRole('link', { name: 'Turnier anlegen' }).first())).click(),
   ]);
   await (await interactive(admin.getByRole('button', { name: 'Anlegen', exact: true }))).waitFor();
   await admin.getByLabel('Titel').fill('Kicker');

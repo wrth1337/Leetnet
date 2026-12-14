@@ -58,6 +58,7 @@ export const tournaments: typeof source = {
     retry: 'Try again',
     loadFailed: "The tournaments couldn't be loaded.",
     refreshFailed: "The tournaments couldn't be updated. Reload the page.",
+    noneTitle: 'Nothing to compete in yet',
     none: 'No tournaments yet.',
     youPlay: "you're playing",
   },

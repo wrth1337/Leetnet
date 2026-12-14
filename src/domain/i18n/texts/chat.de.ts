@@ -34,6 +34,7 @@ export const chat = {
     loading: 'Nachrichten werden geladen …',
     loadFailed: 'Die Nachrichten konnten nicht geladen werden.',
     retry: 'Erneut versuchen',
+    emptyTitle: 'Alles still hier',
     emptyReadOnly: 'Noch keine Nachrichten.',
     emptyDirect: (name: string) => `Schreib ${name} die erste Nachricht.`,
     emptyRoom: 'Noch keine Nachrichten. Schreib die erste!',

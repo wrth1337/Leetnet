@@ -10,6 +10,7 @@ export const content: typeof source = {
     editTitle: 'Edit announcement',
     loadFailed: "The announcements couldn't be loaded.",
     loadFailedReload: "The announcements couldn't be loaded. Reload the page.",
+    emptyTitle: 'Nothing new yet',
     empty: 'No current announcements.',
     emptyWithdrawn: 'No withdrawn announcements.',
     active: 'Active',

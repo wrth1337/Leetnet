@@ -21,6 +21,7 @@ import { useReadTracking } from './use-read-tracking';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { EmptyState } from '@/ui/components/empty-state';
+import { Skeleton } from '@/ui/components/skeleton';
 import { AdminBadge } from '@/ui/components/admin-badge';
 import { PersonLink } from '@/ui/components/person-link';
 import { plural } from '@/domain/i18n/plural';
@@ -162,14 +163,14 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
       {favoriteError && <div className="chat-notice"><Notice kind="error">{texts.favorite.failed}</Notice></div>}
       <div className="chat-history">
         <div ref={log} className="chat-log" role="log" aria-label={texts.conversation.log(name)} tabIndex={0} onScroll={onScroll}>
-          {status === 'loading' && <p className="chat-empty" role="status">{texts.conversation.loading}</p>}
+          {status === 'loading' && <Skeleton rows={6} className="chat-skeleton" label={texts.conversation.loading} />}
           {status === 'error' && (
             <EmptyState kind="error" className="chat-empty" action={<Button onClick={retryLoading}>{texts.conversation.retry}</Button>}>
               {texts.conversation.loadFailed}
             </EmptyState>
           )}
           {status === 'ready' && messages.length === 0 && pending.length === 0 && (
-            <EmptyState role="status" className="chat-empty">
+            <EmptyState role="status" className="chat-empty" title={texts.conversation.emptyTitle}>
               {readOnly ? texts.conversation.emptyReadOnly
                 : direct ? texts.conversation.emptyDirect(name) : texts.conversation.emptyRoom}
             </EmptyState>

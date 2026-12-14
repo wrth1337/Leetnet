@@ -41,7 +41,7 @@ test('The kitchen creates an announcement only for "Orga"; only Orga sees it and
 
   const kim = await signIn('Kim');
   await toAnnouncements(kim);
-  await Promise.all([kim.waitForURL('**/announcements/new'), kim.getByRole('link', { name: 'Ankündigung verfassen' }).press('Enter')]);
+  await Promise.all([kim.waitForURL('**/announcements/new'), kim.getByRole('link', { name: 'Ankündigung verfassen' }).first().press('Enter')]);
   await kim.getByLabel('Titel').fill('Helferessen');
   await kim.getByRole('textbox', { name: 'Text' }).fill('Um 19 Uhr in der Küche.');
   // "Alle" is preselected; the restriction and its group are chosen by keyboard.

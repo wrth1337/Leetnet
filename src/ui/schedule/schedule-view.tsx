@@ -54,7 +54,11 @@ export function ScheduleView({ initial }: { initial: Schedule | null }) {
       ) : (
         <>
           {failed && <Notice kind="error">{texts.refreshFailed}</Notice>}
-          {schedule.items.length === 0 && <EmptyState>{texts.empty}</EmptyState>}
+          {schedule.items.length === 0 && (
+            <EmptyState title={texts.emptyTitle} action={canManage && (
+              <Button type="button" onClick={() => setDialog({ kind: 'create' })}><PlusIcon />{texts.create}</Button>
+            )}>{texts.empty}</EmptyState>
+          )}
           {groupScheduleByDay(language, schedule.items, now).map((day) => {
             const programme = day.items.filter((item) => !item.tournament);
             return (

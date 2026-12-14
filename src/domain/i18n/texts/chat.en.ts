@@ -36,6 +36,7 @@ export const chat: typeof source = {
     loading: 'Loading messages …',
     loadFailed: 'The messages could not be loaded.',
     retry: 'Try again',
+    emptyTitle: 'All quiet here',
     emptyReadOnly: 'No messages yet.',
     emptyDirect: (name) => `Write ${name} the first message.`,
     emptyRoom: 'No messages yet. Write the first one!',
