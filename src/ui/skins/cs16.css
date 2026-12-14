@@ -138,6 +138,12 @@
   --files-progress-radius: 0;
   --files-drop-background: #292c21;
   --files-drop-edge: #e9c987;
+  --file-archive: #f0b878;
+  --file-text: #b8d0f0;
+  --file-pdf: #ffc4b3;
+  --file-video: #b8d68a;
+  --file-image: #a8e0d0;
+  --file-program: #f0d890;
 
 }
 

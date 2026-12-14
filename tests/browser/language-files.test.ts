@@ -60,8 +60,9 @@ test('File storage, upload, dialogs and server messages appear in English.', asy
 
   // The row menu and the rename dialog with the server's answer.
   await (await interactive(list.getByRole('button', { name: 'Actions: button.png' }))).press('Enter');
-  for (const name of ['Download', 'Copy link', 'Share in chat', 'Rename', 'Delete']) {
-    await page.getByRole(name === 'Download' ? 'link' : 'button', { name, exact: true }).waitFor();
+  await list.getByRole('link', { name: 'Download: button.png', exact: true }).waitFor();
+  for (const name of ['Copy link', 'Share in chat', 'Rename', 'Delete']) {
+    await page.getByRole('button', { name, exact: true }).waitFor();
   }
   await page.getByRole('button', { name: 'Rename', exact: true }).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Rename file' });

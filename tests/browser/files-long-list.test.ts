@@ -74,8 +74,8 @@ test('A long file list shows 100 rows at first, adds more on request and starts 
   // The menu of a row is built when it opens, and the keyboard reaches its items.
   const menu = list.getByRole('row').nth(1).getByRole('button', { name: /datei-001\.zip/ });
   await menu.press('ArrowDown');
-  await page.getByRole('link', { name: 'Herunterladen' }).first().waitFor({ state: 'visible' });
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Herunterladen');
+  await page.getByRole('button', { name: 'Link kopieren' }).waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Link kopieren');
   await page.keyboard.press('Escape');
   assert.equal(await menu.getAttribute('aria-expanded'), 'false');
 });

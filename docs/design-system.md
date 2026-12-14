@@ -257,6 +257,12 @@ A feature gets its own skin tokens only if its form differs fundamentally betwee
 | `--files-progress-radius` | `999px` | `0` | `2px` | `0` | Corners of the progress bar |
 | `--files-drop-background` | `rgb(203 166 247 / 0.12)` | `#292c21` | `#2a2210` | `#14224f` | Drop area while dragging |
 | `--files-drop-edge` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Dashed edge of the drop area |
+| `--file-archive` | `#fab387` | `#f0b878` | `#ffa862` | `#ffa56a` | Icon of the file tile: Archive (peach) |
+| `--file-text` | `#89b4fa` | `#b8d0f0` | `#8cc4ff` | `#7fb2ff` | Icon of the file tile: Text (blue) |
+| `--file-pdf` | `#f38ba8` | `#ffc4b3` | `#ff8a7a` | `#ff7b6e` | Icon of the file tile: PDF (red) |
+| `--file-video` | `#a6e3a1` | `#b8d68a` | `#7ddf64` | `#5fd35a` | Icon of the file tile: Video (green) |
+| `--file-image` | `#94e2d5` | `#a8e0d0` | `#6fdcc8` | `#5fd8d0` | Icon of the file tile: Image (teal) |
+| `--file-program` | `#f9e2af` | `#f0d890` | `#f2c94c` | `#fcd312` | Icon of the file tile: Program (yellow) |
 
 ### Contrast
 
@@ -333,6 +339,9 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 - Only for data with several comparable columns (permission matrix, page list). Head in `--text-xs`, `--weight-semibold`, `--text-muted`, with a `--line-subtle` below it. No lines between the rows.
 - The actions of a row are in a row menu (icon button “Actions” with a dropdown), not in a row of buttons. Every entry has an icon, and “Delete” stands last in `--danger`.
+- The menu button has no frame. With a pointer that hovers it is visible while the row has the pointer or the focus (or the menu is open), on touch devices always. This holds for rows of `.data-table` and for list rows with actions (`ListRow` `actions`, `.list-row-item`).
+- A frequent action may stand in the row itself as a quiet icon button that is always visible, such as “Download” in the file list.
+- A list of files shows before each name a tile (`FileTypeTile`, `--space-8`, `--radius-sm`, `--surface-sunken`) with the icon and colour of its kind: archive, text, PDF, video, image, program, otherwise a neutral file (`src/domain/file-kind.ts`). Rows of the file list are 52 px high and light up on hover.
 - Below `--breakpoint-narrow` every row becomes a card with labelled values, and the row menu stays reachable.
 
 ### Forms

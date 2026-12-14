@@ -2,12 +2,13 @@
 
 import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { GroupColor } from '@/domain/group-colors';
 import { canAddMember, canRemoveMember, type GroupRole } from '@/domain/group-protection';
 import { isProtectedParticipant } from '@/domain/participant-protection';
 import { filterParticipants, type StatusFilter } from '@/domain/participant-search';
 import { accountsWithSharedSeat } from '@/domain/seat';
+import { AppLink } from '@/ui/components/app-link';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { Button, ButtonLink } from '@/ui/components/button';
@@ -20,6 +21,7 @@ import { FilterMenu } from '@/ui/components/filter-menu';
 import { FormField } from '@/ui/components/form';
 import { ListRow } from '@/ui/components/list-row';
 import { Notice } from '@/ui/components/notice';
+import { RowMenu } from '@/ui/components/row-menu';
 import { StatusDot } from '@/ui/components/status-dot';
 import { useListSelection } from '@/ui/components/use-list-selection';
 import { EditIcon, KeyIcon, LockIcon, ParticipantsIcon, SeatIcon, TrashIcon, UnlockIcon } from '@/ui/icons';
@@ -155,7 +157,8 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
                   {sharedSeat.has(person.id) && <> <SharedSeatBadge /></>}
                 </>
               )}
-              trailing={<RowTags person={person} groups={data.groups} />} />
+              trailing={<RowTags person={person} groups={data.groups} />}
+              actions={<ParticipantRowMenu person={person} currentAccountId={currentAccountId} onOpen={setOpen} />} />
           ))}
         </ul>
       </div>
@@ -171,6 +174,43 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
       <StatusDialog change={open?.kind === 'status' ? open.change : null} onClose={close} onChanged={changed} />
       <DeleteDialog participant={open?.kind === 'delete' ? open.participant : null} onClose={close} onChanged={changed} />
     </div>
+  );
+}
+
+// What can be done with an account, for its row menu and its detail panel. The server rejects what is left out here.
+function useParticipantActions(person: Participant, currentAccountId: string, onOpen: (open: Open) => void) {
+  const texts = useTexts().admin.participants;
+  const protectedAccount = isProtectedParticipant(person, currentAccountId);
+  const active = person.status === 'active';
+  const action = (label: string, Icon: () => ReactNode, open: Open, danger = false) =>
+    ({ label, Icon, danger, run: () => onOpen(open) });
+  return [
+    action(texts.editNames, EditIcon, { kind: 'names', participant: person }),
+    action(texts.editSeat, SeatIcon, { kind: 'seat', participant: person }),
+    ...(active && person.id !== currentAccountId ? [action(texts.resetPassword, KeyIcon, { kind: 'password', participant: person })] : []),
+    ...(protectedAccount ? [] : [
+      active
+        ? action(texts.deactivate, LockIcon, { kind: 'status', change: { participant: person, kind: 'disable' } })
+        : action(texts.reactivate, UnlockIcon, { kind: 'status', change: { participant: person, kind: 'enable' } }),
+      action(texts.deleteAccount, TrashIcon, { kind: 'delete', participant: person }, true),
+    ]),
+  ];
+}
+
+function ParticipantRowMenu({ person, currentAccountId, onOpen }: {
+  person: Participant; currentAccountId: string; onOpen: (open: Open) => void;
+}) {
+  const texts = useTexts().admin.participants;
+  const actions = useParticipantActions(person, currentAccountId, onOpen);
+  return (
+    <RowMenu name={fullName(person)}>
+      <li><AppLink href={`/people/${person.id}`}><ParticipantsIcon />{texts.viewProfile}</AppLink></li>
+      {actions.map(({ label, Icon, danger, run }) => (
+        <li key={label}>
+          <button type="button" className={danger ? 'menu-danger' : undefined} onClick={run}><Icon />{label}</button>
+        </li>
+      ))}
+    </RowMenu>
   );
 }
 
@@ -206,7 +246,7 @@ function ParticipantDetail({ person, sharedSeat, groups, currentAccountId, headi
   onChangeMembership: (person: Participant, group: ParticipantGroup, intent: MembershipIntent) => Promise<Message>;
 }) {
   const texts = useTexts().admin.participants;
-  const protectedAccount = isProtectedParticipant(person, currentAccountId);
+  const actions = useParticipantActions(person, currentAccountId, onOpen);
   return (
     <DetailPanel title={fullName(person)} headingRef={headingRef} back={back} onClose={onClose}
       avatar={<Avatar id={person.id} size="lg">{initials(person)}</Avatar>}
@@ -222,20 +262,9 @@ function ParticipantDetail({ person, sharedSeat, groups, currentAccountId, headi
       actions={(
         <>
           <ButtonLink href={`/people/${person.id}`}><ParticipantsIcon />{texts.viewProfile}</ButtonLink>
-          <Button type="button" onClick={() => onOpen({ kind: 'names', participant: person })}><EditIcon />{texts.editNames}</Button>
-          <Button type="button" onClick={() => onOpen({ kind: 'seat', participant: person })}><SeatIcon />{texts.editSeat}</Button>
-          {person.status === 'active' && person.id !== currentAccountId && (
-            <Button type="button" onClick={() => onOpen({ kind: 'password', participant: person })}><KeyIcon />{texts.resetPassword}</Button>
-          )}
-          {/* The server rejects both actions for protected accounts as well. */}
-          {!protectedAccount && (
-            <>
-              {person.status === 'active'
-                ? <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'disable' } })}><LockIcon />{texts.deactivate}</Button>
-                : <Button type="button" onClick={() => onOpen({ kind: 'status', change: { participant: person, kind: 'enable' } })}><UnlockIcon />{texts.reactivate}</Button>}
-              <Button variant="danger" type="button" onClick={() => onOpen({ kind: 'delete', participant: person })}><TrashIcon />{texts.deleteAccount}</Button>
-            </>
-          )}
+          {actions.map(({ label, Icon, danger, run }) => (
+            <Button key={label} variant={danger ? 'danger' : undefined} type="button" onClick={run}><Icon />{label}</Button>
+          ))}
         </>
       )}>
       <Memberships person={person} groups={groups} onChange={onChangeMembership} />

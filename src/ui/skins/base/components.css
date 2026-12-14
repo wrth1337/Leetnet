@@ -791,6 +791,68 @@ a.list-row:focus-visible {
   font-weight: var(--weight-semibold);
 }
 
+/* A list row with actions: the link takes the room, its menu stands beside it. */
+.list-row-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.list-row-item > a.list-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row-item:hover {
+  background: var(--state-hover);
+}
+
+.list-row-item:has(> .list-row[aria-current='true']) {
+  background: var(--state-selected);
+}
+
+/* The item carries the background, so the menu beside the link is part of the row. */
+.list-row-item > a.list-row {
+  background: transparent;
+}
+
+/* Icon tile of a file, coloured by its kind. */
+.file-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.file-tile[data-kind='archive'] {
+  color: var(--file-archive);
+}
+
+.file-tile[data-kind='text'] {
+  color: var(--file-text);
+}
+
+.file-tile[data-kind='pdf'] {
+  color: var(--file-pdf);
+}
+
+.file-tile[data-kind='video'] {
+  color: var(--file-video);
+}
+
+.file-tile[data-kind='image'] {
+  color: var(--file-image);
+}
+
+.file-tile[data-kind='program'] {
+  color: var(--file-program);
+}
+
 .list-row-main {
   flex: 1 1 10rem;
   display: grid;
@@ -1196,15 +1258,26 @@ a.list-row.list-row-muted {
   font-weight: var(--weight-semibold);
 }
 
+/* The button of a row's actions is quiet: no frame until it is used. */
 .row-menu .disclosure-button {
-  border-color: var(--edge-raised);
+  border-color: transparent;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .row-menu .disclosure-button:hover,
 .row-menu .disclosure-button[aria-expanded='true'] {
-  border-color: var(--edge-raised);
+  border-color: transparent;
   background-color: var(--fill-subtle);
+  color: var(--text-primary);
+}
+
+/* With a pointer that hovers, it shows when its row has the pointer or the focus. It stays focusable. */
+@media (hover: hover) {
+  :is(.data-table tbody tr, .list-row-item):not(:hover, :focus-within)
+    .row-menu .disclosure-button:not([aria-expanded='true']) {
+    opacity: 0;
+  }
 }
 
 .row-menu .disclosure-caret {

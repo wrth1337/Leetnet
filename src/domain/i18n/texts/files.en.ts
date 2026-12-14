@@ -78,6 +78,7 @@ export const files: typeof source = {
     },
     showMore: (next: number, left: number) => `Show ${next} more (${left} hidden)`,
     download: 'Download',
+    downloadNamed: (name: string) => `Download: ${name}`,
     copyLink: 'Copy link',
     share: 'Share in chat',
     rename: 'Rename',

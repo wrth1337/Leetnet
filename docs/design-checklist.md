@@ -24,7 +24,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 
 - Use the existing components instead of rebuilding them: `Button` (primary, secondary, ghost, danger), `IconButton`, `SearchField`, `Select`, `Switch`, segmented control, `Chips`/`GroupChip`/`GroupTag`, badge, status dot, avatar, `PersonLink`, row menu, detail panel, tabs, dropdown, `Card`, dialog, toast, empty state, loading placeholder, `ColorSwatches`.
 - Groups always as a coloured chip with their name, people always as `PersonLink`, states as a dot plus text.
-- Administration lists: the whole row is clickable, the selection is in the address, detail panel on the right (its own view when narrow). Tables only for comparable columns. Row actions in the row menu, “Delete” last in `--danger`.
+- Administration lists: the whole row is clickable, the selection is in the address, detail panel on the right (its own view when narrow). Tables only for comparable columns. Row actions in the row menu (frameless button, shown on row hover or focus, always on touch; `ListRow` `actions`), “Delete” last in `--danger`. Files show `FileTypeTile` by kind.
 - Forms: label above the field, “(optional)” instead of asterisks, one primary action, cancel as a ghost button.
 - Dialogs only for confirmations and short input. Safe action first, danger action on the right, the object named in the text, “Delete for good” for permanent deletion.
 - Cards only for separate forms or details, never inside each other, never around a whole reading or editor view.

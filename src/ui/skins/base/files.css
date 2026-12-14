@@ -235,21 +235,34 @@
   min-width: 0;
 }
 
-/* Preview and icon take the same room, so the names line up. */
-.files-name .icon,
+/* Preview and icon tile take the same room, so the names line up. */
 .files-thumbnail {
   flex: none;
   width: var(--space-8);
   height: var(--space-8);
-}
-
-.files-name .icon {
-  padding: calc((var(--space-8) - var(--icon-md)) / 2);
-}
-
-.files-thumbnail {
   border-radius: var(--radius-sm);
   object-fit: cover;
+}
+
+/* Rows of 52 px that light up as a whole. */
+.files-table tbody tr > * {
+  height: calc(var(--space-12) + var(--space-1));
+}
+
+.files-table tbody tr:hover {
+  background: var(--state-hover);
+}
+
+.files-uploader-content,
+.files-actions-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.files-actions-content {
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 
 .files-table thead .sort-button {
@@ -521,7 +534,13 @@
 
   .files-table.data-table tbody th,
   .files-table.data-table tbody td {
+    height: auto;
     padding: 0;
+  }
+
+  /* The short list entry has no room for a picture of the uploader. */
+  .files-uploader .avatar {
+    display: none;
   }
 
   .files-name {
@@ -556,6 +575,10 @@
   .files-table .files-time {
     color: var(--text-muted);
     font-size: var(--text-sm);
+  }
+
+  .files-uploader-content {
+    display: inline;
   }
 
   .files-uploader::before,

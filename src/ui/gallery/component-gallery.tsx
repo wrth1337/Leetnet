@@ -14,6 +14,7 @@ import { DetailPanel } from '@/ui/components/detail-panel';
 import { Dialog } from '@/ui/components/dialog';
 import { DisclosureMenu } from '@/ui/components/disclosure-menu';
 import { EmptyState } from '@/ui/components/empty-state';
+import { FileTypeTile } from '@/ui/components/file-type-tile';
 import { FilterMenu } from '@/ui/components/filter-menu';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
@@ -162,6 +163,9 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
             </tr>
           </tbody>
         </table>
+        <div className="gallery-row">
+          {(['archive', 'text', 'pdf', 'video', 'image', 'program', 'other'] as const).map((kind) => <FileTypeTile key={kind} kind={kind} />)}
+        </div>
         <div className="gallery-split">
           <ul className="list-rows" aria-label={texts.tables.people}>
             {people.map((person, index) => (

@@ -142,6 +142,12 @@
   --files-progress-radius: 0;
   --files-drop-background: #14224f;
   --files-drop-edge: #fcd312;
+  --file-archive: #ffa56a;
+  --file-text: #7fb2ff;
+  --file-pdf: #ff7b6e;
+  --file-video: #5fd35a;
+  --file-image: #5fd8d0;
+  --file-program: #fcd312;
 }
 
 /* RTS decoration: a heavy iron frame around cards, dialogs and menus. */

@@ -142,6 +142,8 @@ textPairs['--button-primary-text'] = ['--button-primary-background'];
 textPairs['--avatar-text'] = ['--avatar-1', '--avatar-2', '--avatar-3', '--avatar-4'];
 nonTextPairs['--focus'] = [...surfaces, '--surface-strong'];
 nonTextPairs['--line-input'] = ['--surface-content', '--surface-raised', '--surface-sunken', '--surface-overlay'];
+// The icon on the tile of a file.
+for (const kind of ['archive', 'text', 'pdf', 'video', 'image', 'program']) nonTextPairs[`--file-${kind}`] = ['--surface-sunken'];
 
 test('Every skin keeps text and focus colours readable on the surfaces they appear on.', () => {
   // The CS 1.6 skin keeps its original look; its border colours are four values and not checked here.

@@ -1,5 +1,6 @@
 // What one account sees of the catalog, with only the fields the browser needs: no grants of other groups,
 // no storage keys. The categories come with the page; the files are listed page by page.
+import { fileKind } from '@/domain/file-kind';
 import 'server-only';
 import { cache } from 'react';
 import {
@@ -116,6 +117,7 @@ export async function listCatalogFiles(
       uploadedAt: uploadedAt.toISOString(),
       uploadedAtExact: formatExactTime(language, uploadedAt),
       mayChange: canChangeFile(actor, file, grantsOf.get(file.categoryId)!),
+      kind: fileKind(file.name, mimeType),
       preview: hasPreview(mimeType, Number(size), previewLimit),
     })),
     next: rows.length > limit && last ? encodeMark(sort, last.mark, last.name, last.id) : null,

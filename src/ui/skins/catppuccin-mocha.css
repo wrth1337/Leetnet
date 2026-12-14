@@ -139,6 +139,12 @@
   --files-progress-radius: 999px;
   --files-drop-background: rgb(203 166 247 / 0.12);
   --files-drop-edge: #cba6f7;
+  --file-archive: #fab387;
+  --file-text: #89b4fa;
+  --file-pdf: #f38ba8;
+  --file-video: #a6e3a1;
+  --file-image: #94e2d5;
+  --file-program: #f9e2af;
 
 }
 

@@ -188,3 +188,31 @@ test('If the response to creating or resetting does not arrive, the dialog says 
   await reset.getByRole('alert').filter({ hasText: 'Erzeuge erneut ein neues Passwort.' }).waitFor();
   assert.notEqual(await hash(), before);
 });
+
+test('The row menu of an account offers the actions of its panel, on touch without hovering.', async (t) => {
+  const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)
+    SELECT 'Tina', 'Tina', 'Berger', password_hash, 'active' FROM accounts WHERE nickname = 'Admin'`);
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+
+  await page.goto(origin);
+  await page.getByLabel('Nickname').fill('Admin');
+  await page.getByLabel('Passwort').fill('Admin-Test-123');
+  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
+  await Promise.all([
+    page.waitForURL('**/admin/participants'),
+    page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Teilnehmer' }).press('Enter'),
+  ]);
+
+  const menu = await interactive(page.getByRole('button', { name: 'Aktionen: Tina Berger' }));
+  assert.equal(await menu.evaluate((element) => getComputedStyle(element).opacity), '1');
+  await menu.tap();
+  await page.getByRole('button', { name: 'Namen bearbeiten' }).tap();
+  await page.getByRole('dialog').getByLabel('Vorname').waitFor();
+  // The menu does not open the panel of the row.
+  assert.equal(new URL(page.url()).search, '');
+});

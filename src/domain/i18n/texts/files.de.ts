@@ -80,6 +80,7 @@ export const files = {
     },
     showMore: (next: number, left: number) => `${next} weitere anzeigen (${left} ausgeblendet)`,
     download: 'Herunterladen',
+    downloadNamed: (name: string) => `Herunterladen: ${name}`,
     copyLink: 'Link kopieren',
     share: 'Im Chat teilen',
     rename: 'Umbenennen',

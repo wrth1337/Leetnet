@@ -292,19 +292,26 @@ test('Images uploaded by button and by drag and drop appear live and can be down
   await list.getByText(/^2 Dateien · /).waitFor();
 
   const menu = list.getByRole('button', { name: 'Aktionen: knopf.png' });
-  await menu.press('Enter');
+  // The download stands in the row; the menu button shows with the pointer or the focus on its row.
+  const opacity = () => menu.evaluate((element) => getComputedStyle(element).opacity);
+  await tina.mouse.move(0, 0);
+  assert.equal(await opacity(), '0');
+  await list.getByRole('rowheader', { name: 'knopf.png' }).hover();
+  assert.equal(await opacity(), '1');
+  await tina.mouse.move(0, 0);
+  await menu.focus();
+  assert.equal(await opacity(), '1');
   const [download] = await Promise.all([
     tina.waitForEvent('download'),
-    list.getByRole('link', { name: 'Herunterladen' }).press('Enter'),
+    list.getByRole('link', { name: 'Herunterladen: knopf.png' }).press('Enter'),
   ]);
   assert.equal(download.suggestedFilename(), 'knopf.png');
   assert.deepEqual(await readFile(await download.path()), picture('knopf'));
 
   // Umlauts and special characters reach the browser's file name unchanged.
-  await list.getByRole('button', { name: `Aktionen: ${dragged}` }).press('Enter');
   const [named] = await Promise.all([
     tina.waitForEvent('download'),
-    list.getByRole('link', { name: 'Herunterladen' }).press('Enter'),
+    list.getByRole('link', { name: `Herunterladen: ${dragged}` }).press('Enter'),
   ]);
   assert.equal(named.suggestedFilename(), dragged);
 
@@ -633,8 +640,9 @@ test('Without a free slot the download does not start but explains why.', async 
   await openFiles(tina, origin);
   let downloads = 0;
   tina.on('download', () => { downloads += 1; });
-  await (await interactive(tina.getByRole('button', { name: 'Aktionen: spiel.zip' }))).press('Enter');
-  await tina.getByRole('link', { name: 'Herunterladen' }).press('Enter');
+  // An archive has its own icon in front of the name.
+  await tina.locator('.file-tile[data-kind="archive"]').waitFor();
+  await (await interactive(tina.getByRole('link', { name: 'Herunterladen: spiel.zip' }))).press('Enter');
   await tina.getByText('Du hast bereits einen Download laufen. Warte, bis er fertig ist.').waitFor();
   assert.equal(downloads, 0);
   assert.match(tina.url(), /\/files(\/categories\/\d+)?$/);

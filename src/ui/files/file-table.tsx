@@ -7,10 +7,12 @@ import {
 import { formatExactBytes, formatFileSize } from '@/domain/file-size';
 import type { Texts } from '@/domain/i18n/texts';
 import { formatChatListTime } from '@/domain/time-format';
+import { Avatar } from '@/ui/components/avatar';
+import { FileTypeTile } from '@/ui/components/file-type-tile';
 import { RowMenu } from '@/ui/components/row-menu';
 import { Select } from '@/ui/components/select';
 import { useNow } from '@/ui/components/use-now';
-import { ChatIcon, DownloadIcon, EditIcon, FileIcon, FilesIcon, LinkIcon, TrashIcon } from '@/ui/icons';
+import { ChatIcon, DownloadIcon, EditIcon, FilesIcon, LinkIcon, TrashIcon } from '@/ui/icons';
 import { usePart } from '@/ui/features';
 import { useFileActions } from './file-actions';
 import { categoryAddress, useFiles } from './files-context';
@@ -41,7 +43,7 @@ const sortChoices: { value: `${FileSortKey}:${FileSort['direction']}`; label: ke
 
 function Thumbnail({ file }: { file: CatalogFile }) {
   const [failed, setFailed] = useState(false);
-  if (!file.preview || failed) return <FileIcon />;
+  if (!file.preview || failed) return <FileTypeTile kind={file.kind} />;
   // The file's own address: it checks the current grants like every download.
   return <img className="files-thumbnail" src={`/files/${file.id}`} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
@@ -100,7 +102,12 @@ export function FileTable({ caption, files, categories }: {
                 </span>
               </th>
               <td className="files-size" title={formatExactBytes(language, file.sizeBytes)}>{formatFileSize(language, file.sizeBytes)}</td>
-              <td className="files-uploader"><PersonLink id={file.uploaderId}>{file.uploader}</PersonLink></td>
+              <td className="files-uploader">
+                <span className="files-uploader-content">
+                  <Avatar id={file.uploaderId} size="sm">{file.uploader.charAt(0).toUpperCase()}</Avatar>
+                  <PersonLink id={file.uploaderId}>{file.uploader}</PersonLink>
+                </span>
+              </td>
               <td className="files-time">
                 <time dateTime={file.uploadedAt} title={file.uploadedAtExact}>{formatChatListTime(language, new Date(file.uploadedAt), now)}</time>
               </td>
@@ -113,19 +120,22 @@ export function FileTable({ caption, files, categories }: {
                 </td>
               )}
               <td className="files-actions">
-                <RowMenu name={file.name}>
+                <span className="files-actions-content">
                   {/* A plain link: a refused download shows the status page instead of saving it. */}
-                  <li><a href={`/files/${file.id}`} onClick={download}><DownloadIcon />{t.download}</a></li>
-                  <li><button type="button" onClick={() => void actions.copyLink(file)}><LinkIcon />{t.copyLink}</button></li>
-                  {canShare && <li><button type="button" onClick={() => actions.open('share', file)}><ChatIcon />{t.share}</button></li>}
-                  {file.mayChange && <li><button type="button" onClick={() => actions.open('rename', file)}><EditIcon />{t.rename}</button></li>}
-                  {isAdmin && <li><button type="button" onClick={() => actions.open('move', file)}><FilesIcon />{t.move}</button></li>}
-                  {file.mayChange && (
-                    <li>
-                      <button type="button" className="menu-danger" onClick={() => actions.open('delete', file)}><TrashIcon />{t.delete}</button>
-                    </li>
-                  )}
-                </RowMenu>
+                  <a className="button button-ghost button-sm" href={`/files/${file.id}`} onClick={download}
+                    aria-label={t.downloadNamed(file.name)} title={t.download}><DownloadIcon /></a>
+                  <RowMenu name={file.name}>
+                    <li><button type="button" onClick={() => void actions.copyLink(file)}><LinkIcon />{t.copyLink}</button></li>
+                    {canShare && <li><button type="button" onClick={() => actions.open('share', file)}><ChatIcon />{t.share}</button></li>}
+                    {file.mayChange && <li><button type="button" onClick={() => actions.open('rename', file)}><EditIcon />{t.rename}</button></li>}
+                    {isAdmin && <li><button type="button" onClick={() => actions.open('move', file)}><FilesIcon />{t.move}</button></li>}
+                    {file.mayChange && (
+                      <li>
+                        <button type="button" className="menu-danger" onClick={() => actions.open('delete', file)}><TrashIcon />{t.delete}</button>
+                      </li>
+                    )}
+                  </RowMenu>
+                </span>
               </td>
             </tr>
           ))}

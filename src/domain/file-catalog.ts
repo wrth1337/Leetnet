@@ -1,3 +1,4 @@
+import type { FileKind } from './file-kind';
 import { isEntityId } from './entity-id';
 import type { CategoryAccess } from './file-permissions';
 
@@ -24,6 +25,8 @@ export type CatalogFile = {
   uploadedAtExact: string;
   // The account may rename and delete it.
   mayChange: boolean;
+  // Chooses the icon in front of the name.
+  kind: FileKind;
   // A small image that is shown in front of the name.
   preview: boolean;
 };
