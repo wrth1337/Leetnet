@@ -78,6 +78,24 @@
   gap: var(--space-2);
 }
 
+/* On a phone the toolbar stays beside the title, and the badge moves below it instead of the buttons. */
+@media (max-width: 520px) {
+  .view-title:has(.content-toolbar-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+
+  .view-title:has(.content-toolbar-actions) > .badge {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .view-title:has(.content-toolbar-actions) > .view-title-action {
+    grid-area: 1 / 2;
+  }
+}
+
 .comments {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
