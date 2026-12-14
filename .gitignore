@@ -52,8 +52,9 @@ next-env.d.ts
 .turbo
 .swc
 
-# Claude Code (persönliche Einstellungen)
+# Claude Code (personal settings and instructions)
 .claude/settings.local.json
+/CLAUDE.local.md
 
 # internal planning documents, not part of the repository
 /planning/

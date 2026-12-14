@@ -1,49 +1,49 @@
-# Arbeiten an Leetnet
+# Working on Leetnet
 
-Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Abschnitt im Produktplan. Der Produktplan beschreibt das Verhalten, der Arbeitsplan die Abnahme. Setze den kleinsten vollständigen Ablauf durch Oberfläche, Backend und Speicherung um, den dieser Schritt braucht. Die vorhandene Lösung für Login und Gruppenrechte dient ab v0.1 als Referenz für spätere Features. Beide liegen in `planning/` (`Leetnet-Produktplan.md`, `Leetnet-Arbeitsplan.md`), lokal und nicht im Repository.
+Take the assigned step from the work plan and read the matching section of the product plan. The product plan describes the behaviour, the work plan the acceptance. Implement the smallest complete flow through UI, backend and storage that this step needs. From v0.1 on, the existing solution for login and group permissions serves as the reference for later features. Both plans are in `planning/` (`Leetnet-Produktplan.md`, `Leetnet-Arbeitsplan.md`), local and not in the repository.
 
-## Wo gehört eine Änderung hin?
+## Where does a change belong?
 
-| Ort | Verantwortung | Beispiel |
+| Place | Responsibility | Example |
 | --- | --- | --- |
-| `src/app/` | Next.js-Einstiege, Routing und Zusammensetzen von UI und Serveraufrufen | Eine Seite lädt den Beitrag und übergibt die für die Anzeige nötigen Felder. |
-| `src/ui/` | React-Komponenten, Interaktion und Darstellung, bei Bedarf nach Feature gegliedert | Das Chatfenster zeigt Nachrichten und löst „Senden“ aus. |
-| `src/server/` | Sitzungen, Anwendungsfälle, validierte Ein- und Ausgaben, Datenbank und weitere I/O | Der Chat prüft das Konto, speichert eine Nachricht und verteilt sie nach dem Commit. |
-| `src/domain/` | Fachregeln, die mit gewöhnlichen TypeScript-Werten auskommen | Eine Funktion entscheidet aus Gruppenfreigaben und angeforderter Aktion, ob das Konto schreiben darf. |
+| `src/app/` | Next.js entry points, routing and composing UI and server calls | A page loads the post and passes on the fields the view needs. |
+| `src/ui/` | React components, interaction and presentation, split by feature where needed | The chat window shows messages and triggers "Send". |
+| `src/server/` | Sessions, use cases, validated input and output, database and other I/O | The chat checks the account, stores a message and distributes it after the commit. |
+| `src/domain/` | Business rules that work with ordinary TypeScript values | A function decides from group grants and the requested action whether the account may write. |
 
-Lege Verzeichnisse mit ihrem ersten echten Anwendungsfall an. Halte zusammengehöriges Verhalten innerhalb des jeweiligen Bereichs beim Feature. Extrahiere eine Funktion, wenn sie eine benennbare Entscheidung enthält oder bereits benötigtes Verhalten teilt. Ein lesbarer Aufruf vom Einstieg bis zum Ergebnis ist das Ziel. Prüfe vor einer neuen Basisklasse, einem Repository-Interface oder einem globalen Store, welche konkrete Kopplung sich dadurch löst.
+Create directories with their first real use case. Keep related behaviour with its feature within the respective area. Extract a function when it contains a nameable decision or shares behaviour that is already needed. The goal is a readable call path from the entry point to the result. Before adding a base class, a repository interface or a global store, check which concrete coupling it removes.
 
-Verwende Englisch für technische Bezeichner, Dateinamen, Routen, Kommentare und Programmausgaben. Die Texte in der Weboberfläche sind Deutsch.
+Use English for technical identifiers, file names, routes, comments and program output. The texts in the web interface are German and English.
 
-In Dokumenten für Menschen (`README.md`, `docs/`) stehen in Sätzen keine Semikolons. Trenne stattdessen in zwei Sätze oder verbinde mit Komma, „und“, „denn“ oder einem Doppelpunkt. In Code, Codeblöcken und Inline-Code bleiben sie erlaubt.
+Documents for people (`README.md`, `docs/`) have no semicolons in sentences. Split into two sentences instead, or join with a comma, "and", "because" or a colon. They remain allowed in code, code blocks and inline code.
 
 ### Frontend
 
-- Halte Zustand beim Feature, das ihn verändert. Leite Filter, Zähler und Sichtbarkeit aus den vorhandenen Daten ab. Kapsle Socket-Abonnements und deren Aufräumen an einer Stelle. Nach erneutem Öffnen darf eine Nachricht nur einmal erscheinen.
-- Jeder Oberflächentext entsteht in Deutsch und Englisch: als Eintrag in den Textmodulen unter `src/domain/i18n/texts/` (je Bereich `<bereich>.de.ts` und `.en.ts`), nie fest in JSX oder in einer Komponente. Das gilt für sichtbare Texte, `aria-label`, Tooltips, Platzhalter, Fenstertitel, Meldungen und Fehlertexte der Server. Die ESLint-Regel `leetnet/no-untranslated-text` prüft `src/ui/` und `src/app/`; die noch nicht übersetzten Dateien stehen in `eslint-rules/untranslated-files.json`, und jeder Übersetzungsschritt streicht seine Dateien daraus. Aufbau und Schlüsselregeln: [`docs/i18n.md`](docs/i18n.md).
-- Verwende semantische Bedienelemente, beschriftete Felder und sichtbaren Tastaturfokus. Ladezustand, leeres Ergebnis, fehlendes Recht und Speicherfehler sollen für den Nutzer unterscheidbar sein. Prüfe den betroffenen Ablauf mit der Tastatur.
-- Jedes Feature mit Oberfläche hat einen sichtbaren Einstieg über Navigation, Verwaltung oder einen Knopf an passender Stelle. Eine Seite, die nur über ihre direkte Adresse erreichbar ist, gilt als nicht fertig. Browsertests erreichen das Feature über diesen Klickweg.
-- Formulare, Dialoge und Navigation verwenden gemeinsame Komponenten und den lokalen Skin. CSS, Schriften und Bilder müssen beim ersten Aufruf ohne Internet verfügbar sein.
+- Keep state with the feature that changes it. Derive filters, counters and visibility from the existing data. Encapsulate socket subscriptions and their cleanup in one place. After reopening, a message may appear only once.
+- Every UI text is created in German and English: as an entry in the text modules under `src/domain/i18n/texts/` (per area `<area>.de.ts` and `.en.ts`), never hard-coded in JSX or in a component. This covers visible texts, `aria-label`, tooltips, placeholders, window titles, messages and server error texts. The ESLint rule `leetnet/no-untranslated-text` checks `src/ui/` and `src/app/`. The files not yet translated are listed in `eslint-rules/untranslated-files.json`, and every translation step removes its files from it. Structure and key rules: [`docs/i18n.md`](docs/i18n.md).
+- Use semantic controls, labelled fields and visible keyboard focus. The user should be able to tell loading state, empty result, missing permission and save error apart. Check the affected flow with the keyboard.
+- Every feature with a UI has a visible entry point through navigation, administration or a button in a fitting place. A page that can only be reached by its direct address counts as unfinished. Browser tests reach the feature along this click path.
+- Forms, dialogs and navigation use shared components and the local skin. CSS, fonts and images must be available on the first visit without internet access.
 
-### Backend und Fachlogik
+### Backend and business logic
 
-- HTTP-Handler und Socket.IO-Ereignisse übersetzen Eingaben in denselben Anwendungsfall, wenn sie dieselbe Aktion auslösen. Validiere fremde Daten am Einstieg und bestimme das handelnde Konto aus der Sitzung. Prüfe Gruppenrechte an der betroffenen Ressource auch dann, wenn die UI bereits einen Knopf ausgeblendet hat.
-- Halte Persistenz und Transport aus reinen Regeln heraus. Übergebe dem Browser nur die Felder, die er braucht. Markiere Servermodule mit Zugangsdaten oder Datenbankzugriff in Next.js als serverseitig.
-- Sichere Eindeutigkeit und zusammengehörige Schreibvorgänge in PostgreSQL ab. Betrachte Wiederholungen und Abbrüche dort, wo sie Zustände verändern. Beispiel: Der Socket-Versand folgt auf den erfolgreichen Commit. Scheitert er danach, bleibt der Verlauf aus der Datenbank wiederherstellbar.
-- Jede neue abschaltbare Funktion trägt sich in die Funktionsliste `src/domain/features.ts` ein (Schlüssel, abhängige Teile; Name und Beschreibung stehen in beiden Sprachen im Textmodul `features`) und prüft `isFeatureEnabled` aus `src/server/features.ts` an ihren Seiten, HTTP- und Socket.IO-Einstiegen.
+- HTTP handlers and Socket.IO events translate input into the same use case when they trigger the same action. Validate foreign data at the entry point and determine the acting account from the session. Check group permissions on the affected resource even if the UI has already hidden a button.
+- Keep persistence and transport out of pure rules. Hand the browser only the fields it needs. Mark server modules with credentials or database access as server-only in Next.js.
+- Secure uniqueness and writes that belong together in PostgreSQL. Consider repetitions and aborts where they change state. Example: the socket delivery follows the successful commit. If it fails afterwards, the history can still be restored from the database.
+- Every new feature that can be switched off registers in the feature list `src/domain/features.ts` (key, dependent parts; name and description are in the `features` text module in both languages) and checks `isFeatureEnabled` from `src/server/features.ts` at its page, HTTP and Socket.IO entry points.
 
-### PostgreSQL-Schema und Migrationen
+### PostgreSQL schema and migrations
 
-- Entwirf das Datenmodell vom Anwendungsfall aus. Halte für jede neue Beziehung fest, wie viele Datensätze miteinander verbunden sein dürfen, was eindeutig sein muss und was bei Deaktivierung oder Löschung erhalten bleibt. Beispiel: Ein deaktiviertes Konto bleibt als Autor seiner Beiträge referenzierbar.
-- Verwende stabile Konto- und Gruppen-IDs als Fremdschlüssel. Eine Mitgliedschaft wird durch das Paar aus Konto und Gruppe eindeutig. PostgreSQL sichert solche Regeln mit Primär- und Fremdschlüsseln, `UNIQUE`, `NOT NULL` oder `CHECK`. Leite zusätzliche Indizes aus tatsächlichen Abfragen ab, etwa für die letzten 20 Nachrichten eines Gesprächs. [PostgreSQL-Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
-- Gib einem Feature seine Tabellen und Beziehungen, sobald es umgesetzt wird. Globale Gruppenrechte haben stabile Aktionsschlüssel. Raum- und Kategorie-Freigaben referenzieren in der jeweiligen Version ihren konkreten Raum bzw. ihre Kategorie. So erkennt PostgreSQL verwaiste Freigaben. Ein weiteres Feature kann mit eigenen Tabellen und denselben Konto- und Gruppen-IDs beginnen.
-- Halte Schemaänderungen als versioniertes PostgreSQL-SQL in `db/migrations/` fest, etwa `V004__site_settings.sql`. Flyway ist der einzige Schreiber für Schemaänderungen. Eine bereits ausgelieferte Migration erhält bei einer Korrektur eine neue Folgemigration. Das über Compose gesetzte Admin-Passwort verarbeitet die Erstinitialisierung der Anwendung. [Flyway-Migrationshistorie](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/flyway-schema-history-table)
-- Prüfe Schemaänderungen gegen echtes PostgreSQL sowohl auf einer leeren Datenbank als auch ab einem befüllten Vorgängerstand. Kommt ein Pflichtfeld hinzu, lege fest, welchen fachlich richtigen Wert vorhandene Datensätze erhalten, befülle sie und setze erst dann die neue Bedingung durch. Der Test prüft anschließend Daten und Beziehungen.
+- Design the data model from the use case. For every new relationship, record how many records may be connected, what must be unique and what is kept on deactivation or deletion. Example: a deactivated account stays referenceable as the author of its posts.
+- Use stable account and group IDs as foreign keys. A membership is unique by the pair of account and group. PostgreSQL secures such rules with primary and foreign keys, `UNIQUE`, `NOT NULL` or `CHECK`. Derive additional indexes from actual queries, for example for the last 20 messages of a conversation. [PostgreSQL constraints](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- Give a feature its tables and relationships as soon as it is implemented. Global group permissions have stable action keys. Room and category grants reference their concrete room or category in the respective version. That way PostgreSQL detects orphaned grants. A further feature can start with its own tables and the same account and group IDs.
+- Keep schema changes as versioned PostgreSQL SQL in `db/migrations/`, such as `V004__site_settings.sql`. Flyway is the only writer of schema changes. A migration that has already been shipped gets a new follow-up migration for a correction. The initial setup of the application processes the admin password set through Compose. [Flyway schema history](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/flyway-schema-history-table)
+- Check schema changes against real PostgreSQL both on an empty database and from a populated predecessor state. If a required field is added, decide which correct value existing records receive, fill them and only then enforce the new condition. The test then checks data and relationships.
 
-## Tests und Übergabe
+## Tests and handover
 
-- Prüfe Fachregeln mit konkreten Ergebnissen, einschließlich einer Ablehnung oder eines Grenzfalls. Ein Test für Rechteentzug soll z. B. unterscheiden, ob eine zweite Gruppe das Recht weiterhin gewährt.
-- Teste Gruppenrechte über den echten HTTP- bzw. Socket-Einstieg, Nebenläufigkeit mit PostgreSQL und Dateistreams auf einem temporären Dateisystem. Nutze eine isolierte Testdatenbank. Nutze steuerbare Zeit für den TS3-Abfragezyklus. Gezielte Browsertests prüfen die Bedienung wichtiger Abläufe.
-- Führe während der Änderung zuerst den betroffenen Test aus. Für die Übergabe gelten die zum Entwicklungsstand passenden Befehle aus [`docs/development.md`](docs/development.md) und die Abnahme der jeweiligen Arbeitsplan-ID. Der Harness prüft Importgrenzen, Typen und Hooks. Prüfe beim Lesen des Diffs zusätzlich, ob eine Fachentscheidung doppelt vorkommt und ob ein Fehlerfall den Nutzer oder die Daten in einem unklaren Zustand lässt.
-- Schritte mit neuen Seiten, Datenbankabfragen oder Live-Ereignissen prüfen das Leistungsbudget: Neue Seiten und HTTP-Einstiege kommen in `tests/perf/targets.ts`, und `npm run check:perf` muss bestehen. Ein Budget wird nur mit Begründung in `docs/performance.md` geändert.
-- Hake nur nachgewiesene Schritte ab. Nenne bei der Übergabe ID, Prüfbefehl und Ergebnis. Ist für die LAN-Abnahme ein zweiter Rechner oder ein echter TS3-Server nötig und noch ungetestet, halte genau diese Abnahme offen. [Prüfbefehle](docs/development.md#tests-and-harness)
+- Check business rules with concrete results, including a rejection or an edge case. A test for revoking a permission should, for example, distinguish whether a second group still grants it.
+- Test group permissions through the real HTTP or socket entry point, concurrency with PostgreSQL and file streams on a temporary file system. Use an isolated test database. Use controllable time for the TS3 polling cycle. Targeted browser tests check the operation of important flows.
+- During a change, run the affected test first. For the handover, the commands from [`docs/development.md`](docs/development.md) that fit the state of development and the acceptance of the respective work plan ID apply. The harness checks import boundaries, types and hooks. When reading the diff, also check whether a business decision occurs twice and whether an error case leaves the user or the data in an unclear state.
+- Steps with new pages, database queries or live events check the performance budget: new pages and HTTP entry points go into `tests/perf/targets.ts`, and `npm run check:perf` must pass. A budget is only changed with a reason in `docs/performance.md`.
+- Only tick off steps that have been proven. In the handover, name ID, check command and result. If the LAN acceptance needs a second computer or a real TS3 server and is still untested, keep exactly that acceptance open. [Check commands](docs/development.md#tests-and-harness)
