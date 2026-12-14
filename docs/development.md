@@ -67,6 +67,8 @@ npm run test:integration -- tests/integration/login.test.ts
 npm run test:browser -- tests/browser/skins.test.ts
 ```
 
+Statt einzelner Dateien nimmt der Testrunner auch Muster an, etwa `npm run test:browser -- tests/browser/chat*.test.ts`. Ein Muster ohne Treffer bricht den Lauf ab.
+
 Integrations- und Browsertests starten über den [Testrunner](../scripts/run-tests.mjs), denn ein direkter Aufruf mit `node --test` hat keine Testumgebung. Je Lauf entstehen ein PostgreSQL-Container mit einer migrierten und initialisierten Vorlagendatenbank, aus der jeder Test eine eigene Kopie erhält, und ein Produktions-Build, den jeder Test mit dem [Servereinstieg](../src/server/main.ts) gegen seine Datenbank startet ([Laufumgebung](../scripts/test-environment.mjs)). Der Build liegt unter `.cache/leetnet-test-build/` und wird wiederverwendet, solange sich `src/`, `public/`, `tests/fixtures/app/`, `scripts/build-server.mjs`, Abhängigkeiten und Konfiguration nicht ändern. Seiten, die nur Tests brauchen, liegen unter `tests/fixtures/app/` und gelangen weder in `npm run build` noch ins Docker-Image. Entwicklungsserver und `.next/` bleiben unberührt. Nach einem Abbruch räumt der Lauf seine Container und Datenbanken auf. Wurde er hart beendet (`kill -9`), erledigt das der nächste Lauf.
 
 Testdateien laufen parallel: standardmäßig halb so viele wie Prozessorkerne, höchstens 6 (Systemtests höchstens 2). `LEETNET_TEST_CONCURRENCY` setzt einen anderen Wert.

@@ -16,7 +16,7 @@ const documentation = suite === 'docs-screenshots';
 // Not a suite either: measures the app against a large database (see docs/performance.md).
 const measure = suite === 'perf' || suite === 'perf-load' || suite === 'check-perf';
 if (!capture && !documentation && !measure && !suites.includes(suite)) {
-  error(`Usage: node scripts/run-tests.mjs <${suites.join('|')}> [test files...]`);
+  error(`Usage: node scripts/run-tests.mjs <${suites.join('|')}> [test files or patterns...]`);
   process.exit(1);
 }
 if (capture && requested.length === 0) {
@@ -26,7 +26,14 @@ if (capture && requested.length === 0) {
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const all = measure || documentation ? [] : globSync(`tests/${suite}/**/*.test.{ts,tsx,js,mjs,cjs}`, { cwd: root }).sort();
-const files = requested.length ? requested.map((file) => relative(root, resolve(file))) : all;
+// A requested name may be a pattern such as tests/browser/chat*.test.ts, whether or not the shell expanded it.
+// A pattern without a match stays in the list and is reported as unknown.
+function expand(request) {
+  const path = relative(root, resolve(request));
+  const matches = path.includes('*') ? globSync(path, { cwd: root }).sort() : [];
+  return matches.length ? matches : [path];
+}
+const files = requested.length && !capture ? [...new Set(requested.flatMap(expand))] : all;
 const unknown = files.filter((file) => !all.includes(file));
 if (!capture && !documentation && !measure && (files.length === 0 || unknown.length)) {
   error(unknown.length ? `Not a ${suite} test: ${unknown.join(', ')}` : `No ${suite} tests found.`);

@@ -22,7 +22,25 @@ npm run test:integration -- tests/integration/login.test.ts
 npm run test:browser -- tests/browser/skins.test.ts
 ```
 
-Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und App-Build, siehe `docs/development.md`) und Docker Compose; Browsertests zusätzlich Chromium (`npx playwright install chromium`). Die `npm run test:*`-Skripte nutzen in Claude Code über `LEETNET_TEST_REPORTER=dot` (gesetzt in `.claude/settings.json`) die kurze Ausgabe; Fehler erscheinen trotzdem vollständig. Am Schrittende gelten je einmal `npm run check`, `npm run test:integration` und `npm run test:browser`. `npm run check:perf` (braucht Docker Compose und Chromium, je Messung etwa drei Minuten) gilt bei Schritten mit neuen Seiten, Abfragen oder Live-Ereignissen; neue Seiten und HTTP-Einstiege stehen dann auch in `tests/perf/targets.ts`. `npm run test:system` nur bei Änderungen an `compose*.yaml`, `Dockerfile*`, `db/migrations/` oder den Startskripten und vor jeder LAN-Abnahme. Nach einem Fehlschlag laufen nur die fehlgeschlagenen Dateien erneut; die ganze Suite nur, wenn die Korrektur gemeinsam genutzten Code ändert (siehe Skill `schritt`).
+Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und App-Build, siehe `docs/development.md`) und Docker Compose; Browsertests zusätzlich Chromium (`npx playwright install chromium`). Die `npm run test:*`-Skripte nutzen in Claude Code über `LEETNET_TEST_REPORTER=dot` (gesetzt in `.claude/settings.json`) die kurze Ausgabe; Fehler erscheinen trotzdem vollständig.
+
+Was am Schrittende läuft, leitet sich aus den geänderten Dateien ab: Die Tabelle in Schritt 5 von `.claude/skills/schritt/SKILL.md` ist maßgeblich, auch für Arbeit ohne `/schritt`. `npm run check:perf` braucht Docker Compose und Chromium und dauert je Messung etwa drei Minuten. Nach einem Fehlschlag laufen nur die fehlgeschlagenen Dateien erneut; die ganze Suite nur, wenn die Korrektur gemeinsam genutzten Code ändert.
+
+Der Testrunner nimmt Dateien und Muster an, etwa `npm run test:browser -- tests/browser/chat*.test.ts`. Ansicht bzw. Bereich und Testdateien (Muster relativ zu `tests/browser/` und `tests/integration/`, Endung `.test.ts`):
+
+| Bereich | Browsertests | Integrationstests |
+| --- | --- | --- |
+| Chat und Räume | `chat*`, `language-chat`, `admin-rooms` | `chat-*`, `admin-rooms`, `room-names`, `*unread`, `read-state` |
+| Dateien | `files*`, `admin-files`, `language-files` | `files-*` |
+| Turniere und Programm | `tournament*`, `schedule`, `language-tournaments` | `tournament*`, `*schedule` |
+| Ankündigungen | `announcement*`, `admin-announcements`, `content-entries`, `language*content` | `*announcement*`, `content-lists` |
+| Seiten und Editor | `page-*`, `editor-*`, `content-entries` | `page*`, `content-lists`, `legacy-post-addresses` |
+| Verwaltung und Gruppen | `admin-*`, `language-admin*`, `group-colors`, `party-name`, `features`, `permissions` | `admin-*`, `group-*`, `party-name`, `features`, `feature-gates`, `permissions-overview` |
+| Teilnehmer, Konto und Sitzplatz | `participant*`, `account-page`, `profile`, `seat` | `participant*`, `account-settings`, `profile`, `seat` |
+| Startseite und Navigation | `home-page`, `navigation`, `app-sidebar`, `status-pages` | `home-*` |
+| Benachrichtigungen | `notification*`, `toasts` | `notifications` |
+
+Passt ein Bereich nicht, findet `grep -l "<Adresse>" tests/browser/*.ts tests/integration/*.ts` die Dateien.
 
 ### Kontingent schonen
 
