@@ -23,6 +23,8 @@ export const content = {
     saved: 'Die Änderung wurde gespeichert.',
     visibleFor: 'Sichtbar für',
     everyone: 'Alle',
+    only: (group: string) => `Nur ${group}`,
+    unread: 'Neu',
     loadMore: 'Weitere laden',
     loadingMore: 'Wird geladen …',
     commentCount: { one: '1 Kommentar', other: (count: number) => `${count} Kommentare` },

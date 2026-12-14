@@ -29,7 +29,7 @@ test('Home page, announcement with comment and page appear in English.', async (
 
   // The home page: greeting, sections and the audience chip of the announcement, shown under the English default name.
   await page.goto(`${origin}/`);
-  await page.getByText('Welcome back, Admin.').waitFor();
+  await page.getByText('Welcome back, Admin').waitFor();
   await page.getByRole('heading', { name: 'Administration', level: 2 }).waitFor();
   await page.getByRole('heading', { name: 'Announcements', level: 2 }).waitFor();
   await page.getByRole('heading', { name: 'Important pages', level: 2 }).waitFor();

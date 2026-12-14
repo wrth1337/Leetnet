@@ -39,7 +39,7 @@ test('The home page shows administration, announcements, unread chats and import
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 
   const section = (name: string) => page.getByRole('main').getByRole('region', { name });
-  const [admin, announcements, schedule, chats, pages] = ['Verwaltung', 'Ankündigungen', 'Programm', 'Ungelesene Chats', 'Wichtige Seiten']
+  const [admin, announcements, schedule, chats, pages] = ['Verwaltung', 'Ankündigungen', 'Programm heute', 'Ungelesene Chats', 'Wichtige Seiten']
     .map(section) as [Locator, Locator, Locator, Locator, Locator];
   const goHome = async () => {
     await page.goto(`${origin}/account`);
@@ -66,6 +66,11 @@ test('The home page shows administration, announcements, unread chats and import
       assert.ok(figures.y + figures.height <= left.y, `${where}: the administration is not on top`);
       assert.ok(first.y + first.height <= upper.y, `${where}: the programme is not above the chats`);
       assert.ok(upper.y + upper.height <= lower.y, `${where}: chats are not above pages`);
+      // The actions stand in one line with their heading, also in the narrow column.
+      const [heading, action] = [
+        await box(announcements.getByRole('heading', { level: 2 })), await box(announcements.getByRole('link', { name: 'Ankündigung verfassen' })),
+      ];
+      assert.ok(action.y < heading.y + heading.height, `${where}: the actions of the announcements wrap below the heading`);
       if (width >= 800) {
         assert.ok(Math.abs(left.y - first.y) <= 1, `${where}: the columns start at ${left.y} and ${first.y}`);
         assert.ok(first.x > left.x + left.width, `${where}: the programme is not in the second column`);
@@ -80,8 +85,13 @@ test('The home page shows administration, announcements, unread chats and import
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await goHome();
-  assert.equal(await page.getByRole('heading', { level: 1, name: 'Leetnet' }).count(), 1);
-  await page.getByText('Willkommen zurück, Admin.').waitFor();
+  assert.equal(await page.getByRole('heading', { level: 1, name: 'Willkommen zurück, Admin' }).count(), 1);
+  // What is running is a card of its own above the columns and leads to the programme.
+  const current = page.getByRole('main').getByRole('link', { name: /Jetzt.*Mario-Kart-Turnier.*Halle/ });
+  await Promise.all([page.waitForURL('**/schedule'), current.press('Enter')]);
+  await goHome();
+  // The dot marks what the bell counts as new; the Admin wrote these, so they are not.
+  assert.equal(await announcements.getByRole('img', { name: 'Neu' }).count(), 0);
   // Newest first, as plain text.
   assert.deepEqual(await announcements.getByRole('heading', { level: 3 }).allInnerTexts(), ['Pizza bis 19 Uhr bestellen', 'Getränke am Eingang']);
   for (const excerpt of await announcements.locator('.home-excerpt').allInnerTexts()) assert.doesNotMatch(excerpt, /\*\*|\]\(/);

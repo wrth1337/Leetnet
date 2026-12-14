@@ -6,7 +6,7 @@ import { getDatabasePool } from '../../src/server/database';
 import { loadHomeSchedule } from '../../src/server/schedule';
 import { copiedDatabase } from '../fixtures/web-app';
 
-test('From the programme the home page shows what is running and the next three items.', async (t) => {
+test('From the programme the home page shows what is running, what comes next and the rest of today.', async (t) => {
   const { installation: { sql }, database, drop } = await copiedDatabase('Admin-Test-123');
   Object.assign(process.env, database);
   const pool = getDatabasePool();
@@ -16,8 +16,8 @@ test('From the programme the home page shows what is running and the next three 
   });
   const at = (local: string) => parseBerlinLocalTime(local)!;
   const load = async (local: string) => {
-    const { total, entries } = await loadHomeSchedule('de', at(local));
-    return { total, shown: entries.map((entry) => [entry.title, entry.time, entry.running]) };
+    const { total, today } = await loadHomeSchedule('de', at(local));
+    return { total, shown: today.map((entry) => [entry.title, entry.time, entry.until, entry.running]) };
   };
 
   assert.deepEqual(await load('2026-12-11T18:30'), { total: 0, shown: [] });
@@ -38,21 +38,27 @@ test('From the programme the home page shows what is running and the next three 
     WHERE a.nickname = 'Admin'
   `);
 
-  // Both running items, then three of the four that follow; what is over is gone.
+  // Both running items, then what follows today; what is over and what is tomorrow are left out.
   assert.deepEqual(await load('2026-12-11T18:30'), {
     total: 7,
     shown: [
-      ['Turnier', '18:00–22:00', true],
-      ['Pizza', '18:15', true],
-      ['Quiz', '20:00', false],
-      ['Film', '23:00', false],
-      ['Frühstück', 'Sa. 09:00', false],
+      ['Turnier', '18:00', '22:00', true],
+      ['Pizza', '18:15', null, true],
+      ['Quiz', '20:00', null, false],
+      ['Film', '23:00', null, false],
     ],
   });
-  assert.equal((await loadHomeSchedule('de', at('2026-12-11T18:30'))).entries[0]!.location, 'Halle');
+  const { now, next } = await loadHomeSchedule('de', at('2026-12-11T18:30'));
+  assert.deepEqual(now, { titles: 'Turnier · Pizza', detail: 'Halle und Foyer', href: '/schedule' });
+  assert.deepEqual(next, { time: '20:00', startsIn: 'in 2 Std.', title: 'Quiz', location: null, href: '/schedule' });
 
-  // After midnight an item that started yesterday still runs and says on which day it started.
-  assert.deepEqual((await load('2026-12-13T01:00')).shown, [['Nachtlauf', 'Sa. 22:00 – So. 02:00', true]]);
+  // Late in the day the next item is tomorrow and says so.
+  assert.deepEqual((await loadHomeSchedule('de', at('2026-12-12T23:30'))).next, null);
+  assert.deepEqual((await loadHomeSchedule('de', at('2026-12-11T23:30'))).next,
+    { time: 'Sa. 09:00', startsIn: 'in 10 Std.', title: 'Frühstück', location: null, href: '/schedule' });
+
+  // After midnight an item that started yesterday still runs.
+  assert.deepEqual((await load('2026-12-13T01:00')).shown, [['Nachtlauf', '22:00', '02:00', true]]);
 
   // Everything over is not the same as nothing entered.
   assert.deepEqual(await load('2026-12-13T03:00'), { total: 7, shown: [] });

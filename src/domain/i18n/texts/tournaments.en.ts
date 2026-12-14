@@ -48,7 +48,8 @@ export const tournaments: typeof source = {
     start: 'Start',
   },
   home: {
-    against: (opponent) => `Against ${opponent}`,
+    match: (round, opponent) => `${round} against ${opponent}`,
+    reported: (opponent, theirs, own) => `${opponent} reported ${theirs} : ${own}`,
     starts: (time) => `Starts ${time}`,
   },
   list: {

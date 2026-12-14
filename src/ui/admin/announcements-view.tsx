@@ -66,6 +66,7 @@ function AnnouncementTable({ id, title, empty, status, first, total, locked, onD
   id: string; title: string; empty: string; status: 'active' | 'withdrawn'; first: Page; total: number;
   onDelete: (item: DialogAnnouncement) => void;
 }) {
+  const everyone = useTexts().content.announcements.everyone;
   const texts = useTexts().adminContent.announcements;
   // The page shows the first rows; the following ones are loaded here and added. A changed first page (after a
   // refresh) starts over.
@@ -111,7 +112,9 @@ function AnnouncementTable({ id, title, empty, status, first, total, locked, onD
               {rows.map((item) => (
                 <tr key={item.id}>
                   <th scope="row"><AppLink href={`/announcements/${item.id}`}>{item.title}</AppLink></th>
-                  <td data-label={texts.audience}><AnnouncementAudience audience={item.audience} /></td>
+                  <td data-label={texts.audience}>
+                    {item.audience.length === 0 ? everyone : <AnnouncementAudience audience={item.audience} />}
+                  </td>
                   <td data-label={texts.author}>{item.authorName}</td>
                   <td data-label={texts.changed}>{item.updatedAt}</td>
                   <td className="data-actions">

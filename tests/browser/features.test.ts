@@ -111,7 +111,7 @@ test('Switching chat and tournaments off removes them for a participant at once;
   const panel = participant.locator('.notification-panel');
   await entry('Startseite').click();
   await heading('Ungelesene Chats').waitFor();
-  await heading('Programm').waitFor();
+  await heading('Programm heute').waitFor();
   await participant.getByRole('button', { name: 'Benachrichtigungen, 1 neu' }).waitFor();
   const sections = await participant.getByRole('main').getByRole('heading', { level: 2 }).allInnerTexts();
   await entry('Chat').click();

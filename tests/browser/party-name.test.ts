@@ -57,7 +57,8 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
 
   await page.goto(origin);
   await page.waitForFunction(() => document.title === 'ColdOak LAN');
-  assert.equal(await page.getByRole('heading', { level: 1, name: 'ColdOak LAN' }).count(), 1);
+  // The home page greets; the party's name stands in the sidebar.
+  assert.equal(await page.getByRole('heading', { level: 1, name: 'Willkommen zurück, Admin' }).count(), 1);
   assert.equal((await page.locator('footer').innerText()).trim(), `Leetnet ${version}`);
 
   const secondBrowser = await launchChromium({ executablePath });

@@ -5,22 +5,160 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.home-greeting {
+.home-view .view-eyebrow {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
 
+.home-now-next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.home-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.home-card:hover {
+  background: linear-gradient(var(--state-hover), var(--state-hover)), var(--surface-raised);
+}
+
+.home-card > .icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.home-card-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-card-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.home-card-label-running {
+  color: var(--success);
+}
+
+.home-card-label-accent {
+  color: var(--accent);
+}
+
+.home-card-title {
+  font-weight: var(--weight-semibold);
+}
+
+.home-card-meta {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.home-now-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--success);
+  box-shadow: 0 0 0 var(--space-1) var(--success-subtle);
+}
+
+.home-next-time {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-game {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+}
+
+.home-game-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The button moves below the text before the text gets too narrow to read. */
+.home-game-main > .home-card-text {
+  flex-basis: 12rem;
+}
+
+.home-game-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.home-game-more {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .home-columns {
   display: grid;
-  /* In a narrow window the side column takes no more than the chat list does. */
-  grid-template-columns: minmax(0, 1fr) min(var(--width-list), 40%);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  /* The second row takes what the announcements are higher than the right column. */
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: var(--space-8);
+  column-gap: var(--space-7);
+}
+
+.home-own {
+  grid-area: 1 / 2;
+}
+
+.home-own:not(:empty) {
+  margin-bottom: var(--space-6);
+}
+
+.home-main {
+  grid-area: 1 / 1 / span 2;
+  min-width: 0;
+}
+
+.home-side {
+  grid-area: 2 / 2;
 }
 
 .home-columns.home-columns-single {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.home-columns-single > * {
+  grid-area: auto;
+}
+
+.home-columns-single > .home-own:empty {
+  display: none;
 }
 
 .home-side {
@@ -124,49 +262,52 @@
 .home-announcements {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .home-announcement {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-height: var(--space-11);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  overflow-wrap: anywhere;
-}
-
-.home-announcement-latest {
-  margin-bottom: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   padding: var(--space-4);
   border: var(--border-width) solid;
   border-color: var(--edge-raised);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
+  overflow-wrap: anywhere;
 }
 
-.home-announcement-text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-1);
-  min-width: 0;
+.home-announcement:hover {
+  background: linear-gradient(var(--state-hover), var(--state-hover)), var(--surface-raised);
+}
+
+.home-announcement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.home-unread {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent);
 }
 
 .home-announcement-title {
+  /* Chips move below before the title gets too narrow to read. */
+  flex: 1 1 12rem;
+  min-width: 0;
   margin: 0;
   color: var(--heading-color);
   text-shadow: var(--heading-shadow);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-}
-
-.home-announcement-latest .home-announcement-title {
   font-family: var(--font-heading);
   font-size: var(--font-size-section-title);
   font-weight: var(--weight-heading);
+  line-height: var(--leading-tight);
 }
 
 .home-announcement-title a {
@@ -174,23 +315,11 @@
   text-decoration: none;
 }
 
-/* The title link covers the whole announcement, which then shows its focus ring inside. */
-.home-announcement:hover {
-  background: var(--state-hover);
-}
-
-.home-announcement-latest:hover {
-  background: linear-gradient(var(--state-hover), var(--state-hover)), var(--surface-raised);
-}
-
+/* The title link covers the whole card, which then shows its focus ring inside. */
 .home-announcement-title a::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-md);
-}
-
-.home-announcement-latest .home-announcement-title a::after {
   border-radius: var(--radius-lg);
 }
 
@@ -204,29 +333,25 @@
 }
 
 .home-excerpt {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
-.home-announcement:not(.home-announcement-latest) .home-excerpt {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--text-sm);
+  margin: 0;
+  color: var(--text-secondary);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .home-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
 
-/* The author's name stays a link of its own above the title link that covers the row. */
+/* The author's name stays a link of its own above the title link that covers the card. */
 .home-meta .person-link {
   position: relative;
   z-index: 1;
@@ -264,31 +389,24 @@
   place-items: center;
   width: var(--space-9);
   height: var(--space-9);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--text-secondary);
-}
-
-/* In CS 1.6 the raised surface only stands out by its edge. */
-.home-tile:not(.home-tile-announcement) {
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-}
-
-.home-tile-announcement {
-  background: var(--warning-subtle);
-  color: var(--warning);
 }
 
 .home-chats .chat-entry {
   min-height: var(--space-11);
 }
 
-.home-schedule-heading {
-  margin: var(--space-2) 0 0;
-  padding: 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+/* The programme of the day is one card with a row per item. */
+.home-section > .home-schedule {
+  padding: var(--space-1);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
 }
 
 .home-schedule-link,
@@ -322,8 +440,29 @@
   overflow-wrap: anywhere;
 }
 
-.home-schedule-title {
+.home-schedule-time {
+  flex: none;
+  min-width: var(--space-11);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-schedule-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.home-schedule-trophy {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.home-schedule-trophy .icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .home-schedule-meta {
@@ -339,7 +478,6 @@
   overflow-wrap: anywhere;
 }
 
-.home-schedule-link > .icon,
 .home-page-link > .icon {
   color: var(--text-muted);
 }
@@ -347,13 +485,35 @@
 @media (max-width: 800px) {
   .home-columns {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     gap: var(--space-6);
+  }
+
+  .home-columns > * {
+    grid-area: auto;
+  }
+
+  .home-own:empty {
+    display: none;
+  }
+
+  .home-own:not(:empty) {
+    margin-bottom: 0;
+  }
+
+  .home-section-head .icon-button {
+    min-width: var(--space-11);
   }
 
   .home-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .home-now-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-game .button,
   .home-section-head .button,
   .announcement-links .button,
   .announcement-more {

@@ -382,6 +382,16 @@ On hover the surface changes, never the size, and no button gets an additional f
 - `Card` component: `--surface-raised` with the edge `--edge-raised` (transparent in the default skin), `--radius-lg`, padding `--space-5`, title in `--font-size-section-title` and `--font-heading`. CS 1.6 puts its square sign in `--accent` before the title. MMO frames cards, dialogs, menus, toasts and panels twice and sets golden fittings into the corners of cards and dialogs. RTS frames the same surfaces in iron with a dark joint, sets rivets into the corners of cards and dialogs and shows the current navigation entry as a blue plate with gold lettering. In RTS secondary buttons are such plates too (tokens of the primary button) in a dark iron setting: the primary one glows in the middle, the others only on hover. Ghost, danger and disabled buttons stay as in the other skins. Select fields are the same plates (invalid ones keep the red border, disabled ones remain fields), tabs are small plates whose current one is pressed in and has a golden border. MMO and RTS write headings in gold with a dark shadow through `--heading-color`. Digits in headings come from Inter in MMO and RTS, because the “1” of Marcellus and Cinzel looks like an “I”.
 - Messages in cards show their kind through icon and text colour (CS 1.6, MMO and RTS also through the border), without a tinted surface (as in dialogs).
 
+### Home page
+
+- Head: the date (`--text-sm`, `--text-muted`) above the page title “Welcome back, <nickname>” (`ViewHeader` `eyebrow`). The LAN name stays in the sidebar.
+- Strip “Now” and “Up next”: two equally wide link cards (`--surface-raised`, `--radius-lg`), one below the other when narrow. “Now” has a dot in `--success` with a ring in `--success-subtle`, “Up next” the time in `--text-xl`, `--font-heading`, `--accent`. Above the title a small label in capitals (`--text-xs`, semibold). Without content a card is left out, without both the strip.
+- Highlighted card for what concerns only the signed-in account (“Your game”): `--accent-subtle` without an edge, trophy and label in `--accent`, the next action as the primary button. At most one per view.
+- Announcements as cards, also on “Announcements”: an unread one has a dot in `--accent` (with the accessible name “New”) before the title. Group chips only for a restricted one (“Only Staff” for a single group), none for everyone. Author with a small avatar.
+- Section heads keep their actions in one line: the link to the full view is a ghost button “All” (accessible name with the area), further actions are icon buttons with a tooltip.
+- Order: “Your game” stands at the top of the right column and, when narrow, above the announcements.
+- Programme of the day: one card with a row per item, the start time in a column of its own (`tabular-nums`, semibold) instead of an icon tile, a small trophy behind the title of a tournament, “Running” on the right.
+
 ### Dialogs
 
 - For confirmations and short input, not for detail views. Width `--width-dialog-sm` (confirmation) or `--width-dialog-md` (form), `--surface-overlay` with the edge `--edge-overlay`, `--radius-xl`, `--shadow-overlay`, background `--backdrop`.

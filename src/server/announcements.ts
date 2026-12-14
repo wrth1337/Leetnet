@@ -7,12 +7,14 @@ import { audienceInput, type AudienceProblem, type GroupViewer } from '@/domain/
 import { normalizeContentInput } from '@/domain/content-input';
 import { isEntityId } from '@/domain/entity-id';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
-import { announcementAudienceSql, visibleAnnouncementSql } from './announcement-access';
+import { announcementAudienceSql, notifyingAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { decodePageMark, encodePageMark } from './page-marks';
 import { publishToAll } from './realtime/hub';
+import { newAnnouncementSql } from './unread';
+import { initialsOf } from '@/domain/initials';
 import type { Language } from '@/domain/i18n/languages';
 
 type Actor = Parameters<typeof canEditAnnouncement>[0] & GroupViewer;
@@ -126,7 +128,9 @@ export async function readAnnouncement(language: Language, viewer: GroupViewer, 
 
 // An announcement as lists show it. The times are spelled out here; the age is the one at the time of loading.
 export type AnnouncementEntry = {
-  id: string; title: string; excerpt: string; authorId: string; authorName: string; commentCount: number;
+  id: string; title: string; excerpt: string; authorId: string; authorName: string; authorInitials: string; commentCount: number;
+  // Not read by this viewer yet, as the bell counts it.
+  unread: boolean;
   publishedAt: string; publishedExact: string; publishedAge: string; audience: GroupTagData[];
 };
 export type AnnouncementList = { announcements: AnnouncementEntry[]; nextCursor: string | null };
@@ -134,15 +138,19 @@ export type AnnouncementList = { announcements: AnnouncementEntry[]; nextCursor:
 // The `limit` newest published announcements the viewer may see, or the newest ones after `before`. `nextCursor` null:
 // nothing older.
 export async function listActiveAnnouncements(
-  language: Language, viewer: GroupViewer, limit: number, before: AnnouncementCursor | null = null,
+  language: Language, viewer: GroupViewer & { readBaselineAt: string }, limit: number, before: AnnouncementCursor | null = null,
 ): Promise<AnnouncementList> {
   // One more than asked for tells whether there is anything older.
   const params: unknown[] = before ? [limit + 1, before.micros, before.id] : [limit + 1];
+  const account = `$${params.push(String(viewer.id))}::bigint`;
+  const baseline = `$${params.push(viewer.readBaselineAt)}`;
+  const unread = `(${notifyingAnnouncementSql(viewer, 'n', params)} AND ${newAnnouncementSql(account, baseline)})`;
   const { rows } = await getDatabasePool().query<{
     id: string; title: string; body: string; authorId: string; authorName: string; createdAt: Date; micros: string; commentCount: number;
-    audience: StoredGroupTag[];
+    audience: StoredGroupTag[]; firstName: string; lastName: string; unread: boolean;
   }>(
     `SELECT n.id::text AS id, n.title, n.body, n.author_id::text AS "authorId", a.nickname AS "authorName", n.created_at AS "createdAt",
+            a.first_name AS "firstName", a.last_name AS "lastName", ${unread} AS unread,
             (extract(epoch FROM n.created_at) * 1000000)::bigint::text AS micros,
             (SELECT count(*)::int FROM announcement_comments c WHERE c.announcement_id = n.id) AS "commentCount",
             ${announcementAudienceSql('n.id')} AS audience
@@ -155,8 +163,9 @@ export async function listActiveAnnouncements(
   const last = shown.at(-1);
   const now = Date.now();
   return {
-    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, commentCount, createdAt, audience }) => ({
-      id, title, excerpt, authorId, authorName, commentCount, audience: labelGroupTags(language, audience),
+    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, firstName, lastName, commentCount, unread, createdAt, audience }) => ({
+      id, title, excerpt, authorId, authorName, commentCount, unread, audience: labelGroupTags(language, audience),
+      authorInitials: initialsOf(firstName, lastName, authorName),
       publishedAt: createdAt.toISOString(),
       publishedExact: formatExactTime(language, createdAt),
       publishedAge: formatRelativeTime(language, createdAt.getTime(), now) ?? formatDay(language, createdAt),

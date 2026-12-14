@@ -24,8 +24,8 @@
 // From the first view of exactly "/admin/files/downloads" or "/files/categories/1" on, three large downloads of
 // patch-1.2.zip run, two of Tina (her limit) and one of the long nickname; ask for "/admin/files/downloads?empty"
 // before them to see the list empty.
-// "/schedule" has a past, a running and two later items, one of them on the next day. The home page shows the last
-// three of them; from the first view of "/?no-schedule" on there are none.
+// "/schedule" has a past, a running and two later items, one of them on the next day. The home page shows what of
+// today is not over; from the first view of "/?no-schedule" on there are none.
 // From the first view of "/?features-off" on chat, files and tournaments are switched off, from "/?features-off-more"
 // on announcements and pages too; "/?features-on" switches everything on again.
 // Everything is in German; from the first view of "/?english" on every account and visitor reads English, until

@@ -9,6 +9,7 @@ import { canCreatePage } from '@/domain/pages';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { failedLoginLimit } from '@/domain/rate-limit';
 import { safeReturnPath } from '@/domain/return-path';
+import { formatProgrammeDay } from '@/domain/time-format';
 import { loadAdminOverview } from '@/server/admin-overview';
 import { listActiveAnnouncements } from '@/server/announcements';
 import { chatActor } from '@/server/chat/access';
@@ -46,6 +47,7 @@ async function loadOverview(language: Language, account: NonNullable<Awaited<Ret
     section('pages', 'pages', () => loadNavigationPages(account)),
   ]);
   return {
+    today: formatProgrammeDay(language, new Date()),
     account: { id: String(account.id), nickname: account.nickname },
     admin: admin === 'forbidden' ? undefined : admin,
     enabled: [...enabled],
@@ -65,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
   const account = await currentAccount();
   const partyName = await readPartyName();
   const language = await currentLanguage();
-  const overview = account ? { ...await loadOverview(language, account), partyName } : null;
+  const overview = account ? await loadOverview(language, account) : null;
 
   const texts = textsFor(language).login;
   let loginMessage: string | undefined;

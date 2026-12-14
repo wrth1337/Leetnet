@@ -7,15 +7,16 @@ import type { GroupColor } from '@/domain/group-colors';
 
 type Group = { id: string; name: string; color: GroupColor };
 
-// Who an announcement is for: its groups, or the neutral chip "everyone".
+// Who a restricted announcement is for. One for everyone shows nothing.
 export function AnnouncementAudience({ audience }: { audience: readonly Group[] }) {
   const texts = useTexts().content.announcements;
+  if (audience.length === 0) return null;
   return (
     <div className="announcement-audience">
       <Chips label={texts.visibleFor}>
-        {audience.length === 0
-          ? <GroupChip color="neutral">{texts.everyone}</GroupChip>
-          : audience.map((group) => <GroupChip key={group.id} color={group.color}>{group.name}</GroupChip>)}
+        {audience.map((group) => (
+          <GroupChip key={group.id} color={group.color}>{audience.length === 1 ? texts.only(group.name) : group.name}</GroupChip>
+        ))}
       </Chips>
     </div>
   );

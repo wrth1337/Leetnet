@@ -77,8 +77,8 @@ test('Every skin maps every group colour to a background, text and edge of the c
 });
 
 test('Every base rule in the heading font also takes the heading colour and shadow of the skin.', () => {
-  // The brand mark writes on the accent tile; the latest announcement gets both from .home-announcement-title.
-  const exceptions = ['.brand-mark', '.home-announcement-latest .home-announcement-title'];
+  // The brand mark writes on the accent tile; the next item's time is a figure in the accent colour.
+  const exceptions = ['.brand-mark', '.home-next-time'];
   const rules = [...base.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter((rule) => rule[2]!.includes('var(--font-heading)'))
     .map((rule) => ({ selector: rule[1]!.trim(), body: rule[2]! }));

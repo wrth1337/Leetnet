@@ -26,8 +26,10 @@ export type OwnGame = {
     // "Dora", or where the opponent comes from: "Winner of match 5".
     opponent: string;
     round: string;
-    // A reported result waits for this account.
-    confirm: boolean;
+    // What this account does next: confirm a reported result, report one, or only look at the match.
+    action: 'confirm' | 'report' | 'open';
+    // The result of the opponent that waits for the confirmation, the opponent's score first.
+    reported: { theirs: number; own: number } | null;
   } | null;
   // Null for a round without an announced time.
   startsAt: string | null;
@@ -46,17 +48,26 @@ function gamesOf(tournament: Participation, accountId: string, now: number, text
   const described = describeMatches(tournament, tournament.matches, tournament.entryCount, texts);
   return described.ordered
     .filter((match) => !isDecided(match) && (match.homeEntryId === own.entryId || match.awayEntryId === own.entryId))
-    .map((match) => ({
+    .map((match) => {
+      const home = match.homeEntryId === own.entryId;
+      const actions = matchActions(state, match, actingSide(match, tournament.competitors, accountId), false);
+      const confirm = actions.includes('confirm');
+      return {
       ...of,
       match: {
         id: match.id,
         tab: matchTab(tournament.format, match.group),
-        opponent: described.nameOf(match, otherSide(match.homeEntryId === own.entryId ? 'home' : 'away')),
+        opponent: described.nameOf(match, otherSide(home ? 'home' : 'away')),
         round: described.roundNameOf(match),
-        confirm: matchActions(state, match, actingSide(match, tournament.competitors, accountId), false).includes('confirm'),
+        action: confirm ? 'confirm' as const : actions.includes('report') ? 'report' as const : 'open' as const,
+        reported: confirm && match.report ? {
+          theirs: home ? match.report.awayScore : match.report.homeScore,
+          own: home ? match.report.homeScore : match.report.awayScore,
+        } : null,
       },
       startsAt: described.timeOf(match) ?? null,
-    }));
+      };
+    });
 }
 
 // What waits for a confirmation first, then by the announced start; rounds without a time come last.
@@ -66,7 +77,7 @@ export function ownGames(
   const time = (game: OwnGame) => (game.startsAt ? Date.parse(game.startsAt) : Number.MAX_SAFE_INTEGER);
   return tournaments
     .flatMap((tournament) => gamesOf(tournament, accountId, now, texts))
-    .sort((a, b) => Number(b.match?.confirm ?? false) - Number(a.match?.confirm ?? false) || time(a) - time(b))
+    .sort((a, b) => Number(b.match?.action === 'confirm') - Number(a.match?.action === 'confirm') || time(a) - time(b))
     .slice(0, gamesOnHomePage);
 }
 

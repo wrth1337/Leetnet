@@ -191,7 +191,7 @@ test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; 
   });
   assert.equal(a, e);
   isNormal(await fontOf(page.getByRole('navigation').first().getByRole('link').first()));
-  isNormal(await fontOf(page.locator('.home-greeting')));
+  isNormal(await fontOf(page.locator('.home-view .view-eyebrow')));
 
   // Verwaltung > Teilnehmer: list row and search field use the normal font.
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);

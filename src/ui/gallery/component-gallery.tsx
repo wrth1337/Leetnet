@@ -28,6 +28,8 @@ import { TabLinks } from '@/ui/components/tab-links';
 import { Tabs } from '@/ui/components/tabs';
 import { Toast, useShowToast } from '@/ui/components/toast';
 import { ViewHeader } from '@/ui/components/view-header';
+import { AnnouncementList } from '@/ui/announcements/announcement-list';
+import { NowNext } from '@/ui/home/now-next';
 import { EditIcon, TrashIcon } from '@/ui/icons';
 
 // Every building block with its variants and states, once per skin. The sample data is fixed, so the
@@ -246,6 +248,18 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
             <Badge>{texts.chips.neutral}</Badge>
           </div>
         </Card>
+      </Block>
+
+      <Block title={texts.home.title}>
+        <NowNext
+          now={{ titles: texts.home.running, detail: texts.home.runningDetail, href: '#' }}
+          next={{ time: '18:00', startsIn: texts.home.startsIn, title: texts.home.next, location: texts.home.place, href: '#' }} />
+        <AnnouncementList headingLevel={3} announcements={[{
+          id: `${skin}-sample`, title: texts.home.announcement, excerpt: texts.home.excerpt, authorId: '2',
+          authorName: texts.samples.tina, authorInitials: texts.samples.tinaInitials, commentCount: 2, unread: true,
+          publishedAt: '2026-05-03T12:00:00Z', publishedExact: texts.home.published, publishedAge: texts.home.published,
+          audience: [{ id: '1', name: texts.home.group, color: 'orange' }],
+        }]} />
       </Block>
 
       <Block title={texts.empty.title}>

@@ -9,8 +9,10 @@ export type Crumb = { label: string; href?: string };
 
 // The head of a view (docs/design-system.md, "Content surface"): breadcrumbs, the title with an optional count or
 // badge and at most one primary action, before it at most one secondary one. `children` follow below the title, e.g. who wrote the content and when.
-export function ViewHeader({ crumbs, title, titleId, level = 1, count, badge, action, children }: {
+export function ViewHeader({ crumbs, eyebrow, title, titleId, level = 1, count, badge, action, children }: {
   crumbs?: Crumb[];
+  // A small line above the title, such as the date on the home page.
+  eyebrow?: string;
   title: string;
   titleId?: string;
   // Only the component gallery, which has a first heading of its own, uses another level.
@@ -35,6 +37,7 @@ export function ViewHeader({ crumbs, title, titleId, level = 1, count, badge, ac
           </ol>
         </nav>
       )}
+      {eyebrow && <p className="view-eyebrow">{eyebrow}</p>}
       <div className="view-title">
         <Heading id={titleId}>{title}</Heading>
         {count !== undefined && <span className="view-count">{count}</span>}

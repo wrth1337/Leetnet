@@ -44,6 +44,9 @@ test('The home page gives figures to admins only and lists just the unread chats
   assert.match(participant, /Kein Programm eingetragen\./);
   assert.match(participant, /Pizza/);
   assert.match(participant, /Nachricht in Orga-Raum/);
+  // New for Martina, as for the bell; a chip only for a restricted one.
+  assert.match(participant, /class="home-unread" role="img" aria-label="Neu"/);
+  assert.doesNotMatch(participant, /aria-label="Sichtbar für"/);
   // Neither the room without a grant, nor the withdrawn announcement, nor anything of the administration.
   assert.doesNotMatch(participant, /Geheimraum|Vorbei|home-figure|Zur Verwaltung|deaktiviert|zurückgenommen/);
 

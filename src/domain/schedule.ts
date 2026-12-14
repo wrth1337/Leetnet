@@ -147,16 +147,24 @@ export function groupScheduleByDay(language: Language, items: readonly ScheduleI
   return days;
 }
 
-const upcomingItemsOnHomePage = 3;
+// What the home page shows of the programme: what is running, the next item, and everything of today that is not
+// over yet. "Today" is the day of the event's clock; an item that is still running counts even if it began earlier.
+export function homeProgramme(items: readonly ScheduleItem[], now: number) {
+  const open = withStates(items, now).filter(({ state }) => state !== 'past');
+  const today = calendarDayKey(new Date(now));
+  return {
+    running: open.filter(({ state }) => state === 'running'),
+    next: open.find(({ state }) => state === 'upcoming') ?? null,
+    today: open.filter((item) => item.state === 'running' || calendarDayKey(new Date(item.startsAt)) === today),
+  };
+}
 
-// What the home page shows of the programme: everything running now and the next few items, in the order of their start.
-// The items of the organisers and those of tournaments are counted apart, so many tournaments do not push the
-// programme off the page.
-export function currentAndNextItems(items: readonly ScheduleItem[], now: number) {
-  const upcoming = { programme: 0, tournaments: 0 };
-  return withStates(items, now)
-    .filter(({ state, tournament }) => state === 'running'
-      || (state === 'upcoming' && ++upcoming[tournament ? 'tournaments' : 'programme'] <= upcomingItemsOnHomePage));
+const day = 24 * 60 * 60 * 1000;
+
+// "bis 17:00" on the home page; the weekday only where the clock alone would be ambiguous.
+export function formatScheduleEnd(language: Language, startsAt: Date, endsAt: Date): string {
+  const clock = formatClock(language, endsAt);
+  return endsAt.getTime() - startsAt.getTime() < day ? clock : `${formatShortWeekday(language, endsAt)} ${clock}`;
 }
 
 // The time of an item outside its day heading: with the weekday unless it starts today.

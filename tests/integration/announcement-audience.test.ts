@@ -149,7 +149,8 @@ test('"Visible to" is checked and saved; without a value "All" applies, or the s
     save(`/announcements/${id}/update`, cookies.kim, { title: 'Pizza', body: 'Text', ...fields }, ids);
   assert.equal(await audience(), '');
   assert.deepEqual(await bell(cookies.paul), ['Pizza']);
-  assert.match(await html('/announcements', cookies.paul), /aria-label="Sichtbar für"[\s\S]*?Alle/);
+  // Without a restriction there is no chip.
+  assert.doesNotMatch(await html('/announcements', cookies.paul), /aria-label="Sichtbar für"/);
 
   assert.equal((await update({ readers: 'groups' })).status, 422);
   const malformed = await update({ readers: 'nobody' });

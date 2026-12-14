@@ -22,7 +22,7 @@ const follow = async (page: Page, name: string, url: string) => {
   await Promise.all([page.waitForURL(url), (await interactive(link)).click()]);
 };
 
-test('From the programme and from "Your games" you get into the tournament; a new round time appears without reloading.', async (t) => {
+test('From the programme and from "Your game" you get into the tournament; a new round time appears without reloading.', async (t) => {
   const { installation, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await installation.sql(`
@@ -69,10 +69,11 @@ test('From the programme and from "Your games" you get into the tournament; a ne
 
   // From "Your games" on the home page to the own match, with the keyboard.
   await follow(page, 'Startseite', `${origin}/`);
-  const games = page.getByRole('region', { name: 'Deine Spiele' });
+  const games = page.getByRole('region', { name: 'Dein Spiel' });
+  await games.getByText(/gegen Ben$/).waitFor();
   await Promise.all([
     page.waitForURL(/\/bracket\?match=\d+$/),
-    (await interactive(games.getByRole('link', { name: /Gegen Ben/ }))).press('Enter'),
+    (await interactive(games.getByRole('link', { name: 'Ergebnis melden' }))).press('Enter'),
   ]);
   await page.getByRole('complementary', { name: /Details: Spiel 1:/ }).waitFor();
 

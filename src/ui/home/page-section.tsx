@@ -1,6 +1,6 @@
 'use client';
 
-import { ButtonLink } from '@/ui/components/button';
+import { ButtonLink, IconLink } from '@/ui/components/button';
 import { EmptyState } from '@/ui/components/empty-state';
 import { ChevronRightIcon, ForwardIcon, PagesIcon, PlusIcon } from '@/ui/icons';
 import { useTexts } from '@/ui/i18n/language-provider';
@@ -10,12 +10,13 @@ import { AppLink } from '@/ui/components/app-link';
 // The top-level pages of the navigation, in its order. `pages` null: loading failed.
 export function PageSection({ pages, canCreate }: { pages: { id: string; title: string }[] | null; canCreate: boolean }) {
   const texts = useTexts().home.pages;
+  const viewAll = useTexts().home.viewAll;
   return (
     <HomeSection id="home-pages" title={texts.title}
       actions={(
         <>
-          <ButtonLink variant="ghost" size="sm" href="/pages/all">{texts.all}<ForwardIcon /></ButtonLink>
-          {canCreate && <ButtonLink size="sm" href="/pages/new"><PlusIcon />{texts.compose}</ButtonLink>}
+          <ButtonLink variant="ghost" size="sm" href="/pages/all" aria-label={texts.all}>{viewAll}<ForwardIcon /></ButtonLink>
+          {canCreate && <IconLink size="sm" href="/pages/new" label={texts.compose}><PlusIcon /></IconLink>}
         </>
       )}
       failure={pages ? null : texts.loadFailed}>

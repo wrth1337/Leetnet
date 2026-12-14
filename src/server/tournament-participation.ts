@@ -47,7 +47,11 @@ async function readParticipations(accountId: string, ongoing = false): Promise<P
   });
 }
 
-export type HomeGame = { key: string; href: string; title: string; detail: string; confirm: boolean };
+export type HomeGame = {
+  key: string; href: string; title: string; detail: string;
+  // 'tournament': it has not started yet.
+  action: 'confirm' | 'report' | 'open' | 'tournament';
+};
 
 // "Your games" on the home page; empty if the account has nothing ahead.
 export async function loadHomeGames(language: Language, accountId: string, now = new Date()): Promise<HomeGame[]> {
@@ -58,9 +62,12 @@ export async function loadHomeGames(language: Language, accountId: string, now =
     return {
       key: match ? `match-${match.id}` : `tournament-${tournamentId}`,
       href: match ? `/tournaments/${tournamentId}/${match.tab}?match=${match.id}` : `/tournaments/${tournamentId}`,
-      title: match ? texts.home.against(match.opponent) : tournamentTitle,
-      detail: (match ? [tournamentTitle, match.round, time] : [time && texts.home.starts(time)]).filter(Boolean).join(' · '),
-      confirm: match?.confirm ?? false,
+      title: match ? texts.home.match(match.round, match.opponent) : tournamentTitle,
+      // A result that waits says more than the announced time.
+      detail: (match
+        ? [tournamentTitle, match.reported ? texts.home.reported(match.opponent, match.reported.theirs, match.reported.own) : time]
+        : [time && texts.home.starts(time)]).filter(Boolean).join(' · '),
+      action: match?.action ?? 'tournament',
     };
   });
 }

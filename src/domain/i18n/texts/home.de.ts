@@ -1,8 +1,9 @@
 // The home page and the profile of an account.
 export const home = {
   title: 'Startseite',
-  greeting: (nickname: string) => `Willkommen zurück, ${nickname}.`,
+  greeting: (nickname: string) => `Willkommen zurück, ${nickname}`,
   retry: 'Erneut versuchen',
+  viewAll: 'Alle',
   admin: {
     title: 'Verwaltung',
     open: 'Zur Verwaltung',
@@ -17,18 +18,27 @@ export const home = {
     all: 'Alle Ankündigungen',
   },
   games: {
-    title: 'Deine Spiele',
-    all: 'Alle Turniere',
+    one: 'Dein Spiel',
+    other: 'Deine Spiele',
     loadFailed: 'Deine Spiele konnten nicht geladen werden.',
     confirm: 'Ergebnis bestätigen',
+    action: { confirm: 'Bestätigen', report: 'Ergebnis melden', open: 'Zum Spiel', tournament: 'Zum Turnier' },
   },
   schedule: {
-    title: 'Programm',
+    title: 'Programm heute',
     all: 'Ganzes Programm',
+    now: 'Jetzt',
+    next: 'Als Nächstes',
+    startsIn: {
+      minutes: (count: number) => `in ${count} Min.`,
+      hours: (count: number) => `in ${count} Std.`,
+      days: (count: number) => (count === 1 ? 'in 1 Tag' : `in ${count} Tagen`),
+    },
+    until: (time: string) => `bis ${time}`,
     loadFailed: 'Das Programm konnte nicht geladen werden.',
     none: 'Kein Programm eingetragen.',
-    nothingMore: 'Kein weiterer Programmpunkt geplant.',
-    tournaments: 'Turniere',
+    nothingMore: 'Heute ist nichts mehr geplant.',
+    tournament: 'Turnier',
     running: 'Läuft',
   },
   pages: {

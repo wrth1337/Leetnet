@@ -50,17 +50,17 @@ test('Tournaments appear in the programme, follow a moved round and are gone aft
   // The programme of the home page and the own game open the tournament; the profile lists it.
   assert.equal((await anna.post(`/tournaments/${id}/actions`, { intent: 'register' })).status, 200);
   const home = await (await anna.get('/')).text();
-  assert.match(home, /Deine Spiele/);
+  assert.match(home, /id="home-games"/);
   assert.match(home, new RegExp(`href="/tournaments/${id}"`));
   const annaId = await sql(`SELECT id FROM accounts WHERE nickname = 'Anna'`);
   assert.match(await (await anna.get(`/people/${annaId}`)).text(), /id="profile-tournaments"[\s\S]*Kicker/);
   // Whoever does not take part has neither section.
   const adminId = await sql(`SELECT id FROM accounts WHERE nickname = 'Admin'`);
-  assert.doesNotMatch(await (await admin.get('/')).text(), /Deine Spiele/);
+  assert.doesNotMatch(await (await admin.get('/')).text(), /id="home-games"/);
   assert.doesNotMatch(await (await anna.get(`/people/${adminId}`)).text(), /id="profile-tournaments"/);
 
   assert.equal((await admin.post(`/tournaments/${id}/actions`, { intent: 'cancel' })).status, 200);
   assert.deepEqual(await programme(), []);
-  assert.doesNotMatch(await (await anna.get('/')).text(), /Deine Spiele/);
+  assert.doesNotMatch(await (await anna.get('/')).text(), /id="home-games"/);
   assert.match(await (await anna.get(`/people/${annaId}`)).text(), /Abgesagt/);
 });

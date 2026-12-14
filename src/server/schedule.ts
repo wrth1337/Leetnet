@@ -3,14 +3,16 @@
 import 'server-only';
 import { isEntityId } from '@/domain/entity-id';
 import {
-  canManageSchedule, currentAndNextItems, formatScheduleTimeFrom, inScheduleOrder, normalizeScheduleInput,
+  canManageSchedule, formatScheduleEnd, formatScheduleTimeFrom, homeProgramme, inScheduleOrder, normalizeScheduleInput,
   type Schedule, type ScheduleInputProblem,
 } from '@/domain/schedule';
 import { getDatabasePool } from './database';
 import { isPartEnabled } from './features';
 import { publishToAll } from './realtime/hub';
 import { listTournamentScheduleItems } from './tournament-programme';
-import type { Language } from '@/domain/i18n/languages';
+import { localeOf, type Language } from '@/domain/i18n/languages';
+import { textsFor } from '@/domain/i18n/texts';
+import { formatClock } from '@/domain/time-format';
 
 type Actor = Parameters<typeof canManageSchedule>[0];
 type Fields = Parameters<typeof normalizeScheduleInput>[0];
@@ -46,20 +48,65 @@ export async function readSchedule(account: Actor, language: Language): Promise<
   return { now: new Date().toISOString(), canManage: canManageSchedule(account), items };
 }
 
-export type HomeScheduleEntry = {
-  id: string; title: string; time: string; location: string | null; running: boolean;
+type HomeScheduleEntry = {
+  // `time` is the start, `until` the stored end; both are clock times of today's programme.
+  id: string; title: string; time: string; until: string | null; location: string | null; running: boolean;
   // Set for the item of a tournament, which opens that tournament.
   tournamentId: string | null;
 };
 
-// The section of the home page: `total` tells an empty programme apart from one that is over.
-export async function loadHomeSchedule(language: Language, now = new Date()): Promise<{ total: number; entries: HomeScheduleEntry[] }> {
+export type HomeSchedule = {
+  // All items there are: tells an empty programme apart from one that has nothing more today.
+  total: number;
+  // What is running, as one card; `detail` names the places and an end that all of it shares.
+  now: { titles: string; detail: string; href: string } | null;
+  next: { time: string; startsIn: string; title: string; location: string | null; href: string } | null;
+  today: HomeScheduleEntry[];
+};
+
+const addressOf = (items: readonly Schedule['items'][number][]) => {
+  const [first, ...more] = items;
+  return more.length === 0 && first?.tournament ? `/tournaments/${first.tournament.id}` : '/schedule';
+};
+
+function startsIn(language: Language, milliseconds: number): string {
+  const texts = textsFor(language).home.schedule.startsIn;
+  const minutes = Math.ceil(milliseconds / 60_000);
+  if (minutes < 60) return texts.minutes(minutes);
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? texts.hours(hours) : texts.days(Math.round(hours / 24));
+}
+
+export async function loadHomeSchedule(language: Language, now = new Date()): Promise<HomeSchedule> {
   const items = await listProgramme(language);
+  const { running, next, today } = homeProgramme(items, now.getTime());
+  const places = [...new Set(running.flatMap((item) => item.location ?? []))];
+  // One end for the card only where it is true for everything in it.
+  const shared = running.every((item) => item.endsAt === running[0]!.endsAt) ? running[0] : undefined;
+  const until = (item: Schedule['items'][number]) =>
+    item.endsAt ? formatScheduleEnd(language, new Date(item.startsAt), new Date(item.endsAt)) : null;
   return {
     total: items.length,
-    entries: currentAndNextItems(items, now.getTime()).map(({ id, title, startsAt, endsAt, location, state, tournament }) => ({
-      id, title, location, running: state === 'running', tournamentId: tournament?.id ?? null,
-      time: formatScheduleTimeFrom(language, new Date(startsAt), endsAt ? new Date(endsAt) : null, now),
+    now: running.length === 0 ? null : {
+      titles: running.map((item) => item.title).join(' · '),
+      detail: [
+        new Intl.ListFormat(localeOf(language), { type: 'conjunction' }).format(places),
+        shared?.endsAt ? textsFor(language).home.schedule.until(until(shared)!) : '',
+      ].filter(Boolean).join(' · '),
+      href: addressOf(running),
+    },
+    next: next && {
+      time: formatScheduleTimeFrom(language, new Date(next.startsAt), null, now),
+      startsIn: startsIn(language, Date.parse(next.startsAt) - now.getTime()),
+      title: next.title,
+      location: next.location,
+      href: addressOf([next]),
+    },
+    today: today.map((item) => ({
+      id: item.id, title: item.title, location: item.location, running: item.state === 'running',
+      tournamentId: item.tournament?.id ?? null,
+      time: formatClock(language, new Date(item.startsAt)),
+      until: until(item),
     })),
   };
 }

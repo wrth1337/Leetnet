@@ -28,6 +28,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 - Forms: label above the field, “(optional)” instead of asterisks, one primary action, cancel as a ghost button.
 - Dialogs only for confirmations and short input. Safe action first, danger action on the right, the object named in the text, “Delete for good” for permanent deletion.
 - Cards only for separate forms or details, never inside each other, never around a whole reading or editor view.
+- Cards with a date head, “Now/Up next” strip, one highlighted card in `--accent-subtle`, time column instead of an icon per programme row, unread dot and group chips only when restricted: see “Home page”.
 - Native checkboxes and radios. On/off with immediate effect as a `Switch`.
 
 ## States (→ States, Button hover)

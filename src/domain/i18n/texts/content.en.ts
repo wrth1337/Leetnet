@@ -24,6 +24,8 @@ export const content: typeof source = {
     saved: 'The change was saved.',
     visibleFor: 'Visible to',
     everyone: 'Everyone',
+    only: (group) => `Only ${group}`,
+    unread: 'New',
     loadMore: 'Load more',
     loadingMore: 'Loading …',
     commentCount: { one: '1 comment', other: (count) => `${count} comments` },

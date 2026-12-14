@@ -42,7 +42,8 @@ export const tournaments = {
     start: 'Beginn',
   },
   home: {
-    against: (opponent: string) => `Gegen ${opponent}`,
+    match: (round: string, opponent: string) => `${round} gegen ${opponent}`,
+    reported: (opponent: string, theirs: number, own: number) => `${opponent} hat ${theirs} : ${own} gemeldet`,
     starts: (time: string) => `Beginn ${time}`,
   },
   list: {

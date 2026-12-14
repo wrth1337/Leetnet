@@ -17,9 +17,9 @@ test('A switched-off area refuses its entries and leaves no trace; switched on a
     INSERT INTO announcements (title, body, author_id)
       SELECT 'Pizzabestellung', 'Bis acht.', id FROM accounts WHERE nickname = 'Olga';
     INSERT INTO schedule_items (title, starts_at, author_id)
-      SELECT 'Grillabend', now() + interval '1 day', id FROM accounts WHERE nickname = 'Olga';
+      SELECT 'Grillabend', now() - interval '10 minutes', id FROM accounts WHERE nickname = 'Olga';
     INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, created_by)
-      SELECT 'Kickercup', 'knockout', 8, now() + interval '2 days', now() + interval '1 day', id
+      SELECT 'Kickercup', 'knockout', 8, now() + interval '1 hour', now() + interval '30 minutes', id
       FROM accounts WHERE nickname = 'Olga';
   `);
   const pageId = await sql('SELECT id FROM pages');

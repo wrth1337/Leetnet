@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { currentAndNextItems, groupScheduleByDay, inScheduleOrder, parseBerlinLocalTime, type ScheduleItem } from '../../src/domain/schedule';
+import { homeProgramme, groupScheduleByDay, inScheduleOrder, parseBerlinLocalTime, type ScheduleItem } from '../../src/domain/schedule';
 import { ownGames, profileTournaments, type Participation } from '../../src/domain/tournament-participation';
 import { tournamentScheduleItems, tournamentsOfDay, type ProgrammeTournament } from '../../src/domain/tournament-programme';
 import type { Competitor, TournamentMatch } from '../../src/domain/tournaments';
@@ -70,11 +70,24 @@ test('the tournaments of a day are bundled per tournament', () => {
   ]);
 });
 
-test('on the home page many tournaments do not push the programme of the organisers away', () => {
-  const tournaments = ['1', '2', '3', '4'].flatMap((id) =>
-    tournamentScheduleItems([programmed({ id, title: `T${id}`, startsAt: at(`2026-12-11T1${id}:00`), roundTimes: {} })], texts));
-  const items = inScheduleOrder([...tournaments, planned('Pizza', '2026-12-11T20:00')]);
-  assert.deepEqual(currentAndNextItems(items, time('2026-12-11T10:00')).map((item) => item.title), ['T1', 'T2', 'T3', 'Pizza']);
+test('the home page shows what runs, what comes next and what is left of today', () => {
+  const items = inScheduleOrder([
+    planned('Aufbau', '2026-12-11T08:00'),
+    planned('Nachtlauf', '2026-12-10T23:00'),
+    planned('Frühstück', '2026-12-11T09:30'),
+    planned('Pizza', '2026-12-11T20:00'),
+    planned('Brunch', '2026-12-12T11:00'),
+  ]);
+  const titles = (now: string) => {
+    const { running, next, today } = homeProgramme(items, time(now));
+    return { running: running.map((item) => item.title), next: next?.title ?? null, today: today.map((item) => item.title) };
+  };
+  // What is over is gone; tomorrow is not part of today, but can be what comes next.
+  assert.deepEqual(titles('2026-12-11T09:45'), {
+    running: ['Frühstück'], next: 'Pizza', today: ['Frühstück', 'Pizza'],
+  });
+  assert.deepEqual(titles('2026-12-12T00:30'), { running: [], next: 'Brunch', today: ['Brunch'] });
+  assert.deepEqual(titles('2026-12-12T20:00'), { running: [], next: null, today: [] });
 });
 
 test('everything of a finished tournament is over', () => {
@@ -110,7 +123,7 @@ const upcoming = participation({
   startedAt: null, matches: [],
 });
 const games = (list: Participation[], now = '2026-12-11T15:00') => ownGames(list, 'account-1', time(now), texts)
-  .map((game) => [game.tournamentTitle, game.match?.opponent ?? null, game.startsAt, game.match?.confirm ?? false]);
+  .map((game) => [game.tournamentTitle, game.match?.opponent ?? null, game.startsAt, game.match?.action === 'confirm']);
 
 test('the own games come by their start, rounds without a time last, three at most', () => {
   assert.deepEqual(games([participation(), upcoming]), [

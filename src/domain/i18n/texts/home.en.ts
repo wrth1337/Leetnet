@@ -2,8 +2,9 @@ import type { home as source } from './home.de';
 
 export const home: typeof source = {
   title: 'Home',
-  greeting: (nickname) => `Welcome back, ${nickname}.`,
+  greeting: (nickname) => `Welcome back, ${nickname}`,
   retry: 'Try again',
+  viewAll: 'All',
   admin: {
     title: 'Administration',
     open: 'Open administration',
@@ -18,18 +19,27 @@ export const home: typeof source = {
     all: 'All announcements',
   },
   games: {
-    title: 'Your games',
-    all: 'All tournaments',
+    one: 'Your game',
+    other: 'Your games',
     loadFailed: "Your games couldn't be loaded.",
     confirm: 'Confirm result',
+    action: { confirm: 'Confirm', report: 'Report result', open: 'Go to match', tournament: 'Go to tournament' },
   },
   schedule: {
-    title: 'Schedule',
+    title: 'Today',
     all: 'Full schedule',
+    now: 'Now',
+    next: 'Up next',
+    startsIn: {
+      minutes: (count) => `in ${count} min`,
+      hours: (count) => `in ${count} h`,
+      days: (count) => (count === 1 ? 'in 1 day' : `in ${count} days`),
+    },
+    until: (time) => `until ${time}`,
     loadFailed: "The schedule couldn't be loaded.",
     none: 'No schedule entered.',
-    nothingMore: 'No further schedule item planned.',
-    tournaments: 'Tournaments',
+    nothingMore: 'Nothing else is planned today.',
+    tournament: 'Tournament',
     running: 'Running',
   },
   pages: {

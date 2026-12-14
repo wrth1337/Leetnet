@@ -57,6 +57,12 @@ export const gallery = {
     meta: 'Zuletzt geändert am 3. Mai · Autor: BWinter',
     security: 'Sicherheit', newPassword: 'Neues Passwort', changePassword: 'Passwort ändern',
   },
+  home: {
+    title: 'Karten der Startseite',
+    running: 'Trackmania · Retro-Ecke', runningDetail: 'Foyer und Nebenraum · bis 17:00', startsIn: 'in 42 Min.',
+    next: 'Grillen', place: 'Hof', announcement: 'Pizzabestellung bis 18 Uhr', excerpt: 'Zettel liegen an der Theke.',
+    published: 'vor 25 Min.', group: 'Nur Orga',
+  },
   empty: {
     title: 'Leere Zustände und Ladeplatzhalter',
     upload: 'Hochladen', noFiles: 'Noch keine Dateien in „Patches“.', forbidden: 'Dafür fehlt dir das Recht.',

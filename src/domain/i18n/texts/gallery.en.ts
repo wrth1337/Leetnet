@@ -58,6 +58,12 @@ export const gallery: typeof source = {
     meta: 'Last changed on 3 May · Author: BWinter',
     security: 'Security', newPassword: 'New password', changePassword: 'Change password',
   },
+  home: {
+    title: 'Home page cards',
+    running: 'Trackmania · Retro corner', runningDetail: 'Foyer and side room · until 17:00', startsIn: 'in 42 min',
+    next: 'Barbecue', place: 'Yard', announcement: 'Pizza orders until 6 pm', excerpt: 'Order slips are at the counter.',
+    published: '25 min ago', group: 'Only staff',
+  },
   empty: {
     title: 'Empty states and loading placeholders',
     upload: 'Upload', noFiles: 'No files in “Patches” yet.', forbidden: "You don't have permission for this.",
