@@ -44,7 +44,7 @@ test('The sender of a room message leads to the profile, from where a direct cha
     page.waitForURL(`${origin}/chat/direct/${max}`),
     profile.getByRole('link', { name: 'Nachricht senden' }).press('Enter'),
   ]);
-  const field = conversation.getByRole('textbox', { name: 'Nachricht an Max' });
+  const field = conversation.getByRole('textbox', { name: 'Nachricht an @Max' });
   await field.fill('Ich habe eins.');
   await field.press('Enter');
   await conversation.getByRole('log').getByText('Ich habe eins.').waitFor();

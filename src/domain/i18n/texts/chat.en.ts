@@ -43,6 +43,10 @@ export const chat: typeof source = {
     olderLoading: 'Loading older messages …',
     olderFailed: 'Older messages could not be loaded.',
     newMessages: 'New messages',
+    jump: {
+      one: (count) => `${count} new message · Jump to end`,
+      other: (count) => `${count} new messages · Jump to end`,
+    },
     partnerDeactivated: (name) => `${name} is deactivated. New messages are not possible.`,
     roomReadOnly: 'You can only read in this room.',
   },
@@ -52,12 +56,14 @@ export const chat: typeof source = {
     signedOut: 'You are signed out. Sign in again to send.',
     label: (name) => `Message to ${name}`,
     send: 'Send',
+    hint: 'Enter sends · Shift+Enter for a new line',
   },
   messages: {
     removed: 'Message removed',
     sending: 'Sending …',
     notSent: 'Not sent',
     resend: 'Send again',
+    removeShort: 'Delete',
     remove: (nickname, clock) => `Delete message from ${nickname}, ${clock}`,
   },
   rejections: {

@@ -77,7 +77,7 @@ test('Bell, chat list and conversation appear in English.', async (t) => {
   await conversation.getByText('New messages', { exact: true }).waitFor();
   await conversation.getByRole('log', { name: 'Messages in Ben' }).waitFor();
   await conversation.getByRole('button', { name: 'Add to favorites' }).first().waitFor();
-  await page.getByLabel('Message to Ben').fill('Coming');
+  await page.getByLabel('Message to @Ben').fill('Coming');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await conversation.getByText('Coming').waitFor();
   await list.getByText('You: Coming').waitFor();

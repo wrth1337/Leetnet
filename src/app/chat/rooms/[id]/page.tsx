@@ -7,6 +7,7 @@ import { currentAccount, requireAccount } from '@/app/auth-http';
 import { notFoundTitle } from '@/app/status-titles';
 import { currentLanguage } from '@/app/language-http';
 import { chatActor } from '@/server/chat/access';
+import { ownSender } from '@/app/chat/own-sender';
 import { loadRoom } from '@/server/chat/messages';
 import { Conversation } from '@/ui/chat/conversation';
 
@@ -30,5 +31,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const account = await requireAccount();
   const room = await readRoom((await params).id);
   if (!room) notFound();
-  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} ownId={account.id} />;
+  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} own={ownSender(account)} />;
 }

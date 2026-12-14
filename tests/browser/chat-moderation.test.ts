@@ -39,7 +39,7 @@ test('Admins delete a room message by keyboard; readers see "Message removed".',
 
   const log = admin.getByRole('log');
   const remove = log.getByRole('button', { name: button });
-  const opacity = () => remove.evaluate((element) => getComputedStyle(element.closest('.chat-moderation')!).opacity);
+  const opacity = () => remove.evaluate((element) => getComputedStyle(element.closest('.chat-actions')!).opacity);
   await admin.mouse.move(0, 0);
   assert.equal(await opacity(), '0');
   // From the history, Tab reaches the sender's name and then the button, which becomes visible.
@@ -82,4 +82,39 @@ test('Admins delete a room message by keyboard; readers see "Message removed".',
   await tina.reload();
   await tina.getByRole('log').getByText('Nachricht entfernt').waitFor();
   assert.equal(await tina.getByText('Unpassender Spruch').count(), 0);
+});
+
+test('On a touch screen a long press on a message opens its actions.', async (t) => {
+  const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  await installation.sql(`INSERT INTO chat_messages (sender_id, room_id, client_message_id, body)
+    SELECT a.id, r.id, gen_random_uuid(), 'Lange drücken' FROM accounts a, chat_rooms r
+    WHERE a.nickname = 'Admin' AND r.is_system`);
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await launchChromium({ executablePath });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await page.goto(`${origin}/chat`);
+  await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: 'Allgemein' }).click();
+  const log = page.getByRole('log');
+  await log.getByText('Lange drücken').waitFor();
+  const button = log.getByRole('button', { name: /^Nachricht von Admin, .* löschen$/ });
+  const opacity = () => button.evaluate((element) => getComputedStyle(element.closest('.chat-actions')!).opacity);
+  assert.equal(await opacity(), '0');
+
+  // Playwright has no long press, so the touch is sent to the browser directly.
+  const box = (await log.getByText('Lange drücken').boundingBox())!;
+  const touch = await context.newCDPSession(page);
+  const points = [{ x: box.x + 5, y: box.y + box.height / 2 }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
+  await page.waitForTimeout(700);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await opacity(), '1');
+  assert.ok(await log.getByText('Löschen', { exact: true }).isVisible());
+  // The label fits into the button.
+  assert.ok(await button.evaluate((element) => element.scrollWidth <= element.clientWidth));
+  // A touch elsewhere closes them.
+  await page.getByRole('heading', { level: 2, name: 'Allgemein' }).tap();
+  assert.equal(await opacity(), '0');
 });

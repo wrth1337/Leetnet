@@ -77,6 +77,13 @@ export function formatDayHeading(language: Language, time: Date, now: Date): str
   return format(language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, time);
 }
 
+// Next to the sender of a chat message: "Heute, 15:37", older ones with their date.
+export function formatMessageTime(language: Language, time: Date, now: Date): string {
+  const day = calendarDayKey(time) === calendarDayKey(now) ? textsFor(language).time.today
+    : isYesterday(time, now) ? textsFor(language).time.yesterday : formatDay(language, time);
+  return `${day}, ${formatClock(language, time)}`;
+}
+
 // The time of the last message in the chat list.
 export function formatChatListTime(language: Language, time: Date, now: Date): string {
   if (calendarDayKey(time) === calendarDayKey(now)) return formatClock(language, time);

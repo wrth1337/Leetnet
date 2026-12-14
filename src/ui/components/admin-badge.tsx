@@ -5,5 +5,5 @@ import { Badge } from './badge';
 
 // Next to the name of an account of the admin group, so that nobody passes for an admin by their name alone.
 export function AdminBadge() {
-  return <Badge>{useTexts().common.adminBadge}</Badge>;
+  return <Badge tone="danger">{useTexts().common.adminBadge}</Badge>;
 }

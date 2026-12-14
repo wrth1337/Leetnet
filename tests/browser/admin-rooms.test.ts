@@ -74,7 +74,7 @@ test('A room created in the administration appears live in the chat and can be d
 
   await admin.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
   await admin.getByRole('region', { name: 'Chats' }).getByRole('link', { name: 'Turniere' }).click();
-  const field = admin.getByRole('textbox', { name: 'Nachricht an Turniere' });
+  const field = admin.getByRole('textbox', { name: 'Nachricht an #Turniere' });
   await field.fill('Anmeldung ist offen');
   await field.press('Enter');
   await conversation.getByRole('log').getByText('Anmeldung ist offen').waitFor();

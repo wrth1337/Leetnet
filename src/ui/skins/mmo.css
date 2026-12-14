@@ -134,9 +134,6 @@
   --button-primary-edge: #e0bb62 #6e5020 #6e5020 #e0bb62;
 
   /* Feature tokens (see the product plan of each feature) */
-  --chat-own-background: #3d1612;
-  --chat-own-text: #f3ead7;
-  --chat-own-edge: #a8884a #5c4317 #5c4317 #a8884a;
   --files-progress-track: #0f0d0a;
   --files-progress-fill: linear-gradient(180deg, #ffe28a, #b8860b);
   --files-progress-radius: 2px;

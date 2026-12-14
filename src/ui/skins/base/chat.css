@@ -400,63 +400,122 @@
   text-align: center;
 }
 
-.chat-day {
-  align-self: center;
-  margin: var(--space-2) 0;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-  border-radius: var(--radius-full);
-  background: var(--surface-raised);
-  color: var(--text-muted);
+/* Day and "New messages": a thin line with its label. */
+.chat-day,
+.chat-unread-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
   font-family: var(--font-body);
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
 }
 
-/* A line with text before the first unread message. */
+.chat-day {
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+}
+
 .chat-unread-divider {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-  color: var(--accent);
-  font-size: var(--text-xs);
+  color: var(--danger);
   font-weight: var(--weight-bold);
 }
 
-.chat-unread-divider::before,
-.chat-unread-divider::after {
+.chat-day::before,
+.chat-day::after,
+.chat-unread-divider::before {
   flex: 1;
-  border-top: var(--border-width) solid var(--accent);
+  border-top: var(--hairline) solid var(--line-subtle);
   content: '';
 }
 
+.chat-unread-divider::before {
+  border-top: var(--border-width) solid var(--danger);
+}
+
+/* A message is a row over the whole width: avatar or time on the left, sender and text beside it. */
 .chat-message {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: var(--space-1);
+  margin-top: var(--space-0-5);
 }
 
 .chat-message-first {
   margin-top: var(--space-3);
 }
 
-.chat-message-own {
-  align-items: flex-end;
+.chat-message-row {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-md);
+  line-height: var(--leading-normal);
 }
 
-.chat-sender .person-link {
+.chat-message-row:hover,
+.chat-message-row:focus-within,
+.chat-message-row[data-actions-open] {
+  background: var(--state-hover);
+}
+
+.chat-message-gutter {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex: none;
+  justify-content: flex-end;
+  width: var(--space-10);
+}
+
+.chat-message-gutter .avatar {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+
+/* The time of a following message, on hover and focus of its row. */
+.chat-message-gutter-time {
+  align-self: baseline;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.chat-message-row:hover .chat-message-gutter-time,
+.chat-message-row:focus-within .chat-message-gutter-time,
+.chat-message-row[data-actions-open] .chat-message-gutter-time {
+  opacity: 1;
+}
+
+.chat-message-content {
+  flex: 1;
   min-width: 0;
 }
 
-/* With the avatar the sender is already 28 px high. */
+.chat-sender {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.chat-sender .person-link {
+  min-width: 0;
+}
+
+/* The same red as the badge behind the name. */
+.chat-sender[data-admin] .person-link {
+  color: var(--danger);
+}
+
+.chat-sender .badge {
+  align-self: center;
+}
+
+/* A larger touch target for the name. */
 @media (max-width: 800px) {
   .chat-sender .person-link {
     margin-block: calc(-1 * var(--space-2));
@@ -464,70 +523,64 @@
   }
 }
 
-.chat-sender {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-1);
-  color: var(--text-secondary);
+.chat-message-time {
+  color: var(--text-muted);
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
 }
 
-.chat-message-row {
+/* The actions of a message float at its upper right: on hover and focus, on touch devices after a long press. */
+.chat-actions {
+  position: absolute;
+  top: calc(-1 * var(--space-3));
+  right: var(--space-2);
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  /* The full line, so the width limit of the bubble stays relative to the history. */
-  width: 100%;
-}
-
-.chat-message-own .chat-message-row {
-  flex-direction: row-reverse;
-}
-
-/* The delete button of moderators shows on hover and keyboard focus; it stays reachable with Tab. */
-.chat-moderation {
-  flex: none;
+  gap: var(--space-1);
+  padding: var(--space-0-5);
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-overlay);
   opacity: 0;
+  pointer-events: none;
 }
 
-.chat-message:hover .chat-moderation,
-.chat-message:focus-within .chat-moderation {
+.chat-message-row:hover .chat-actions,
+.chat-message-row:focus-within .chat-actions,
+.chat-message-row[data-actions-open] .chat-actions {
   opacity: 1;
+  pointer-events: auto;
+}
+
+.chat-action-label {
+  display: none;
 }
 
 @media (hover: none) {
-  .chat-moderation {
-    opacity: 1;
+  /* A long press opens the actions, so it must not select the text of a row that has them. */
+  .chat-message-row:has(.chat-actions) {
+    -webkit-touch-callout: none;
+    user-select: none;
   }
-}
 
-.chat-bubble {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-1) var(--space-3);
-  max-width: min(72%, 40rem);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid;
-  border-color: var(--edge-raised);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  line-height: var(--leading-normal);
-}
+  .chat-message-row:hover:not([data-actions-open], :focus-within) .chat-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
 
-.chat-message-own .chat-bubble {
-  border-color: var(--chat-own-edge);
-  background: var(--chat-own-background);
-  color: var(--chat-own-text);
-}
+  .chat .chat-actions .icon-button {
+    display: flex;
+    gap: var(--space-2);
+    width: auto;
+    min-height: var(--space-11);
+    padding-inline: var(--space-3);
+  }
 
-/* A removed message keeps its place without a surface. */
-.chat-bubble:has(> .chat-message-removed) {
-  border-style: dashed;
-  border-color: var(--line-subtle);
-  background: transparent;
+  .chat-action-label {
+    display: inline;
+  }
 }
 
 .chat-message-body,
@@ -547,26 +600,21 @@
   font-style: italic;
 }
 
-/* A linked file takes its own line in the bubble, on its own surface in own and foreign messages alike. */
+/* A linked file takes its own line below the text, on its own surface. */
 .chat-file {
   display: flex;
-  flex: 1 0 100%;
   align-items: center;
   gap: var(--space-3);
   box-sizing: border-box;
   width: 20rem;
   max-width: 100%;
   min-height: 3.5rem;
+  margin-block: var(--space-1);
   padding: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   color: var(--text-primary);
   line-height: var(--leading-tight);
-}
-
-/* Without a line of its own the text above a card would move to the right with the time. */
-.chat-bubble:has(.chat-file) > .chat-message-body {
-  flex-basis: 100%;
 }
 
 .chat-file-icon {
@@ -613,20 +661,7 @@
   font-size: var(--text-sm);
 }
 
-/* At the end of the text's line, or at the right of a line of its own. */
-.chat-message-time {
-  margin-left: auto;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-tight);
-}
-
-.chat-message-own .chat-message-time {
-  color: var(--text-secondary);
-}
-
-.chat-message-sending .chat-bubble {
+.chat-message-sending .chat-message-content {
   opacity: 0.6;
 }
 
@@ -644,14 +679,16 @@
   color: var(--danger);
 }
 
+/* A strip above the composer. It floats over the messages, so its fill is opaque. */
 .chat-new-messages {
-  /* It floats over the messages, so its fill is opaque. */
-  background-color: var(--surface-overlay);
   position: absolute;
+  right: var(--space-5);
   bottom: var(--space-2);
-  left: 50%;
+  left: var(--space-5);
+  justify-content: center;
+  background-color: var(--surface-overlay);
   box-shadow: var(--shadow-overlay);
-  transform: translateX(-50%);
+  color: var(--accent);
 }
 
 .chat-composer {
@@ -661,13 +698,37 @@
 }
 
 .chat-composer-row {
+  position: relative;
+}
+
+/* The send button sits inside the field, accented as soon as there is something to send. */
+.chat-send {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-0-5);
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
+}
+
+.chat-send .button:not(:disabled) {
+  color: var(--accent);
+}
+
+/* Without content the button is not a second box inside the field. */
+.chat-send .button:disabled {
+  border-color: transparent;
+}
+
+.chat-composer-keys {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 .chat-composer-field {
+  display: block;
+  width: 100%;
   min-height: var(--space-10);
+  padding-right: var(--space-11);
   /* Six lines, then the field scrolls. */
   max-height: calc(6 * var(--leading-normal) * 1em + 2 * var(--space-2) + 2 * var(--border-width));
   resize: none;
@@ -703,10 +764,6 @@ p.chat-composer.chat-composer-hint {
     display: inline-flex;
   }
 
-  .chat-bubble {
-    max-width: 90%;
-  }
-
   .chat {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -719,6 +776,21 @@ p.chat-composer.chat-composer-hint {
     display: block;
     padding: 0 var(--space-4) var(--space-3);
     font-size: var(--text-sm);
+  }
+
+  /* No physical keyboard to explain on a narrow screen. */
+  .chat-composer-keys {
+    display: none;
+  }
+
+  .chat-send {
+    bottom: 0;
+    right: 0;
+  }
+
+  .chat-new-messages {
+    right: var(--space-3);
+    left: var(--space-3);
   }
 
   .chat-conversation-head,

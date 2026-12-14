@@ -14,7 +14,7 @@ export const sessionCookieName = 'leetnet_session';
 const sessionMaxAge = 24 * 60 * 60;
 const sessionRenewInterval = 60 * 60;
 
-type SessionAccount = {
+export type SessionAccount = {
   id: string;
   nickname: string;
   firstName: string;

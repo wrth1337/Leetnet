@@ -3,13 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { maximumMessageLength, messageCounterFrom } from '@/domain/chat-messages';
 import { characterCount, cleanText } from '@/domain/text';
-import { Button } from '@/ui/components/button';
+import { IconButton } from '@/ui/components/button';
 import { SendIcon } from '@/ui/icons';
 import { useTexts } from '@/ui/i18n/language-provider';
 import { useRealtime } from '@/ui/realtime/connection';
 
 // Enter sends, Shift+Enter breaks the line. The text stays while the connection is down.
-export function MessageComposer({ chatName, onSend }: { chatName: string; onSend: (body: string) => void }) {
+// `recipient` is "#Room" or "@Nickname".
+export function MessageComposer({ recipient, onSend }: { recipient: string; onSend: (body: string) => void }) {
   const { status } = useRealtime();
   const texts = useTexts().chat.composer;
   const [text, setText] = useState('');
@@ -45,10 +46,10 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
         <p className="chat-composer-hint" role="status">{texts.signedOut}</p>
       )}
       <div className="chat-composer-row">
-        <label className="visually-hidden" htmlFor="chat-message">{texts.label(chatName)}</label>
+        <label className="visually-hidden" htmlFor="chat-message">{texts.label(recipient)}</label>
         <textarea
           ref={field} id="chat-message" className="form-input chat-composer-field" rows={1}
-          placeholder={texts.label(chatName)} value={text}
+          placeholder={texts.label(recipient)} value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             // While an input method composes a character, Enter belongs to it.
@@ -57,8 +58,11 @@ export function MessageComposer({ chatName, onSend }: { chatName: string; onSend
             submit();
           }}
         />
-        <Button variant="primary" size="lg" type="submit" disabled={!sendable}>{texts.send}<SendIcon /></Button>
+        <span className="chat-send">
+          <IconButton variant="ghost" type="submit" label={texts.send} disabled={!sendable}><SendIcon /></IconButton>
+        </span>
       </div>
+      <p className="chat-composer-keys">{texts.hint}</p>
       {length >= messageCounterFrom && (
         <p className={`chat-counter${length > maximumMessageLength ? ' chat-counter-over' : ''}`}>
           {length} / {maximumMessageLength}

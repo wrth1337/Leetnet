@@ -3,7 +3,7 @@
 import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findEntry } from '@/domain/chat-list';
-import type { ChatMessage } from '@/domain/chat-messages';
+import { compareMessages, type ChatMessage } from '@/domain/chat-messages';
 import type { ChatAccess } from '@/domain/chat-permissions';
 import { fullName, type ChatPerson, type ChatTargetRef } from '@/domain/chat-targets';
 import { Button } from '@/ui/components/button';
@@ -23,7 +23,8 @@ import { Badge } from '@/ui/components/badge';
 import { EmptyState } from '@/ui/components/empty-state';
 import { AdminBadge } from '@/ui/components/admin-badge';
 import { PersonLink } from '@/ui/components/person-link';
-import { useTexts } from '@/ui/i18n/language-provider';
+import { plural } from '@/domain/i18n/plural';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 const RemoveMessageDialog = lazyDialog(() => import('./remove-message-dialog').then((m) => m.RemoveMessageDialog), (props) => props.message !== null);
 
@@ -38,8 +39,10 @@ export type OpenChat =
   | { kind: 'room'; id: string; name: string; access: Exclude<ChatAccess, 'none'> }
   | { kind: 'direct'; partner: ChatPerson; access: 'read' | 'write' };
 
-export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownId: string; narrowView?: 'list' }) {
+export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: ChatMessage['sender']; narrowView?: 'list' }) {
   const texts = useTexts().chat;
+  const language = useLanguage();
+  const ownId = own.id;
   const direct = chat.kind === 'direct' ? chat.partner : null;
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
@@ -69,14 +72,15 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   const log = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // The list as it was last laid out, to tell older messages from new ones.
-  const shown = useRef<{ first?: string; last?: string; height: number; pending: number }>({ height: 0, pending: 0 });
-  const [hasNew, setHasNew] = useState(false);
+  const shown = useRef<{ first?: string; last?: ChatMessage; height: number; pending: number }>({ height: 0, pending: 0 });
+  // Messages of others that arrived below the reading position since the reader left the end.
+  const [newCount, setNewCount] = useState(0);
 
   const scrollToBottom = () => {
     const element = log.current;
     if (element) element.scrollTop = element.scrollHeight;
     atBottom.current = true;
-    setHasNew(false);
+    setNewCount(0);
   };
 
   useEffect(() => {
@@ -84,7 +88,6 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
   }, [readOnly]);
 
   const first = messages[0]?.id;
-  const last = messages.at(-1)?.id;
   useLayoutEffect(() => {
     const element = log.current;
     if (!element || status !== 'ready') return;
@@ -101,10 +104,13 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
     } else {
       // Older messages above: keep the reading position.
       if (before.first !== first) element.scrollTop += element.scrollHeight - before.height;
-      if (before.last !== last && messages.at(-1)?.sender.id !== ownId) setHasNew(true);
+      const previous = before.last;
+      const arrived = previous
+        ? messages.filter((message) => message.sender.id !== ownId && compareMessages(message, previous) > 0).length : 0;
+      if (arrived > 0) setNewCount((count) => count + arrived);
     }
-    shown.current = { first, last, height: element.scrollHeight, pending: pending.length };
-  }, [status, messages, pending.length, first, last, ownId]);
+    shown.current = { first, last: messages.at(-1), height: element.scrollHeight, pending: pending.length };
+  }, [status, messages, pending.length, first, ownId]);
 
   useReadTracking(log, messages, ownId, gap);
 
@@ -119,7 +125,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
     const element = log.current!;
     atBottom.current = isAtBottom(element);
     if (atBottom.current) {
-      setHasNew(false);
+      setNewCount(0);
       trim();
     }
     shown.current.height = element.scrollHeight;
@@ -178,12 +184,16 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
                   <p role="alert">{texts.conversation.olderFailed} <Button onClick={loadOlder}>{texts.conversation.retry}</Button></p>
                 )}
               </div>
-              <MessageList messages={messages} pending={pending} ownId={ownId} showSenders={!direct} onResend={onResend}
+              <MessageList messages={messages} pending={pending} own={own} onResend={onResend}
                 firstNewId={firstNewId} onRemove={canModerate ? setRemoving : undefined} />
             </>
           )}
         </div>
-        {hasNew && <Button type="button" className="chat-new-messages" onClick={scrollToBottom}>{texts.conversation.newMessages}</Button>}
+        {newCount > 0 && (
+          <Button type="button" className="chat-new-messages" onClick={scrollToBottom}>
+            {plural(language, newCount, texts.conversation.jump)(newCount)}
+          </Button>
+        )}
       </div>
       {readOnly
         ? (
@@ -191,7 +201,7 @@ export function Conversation({ chat, ownId, narrowView }: { chat: OpenChat; ownI
             {direct ? texts.conversation.partnerDeactivated(name) : texts.conversation.roomReadOnly}
           </p>
         )
-        : <MessageComposer chatName={name} onSend={send} />}
+        : <MessageComposer recipient={`${direct ? '@' : '#'}${name}`} onSend={send} />}
       {canModerate && <RemoveMessageDialog message={removing} onRemove={remove} onClose={() => setRemoving(null)} />}
     </section>
   );

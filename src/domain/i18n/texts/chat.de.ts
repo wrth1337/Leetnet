@@ -41,6 +41,10 @@ export const chat = {
     olderLoading: 'Ältere Nachrichten werden geladen …',
     olderFailed: 'Ältere Nachrichten konnten nicht geladen werden.',
     newMessages: 'Neue Nachrichten',
+    jump: {
+      one: (count: number) => `${count} neue Nachricht · Zum Ende springen`,
+      other: (count: number) => `${count} neue Nachrichten · Zum Ende springen`,
+    },
     partnerDeactivated: (name: string) => `${name} ist deaktiviert. Neue Nachrichten sind nicht möglich.`,
     roomReadOnly: 'Du kannst in diesem Raum nur lesen.',
   },
@@ -50,12 +54,15 @@ export const chat = {
     signedOut: 'Du bist abgemeldet. Melde dich neu an, um zu senden.',
     label: (name: string) => `Nachricht an ${name}`,
     send: 'Senden',
+    hint: 'Enter sendet · Umschalt+Enter für neue Zeile',
   },
   messages: {
     removed: 'Nachricht entfernt',
     sending: 'Wird gesendet …',
     notSent: 'Nicht gesendet',
     resend: 'Erneut senden',
+    // Visible in the menu a long press opens.
+    removeShort: 'Löschen',
     // "Nachricht von LKoch, 14:03 Uhr, löschen"
     remove: (nickname: string, clock: string) => `Nachricht von ${nickname}, ${clock} Uhr, löschen`,
   },

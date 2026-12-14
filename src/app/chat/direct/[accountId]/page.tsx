@@ -7,6 +7,7 @@ import { currentAccount, requireAccount } from '@/app/auth-http';
 import { currentTexts } from '@/app/language-http';
 import { notFoundTitle } from '@/app/status-titles';
 import { chatActor } from '@/server/chat/access';
+import { ownSender } from '@/app/chat/own-sender';
 import { loadDirectChat } from '@/server/chat/direct';
 import { ChatUnavailable } from '@/ui/chat/chat-unavailable';
 import { Conversation } from '@/ui/chat/conversation';
@@ -35,7 +36,7 @@ export default async function Page({ params }: { params: Promise<{ accountId: st
   if (direct === 'self') return <ChatUnavailable message={(await currentTexts()).chat.unavailable.withSelf} />;
   if (!direct) notFound();
   return (
-    <Conversation key={direct.partner.id} ownId={account.id}
+    <Conversation key={direct.partner.id} own={ownSender(account)}
       chat={{ kind: 'direct', partner: direct.partner, access: direct.access }} />
   );
 }

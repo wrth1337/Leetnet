@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   formatChatListTime, formatClock, formatDay, formatDayHeading, formatExactTime, formatLongDay, formatRelativeTime,
-  formatTableTime,
+  formatMessageTime, formatTableTime,
 } from '../../src/domain/time-format';
 
 // 23:30 in UTC is already the next day in Berlin.
@@ -37,4 +37,12 @@ test('"Yesterday" stays right across the change to summer time.', () => {
   const now = new Date('2026-03-29T22:30:00Z');
   assert.equal(formatDayHeading('de', new Date('2026-03-29T10:00:00Z'), now), 'Gestern');
   assert.equal(formatChatListTime('de', new Date('2026-03-28T10:00:00Z'), now), '28.03.');
+});
+
+test('A chat message names today and yesterday, older ones their date.', () => {
+  const now = new Date('2026-12-03T12:00:00Z');
+  assert.equal(formatMessageTime('de', new Date('2026-12-03T09:05:00Z'), now), 'Heute, 10:05');
+  assert.equal(formatMessageTime('de', new Date('2026-12-02T09:05:00Z'), now), 'Gestern, 10:05');
+  assert.equal(formatMessageTime('de', new Date('2026-11-30T09:05:00Z'), now), '30.11.2026, 10:05');
+  assert.equal(formatMessageTime('en', new Date('2026-12-03T09:05:00Z'), now), 'Today, 10:05 AM');
 });

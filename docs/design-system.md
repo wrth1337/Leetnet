@@ -9,7 +9,7 @@ The tokens are in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.c
 - **Sidebar and content surface.** The sidebar lies on the ground surface, the content next to it as a separate surface across the full remaining width. App views have no header and no footer.
 - **Surfaces instead of frames.** Cards, lists and panels stand out through surface levels and spacing, not through lines. Edges remain on input fields and controls (at least 3:1), around overlays (menus, popovers, dialogs, toasts) and at focus. A dividing line (`--line-subtle`) separates only columns and the head of a list from its content, never rows. CS 1.6, MMO and RTS share this structure and keep their bevelled edges.
 - **Calm typography.** Base size 14 px, few sizes, weight instead of size for emphasis. Headings use `--font-heading` (in the CS 1.6 skin the pixel font, nowhere else) and therefore always `--heading-color` and `--heading-shadow` too. A skin colours headings only through these tokens, never through a list of classes.
-- **Accent sparingly.** The accent marks the one main action of a view, selection, counters and own chat messages. Everything else stays in text colours.
+- **Accent sparingly.** The accent marks the one main action of a view, selection and counters. Everything else stays in text colours.
 - **Chips and status dots instead of text.** Groups appear as chips, states (connected, active, deactivated) as a coloured dot plus text or `aria-label`, because colour never carries the meaning alone.
 - **Detail panel instead of a chain of dialogs.** Lists in the administration open the chosen row in a panel on the right. Dialogs remain for confirmations and short input.
 - **All skins are equal.** The components are the same and only the tokens differ: Catppuccin Mocha soft and flat. CS 1.6 square with 3D edges, olive surfaces, yellow accent and hard changes without animation. MMO dark stone with a golden bevel, golden serif headings and a red primary button. RTS cool slate with square iron edges and rivets, golden small-caps headings, a royal blue primary button and strong team colours. A skin file may decorate outside its token block (only with `var(--…)`), but may change neither the sizes nor the arrangement of the components.
@@ -99,7 +99,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 | --- | --- | --- | --- | --- | --- |
 | `--surface-ground` | `#11111b` | `#2f3529` | `#0b0a08` | `#0c0e11` | App background, sidebar |
 | `--surface-content` | `#1e1e2e` | `#4c5844` | `#1a1611` | `#1a1d22` | Content surface next to the sidebar |
-| `--surface-raised` | `#25253a` | `#4c5844` | `#241f18` | `#252a31` | Cards, other people’s chat bubbles, chips. In CS 1.6 set apart by `--edge-raised` |
+| `--surface-raised` | `#25253a` | `#4c5844` | `#241f18` | `#252a31` | Cards, chips. In CS 1.6 set apart by `--edge-raised` |
 | `--surface-strong` | `#45475a` | `#3e4637` | `#3a3126` | `#3a414b` | Chip on a raised surface, pressed button |
 | `--surface-sunken` | `#181825` | `#3e4637` | `#0f0d0a` | `#101317` | Input fields, search fields, progress track |
 | `--surface-overlay` | `#313244` | `#4c5844` | `#1f1a14` | `#20242a` | Menus, dialogs, toasts |
@@ -116,7 +116,7 @@ From bottom to top: ground → content → raised → strong. Sunken and overlay
 | `--text-disabled` | `#7f849c` | `#aeb4a7` | `#7d7262` | `#6b727b` | Disabled controls (exempt from the contrast rule) |
 | `--accent` | `#cba6f7` | `#e9c987` | `#f2c94c` | `#fcd312` | Main action, counters, selection mark |
 | `--on-accent` | `#11111b` | `#292c21` | `#1a1206` | `#14110a` | Text on `--accent` |
-| `--accent-subtle` | `rgb(203 166 247 / 0.14)` | `#292c21` | `#3a2e12` | `#3a3210` | Admin chip, icon tile of the chosen room (own chat messages: `--chat-own-background`) |
+| `--accent-subtle` | `rgb(203 166 247 / 0.14)` | `#292c21` | `#3a2e12` | `#3a3210` | Admin chip, icon tile of the chosen room |
 | `--link` | `#89b4fa` | `#e8de8a` | `#8cc4ff` | `#7fb2ff` | Links in body text (always underlined) |
 | `--focus` | `#b4befe` | `#e9c987` | `#ffe28a` | `#ffe066` | Focus ring |
 
@@ -197,7 +197,7 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | `--edge-overlay` | `rgb(205 214 244 / 0.08)` | `#8c9284 #292c21 #292c21 #8c9284` | `#c9a14a #5c4317 #5c4317 #c9a14a` | `#8a939e #2b3036 #2b3036 #8a939e` | Border colours of overlays: menus, popovers, tooltips, dialogs, toasts, upload panel |
 | `--radius-sm` | `8px` | `0` | `2px` | `0` | Small buttons in rows, copy button |
 | `--radius-md` | `10px` | `0` | `3px` | `0` | Buttons, fields, navigation entries, list rows |
-| `--radius-lg` | `14px` | `0` | `4px` | `0` | Cards, panels, chat bubbles |
+| `--radius-lg` | `14px` | `0` | `4px` | `0` | Cards, panels |
 | `--radius-xl` | `18px` | `0` | `4px` | `0` | Content surface and dialogs |
 | `--radius-full` | `999px` | `0` | `999px` | `999px` | Chips, badges, avatars, status dots |
 | `--content-inset` | `var(--space-2)` | `0` | `var(--space-2)` | `var(--space-2)` | Distance of the content surface to the window edge |
@@ -249,9 +249,6 @@ A feature gets its own skin tokens only if its form differs fundamentally betwee
 
 | Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Use |
 | --- | --- | --- | --- | --- | --- |
-| `--chat-own-background` | `rgb(203 166 247 / 0.2)` | `#292c21` | `#3d1612` | `#14224f` | Own chat message |
-| `--chat-own-text` | `#cdd6f4` | `#dedfd6` | `#f3ead7` | `#ecebe4` | Text of own chat messages |
-| `--chat-own-edge` | `transparent` | `#292c21 #8c9284 #8c9284 #292c21` | `#a8884a #5c4317 #5c4317 #a8884a` | `#6f8cff #0b1650 #0b1650 #6f8cff` | Edge of own chat messages |
 | `--files-progress-track` | `#181825` | `#3e4637` | `#0f0d0a` | `#05070a` | Track of the upload progress |
 | `--files-progress-fill` | `#cba6f7` | `repeating-linear-gradient(90deg, #e9c987 0 10px, transparent 10px 13px)` | `linear-gradient(180deg, #ffe28a, #b8860b)` | `linear-gradient(180deg, #7fb2ff, #1b2f9e)` | Fill of the upload progress |
 | `--files-progress-radius` | `999px` | `0` | `2px` | `0` | Corners of the progress bar |
@@ -299,6 +296,15 @@ On hover the surface changes, never the size, and no button gets an additional f
 | Disabled | No change. |
 
 ## Patterns
+
+### Chat history
+
+- Messages are rows over the whole width without bubbles, own ones included: avatar (`--space-10`) on the left, beside it name, time (“Today, 15:37”, older ones with the date) and the text. Names are in the text colour, those of admins in `--danger`, the colour of the “Admin” badge behind them.
+- Further messages of one sender within 5 minutes have no avatar and name. Their time shows in the avatar column on hover and focus of the row.
+- Hover and focus tint the row (`--state-hover`) and show a small floating toolbar with the actions at its upper right. On devices without hover a long press opens it, with the actions labelled.
+- Dividers are a thin line: the day centred, “New messages” in `--danger` with its label on the right.
+- Whoever reads further up gets a strip above the input, “3 new messages · Jump to end”.
+- The input spans the width, its placeholder names the recipient (“Message to #General”, “Message to @Nickname”), and the send button is an icon inside it, in the accent once there is text.
 
 ### Sidebar
 

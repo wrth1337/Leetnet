@@ -32,7 +32,7 @@ test('A rejected message states the reason.', async (t) => {
   await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
   const open = async (room: string) => {
     await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: room }).press('Enter');
-    const field = page.getByRole('textbox', { name: `Nachricht an ${room}` });
+    const field = page.getByRole('textbox', { name: `Nachricht an #${room}` });
     await field.waitFor();
     return { field, log: page.getByRole('log', { name: `Nachrichten in ${room}` }) };
   };

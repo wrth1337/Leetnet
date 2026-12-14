@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { currentAccount, requireAccount } from '@/app/auth-http';
 import { currentLanguage } from '@/app/language-http';
 import { chatActor } from '@/server/chat/access';
+import { ownSender } from '@/app/chat/own-sender';
 import { loadRoom, readSystemRoom } from '@/server/chat/messages';
 import { Conversation } from '@/ui/chat/conversation';
 
@@ -26,5 +27,5 @@ export default async function Page() {
   const room = await loadRoom(chatActor(account), (await systemRoom(language)).id, language);
   if (!room) throw new Error('Every active account can read the system room.');
   // On narrow screens /chat shows only the list.
-  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} ownId={account.id} narrowView="list" />;
+  return <Conversation key={room.id} chat={{ kind: 'room', ...room }} own={ownSender(account)} narrowView="list" />;
 }

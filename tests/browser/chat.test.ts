@@ -75,7 +75,7 @@ test('The chat is reachable through the navigation and opens "General", in both 
   await general.click();
   await page.waitForURL(`${origin}/chat/rooms/*`);
   await page.waitForFunction(() => document.title === 'Allgemein – Leetnet');
-  await conversation.getByRole('textbox', { name: 'Nachricht an Allgemein' }).waitFor();
+  await conversation.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).waitFor();
   assert.equal(await list.isVisible(), false);
   await conversation.getByRole('link', { name: 'Zurück' }).click();
   await page.waitForURL(`${origin}/chat`);
@@ -114,7 +114,7 @@ test('Two windows write in "General" and see each other\'s messages without relo
     await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
     const log = page.getByRole('log', { name: 'Nachrichten in Allgemein' });
     await log.getByText('Alt 25', { exact: true }).waitFor();
-    return { page, log, field: page.getByRole('textbox', { name: 'Nachricht an Allgemein' }) };
+    return { page, log, field: page.getByRole('textbox', { name: 'Nachricht an #Allgemein' }) };
   };
   const tina = await open('Tina');
   const pixel = await open('Pixel');
@@ -152,7 +152,7 @@ test('Two windows write in "General" and see each other\'s messages without relo
 
   await pixel.field.fill('Antwort von Pixel');
   await pixel.page.getByRole('button', { name: 'Senden' }).click();
-  const jump = tina.page.getByRole('button', { name: 'Neue Nachrichten' });
+  const jump = tina.page.getByRole('button', { name: '1 neue Nachricht · Zum Ende springen' });
   await jump.waitFor();
   assert.ok(await distance(tina.page) > 80);
   await jump.focus();
@@ -231,7 +231,7 @@ test('At the end of the history the chat keeps only the newest messages and load
   // A sent message is shown once, also after older ones left the page.
   await toEnd();
   await shownCount(200);
-  const field = page.getByRole('textbox', { name: 'Nachricht an Allgemein' });
+  const field = page.getByRole('textbox', { name: 'Nachricht an #Allgemein' });
   await field.fill('Frisch getippt');
   await field.press('Enter');
   await log.getByText('Wird gesendet …').waitFor({ state: 'detached' });
@@ -311,7 +311,7 @@ test('"New chat" starts a conversation by keyboard that appears for the partner 
   await Promise.all([pixel.waitForURL(`${origin}/chat/direct/*`), entry(pixel, 'Tina').press('Enter')]);
   const log = pixel.getByRole('log', { name: 'Nachrichten in Tina' });
   await log.getByText('Hallo Paul').waitFor();
-  await pixel.getByRole('textbox', { name: 'Nachricht an Tina' }).fill('Hallo Tina');
+  await pixel.getByRole('textbox', { name: 'Nachricht an @Tina' }).fill('Hallo Tina');
   await pixel.keyboard.press('Enter');
   await tina.getByRole('log', { name: 'Nachrichten in Pixel' }).getByText('Hallo Tina').waitFor();
 
@@ -366,7 +366,7 @@ test('A new message moves its chat to the top of the list, and the search finds 
   assert.equal(await list(tina).locator('time').nth(1).innerText(), '01.06.25');
 
   await list(pixel).getByRole('link', { name: 'Von damals' }).click();
-  await pixel.getByRole('textbox', { name: 'Nachricht an Tina' }).fill('Bist du wach?');
+  await pixel.getByRole('textbox', { name: 'Nachricht an @Tina' }).fill('Bist du wach?');
   await pixel.keyboard.press('Enter');
   await list(tina).getByText('Bist du wach?').waitFor();
   assert.deepEqual(await names(tina), ['Pixel', 'Allgemein']);
@@ -465,7 +465,7 @@ test('A favorite set by keyboard stays on top, applies to all windows of the acc
   await tina.getByRole('option').filter({ hasText: 'Pixel' }).click();
   await tina.getByRole('heading', { level: 2, name: 'Pixel' }).waitFor();
   assert.equal(await headStar(tina).count(), 0);
-  await tina.getByRole('textbox', { name: 'Nachricht an Pixel' }).fill('Hallo');
+  await tina.getByRole('textbox', { name: 'Nachricht an @Pixel' }).fill('Hallo');
   await tina.keyboard.press('Enter');
   await headStar(tina).click();
   await favorites(tina).getByRole('link', { name: 'Pixel' }).waitFor();
@@ -506,7 +506,7 @@ test('After a password reset the open chat shows the sign-out and signing in aga
   await Promise.all([tina.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
   const conversation = tina.getByRole('region', { name: 'Gespräch' });
   await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
-  await tina.getByRole('textbox', { name: 'Nachricht an Allgemein' }).fill('Bin noch da');
+  await tina.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).fill('Bin noch da');
 
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, origin, 'Admin', 'Admin-Test-123');
@@ -525,7 +525,7 @@ test('After a password reset the open chat shows the sign-out and signing in aga
   await conversation.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
   await tina.getByRole('status').filter({ hasText: 'Du bist abgemeldet.' }).waitFor();
   assert.ok(await tina.getByRole('button', { name: 'Senden' }).isDisabled());
-  assert.equal(await tina.getByRole('textbox', { name: 'Nachricht an Allgemein' }).inputValue(), 'Bin noch da');
+  assert.equal(await tina.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).inputValue(), 'Bin noch da');
 
   // Narrow screens show only the list after "Back"; it says so too.
   await tina.setViewportSize({ width: 390, height: 800 });
@@ -569,4 +569,51 @@ test('A name in RTL script is isolated, and only admin accounts carry the "Admin
   await options.first().waitFor();
   assert.equal(await options.filter({ hasText: 'Leetnet Admin' }).locator('.badge').innerText(), 'Admin');
   assert.equal(await options.filter({ hasText: 'Schalom Gast' }).locator('.badge').count(), 0);
+});
+
+test('Messages are rows: following ones are grouped, admins are named in red, and the strip counts what arrives below.', async (t) => {
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const hash = await hashPassword('Passwort-Chat-1');
+  await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}'), ('Pixel', 'Paul', 'Pixel', '${hash}')`);
+  // Pixel writes twice within five minutes and once later, then the admin and Tina; all yesterday around noon, so
+  // the test does not depend on the time of day.
+  await sql(`INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at)
+    SELECT a.id, r.id, gen_random_uuid(), v.body,
+      (date_trunc('day', now() AT TIME ZONE 'Europe/Berlin') - interval '12 hours' - v.minutes * interval '1 minute')
+        AT TIME ZONE 'Europe/Berlin'
+    FROM (VALUES ('Pixel', 'Erste', 12), ('Pixel', 'Zweite', 11), ('Pixel', 'Später', 4), ('Admin', 'Durchsage', 3), ('Tina', 'Eigene', 2))
+      AS v (nickname, body, minutes)
+    JOIN accounts a ON a.nickname = v.nickname CROSS JOIN chat_rooms r WHERE r.is_system`);
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
+  const browser = await launchChromium({ executablePath });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await signIn(page, origin, 'Tina', 'Passwort-Chat-1');
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
+  const log = page.getByRole('log', { name: 'Nachrichten in Allgemein' });
+  await log.getByText('Eigene', { exact: true }).waitFor();
+
+  const row = (body: string) => log.locator('.chat-message').filter({ has: page.getByText(body, { exact: true }) });
+  const senders = async (body: string) => row(body).locator('.chat-sender').count();
+  assert.deepEqual(await Promise.all(['Erste', 'Zweite', 'Später', 'Durchsage', 'Eigene'].map(senders)), [1, 0, 1, 1, 1]);
+  // Own messages start at the same place as those of others.
+  const left = (body: string) => row(body).locator('.chat-message-body').evaluate((element) => element.getBoundingClientRect().left);
+  assert.equal(await left('Eigene'), await left('Erste'));
+  assert.match(await row('Erste').locator('.chat-sender time').innerText(), /^Gestern, 11:\d{2}$/);
+
+  // The time of a following message shows on hover.
+  const time = row('Zweite').locator('.chat-message-gutter-time');
+  const opacity = () => time.evaluate((element) => getComputedStyle(element).opacity);
+  assert.equal(await opacity(), '0');
+  await row('Zweite').hover();
+  assert.equal(await opacity(), '1');
+
+  // Admins are named in the red of their badge, everybody else in the text colour.
+  const colorOf = (body: string) => row(body).locator('.chat-sender .person-link').evaluate((element) => getComputedStyle(element).color);
+  const badge = await row('Durchsage').locator('.badge').evaluate((element) => getComputedStyle(element).color);
+  assert.equal(await colorOf('Durchsage'), badge);
+  assert.notEqual(await colorOf('Erste'), badge);
+  assert.equal(await colorOf('Erste'), await row('Erste').locator('.chat-message-body').evaluate((element) => getComputedStyle(element).color));
+  assert.equal(await page.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).getAttribute('placeholder'), 'Nachricht an #Allgemein');
 });
