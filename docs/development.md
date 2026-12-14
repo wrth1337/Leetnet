@@ -1,63 +1,63 @@
-# Entwicklung
+# Development
 
-Lokal entwickeln, testen, Releases bauen und mit Claude Code arbeiten.
+Developing locally, testing, building releases and working with Claude Code.
 
-- [Lokal entwickeln](#lokal-entwickeln)
-- [Arbeit mit Claude Code](#arbeit-mit-claude-code)
-- [Tests und Harness](#tests-und-harness)
-- [Systemtests und Abnahmen](#systemtests-und-abnahmen)
+- [Developing locally](#developing-locally)
+- [Working with Claude Code](#working-with-claude-code)
+- [Tests and harness](#tests-and-harness)
+- [System tests and acceptance tests](#system-tests-and-acceptance-tests)
 - [Releases](#releases)
 
-## Lokal entwickeln
+## Developing locally
 
-Du benötigst Node.js 24, npm, Bash und Docker Compose ab 2.33.1. Starte im Projektverzeichnis.
+You need Node.js 24, npm, Bash and Docker Compose 2.33.1 or later. Start in the project directory.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-`npm run dev` startet PostgreSQL im separaten Compose-Projekt `leetnet-dev`, führt Flyway aus und richtet beim ersten Start das Admin-Konto ein. Öffne `http://127.0.0.1:3000` und melde dich mit dem Nickname **Admin** und dem Passwort **Admin** an. Der Entwicklungsserver und die Datenbank sind über die Loopback-Adresse erreichbar. Next.js und Socket.IO laufen in einem Prozess ([Live-Verbindungen](architecture.md#live-verbindungen-socketio)): Seiten und Komponenten laden heiß nach, Änderungen am Servereinstieg und an `src/server/realtime/` gelten erst nach einem Neustart von `npm run dev`.
+`npm run dev` starts PostgreSQL in the separate Compose project `leetnet-dev`, runs Flyway and sets up the admin account on the first start. Open `http://127.0.0.1:3000` and sign in with the nickname **Admin** and the password **Admin**. The development server and the database are reachable on the loopback address. Next.js and Socket.IO run in one process ([live connections](architecture.md#live-connections-socketio)): pages and components hot reload, changes to the server entry point and to `src/server/realtime/` only apply after restarting `npm run dev`.
 
-Mit `LEETNET_DEV_ADMIN_PASSWORD` kannst du für eine neue Entwicklungsdatenbank ein eigenes Startpasswort setzen. `LEETNET_DEV_PROJECT` erlaubt eine getrennte Entwicklungsinstallation, ihr Standardwert ist `leetnet-dev`. Die Entwicklungsdatenbank bleibt beim Beenden von Next.js erhalten. Bei späteren Starts gilt das zuletzt gespeicherte Passwort.
+With `LEETNET_DEV_ADMIN_PASSWORD` you can set your own initial password for a new development database. `LEETNET_DEV_PROJECT` allows a separate development installation, its default is `leetnet-dev`. The development database is kept when Next.js stops. On later starts the last saved password applies.
 
-## Arbeit mit Claude Code
+## Working with Claude Code
 
-Claude Code liest die [Entwicklungsregeln](../AGENTS.md) über [CLAUDE.md](../CLAUDE.md). Ein Arbeitsplan-Schritt wird dort mit `/schritt <ID>` beauftragt ([Skill](../.claude/skills/schritt/SKILL.md)). Die Agenten [`architektur-review`](../.claude/agents/architektur-review.md) und [`ui-review`](../.claude/agents/ui-review.md) prüfen einen Schritt vor dem Abhaken.
+Claude Code reads the [development rules](../AGENTS.md) through [CLAUDE.md](../CLAUDE.md). A work plan step is assigned there with `/schritt <ID>` ([skill](../.claude/skills/schritt/SKILL.md)). The agents [`architektur-review`](../.claude/agents/architektur-review.md) and [`ui-review`](../.claude/agents/ui-review.md) check a step before it is ticked off.
 
-## Tests und Harness
+## Tests and harness
 
-Nach `npm ci` lässt sich der Harness im Projektverzeichnis ausführen.
+After `npm ci` the harness can be run in the project directory.
 
 ```sh
 npm run check:harness
 ```
 
-Der Harness läuft nach der Installation lokal. Er prüft den Code mit ESLint und testet seine Regeln an kleinen, temporären TypeScript-Projekten. Dabei müssen gültige Modulimporte bestehen und ein Serverimport aus der UI, ein Importzyklus, ein Typfehler und ein bedingt aufgerufener React-Hook auffallen.
+The harness runs locally after installation. It checks the code with ESLint and tests its rules on small, temporary TypeScript projects. Valid module imports must pass, and a server import from the UI, an import cycle, a type error and a conditionally called React hook must be reported.
 
-`npm run check:deadcode` ([Prüfung](../scripts/check-deadcode.mjs), Konfiguration in [`knip.json`](../knip.json), Teil von `check:harness`) meldet mit knip ungenutzte Dateien, Exporte, Typen und Abhängigkeiten und selbst ungenutzte CSS-Klassen, Design-Tokens, Textschlüssel und Skripte. Ein Name gilt als benutzt, wenn er irgendwo im Code vorkommt, auch als fester Teil einer zusammengesetzten Klasse (`button-${variant}`). Textschlüssel zählen als benutzt bei `.schluessel` oder als Zeichenkette. `--breakpoint-*`-Tokens sind ausgenommen (sie stehen dokumentarisch in Medienabfragen). Neue Einstiegspunkte (Skripte, Testläufer) trägt man unter `entry` in `knip.json` ein, Werkzeuge, die nur über `node --import` geladen werden (`tsx`), unter `ignoreDependencies`.
+`npm run check:deadcode` ([check](../scripts/check-deadcode.mjs), configuration in [`knip.json`](../knip.json), part of `check:harness`) reports unused files, exports, types and dependencies with knip, and itself unused CSS classes, design tokens, text keys and scripts. A name counts as used if it occurs anywhere in the code, also as a fixed part of a composed class (`button-${variant}`). Text keys count as used with `.key` or as a string. `--breakpoint-*` tokens are exempt (they are in media queries for documentation). New entry points (scripts, test runners) go under `entry` in `knip.json`, tools that are only loaded through `node --import` (`tsx`) under `ignoreDependencies`.
 
-Die Pixelschrift `public/fonts/ArialPixel-Leetnet.ttf` des Skins „CS 1.6“ entsteht aus der Originalschrift mit `python3 scripts/build-cs16-font.py` (braucht `fontTools`). Die Datei im Repository wird nur nach einer Änderung am Skript neu erzeugt.
+The pixel font `public/fonts/ArialPixel-Leetnet.ttf` of the skin “CS 1.6” is built from the original font with `python3 scripts/build-cs16-font.py` (needs `fontTools`). The file in the repository is only regenerated after a change to the script.
 
-| Entwicklungsstand | Befehl | Was er prüft |
+| Stage | Command | What it checks |
 | --- | --- | --- |
-| Jetzt, auch ohne App | `npm run check:harness` | Linting, Stylesheet-Regel (`npm run check:styles`), Regel gegen toten Code (`npm run check:deadcode`) und ausführbare Selbsttests der Konfiguration |
-| Ab dem ersten Anwendungscode in `0.1-01` | `npm run typecheck` und `npm run check:architecture` | Strikte TypeScript-Prüfung und Abhängigkeiten unter `src/` |
-| Unit-Tests | `npm run test:unit` | Komponententests und später fachliche Unit-Tests |
-| Integrationstests | `npm run test:integration` | Erstinstallation, Rechte und HTTP-Einstiege mit isolierten PostgreSQL-Testdatenbanken |
-| Browsertest | `npm run test:browser` | Bedienung per Tastatur, Layout und Skins im Browser prüfen |
-| Systemtests | `npm run test:system` | Compose-Start, Offline-Betrieb, Installation aus dem Release-Archiv auf einem frischen Rechner ohne Internet, Sicherung/Wiederherstellung, Abnahmen der Dateiablage und der Benachrichtigungen und `scripts/test-migrations.sh` |
-| Messung der Leistung | `npm run perf` | Seed einer großen Datenbank, Serverzeit und Abfragen je Seite und Einstieg, Pläne der teuersten Abfragen, JavaScript/CSS und Web Vitals je Route (Chromium), Chatzustellung bei 60 Socket.IO-Clients, Speicher des Node-Prozesses. Bericht unter `.cache/perf/`, Verfahren, Budgets und die Optimierungen von 0.8-10 in [`docs/performance.md`](performance.md). Der Datenbank-Pool (`max` 10) liegt auf `globalThis`, `next.config.mjs` setzt für `/fonts/*` 30 Tage Cache |
-| Leistungsbudget | `npm run check:perf` | Wie `npm run perf` (Docker Compose und Chromium), scheitert bei überschrittenem Budget aus [`tests/perf/budgets.ts`](../tests/perf/budgets.ts): Abfragezahlen, Assets, sequenzielle Scans und Chatverluste sofort, Zeiten und Speicher erst in 2 von 3 Messungen |
-| Messung unter Last | `npm run perf:load` | 60 gleichzeitige Clients je Einstieg: Durchsatz, p95 und Wartezeit im Datenbank-Pool. Bericht unter `.cache/perf/load.md`, Verfahren in [`docs/performance.md`](performance.md) |
-| Prüfung ohne Datenbank | `npm run check` | Harness, Typen, Architektur und Unit-Tests |
-| Vollständige Prüfung | `npm run check:full` | Zusätzlich Integrations-, Browser- und Systemtests, `check:perf` und Build |
+| Now, even without the app | `npm run check:harness` | Linting, stylesheet rule (`npm run check:styles`), dead code rule (`npm run check:deadcode`) and executable self-tests of the configuration |
+| From the first application code in `0.1-01` | `npm run typecheck` and `npm run check:architecture` | Strict TypeScript check and dependencies under `src/` |
+| Unit tests | `npm run test:unit` | Component tests and later domain unit tests |
+| Integration tests | `npm run test:integration` | First installation, permissions and HTTP entry points with isolated PostgreSQL test databases |
+| Browser test | `npm run test:browser` | Keyboard operation, layout and skins in the browser |
+| System tests | `npm run test:system` | Compose start, offline operation, installation from the release archive on a fresh machine without internet, backup and restore, acceptance tests of file storage and notifications, and `scripts/test-migrations.sh` |
+| Performance measurement | `npm run perf` | Seed of a large database, server time and queries per page and entry point, plans of the most expensive queries, JavaScript/CSS and Web Vitals per route (Chromium), chat delivery with 60 Socket.IO clients, memory of the Node process. Report under `.cache/perf/`, method, budgets and the optimizations of 0.8-10 in [`docs/performance.md`](performance.md). The database pool (`max` 10) lives on `globalThis`, `next.config.mjs` sets a 30-day cache for `/fonts/*` |
+| Performance budget | `npm run check:perf` | Like `npm run perf` (Docker Compose and Chromium), fails when a budget from [`tests/perf/budgets.ts`](../tests/perf/budgets.ts) is exceeded: query counts, assets, sequential scans and chat losses immediately, times and memory only in 2 of 3 measurements |
+| Measurement under load | `npm run perf:load` | 60 concurrent clients per entry point: throughput, p95 and waiting time in the database pool. Report under `.cache/perf/load.md`, method in [`docs/performance.md`](performance.md) |
+| Check without a database | `npm run check` | Harness, types, architecture and unit tests |
+| Full check | `npm run check:full` | Additionally integration, browser and system tests, `check:perf` and build |
 
-Die Produkttests verwenden den Node-Testläufer mit `tsx` für TypeScript und TSX. Testdateien mit der Endung `.test.ts`, `.test.tsx`, `.test.js`, `.test.mjs` oder `.test.cjs` liegen unter `tests/unit/`, `tests/integration/`, `tests/browser/` beziehungsweise `tests/system/`. Ein leerer Testbereich oder ein fehlgeschlagener Test beendet den jeweiligen Befehl mit einem Fehler. Integrations-, Browser- und Systemtests sowie `check:full` benötigen Docker Compose mit Zugriff auf den Docker-Dienst. Browser- und Systemtests starten Chromium über `launchChromium` (`tests/fixtures/browser.ts`), das alle Seiten auf `de-DE` setzt. Englisch fordert ein Test mit `locale: 'en-US'` an. Für Browser- und Systemtests einmalig `npx playwright install chromium` ausführen. Alternativ kann `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` auf ein vorhandenes Chromium- oder Chrome-Programm zeigen. Die LAN-Abnahmen sind als eigene Schritte im Arbeitsplan aufgeführt.
+The product tests use the Node test runner with `tsx` for TypeScript and TSX. Test files ending in `.test.ts`, `.test.tsx`, `.test.js`, `.test.mjs` or `.test.cjs` live under `tests/unit/`, `tests/integration/`, `tests/browser/` or `tests/system/`. An empty test area or a failed test ends the respective command with an error. Integration, browser and system tests as well as `check:full` need Docker Compose with access to the Docker service. Browser and system tests start Chromium through `launchChromium` (`tests/fixtures/browser.ts`), which sets all pages to `de-DE`. A test requests English with `locale: 'en-US'`. For browser and system tests run `npx playwright install chromium` once. Alternatively `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can point to an existing Chromium or Chrome program. The LAN acceptance tests are listed as separate steps in the work plan.
 
-`npm run test:system` ist nötig bei Änderungen an `compose*.yaml`, `Dockerfile*`, `db/migrations/` oder den Startskripten (`scripts/start.sh`, `scripts/dev.sh`) und vor jeder LAN-Abnahme.
+`npm run test:system` is needed for changes to `compose*.yaml`, `Dockerfile*`, `db/migrations/` or the start scripts (`scripts/start.sh`, `scripts/dev.sh`) and before every LAN acceptance test.
 
-### Einzelne Dateien und Laufumgebung
+### Single files and test environment
 
 ```sh
 npm run test:integration -- tests/integration/login.test.ts
@@ -67,69 +67,69 @@ npm run test:integration -- tests/integration/login.test.ts
 npm run test:browser -- tests/browser/skins.test.ts
 ```
 
-Statt einzelner Dateien nimmt der Testrunner auch Muster an, etwa `npm run test:browser -- tests/browser/chat*.test.ts`. Ein Muster ohne Treffer bricht den Lauf ab.
+Instead of single files the test runner also accepts patterns, for example `npm run test:browser -- tests/browser/chat*.test.ts`. A pattern without a match aborts the run.
 
-Integrations- und Browsertests starten über den [Testrunner](../scripts/run-tests.mjs), denn ein direkter Aufruf mit `node --test` hat keine Testumgebung. Je Lauf entstehen ein PostgreSQL-Container mit einer migrierten und initialisierten Vorlagendatenbank, aus der jeder Test eine eigene Kopie erhält, und ein Produktions-Build, den jeder Test mit dem [Servereinstieg](../src/server/main.ts) gegen seine Datenbank startet ([Laufumgebung](../scripts/test-environment.mjs)). Der Build liegt unter `.cache/leetnet-test-build/` und wird wiederverwendet, solange sich `src/`, `public/`, `tests/fixtures/app/`, `scripts/build-server.mjs`, Abhängigkeiten und Konfiguration nicht ändern. Seiten, die nur Tests brauchen, liegen unter `tests/fixtures/app/` und gelangen weder in `npm run build` noch ins Docker-Image. Entwicklungsserver und `.next/` bleiben unberührt. Nach einem Abbruch räumt der Lauf seine Container und Datenbanken auf. Wurde er hart beendet (`kill -9`), erledigt das der nächste Lauf.
+Integration and browser tests start through the [test runner](../scripts/run-tests.mjs), because a direct call with `node --test` has no test environment. Each run creates a PostgreSQL container with a migrated and initialized template database, from which every test gets its own copy, and a production build that every test starts with the [server entry point](../src/server/main.ts) against its database ([test environment](../scripts/test-environment.mjs)). The build lives under `.cache/leetnet-test-build/` and is reused as long as `src/`, `public/`, `tests/fixtures/app/`, `scripts/build-server.mjs`, dependencies and configuration do not change. Pages that only tests need live under `tests/fixtures/app/` and end up neither in `npm run build` nor in the Docker image. The development server and `.next/` stay untouched. After an abort the run cleans up its containers and databases. If it was killed hard (`kill -9`), the next run does that.
 
-Testdateien laufen parallel: standardmäßig halb so viele wie Prozessorkerne, höchstens 6 (Systemtests höchstens 2). `LEETNET_TEST_CONCURRENCY` setzt einen anderen Wert.
+Test files run in parallel: by default half as many as there are processor cores, at most 6 (system tests at most 2). `LEETNET_TEST_CONCURRENCY` sets a different value.
 
-### Screenshot-Vergleich der Galerie
+### Screenshot comparison of the gallery
 
-`tests/browser/component-gallery.test.ts` vergleicht die Galerie je Skin mit den Referenzbildern unter `tests/browser/screenshots/` (höchstens 0,1 % abweichende Pixel) und prüft den Textkontrast. Weicht ein Bild ab, liegt die aktuelle Aufnahme unter `.cache/screenshot-failures/`. Nach einer gewollten Änderung werden die Referenzen neu geschrieben und vor dem Einchecken angesehen:
+`tests/browser/component-gallery.test.ts` compares the gallery per skin with the reference images under `tests/browser/screenshots/` (at most 0.1 % differing pixels) and checks the text contrast. If an image differs, the current capture is under `.cache/screenshot-failures/`. After an intended change the references are rewritten and looked at before committing:
 
 ```sh
 LEETNET_UPDATE_SCREENSHOTS=1 npm run test:browser -- tests/browser/component-gallery.test.ts
 ```
 
-Die Bilder hängen von Schriftdarstellung und Chromium-Version ab. Auf einem anderen Rechner können neue Referenzen nötig sein.
+The images depend on font rendering and the Chromium version. On another machine new references may be needed.
 
-### Screenshots für das UI-Review
+### Screenshots for the UI review
 
-`npm run ui:screenshots` startet die App wie ein Browsertest mit Beispieldaten und nimmt die genannten Ansichten in jedem Skin bei 1280 und 390 px auf. Bilder und eine Liste (`index.md`, mit HTTP-Status und horizontalem Überlauf) liegen danach unter `.cache/ui-review/`. Jeder Lauf ersetzt den vorigen. Rollen (`participant:`, `visitor:`, sonst Admin), Klicks (`>>Knopfname`) und die Beispieldaten beschreibt [`tests/ui-review/capture.ts`](../tests/ui-review/capture.ts). Es braucht wie die Browsertests Docker Compose und Chromium.
+`npm run ui:screenshots` starts the app like a browser test with sample data and captures the named views in every skin at 1280 and 390 px. Images and a list (`index.md`, with HTTP status and horizontal overflow) are then under `.cache/ui-review/`. Every run replaces the previous one. Roles (`participant:`, `visitor:`, otherwise admin), clicks (`>>button name`) and the sample data are described in [`tests/ui-review/capture.ts`](../tests/ui-review/capture.ts). Like the browser tests it needs Docker Compose and Chromium.
 
 ```sh
 npm run ui:screenshots -- /admin/participants participant:/chat/rooms/1 '/admin/chat-rooms>>Raum anlegen'
 ```
 
-Der Claude-Code-Agent [`ui-review`](../.claude/agents/ui-review.md) vergleicht diese Bilder mit [`docs/design-system.md`](design-system.md), und `/schritt` setzt ihn bei jedem Schritt mit Oberfläche ein.
+The Claude Code agent [`ui-review`](../.claude/agents/ui-review.md) compares these images with [`docs/design-system.md`](design-system.md), and `/schritt` uses it for every step with an interface.
 
-### Screenshots für die Dokumentation
+### Screenshots for the documentation
 
-`npm run docs:screenshots` erzeugt die Bilder für README, Dokumentation und Landingpage unter `docs/screenshots/de/` und `en/`. Es startet den Produktions-Build wie ein Browsertest mit der erfundenen Party „ColdOak LAN“ (je Sprache in dieser Sprache) und nimmt jede Ansicht bei 1440 px im Standard-Skin auf. `<ansicht>-<skin>.webp` und `<ansicht>-mobile.webp` (390 px) gibt es für eine Auswahl. Server und Browser stehen auf einer festen Uhrzeit, deshalb ersetzt ein erneuter Lauf ohne Änderung an der Oberfläche die Dateien Byte für Byte (auf demselben Rechner mit derselben Chromium-Version). Daten und Ansichten beschreiben [`tests/docs-screenshots/demo-data.ts`](../tests/docs-screenshots/demo-data.ts) und [`capture.ts`](../tests/docs-screenshots/capture.ts). Die Demo-Zeit liegt im Juni 2030. Sie muss vor der echten Uhr liegen, weil die Datenbank ihre eigene Zeit behält. Es braucht wie die Browsertests Docker Compose und Chromium.
+`npm run docs:screenshots` produces the images for the README, documentation and landing page under `docs/screenshots/de/` and `en/`. It starts the production build like a browser test with the invented party “ColdOak LAN” (in the respective language) and captures every view at 1440 px in the default skin. `<view>-<skin>.webp` and `<view>-mobile.webp` (390 px) exist for a selection. Server and browser run on a fixed time, so another run without a change to the interface replaces the files byte for byte (on the same machine with the same Chromium version). Data and views are described in [`tests/docs-screenshots/demo-data.ts`](../tests/docs-screenshots/demo-data.ts) and [`capture.ts`](../tests/docs-screenshots/capture.ts). The demo time is in June 2030. It must be before the real clock, because the database keeps its own time. Like the browser tests it needs Docker Compose and Chromium.
 
-### Laufzeiten
+### Run times
 
-Gemessen am 03.12.2026 auf einem Rechner mit 12 Kernen und vorhandenen Docker-Images:
+Measured on 2026-12-03 on a machine with 12 cores and existing Docker images:
 
-| Suite | Vorher | Nachher, neuer Build | Nachher, Build aus dem Cache |
+| Suite | Before | After, new build | After, build from cache |
 | --- | --- | --- | --- |
 | `test:integration` | 136 s | 58 s | 52–55 s |
-| `test:browser` | 176 s (ein Test lief in eine Zeitüberschreitung) | 36 s | 29 s |
-| `test:system` | in den beiden Suiten oben enthalten | 102 s | – |
+| `test:browser` | 176 s (one test ran into a timeout) | 36 s | 29 s |
+| `test:system` | contained in the two suites above | 102 s | – |
 
-### Prüfungen auf GitHub
+### Checks on GitHub
 
-Jeder Push und Pull Request auf `main` startet [`ci.yml`](../.github/workflows/ci.yml): `npm ci`, `npm run check`, `npm run test:integration` und `npm run test:browser`, nur mit Leserechten. Die Systemtests laufen dort nicht, sondern beim Release. Weicht ein Bild der Galerie ab, hängt die Aufnahme als Artefakt `screenshot-failures` am Lauf.
+Every push and pull request to `main` starts [`ci.yml`](../.github/workflows/ci.yml): `npm ci`, `npm run check`, `npm run test:integration` and `npm run test:browser`, with read permissions only. The system tests do not run there but at release time. If a gallery image differs, the capture is attached to the run as the artifact `screenshot-failures`.
 
-Alle Actions sind auf einen Commit-SHA festgelegt, die Version steht als Kommentar daneben. Der Harness prüft das. Zum Aktualisieren liefert `git ls-remote --tags https://github.com/actions/<name>` den SHA der neuen Version.
+All actions are pinned to a commit SHA, with the version as a comment next to it. The harness checks this. For updating, `git ls-remote --tags https://github.com/actions/<name>` returns the SHA of the new version.
 
-## Systemtests und Abnahmen
+## System tests and acceptance tests
 
-`bash scripts/test-backup-restore.sh` führt diese Sicherung und Wiederherstellung mit Testkonten und Gruppen in einem eigenen Compose-Projekt aus. Der Test prüft auch Fremdschlüssel, den LAN-Namen, Flyway und die Anmeldung nach dem Wiederanlauf und entfernt anschließend seine Testdaten.
+`bash scripts/test-backup-restore.sh` performs this backup and restore with test accounts and groups in its own Compose project. The test also checks foreign keys, the LAN name, Flyway and sign-in after the restart and then removes its test data.
 
-Die [Abnahme der Dateiablage](../tests/system/files-acceptance.test.ts) läuft im selben Offline-Stack: Bild und ein 320-MB-Archiv hochladen, den Upload durch einen Neustart mitten im Abschnitt unterbrechen und fortsetzen, Abbruch und Rechteentzug prüfen. Sie sichert Datenbank und Speicherverzeichnis mit den Befehlen aus [Sicherung und Wiederherstellung](operations.md#backup-and-restore), löscht beide Volumes, stellt sie wieder her und vergleicht die Prüfsummen der heruntergeladenen Dateien.
+The [file storage acceptance test](../tests/system/files-acceptance.test.ts) runs in the same offline stack: upload an image and a 320 MB archive, interrupt the upload by a restart in the middle of a chunk and resume it, check cancelling and permission withdrawal. It backs up the database and the storage directory with the commands from [backup and restore](operations.md#backup-and-restore), deletes both volumes, restores them and compares the checksums of the downloaded files.
 
 ```sh
 npm run test:system -- tests/system/files-acceptance.test.ts
 ```
 
-Die [Abnahme der Benachrichtigungen](../tests/system/notifications-acceptance.test.ts) läuft ebenfalls im Offline-Stack mit zwei Konten: Direktnachricht und Ankündigung in Glocke, Toast und Ton, eine Raumnachricht nur als Zähler am Raum, Lesestand und abgeschalteter Ton über erneute Anmeldung und auf einem zweiten Gerät. Wie die Töne klingen, prüft sie nicht.
+The [notifications acceptance test](../tests/system/notifications-acceptance.test.ts) also runs in the offline stack with two accounts: direct message and announcement in the bell, toast and sound, a room message only as a counter on the room, read state and a switched-off sound across a new sign-in and on a second device. It does not check what the sounds sound like.
 
 ```sh
 npm run test:system -- tests/system/notifications-acceptance.test.ts
 ```
 
-Der Migrationstest prüft in einem eigenen Compose-Projekt die Testmigrationen und die Anwendungsmigrationen mit befülltem Vorgängerstand. Weitere Systemtests und die Erstinitialisierungs-Integrationstests richten außerdem isolierte Installationen ein und prüfen Wiederholung, parallele Starts, Migrationsfehler und Persistenz nach einem Neustart. Ein internes Docker-Netz und ein nur für Tests verwendeter Browserzugang prüfen den Betrieb ohne externe Anfragen. Beim Abschluss entfernen die Tests ihre Test-Volumes. Für die Tests müssen die Images verfügbar sein oder heruntergeladen werden können. Migrationstest, Sicherung, Compose-Start, Offline-Betrieb, Dateiablage und Benachrichtigungen laufen mit `npm run test:system`.
+The migration test checks the test migrations and the application migrations with a filled predecessor state in its own Compose project. Further system tests and the first initialization integration tests also set up isolated installations and check repetition, parallel starts, migration errors and persistence after a restart. An internal Docker network and a browser access used only for tests check operation without external requests. When finishing, the tests remove their test volumes. For the tests the images must be available or downloadable. Migration test, backup, Compose start, offline operation, file storage and notifications run with `npm run test:system`.
 
 ```sh
 bash scripts/test-migrations.sh
@@ -137,6 +137,6 @@ bash scripts/test-migrations.sh
 
 ## Releases
 
-`bash scripts/release.sh <major.minor.patch>` baut für amd64 die Images `ghcr.io/wrth1337/leetnet-web` und `leetnet-migrate` ([`Dockerfile.migrate`](../Dockerfile.migrate): Flyway mit eingebauten Migrationen) und legt in `dist/` die beiden Archive `leetnet-<version>.tar.gz` und `leetnet-<version>-offline-amd64.tar.gz` (mit `images.tar`) samt `.sha256` ab. Ihr Ordner `leetnet/` enthält den Befehl [`release/leetnet`](../release/leetnet), eine `compose.yaml` mit festen Image-Namen und die Datei `VERSION`. `--push` veröffentlicht die Images, `LEETNET_IMAGE_PREFIX` und `LEETNET_DIST_DIR` dienen Tests. Ein Git-Tag `v<version>` startet den Workflow [`release.yml`](../.github/workflows/release.yml): `check`, Integrations-, Browser- und Systemtests. Erst wenn sie bestehen, veröffentlicht ein zweiter Job die Images und hängt die Archive an ein GitHub-Release. Nur dieser Job hat Schreibrechte. Die GHCR-Pakete müssen einmalig auf öffentlich gestellt werden.
+`bash scripts/release.sh <major.minor.patch>` builds the images `ghcr.io/wrth1337/leetnet-web` and `leetnet-migrate` ([`Dockerfile.migrate`](../Dockerfile.migrate): Flyway with built-in migrations) for amd64 and puts the two archives `leetnet-<version>.tar.gz` and `leetnet-<version>-offline-amd64.tar.gz` (with `images.tar`) plus `.sha256` into `dist/`. Their folder `leetnet/` contains the command [`release/leetnet`](../release/leetnet), a `compose.yaml` with fixed image names and the file `VERSION`. `--push` publishes the images, `LEETNET_IMAGE_PREFIX` and `LEETNET_DIST_DIR` serve tests. A git tag `v<version>` starts the workflow [`release.yml`](../.github/workflows/release.yml): `check`, integration, browser and system tests. Only if they pass, a second job publishes the images and attaches the archives to a GitHub release. Only this job has write permissions. The GHCR packages have to be set to public once.
 
-Der Befehl kennt zusätzlich `LEETNET_RELEASE_API` (Quelle von `leetnet update`, Vorgabe `https://api.github.com/repos/wrth1337/leetnet`) und `LEETNET_LINK_PATH` (Ort des Links, Vorgabe `/usr/local/bin/leetnet`), beide für Tests. [`tests/unit/leetnet-command.test.ts`](../tests/unit/leetnet-command.test.ts) prüft ihn mit nachgebildetem Docker, [`tests/system/release-install.test.ts`](../tests/system/release-install.test.ts) spielt Installation, Anmeldung, Sicherung, Wiederherstellung und Update aus dem Offline-Archiv auf einem frischen Rechner durch: einem privilegierten Container ohne Netzwerk mit Debian 13 und eigenem Docker ([`tests/fixtures/install-host/`](../tests/fixtures/install-host/Dockerfile)). Die Release-Archive kommen wie von einem USB-Stick hinein. Das Image `leetnet-test-install-host` braucht beim ersten Bauen Internet und bleibt danach erhalten. Der Testrechner muss privilegierte Container erlauben.
+The command also knows `LEETNET_RELEASE_API` (source of `leetnet update`, default `https://api.github.com/repos/wrth1337/leetnet`) and `LEETNET_LINK_PATH` (place of the link, default `/usr/local/bin/leetnet`), both for tests. [`tests/unit/leetnet-command.test.ts`](../tests/unit/leetnet-command.test.ts) checks it with a simulated Docker, [`tests/system/release-install.test.ts`](../tests/system/release-install.test.ts) plays through installation, sign-in, backup, restore and update from the offline archive on a fresh machine: a privileged container without network with Debian 13 and its own Docker ([`tests/fixtures/install-host/`](../tests/fixtures/install-host/Dockerfile)). The release archives get in as from a USB stick. The image `leetnet-test-install-host` needs internet when first built and is kept afterwards. The test machine must allow privileged containers.

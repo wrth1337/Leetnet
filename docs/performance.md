@@ -1,225 +1,225 @@
-# Leistung: Messgrundlage und Budgets
+# Performance: measurement basis and budgets
 
-Ziel: Leetnet bedient etwa 60 gleichzeitige Teilnehmer auf einem gewöhnlichen Laptop flüssig. Optimiert wird nur, was gemessen ist, und jede Optimierung nennt Wert vorher und nachher (Schritt 0.8-10). Dieses Dokument hält das Messverfahren, die Budgets und den Ausgangswert fest.
+Goal: Leetnet serves about 60 concurrent participants smoothly on an ordinary laptop. Only what has been measured is optimized, and every optimization names the value before and after (step 0.8-10). This document records the measurement method, the budgets and the baseline.
 
-## Messverfahren (`npm run perf`)
+## Measurement method (`npm run perf`)
 
 ```sh
 npm run perf
 ```
 
-Der Lauf nutzt die Testumgebung ([Testrunner](../scripts/run-tests.mjs), Modus `perf`): Produktions-Build, PostgreSQL-Container mit migrierter Vorlage, danach Seed und Messung in [`tests/perf/`](../tests/perf/). Er braucht Docker Compose und Chromium, aber kein LAN, und dauert einige Minuten.
+The run uses the test environment ([test runner](../scripts/run-tests.mjs), mode `perf`): production build, PostgreSQL container with a migrated template, then seed and measurement in [`tests/perf/`](../tests/perf/). It needs Docker Compose and Chromium, but no LAN, and takes a few minutes.
 
-- **Daten** ([`seed.ts`](../tests/perf/seed.ts)): 60 Konten und 6 Teamgruppen, 8 Chaträume plus „Allgemein“ mit 40 000 Raumnachrichten, etwa 150 Direktgespräche mit 10 000 Nachrichten, Lesestände und Favoriten, 200 Ankündigungen mit 2 000 Kommentaren, 80 Seiten, 5 000 Dateieinträge in 12 Kategorien (1 KB Inhalt je Datei), 60 Programmpunkte und 10 Turniere (K.-o. mit 32 Einträgen, Gruppenphase, Liga, Rangliste, Team, 5 offene). Danach `ANALYZE`.
-- **Abfragezähler:** Die Route `/test-queries` gibt es nur im Test-Build (`tests/fixtures/app/`). Sie patcht `pg.Client.prototype.query` und erfasst so jede Abfrage beider Pools, auch in Transaktionen (BEGIN und COMMIT zählen mit). Der Build für `npm run build` und das Docker-Image enthalten sie nicht.
-- **Ziele** ([`targets.ts`](../tests/perf/targets.ts)): alle Seiten, alle wiederholbaren GET-Einstiege, der Download und acht Schreib-Einstiege. Nicht gemessen und im Bericht aufgeführt: Einstiege, die nur einmal sinnvoll sind (Löschen, Turnieraktionen, Datei-Upload), und Socket.IO-Ereignisse außer dem Senden in „Allgemein“ (das misst die Chat-Messung).
-- **Ablauf je Ziel:** 3 Aufwärmläufe, dann 20 Läufe nacheinander als Admin bzw. Teilnehmer `perf01` (Mitglied in drei Gruppen). Gemessen werden Median und p95 der Zeit bis zum vollständig gelesenen Körper (Serverzeit plus Loopback), die Zeit bis zum ersten Byte, die Zahl der Abfragen je Aufruf (nach 25 ms Ruhe, damit Arbeit nach der Antwort mitzählt) und die Summe ihrer Dauer. Ein unerwarteter Statuscode bricht den Lauf ab.
-- **Abfragen:** Die zehn Abfragen mit der größten Gesamtzeit und die fünf häufigsten laufen mit ihren Werten durch `EXPLAIN (ANALYZE, BUFFERS)` (in einer zurückgerollten Transaktion).
-- **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, ohne Drosselung) öffnet 12 Hauptansichten je dreimal als Erstbesuch (neuer Kontext, leerer Cache). Übertragenes JavaScript und CSS wird je Antwort mit gzip (Stufe 6) bemessen. „Routenspezifisch“ ist das JavaScript, das nicht jede gemessene Route lädt. LCP, CLS und INP kommen aus `PerformanceObserver`. INP ist die längste von einem Klick und drei Tab-Eingaben (Median der drei Läufe). Inline-Skripte im HTML zählen nicht mit.
-- **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO-Clients (`perf01` bis `perf60`, je eine eigene Sitzung) sind in „Allgemein“. In einer Spitze sendet jeder Client eine Nachricht, verteilt über eine Sekunde (60 Nachrichten, 3 600 Zustellungen). Zustellzeit = Senden bis Eingang beim jeweiligen Client (gleiche Uhr im Messprozess). Fünf Spitzen nacheinander, verlorene und doppelte Nachrichten werden gezählt.
-- **Speicher:** RSS des Node-Prozesses aus `/proc` nach jedem HTTP-Ziel (gewertet wird der Höchstwert) und nach jeder Spitze. Zuwachs von Spitze 2 bis zur letzten.
-- **Ausgabe:** `.cache/perf/report.md` (Tabellen mit Budgetvergleich) und `.cache/perf/result.json`. Der Lauf endet auch bei überschrittenem Budget mit Erfolg.
+- **Data** ([`seed.ts`](../tests/perf/seed.ts)): 60 accounts and 6 team groups, 8 chat rooms plus “Allgemein” with 40,000 room messages, about 150 direct conversations with 10,000 messages, read states and favorites, 200 announcements with 2,000 comments, 80 pages, 5,000 file entries in 12 categories (1 KB content per file), 60 schedule items and 10 tournaments (knockout with 32 entries, group stage, league, leaderboard, team, 5 open ones). Then `ANALYZE`.
+- **Query counter:** The route `/test-queries` exists only in the test build (`tests/fixtures/app/`). It patches `pg.Client.prototype.query` and so records every query of both pools, also in transactions (BEGIN and COMMIT count). The build for `npm run build` and the Docker image do not contain it.
+- **Targets** ([`targets.ts`](../tests/perf/targets.ts)): all pages, all repeatable GET entry points, the download and eight write entry points. Not measured and listed in the report: entry points that only make sense once (deleting, tournament actions, file upload), and Socket.IO events except sending in “Allgemein” (the chat measurement measures that).
+- **Procedure per target:** 3 warm-up runs, then 20 runs one after another as admin or participant `perf01` (member of three groups). Measured are median and p95 of the time until the body is fully read (server time plus loopback), the time to first byte, the number of queries per call (after 25 ms of quiet, so that work after the response counts) and the sum of their duration. An unexpected status code aborts the run.
+- **Queries:** The ten queries with the largest total time and the five most frequent ones are run with their values through `EXPLAIN (ANALYZE, BUFFERS)` (in a rolled-back transaction).
+- **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, without throttling) opens 12 main views three times each as a first visit (new context, empty cache). Transferred JavaScript and CSS is measured per response with gzip (level 6). “Route-specific” is the JavaScript that not every measured route loads. LCP, CLS and INP come from `PerformanceObserver`. INP is the longest of one click and three tab inputs (median of the three runs). Inline scripts in the HTML do not count.
+- **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO clients (`perf01` to `perf60`, each with its own session) are in “Allgemein”. In one burst every client sends one message, spread over one second (60 messages, 3,600 deliveries). Delivery time = sending until arrival at the respective client (same clock in the measuring process). Five bursts one after another, lost and duplicate messages are counted.
+- **Memory:** RSS of the Node process from `/proc` after every HTTP target (the maximum counts) and after every burst. Growth from burst 2 to the last.
+- **Output:** `.cache/perf/report.md` (tables with budget comparison) and `.cache/perf/result.json`. The run succeeds even when a budget is exceeded.
 
-### Prüfung (`npm run check:perf`)
+### Check (`npm run check:perf`)
 
 ```sh
 npm run check:perf
 ```
 
-Misst wie `npm run perf` und vergleicht mit den Budgets ([`evaluate.ts`](../tests/perf/evaluate.ts), dieselbe Regel wie die „over“-Marken im Bericht). Scheitert bei einem Verstoß mit Exit-Code 1 und ist Teil von `check:full`. Liegt nur ein Zeit- oder Speicherwert darüber, wird mit frischer Datenbank noch ein- bis zweimal gemessen. Die Messungen liegen als `.cache/perf/result-1.json` usw. daneben. Wer neue Seiten oder HTTP-Einstiege baut, trägt sie in [`targets.ts`](../tests/perf/targets.ts) ein, sonst prüft sie niemand.
+Measures like `npm run perf` and compares with the budgets ([`evaluate.ts`](../tests/perf/evaluate.ts), the same rule as the “over” marks in the report). Fails with exit code 1 on a violation and is part of `check:full`. If only a time or memory value is above, it is measured once or twice more with a fresh database. The measurements are stored next to it as `.cache/perf/result-1.json` and so on. Whoever builds new pages or HTTP entry points adds them to [`targets.ts`](../tests/perf/targets.ts), otherwise nobody checks them.
 
-### Last (`npm run perf:load`)
+### Load (`npm run perf:load`)
 
 ```sh
 npm run perf:load
 ```
 
-Gleiche Daten und gleicher Build wie `npm run perf` ([`load.ts`](../tests/perf/load.ts), gemeinsame Vorbereitung in [`prepare.ts`](../tests/perf/prepare.ts)). 60 angemeldete Clients (`perf01` bis `perf60`) rufen je Ziel nach 5 s Aufwärmen 15 s lang denselben Einstieg auf, jeder sofort wieder nach der Antwort. Gemessen werden Anfragen je Sekunde, p50/p95/max, Fehler und je Verbindungszuteilung die Wartezeit im Pool (`max` 10) samt längster Warteschlange. Die Route `/test-pool` gibt es nur im Test-Build. Bericht: `.cache/perf/load.md` und `load.json`. Die Last ist absichtlich höher als auf einer LAN (keine Pausen zwischen den Aufrufen) und dient dem Vergleich zweier Stände, nicht einem Budget. Ein Lauf schwankt um etwa 2 bis 3 %, verglichen werden zwei Läufe je Stand.
+Same data and same build as `npm run perf` ([`load.ts`](../tests/perf/load.ts), shared preparation in [`prepare.ts`](../tests/perf/prepare.ts)). 60 signed-in clients (`perf01` to `perf60`) call the same entry point per target for 15 s after 5 s of warm-up, each immediately again after the response. Measured are requests per second, p50/p95/max, errors and per connection checkout the waiting time in the pool (`max` 10) including the longest queue. The route `/test-pool` exists only in the test build. Report: `.cache/perf/load.md` and `load.json`. The load is deliberately higher than at a LAN (no pauses between calls) and serves to compare two states, not a budget. A run varies by about 2 to 3 %, two runs per state are compared.
 
 ## Budgets
 
-Bedingungen: lokal, Produktions-Build, Seed wie oben, warm, Anfragen nacheinander. Werte auf echter Hardware misst der LAN-Test. Die Zahlen stehen als Daten in [`budgets.ts`](../tests/perf/budgets.ts).
+Conditions: local, production build, seed as above, warm, requests one after another. Values on real hardware are measured by the LAN test. The numbers are stored as data in [`budgets.ts`](../tests/perf/budgets.ts).
 
-| Messwert | Budget | Gemessen in |
+| Measurement | Budget | Measured in |
 | --- | --- | --- |
-| Seite, Serverzeit | Median ≤ 80 ms, p95 ≤ 150 ms | 0.8-08 |
-| GET-Einstieg, Serverzeit | p95 ≤ 50 ms | 0.8-08 |
-| Schreib-Einstieg, Serverzeit | p95 ≤ 100 ms, `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
-| Abfragen je Seite | ≤ 12, die Startseite ≤ 15 (fünf Quellen in einer Anfrage) | 0.8-08, 0.8-10a, 0.8-10d |
-| Abfragen je GET-Einstieg | ≤ 6, `GET /notifications` ≤ 8 (Chat, Ankündigungen, Einladungen und Ergebnisse in einer Antwort), Datenabruf eines Teamturniers ≤ 7 (Teams, Mitglieder und Einladungen als einfache Einzelabfragen) | 0.8-08, 0.8-10a, nach 0.8-11 |
-| Abfragen je Schreib-Einstieg | ≤ 10 | 0.8-08 |
-| Abfragezahl desselben Ziels | gleich in allen Läufen | 0.8-08 |
-| Einzelne Abfrage | Mittel ≤ 10 ms, Max ≤ 50 ms | 0.8-08 |
-| Sequenzieller Scan in den teuersten Abfragen | nicht über 1 000 gelesene Zeilen | 0.8-08 |
-| JavaScript je Route, beim ersten Aufruf übertragen (gzip) | ≤ 250 KB gesamt, ≤ 60 KB routenspezifisch | 0.8-08a |
-| CSS je Route (gzip) | ≤ 40 KB | 0.8-08a |
-| LCP / INP / CLS der Hauptansichten | ≤ 1,0 s / ≤ 100 ms / ≤ 0,05 | 0.8-08a |
-| Chatzustellung bei 60 Clients, Spitze von 60 Nachrichten in 1 s | p95 ≤ 150 ms, Max ≤ 500 ms, keine verlorene oder doppelte Nachricht | 0.8-08a |
-| Speicher des Node-Prozesses | RSS-Höchstwert bei den HTTP-Messungen ≤ 600 MB, nach der Chat-Last ≤ 300 MB, Zuwachs bei wiederholter Last ≤ 20 MB | 0.8-08a, 0.8-11 |
+| Page, server time | median ≤ 80 ms, p95 ≤ 150 ms | 0.8-08 |
+| GET entry point, server time | p95 ≤ 50 ms | 0.8-08 |
+| Write entry point, server time | p95 ≤ 100 ms, `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
+| Queries per page | ≤ 12, the home page ≤ 15 (five sources in one request) | 0.8-08, 0.8-10a, 0.8-10d |
+| Queries per GET entry point | ≤ 6, `GET /notifications` ≤ 8 (chat, announcements, invitations and results in one response), data request of a team tournament ≤ 7 (teams, members and invitations as simple single queries) | 0.8-08, 0.8-10a, after 0.8-11 |
+| Queries per write entry point | ≤ 10 | 0.8-08 |
+| Query count of the same target | equal in all runs | 0.8-08 |
+| Single query | mean ≤ 10 ms, max ≤ 50 ms | 0.8-08 |
+| Sequential scan in the most expensive queries | not above 1,000 rows read | 0.8-08 |
+| JavaScript per route, transferred on first visit (gzip) | ≤ 250 KB total, ≤ 60 KB route-specific | 0.8-08a |
+| CSS per route (gzip) | ≤ 40 KB | 0.8-08a |
+| LCP / INP / CLS of the main views | ≤ 1.0 s / ≤ 100 ms / ≤ 0.05 | 0.8-08a |
+| Chat delivery with 60 clients, burst of 60 messages in 1 s | p95 ≤ 150 ms, max ≤ 500 ms, no lost or duplicate message | 0.8-08a |
+| Memory of the Node process | RSS maximum during the HTTP measurements ≤ 600 MB, after the chat load ≤ 300 MB, growth under repeated load ≤ 20 MB | 0.8-08a, 0.8-11 |
 
-**Was als Fehler gilt** (`check:perf`):
+**What counts as a failure** (`check:perf`):
 
-- jede Überschreitung einer Abfragezahl oder der JavaScript- und CSS-Größen, jede schwankende Abfragezahl, jeder sequenzielle Scan über der Grenze, jede verlorene oder doppelte Chatnachricht,
-- Zeit-, Web-Vitals- und Speicherwerte erst, wenn derselbe Wert desselben Ziels in 2 von 3 Messungen über dem Budget liegt (Messrauschen). Eine Messung ohne Überschreitung genügt.
+- every excess of a query count or of the JavaScript and CSS sizes, every varying query count, every sequential scan above the limit, every lost or duplicate chat message,
+- time, Web Vitals and memory values only when the same value of the same target is above the budget in 2 of 3 measurements (measurement noise). One measurement without excess is enough.
 
-Ausgenommene sequenzielle Scans (`knownScans` in [`budgets.ts`](../tests/perf/budgets.ts), erkannt an Anfang der Abfrage und Tabelle): die Bracket-Abfrage (`tournament_entries`, `accounts`, `tournament_team_members`. Die Startseite liest alle Turniere, die Zeilenzahl entsteht aus den Schleifen) und die Gruppenliste der Verwaltung (`group_memberships`, sie zeigt alle Mitgliedschaften). Jede andere Tabelle und jede andere Abfrage bleibt ein Befund.
+Exempted sequential scans (`knownScans` in [`budgets.ts`](../tests/perf/budgets.ts), recognized by the start of the query and the table): the bracket query (`tournament_entries`, `accounts`, `tournament_team_members`. The home page reads all tournaments, the row count comes from the loops) and the group list of the admin area (`group_memberships`, it shows all memberships). Every other table and every other query remains a finding.
 
-## Ausgangswert
+## Baseline
 
-Gemessen am 11.12.2026 auf einem Laptop mit Intel Core i7-1365U (12 Kerne, 31 GB), Node 24.14, Daten wie oben. Alle Tabellen mit allen Zielen stehen im Bericht des Laufs (`.cache/perf/report.md`).
+Measured on 2026-12-11 on a laptop with Intel Core i7-1365U (12 cores, 31 GB), Node 24.14, data as above. All tables with all targets are in the report of the run (`.cache/perf/report.md`).
 
-**Zeiten:** Alle Seiten, GET- und Schreib-Einstiege liegen bei p95 unter 110 ms und damit im Budget. Die meisten Seiten brauchen 8 bis 20 ms. Ausnahmen:
+**Times:** All pages, GET and write entry points have a p95 under 110 ms and thus within budget. Most pages take 8 to 20 ms. Exceptions:
 
-| Ziel | Median | Befund |
+| Target | Median | Finding |
 | --- | --- | --- |
-| `/files`, `/files/categories/[id]` | 98 ms | 2,3 MB HTML-Antwort: Alle 5 000 Dateien werden gerendert. Über dem Median-Budget (80 ms). |
-| `/admin/announcements` | 29 ms | 552 KB Antwort (200 Ankündigungen ohne Begrenzung) |
-| `/admin/pages` | 19 ms | 294 KB Antwort |
-| `/tournaments/[id]/leaderboard` | 21 ms | 204 KB Antwort |
-| `POST /login` | 144 ms (p95 201 ms) | scrypt, im Budget |
+| `/files`, `/files/categories/[id]` | 98 ms | 2.3 MB HTML response: all 5,000 files are rendered. Above the median budget (80 ms). |
+| `/admin/announcements` | 29 ms | 552 KB response (200 announcements without limit) |
+| `/admin/pages` | 19 ms | 294 KB response |
+| `/tournaments/[id]/leaderboard` | 21 ms | 204 KB response |
+| `POST /login` | 144 ms (p95 201 ms) | scrypt, within budget |
 
-**Abfragen** (Budget Seite ≤ 12, GET ≤ 6, Schreiben ≤ 10, die Sitzungsabfrage zählt immer mit):
+**Queries** (budget page ≤ 12, GET ≤ 6, write ≤ 10, the session query always counts):
 
-| Ziel | Abfragen | Befund |
+| Target | Queries | Finding |
 | --- | --- | --- |
-| `/` (Startseite) | 65 | mit Abstand die meisten, vermutlich Abfragen je Eintrag (Schleifen) |
-| `/people/[accountId]` | 50 | ebenso |
-| `/chat`, Räume, Direktgespräch | 15 | über dem Budget |
-| Turnierseiten (alle Unterseiten) | 16 bis 18 | über dem Budget |
-| `GET /notifications` | 15 | über dem Budget, 25 ms Median |
-| `GET /chat/unread` | 10 | 20 ms Median |
-| `GET /chat/list` | 7, `GET /chat/rooms/[id]/messages` 8, `GET /chat/direct/[accountId]/messages` 10, `GET /tournaments/[id]/data` 12 | über dem Budget für GET-Einstiege |
-| alle Schreib-Einstiege | 2 bis 7 | im Budget |
+| `/` (home page) | 65 | by far the most, presumably queries per entry (loops) |
+| `/people/[accountId]` | 50 | likewise |
+| `/chat`, rooms, direct conversation | 15 | above budget |
+| Tournament pages (all subpages) | 16 to 18 | above budget |
+| `GET /notifications` | 15 | above budget, 25 ms median |
+| `GET /chat/unread` | 10 | 20 ms median |
+| `GET /chat/list` | 7, `GET /chat/rooms/[id]/messages` 8, `GET /chat/direct/[accountId]/messages` 10, `GET /tournaments/[id]/data` 12 | above budget for GET entry points |
+| all write entry points | 2 to 7 | within budget |
 
-Die Abfragezahl war in allen Läufen eines Ziels gleich.
+The query count was the same in all runs of a target.
 
-**Langsame Abfragen:**
+**Slow queries:**
 
-- Zählung ungelesener Raumnachrichten (Chatliste, Glocke): Mittel 14,7 ms (über 10 ms), Max 21,7 ms. Der Plan liest `chat_messages` sequenziell (6 Durchläufe mit je etwa 42 000 Zeilen, zusammen rund 250 000). Ein Index auf den ungelesenen Bereich je Raum fehlt oder wird nicht gewählt.
-- Liste der Dateien einer Kategorie: Mittel 10 ms, liest alle 5 000 `files` sequenziell. Das hängt mit der fehlenden Begrenzung der Seite zusammen.
-- Alle übrigen häufigen Abfragen liegen unter 2 ms im Mittel. Die Sitzungsabfrage läuft in jeder Anfrage (etwa 1,4 ms).
+- Counting unread room messages (chat list, bell): mean 14.7 ms (above 10 ms), max 21.7 ms. The plan reads `chat_messages` sequentially (6 passes of about 42,000 rows each, about 250,000 in total). An index on the unread range per room is missing or not chosen.
+- List of the files of a category: mean 10 ms, reads all 5,000 `files` sequentially. This is related to the missing limit of the page.
+- All other frequent queries are below 2 ms on average. The session query runs on every request (about 1.4 ms).
 
-**Aufgaben für 0.8-10 nach Wirkung:** Abfragen der Startseite und des Profils bündeln, Dateiliste und Verwaltungslisten begrenzen oder seitenweise laden, Ungelesen-Zählung mit passendem Index, gemeinsame Abfragen der Turnier- und Chatseiten teilen, die Sitzungs- und Rechteabfrage je Anfrage prüfen.
+**Tasks for 0.8-10 by effect:** bundle the queries of the home page and the profile, limit or paginate the file list and admin lists, count unread items with a suitable index, share the common queries of the tournament and chat pages, check the session and permission query per request.
 
-### Browser, Chat und Speicher (0.8-08a)
+### Browser, chat and memory (0.8-08a)
 
-Gemessen am 12.12.2026 auf derselben Maschine. Alle Budgets sind eingehalten, außer dem Speicher nach den HTTP-Messungen.
+Measured on 2026-12-12 on the same machine. All budgets are met except memory after the HTTP measurements.
 
-| Messwert | Ausgangswert | Budget |
+| Measurement | Baseline | Budget |
 | --- | --- | --- |
-| JavaScript je Route (gzip) | 210 bis 236 KB (Maximum: Turnierseite K.-o.) | ≤ 250 KB |
-| Routenspezifisches JavaScript | 6,5 bis 32 KB | ≤ 60 KB |
-| CSS je Route (gzip) | 20,3 KB überall | ≤ 40 KB |
-| LCP | 48 bis 184 ms (Maximum: Chat) | ≤ 1,0 s |
-| INP (Klick und Tab) | 0 bis 24 ms | ≤ 100 ms |
-| CLS | 0 bis 0,024 | ≤ 0,05 |
-| Chatzustellung, 60 Clients, Spitze von 60 Nachrichten in 1 s | p95 5,7 bis 6,8 ms, Max 7,2 bis 11,1 ms, nichts verloren, nichts doppelt (5 Spitzen) | p95 ≤ 150 ms, Max ≤ 500 ms |
-| RSS nach den Chat-Spitzen | 265 bis 272 MB, Zuwachs von Spitze 2 bis 5: 1 MB | ≤ 300 MB, Zuwachs ≤ 20 MB |
-| RSS nach den HTTP-Messungen | **483 MB** | ≤ 300 MB |
+| JavaScript per route (gzip) | 210 to 236 KB (maximum: knockout tournament page) | ≤ 250 KB |
+| Route-specific JavaScript | 6.5 to 32 KB | ≤ 60 KB |
+| CSS per route (gzip) | 20.3 KB everywhere | ≤ 40 KB |
+| LCP | 48 to 184 ms (maximum: chat) | ≤ 1.0 s |
+| INP (click and tab) | 0 to 24 ms | ≤ 100 ms |
+| CLS | 0 to 0.024 | ≤ 0.05 |
+| Chat delivery, 60 clients, burst of 60 messages in 1 s | p95 5.7 to 6.8 ms, max 7.2 to 11.1 ms, nothing lost, nothing duplicated (5 bursts) | p95 ≤ 150 ms, max ≤ 500 ms |
+| RSS after the chat bursts | 265 to 272 MB, growth from burst 2 to 5: 1 MB | ≤ 300 MB, growth ≤ 20 MB |
+| RSS after the HTTP measurements | **483 MB** | ≤ 300 MB |
 
-Befund: Das gemeinsame JavaScript (etwa 200 KB gzip) liegt nur 14 bis 40 KB unter dem Budget, und wer es vergrößert, überschreitet es. Der Speicher von 483 MB nach den HTTP-Messungen liegt über dem Budget. Er fällt bis zur Chat-Messung auf 272 MB, wird also nicht gehalten, doch die Spitze entsteht vermutlich durch die großen Antworten (`/files` mit 2,3 MB, unbegrenzte Verwaltungslisten) und gehört zu den Aufgaben für 0.8-10. Die Chatzustellung hat auf Loopback große Reserve. Das Netz des LANs misst erst der LAN-Test. Die Werte sind lokale Messungen ohne CPU-Drosselung, auf schwächerer Hardware liegen sie höher.
+Finding: The shared JavaScript (about 200 KB gzip) is only 14 to 40 KB under the budget, and whoever enlarges it exceeds it. The 483 MB of memory after the HTTP measurements is above the budget. It drops to 272 MB by the chat measurement, so it is not retained, but the peak presumably comes from the large responses (`/files` with 2.3 MB, unlimited admin lists) and belongs to the tasks for 0.8-10. Chat delivery has a large reserve on loopback. The LAN's network is only measured by the LAN test. The values are local measurements without CPU throttling, on weaker hardware they are higher.
 
-## Optimierungen in 0.8-10
+## Optimizations in 0.8-10
 
-Gemessen am 12.12.2026 auf derselben Maschine mit `npm run perf`. Vorher ist der Ausgangswert oben. Verhalten und Antworten sind unverändert. Nur die Zeileneinträge der Zeilenmenüs fehlen im Server-HTML (sie entstehen beim Öffnen), dafür prüft `tests/integration/admin-announcements.test.ts` jetzt den Menüknopf, und der Browsertest öffnet das Menü (neu: `tests/integration/tournament-participation.test.ts`, `tests/browser/files-long-list.test.ts`).
+Measured on 2026-12-12 on the same machine with `npm run perf`. Before is the baseline above. Behavior and responses are unchanged. Only the row entries of the row menus are missing from the server HTML (they are created on opening), for this `tests/integration/admin-announcements.test.ts` now checks the menu button, and the browser test opens the menu (new: `tests/integration/tournament-participation.test.ts`, `tests/browser/files-long-list.test.ts`).
 
-| Maßnahme | Vorher | Nachher |
+| Measure | Before | After |
 | --- | --- | --- |
-| Turnierbäume und Ranglisten der Startseite und des Profils gebündelt laden (`readBrackets`, `readAttemptsOf` mit `ANY($1)` statt fünf Abfragen je Turnier) | `/`: 65 Abfragen, 33 ms, Profil: 50 Abfragen, 16 ms | `/`: 26 Abfragen (zusammen mit der geteilten Rechteprüfung unten), 17 ms, Profil: 15 Abfragen, 13 ms |
-| Chatliste und Ungelesen-Zähler teilen eine Rechteprüfung, Partner kommen aus der Rechteprüfung statt aus einer eigenen Abfrage (`ListedChat.partnerId`) | `GET /chat/unread`: 10 Abfragen, 19 ms | 9 Abfragen, 6 ms (siehe nächste Zeile) |
-| Ungelesen-Zählung mit `ORDER BY created_at, id` in der gedeckelten Unterabfrage: PostgreSQL läuft den Chat-Index ab der Leseposition ab, statt `chat_messages` zu scannen, kein neuer Index nötig | Mittel 14,7 ms, Seq Scan über 42 000 Zeilen | nicht mehr unter den langsamen Abfragen, `GET /notifications` 23 ms → 11,5 ms |
-| Chatseiten: Metadaten und Seite teilen ihr Laden (`cache()`), ein Raum wird mit einer Abfrage statt zwei geladen | `/chat`, Räume, Direktgespräch: 15 Abfragen | 13 (`/chat`, Direktgespräch) bzw. 12 (Räume) |
-| Turnierseite: unabhängige Abfragen parallel (`readTournament`, `readTeams`) | 16 bis 18 Abfragen, 16 ms | gleiche Zahl, 12 bis 14 ms (weniger Wartezeit, nicht weniger Abfragen) |
-| `/files`: Tabelle zeigt 100 Zeilen, „weitere anzeigen“ ergänzt 100. Zeilenmenüs entstehen erst beim ersten Öffnen (`DisclosureMenu lazy`) | Median 98 ms, 2,3 MB | Median 64 ms, 1,5 MB (die 5 000 Dateien stecken weiter in den Daten der Seite, siehe 0.8-10a) |
-| `/admin/announcements`, `/admin/pages` (nur schlankere Zeilenmenüs) | 552 KB, 29 ms / 294 KB, 19 ms | 279 KB, 21 ms / 148 KB, 14 ms |
-| Speicher (RSS) | 483 MB nach den HTTP-Messungen, 272 MB nach der Chat-Last | 272 MB bzw. 238 MB, beides im Budget |
-| Datenbank-Pool liegt auf `globalThis` (Server und Next.js teilen einen), `max` ausdrücklich 10 | zwei mögliche Pools | ein Pool |
-| `Cache-Control: public, max-age=2592000` für `/fonts/*` (Build-Dateien unter `/_next/static` sind schon `immutable`) | `max-age=0` | 30 Tage |
+| Load tournament brackets and leaderboards of the home page and profile in a bundle (`readBrackets`, `readAttemptsOf` with `ANY($1)` instead of five queries per tournament) | `/`: 65 queries, 33 ms, profile: 50 queries, 16 ms | `/`: 26 queries (together with the shared permission check below), 17 ms, profile: 15 queries, 13 ms |
+| Chat list and unread counter share one permission check, partners come from the permission check instead of a separate query (`ListedChat.partnerId`) | `GET /chat/unread`: 10 queries, 19 ms | 9 queries, 6 ms (see next row) |
+| Unread counting with `ORDER BY created_at, id` in the capped subquery: PostgreSQL walks the chat index from the read position instead of scanning `chat_messages`, no new index needed | mean 14.7 ms, seq scan over 42,000 rows | no longer among the slow queries, `GET /notifications` 23 ms → 11.5 ms |
+| Chat pages: metadata and page share their loading (`cache()`), a room is loaded with one query instead of two | `/chat`, rooms, direct conversation: 15 queries | 13 (`/chat`, direct conversation) or 12 (rooms) |
+| Tournament page: independent queries in parallel (`readTournament`, `readTeams`) | 16 to 18 queries, 16 ms | same number, 12 to 14 ms (less waiting time, not fewer queries) |
+| `/files`: table shows 100 rows, “show more” adds 100. Row menus are created only on first opening (`DisclosureMenu lazy`) | median 98 ms, 2.3 MB | median 64 ms, 1.5 MB (the 5,000 files are still in the page data, see 0.8-10a) |
+| `/admin/announcements`, `/admin/pages` (only slimmer row menus) | 552 KB, 29 ms / 294 KB, 19 ms | 279 KB, 21 ms / 148 KB, 14 ms |
+| Memory (RSS) | 483 MB after the HTTP measurements, 272 MB after the chat load | 272 MB or 238 MB, both within budget |
+| Database pool lives on `globalThis` (server and Next.js share one), `max` explicitly 10 | two possible pools | one pool |
+| `Cache-Control: public, max-age=2592000` for `/fonts/*` (build files under `/_next/static` are already `immutable`) | `max-age=0` | 30 days |
 
-Geprüft und bewusst nicht umgesetzt:
+Checked and deliberately not implemented:
 
-- **Prozessweiter Cache für Funktionsschalter und Ausrichtername.** Spart je Seite nur zwei Abfragen von etwa 0,5 ms, würde aber jede direkte Änderung der Datenbank (Wartung, Tests) bis zur Invalidierung verdecken. Die Sitzungsabfrage muss ohnehin je Anfrage laufen, damit ein Entzug sofort wirkt.
-- **Kompression:** Next.js komprimiert Text-Antworten bereits (gzip), und Dateidownloads laufen vor Next.js und bleiben unkomprimiert.
-- **Entprellen der Glocke und Memoization der Kontexte:** `useLiveData` führt je Client schon nur eine Anfrage gleichzeitig aus. Die Kontextwerte ändern sich nur, wenn sich Daten ändern. Kein messbarer Gewinn.
-- **Socket.IO:** Chatereignisse gehen schon nur an den Raum bzw. die Konten der Teilnehmer, die Zustellung liegt bei p95 6 ms. `publishToAll` (leere Hinweise) löst bei jedem Client einen Abruf aus (siehe 0.8-10c).
-- **Node- und Docker-Einstellungen:** keine Änderung, der Speicher liegt im Budget.
+- **Process-wide cache for feature switches and organiser name.** Saves only two queries of about 0.5 ms per page, but would hide every direct change of the database (maintenance, tests) until invalidation. The session query has to run on every request anyway so that a withdrawal takes effect immediately.
+- **Compression:** Next.js already compresses text responses (gzip), and file downloads run before Next.js and stay uncompressed.
+- **Debouncing the bell and memoizing the contexts:** `useLiveData` already performs only one request at a time per client. The context values only change when data changes. No measurable gain.
+- **Socket.IO:** Chat events already go only to the room or the accounts of the participants, delivery is at p95 6 ms. `publishToAll` (empty hints) triggers a fetch at every client (see 0.8-10c).
+- **Node and Docker settings:** no change, memory is within budget.
 
-**Weiter über dem Budget** (Aufgabe für 0.8-10a bis c, bevor `check:perf` in 0.8-11 scheitern darf): Abfragen je Seite (Startseite 26, Profil 15, Chat 12 bis 13, Turnierseiten 16 bis 18. Die Sitzungs-, Funktions-, Namens- und Navigationsabfrage kosten je Seite etwa vier) und je GET-Einstieg (`/notifications` 15, `/tournaments/[id]/data` 12, Chat-GETs 7 bis 10). Seq Scan über `files` in der Dateiliste einer Kategorie.
+**Still above budget** (task for 0.8-10a to c, before `check:perf` may fail in 0.8-11): queries per page (home page 26, profile 15, chat 12 to 13, tournament pages 16 to 18. The session, feature, name and navigation queries cost about four per page) and per GET entry point (`/notifications` 15, `/tournaments/[id]/data` 12, chat GETs 7 to 10). Seq scan over `files` in the file list of a category.
 
-**Offenes Risiko:** `readTournament` startet bis zu 10 Abfragen gleichzeitig, so viele wie der Pool (`max` 10) Verbindungen hat. Bei einer Lastspitze mit vielen Turnierseiten warten Abfragen in der Warteschlange (Zeitlimit 5 s). Die Chat-Messung deckt das nicht ab, 0.8-10a misst `/tournaments/[id]/data` unter 60 Clients.
+**Open risk:** `readTournament` starts up to 10 queries at the same time, as many as the pool (`max` 10) has connections. In a load peak with many tournament pages, queries wait in the queue (time limit 5 s). The chat measurement does not cover this, 0.8-10a measures `/tournaments/[id]/data` under 60 clients.
 
-## Optimierungen in 0.8-10a
+## Optimizations in 0.8-10a
 
-Gemessen am 12.12.2026 mit `npm run perf` auf derselben Maschine. Vorher ist der Stand nach 0.8-10. Verhalten und Antworten sind unverändert (Ausnahmen: die Dateiliste und die Ankündigungsverwaltung laden seitenweise, siehe unten).
+Measured on 2026-12-12 with `npm run perf` on the same machine. Before is the state after 0.8-10. Behavior and responses are unchanged (exceptions: the file list and the announcement administration load page by page, see below).
 
-| Ziel | Abfragen vorher | Abfragen nachher | Budget |
+| Target | Queries before | Queries after | Budget |
 | --- | --- | --- | --- |
-| `/` (Startseite) | 26 | 14 | ≤ 14 |
+| `/` (home page) | 26 | 14 | ≤ 14 |
 | `/people/[accountId]` | 15 | 9 | ≤ 12 |
 | `/chat` | 13 | 9 | ≤ 12 |
-| `/chat/rooms/[id]`, `/chat/direct/[accountId]` | 12 bzw. 13 | 8 | ≤ 12 |
-| `/tournaments/[id]` (alle Unterseiten, K.-o.) | 16 bis 18 | 9 (Rangliste 10) | ≤ 12 |
+| `/chat/rooms/[id]`, `/chat/direct/[accountId]` | 12 or 13 | 8 | ≤ 12 |
+| `/tournaments/[id]` (all subpages, knockout) | 16 to 18 | 9 (leaderboard 10) | ≤ 12 |
 | `GET /tournaments/[id]/data` | 12 | 5 | ≤ 6 |
 | `GET /chat/list` | 7 | 4 | ≤ 6 |
 | `GET /chat/unread` | 9 | 4 | ≤ 6 |
-| `GET /chat/rooms/[id]/messages`, `GET /chat/direct/[accountId]/messages` | 8 bzw. 10 | 6 | ≤ 6 |
-| `GET /notifications` | 15 | 8 | ≤ 8 (eigenes Budget) |
-| `/files`, `/files/categories/[id]` | 9 bzw. 11, 1,5 MB, 64 ms | 7, 51 KB, 11 ms | ≤ 12 |
+| `GET /chat/rooms/[id]/messages`, `GET /chat/direct/[accountId]/messages` | 8 or 10 | 6 | ≤ 6 |
+| `GET /notifications` | 15 | 8 | ≤ 8 (own budget) |
+| `/files`, `/files/categories/[id]` | 9 or 11, 1.5 MB, 64 ms | 7, 51 KB, 11 ms | ≤ 12 |
 | `/admin/announcements` | 7, 279 KB | 8, 116 KB | ≤ 12 |
 
-Alle Seiten und GET-Einstiege liegen damit im Budget, und die Abfragezahl war in allen Läufen gleich.
+All pages and GET entry points are thus within budget, and the query count was the same in all runs.
 
-- **Eine Installationsabfrage statt zwei** ([`installation.ts`](../src/server/installation.ts)): LAN-Name und abgeschaltete Bereiche kommen aus einer Zeile in einer Abfrage, auf jeder Seite eine Abfrage weniger. In Route-Handlern memoisiert ein Anfragebereich ([`request-scope.ts`](../src/server/request-scope.ts)) die Zeile, weil React `cache()` dort nicht wirkt (`GET /notifications` las die Bereiche zweimal). Ist nur eine Spalte unlesbar, fällt die Abfrage auf Einzelabfragen zurück, sodass ein fehlender Name die Bereiche nicht schließt.
-- **Die Sitzung trägt mehr** ([`sessions.ts`](../src/server/accounts/sessions.ts)): Beitrittszeit je Gruppe (`joinedAt`) und Lesestand-Anfang (`readBaselineAt`) kommen aus der ohnehin laufenden Abfrage, `withJoinTimes` und `readBaseline` entfallen. Die stündliche Verlängerung läuft in derselben Anweisung. Weil jede Anfrage und jedes Socket-Ereignis die Sitzung neu liest, wirkt ein Gruppenaustritt wie vorher sofort (`tests/integration/chat-membership-left.test.ts`).
-- **Chat:** `listReadableChats` liest Räume, Konversationen und Lesestand in einer Abfrage, `countUnread` zählt Räume und Direktgespräche in einer Anweisung, `listChats` holt beide Listen in einer. Der Partner und die Konversation eines Direktgesprächs kommen aus einer Abfrage und werden an `listMessages` weitergereicht. Die erste ungelesene Nachricht liest ihre Leseposition nur für diesen Chat.
-- **Glocke:** Die neuen Ankündigungen sind eine Spalte der Ankündigungsabfrage (`newAnnouncementSql` in [`unread.ts`](../src/server/unread.ts) bleibt die eine Regel dafür).
-- **Turniere:** `readBrackets` ist eine Abfrage mit JSON-Unterabfragen (Einträge mit Spielern, Spiele mit Berichten, Rundenzeiten) statt fünf, `readTeams` eine statt drei, `readTournament` nutzt die Einträge der Bracket-Abfrage auch für die Liste der Einzelanmeldungen. `readParticipations` (Startseite, Profil) filtert beteiligte Turniere und den Teamnamen in SQL.
-- **Dateiliste seitenweise** (`GET /files/list`, [architecture.md](architecture.md#dateien-verwalten-und-finden)): Die Seite trägt nur Kategorien mit Zählern (korrelierte Zählung über `files_category_idx`), 100 Zeilen je Anfrage, Keyset-Paging, Suche und Sortierung auf dem Server. `/files` wiegt 51 statt 1 473 KB, die Seitenzeit sinkt von 64 auf 11 ms.
-- **Ankündigungsverwaltung:** 50 Zeilen je Status, weitere über `GET /admin/api/announcements`.
-- **Eigene Budgets** (`queriesOf` in [`budgets.ts`](../tests/perf/budgets.ts)): Die Startseite (Ankündigungen, Spiele, Programm, Chats, Seiten) und `GET /notifications` (Chat, Ankündigungen, Einladungen, Ergebnisse) führen mehrere voneinander unabhängige Quellen zusammen. Eine weitere Bündelung würde Fachfunktionen vermischen. Sie liegen genau am Budget, 0.8-11 prüft sie dort.
+- **One installation query instead of two** ([`installation.ts`](../src/server/installation.ts)): LAN name and turned-off areas come from one row in one query, one query less on every page. In route handlers a request scope ([`request-scope.ts`](../src/server/request-scope.ts)) memoizes the row, because React `cache()` has no effect there (`GET /notifications` read the areas twice). If only one column is unreadable, the query falls back to single queries, so a missing name does not close the areas.
+- **The session carries more** ([`sessions.ts`](../src/server/accounts/sessions.ts)): join time per group (`joinedAt`) and read baseline (`readBaselineAt`) come from the query that runs anyway, `withJoinTimes` and `readBaseline` are gone. The hourly extension runs in the same statement. Because every request and every socket event reads the session anew, leaving a group takes effect immediately as before (`tests/integration/chat-membership-left.test.ts`).
+- **Chat:** `listReadableChats` reads rooms, conversations and read state in one query, `countUnread` counts rooms and direct conversations in one statement, `listChats` fetches both lists in one. Partner and conversation of a direct conversation come from one query and are passed on to `listMessages`. The first unread message reads its read position only for this chat.
+- **Bell:** The new announcements are a column of the announcement query (`newAnnouncementSql` in [`unread.ts`](../src/server/unread.ts) remains the single rule for this).
+- **Tournaments:** `readBrackets` is one query with JSON subqueries (entries with players, matches with reports, round times) instead of five, `readTeams` one instead of three, `readTournament` uses the entries of the bracket query also for the list of individual registrations. `readParticipations` (home page, profile) filters involved tournaments and the team name in SQL.
+- **File list page by page** (`GET /files/list`, [architecture.md](architecture.md#managing-and-finding-files)): The page carries only categories with counters (correlated count via `files_category_idx`), 100 rows per request, keyset paging, search and sorting on the server. `/files` weighs 51 instead of 1,473 KB, the page time drops from 64 to 11 ms.
+- **Announcement administration:** 50 rows per status, more via `GET /admin/api/announcements`.
+- **Own budgets** (`queriesOf` in [`budgets.ts`](../tests/perf/budgets.ts)): The home page (announcements, matches, schedule, chats, pages) and `GET /notifications` (chat, announcements, invitations, results) combine several independent sources. Further bundling would mix domain functions. They are exactly at the budget, 0.8-11 checks them there.
 
-Bekannt und nicht behoben:
+Known and not fixed:
 
-- **Sequenzielle Scans in der Bracket-Abfrage** (`tournament_entries` 1 232 Zeilen, `accounts` 7 930 Zeilenläufe, `tournament_team_members` 2 080): Die Abfrage liest für die Startseite alle zehn Turniere des Seeds, der Planer liest die Tabellen daher ganz und verbindet sie. Die Zeilenzahl entsteht aus den Schleifen über 60 Konten. Mittel 3,3 ms. `check:perf` (0.8-11) muss diese Abfrage ausnehmen oder die Grenze nach Läufen statt gelesenen Zeilen fassen.
-- **Speicher nach den HTTP-Messungen** schwankt zwischen den Läufen (272 MB nach 0.8-10, 416 MB in diesem Lauf, 225 MB nach der Chat-Last), Budget 300 MB. Die Abfrageänderungen verursachen nach den Zahlen keinen Anstieg, die Spitze hängt an der Speicherbereinigung von Node. Offen für 0.8-11, das den Wert in 2 von 3 Läufen prüft.
-- **Offenes Risiko aus 0.8-10 (`/tournaments/[id]/data` unter 60 Clients)** wird kleiner, weil `readTournament` nur noch 3 Abfragen statt 10 gleichzeitig startet. Eine eigene Lastmessung steht weiter aus.
+- **Sequential scans in the bracket query** (`tournament_entries` 1,232 rows, `accounts` 7,930 row passes, `tournament_team_members` 2,080): For the home page the query reads all ten tournaments of the seed, so the planner reads the tables completely and joins them. The row count comes from the loops over 60 accounts. Mean 3.3 ms. `check:perf` (0.8-11) has to exempt this query or define the limit by runs instead of rows read.
+- **Memory after the HTTP measurements** varies between runs (272 MB after 0.8-10, 416 MB in this run, 225 MB after the chat load), budget 300 MB. According to the numbers the query changes cause no increase, the peak depends on Node's garbage collection. Open for 0.8-11, which checks the value in 2 of 3 runs.
+- **Open risk from 0.8-10 (`/tournaments/[id]/data` under 60 clients)** gets smaller because `readTournament` now starts only 3 queries instead of 10 at the same time. A separate load measurement is still outstanding.
 
-## Client-JavaScript in 0.8-10b
+## Client JavaScript in 0.8-10b
 
-Gemessen mit `npm run perf`, vorher und nachher auf derselben Maschine. JavaScript eines Erstbesuchs (gzip), ohne Budgetänderung (≤ 250 KB gesamt, ≤ 60 KB routenspezifisch):
+Measured with `npm run perf`, before and after on the same machine. JavaScript of a first visit (gzip), without budget change (≤ 250 KB total, ≤ 60 KB route-specific):
 
-| Route | vorher KB | nachher KB |
+| Route | before KB | after KB |
 | --- | --- | --- |
-| Gemeinsamer Anteil (alle gemessenen Routen) | etwa 204 | etwa 187 |
-| `/` | 219,7 | 202,8 |
-| `/chat` | 222,2 | 204,8 |
-| `/announcements` | 211,4 | 194,4 |
-| `/files` | 225,1 | 204,4 |
-| `/pages/[id]` | 210,6 | 193,6 |
-| `/tournaments/[id]` (K.-o.) | 236 (32 spezifisch) | 219,3 (32,3 spezifisch) |
-| `/admin/participants` | 221,8 | 203,4 |
+| Shared part (all measured routes) | about 204 | about 187 |
+| `/` | 219.7 | 202.8 |
+| `/chat` | 222.2 | 204.8 |
+| `/announcements` | 211.4 | 194.4 |
+| `/files` | 225.1 | 204.4 |
+| `/pages/[id]` | 210.6 | 193.6 |
+| `/tournaments/[id]` (knockout) | 236 (32 specific) | 219.3 (32.3 specific) |
+| `/admin/participants` | 221.8 | 203.4 |
 
-- **Texte je Sprache:** `#texts` (`imports` in `package.json`) ist im Browser ein leeres Register (`texts-browser.ts`), auf dem Server und in den Tests beide Sprachen (`texts-server.ts`). Der `LanguageProvider` lädt die Texte der Seite als eigenes Paket. `tests/browser/language.test.ts` prüft, dass die andere Sprache nicht übertragen wird.
-- **Erst bei Bedarf:** Dialoge (`lazyDialog` in `src/ui/components/lazy-dialog.tsx`) laden mit dem ersten Öffnen, der Turnierbaum samt Spieldetail mit dem Reiter, der ihn zeigt. Die gemessene K.-o.-Ansicht zeigt den Baum selbst, deshalb ändert sich ihr routenspezifischer Anteil kaum.
-- **Galerie:** Die Komponentengalerie ist eine eigene Route und wird nur dort geladen, Nachladen brächte nichts.
-- **Speicher:** RSS nach den HTTP-Messungen 265 MB vorher, 452 MB und in einem zweiten Lauf 246 MB nachher (nach der Chat-Last 234, 231 und 218 MB). Die Spitze ist Messschwankung, wie seit 0.8-10a, und bleibt Aufgabe von 0.8-11.
+- **Texts per language:** `#texts` (`imports` in `package.json`) is an empty registry in the browser (`texts-browser.ts`), both languages on the server and in tests (`texts-server.ts`). The `LanguageProvider` loads the texts of the page as a separate bundle. `tests/browser/language.test.ts` checks that the other language is not transferred.
+- **Only on demand:** Dialogs (`lazyDialog` in `src/ui/components/lazy-dialog.tsx`) load on first opening, the tournament bracket including match detail with the tab that shows it. The measured knockout view shows the bracket itself, so its route-specific part hardly changes.
+- **Gallery:** The component gallery is its own route and is only loaded there, lazy loading would gain nothing.
+- **Memory:** RSS after the HTTP measurements 265 MB before, 452 MB and in a second run 246 MB after (after the chat load 234, 231 and 218 MB). The peak is measurement variation, as since 0.8-10a, and remains a task of 0.8-11.
 
-## Chatverlauf und Broadcasts in 0.8-10c
+## Chat history and broadcasts in 0.8-10c
 
-| Änderung | Vorher | Nachher |
+| Change | Before | After |
 | --- | --- | --- |
-| Nachrichten im DOM eines offenen Chats, Leser am Ende | unbegrenzt (jede empfangene und nachgeladene bleibt) | höchstens 200, mit ihnen die Dateikarten-Abfrage |
-| `notifications:changed` und `tournaments:changed` an alle bei 20 Änderungen innerhalb von 500 ms, je Client | 20 Hinweise | 2 Hinweise (sofort und am Ende des Fensters) |
+| Messages in the DOM of an open chat, reader at the end | unlimited (every received and loaded one stays) | at most 200, with them the file card query |
+| `notifications:changed` and `tournaments:changed` to all with 20 changes within 500 ms, per client | 20 hints | 2 hints (immediately and at the end of the window) |
 
-Die Werte folgen aus den Regeln und sind durch Tests belegt ([`chat.test.ts`](../tests/browser/chat.test.ts), [`signal-bundling.test.ts`](../tests/unit/signal-bundling.test.ts)), nicht mit `npm run perf` gemessen: Dessen Szenarien lösen weder lange Sitzungen noch Änderungsspitzen aus. Bewusst so gelassen: Wer nach oben liest, behält alles Nachgeladene im DOM, weil ein Verwerfen die Leseposition verschieben würde. Die Hinweise gehen weiter an alle statt nur an Betroffene, denn wer betroffen ist, müsste jede der Sendestellen aus Rechten und Teams ableiten.
+The values follow from the rules and are proven by tests ([`chat.test.ts`](../tests/browser/chat.test.ts), [`signal-bundling.test.ts`](../tests/unit/signal-bundling.test.ts)), not measured with `npm run perf`: its scenarios trigger neither long sessions nor bursts of changes. Deliberately left as is: whoever reads upwards keeps everything loaded in the DOM, because discarding would shift the reading position. The hints still go to all instead of only those affected, because who is affected would have to be derived at each of the sending places from permissions and teams.
 
-## Last und Aufräumen in 0.8-10d
+## Load and cleanup in 0.8-10d
 
-Gemessen am 12.12.2026 mit `npm run perf:load` auf derselben Maschine, je Stand zwei Läufe (Mittelwerte, Anfragen je Sekunde / p95 in ms). Vor 0.8-10a ist `744d227`, nach 0.8-10a ist `e66523a`. Alle Läufe ohne Fehler.
+Measured on 2026-12-12 with `npm run perf:load` on the same machine, two runs per state (means, requests per second / p95 in ms). Before 0.8-10a is `744d227`, after 0.8-10a is `e66523a`. All runs without errors.
 
-| Ziel | vor 0.8-10a | nach 0.8-10a | nach 0.8-10d |
+| Target | before 0.8-10a | after 0.8-10a | after 0.8-10d |
 | --- | --- | --- | --- |
-| `GET /tournaments/[id]/data` (K.-o.) | 415 / 170 | 472 / 151 | 473 / 151 |
+| `GET /tournaments/[id]/data` (knockout) | 415 / 170 | 472 / 151 | 473 / 151 |
 | `/tournaments/[id]` | 145 / 471 | 151 / 455 | 153 / 452 |
 | `/tournaments/[id]/bracket` | 148 / 455 | 153 / 448 | 152 / 457 |
 | `/` | 120 / 545 | 123 / 538 | 120 / 545 |
@@ -228,69 +228,69 @@ Gemessen am 12.12.2026 mit `npm run perf:load` auf derselben Maschine, je Stand 
 | `GET /chat/unread` | 664 / 107 | 743 / 100 | 761 / 97 |
 | `GET /chat/rooms/[id]/messages` | 568 / 124 | 621 / 116 | 624 / 116 |
 
-0.8-10a bringt unter Last also etwas, anders als die Messung nacheinander vermuten ließ: bis 15 % mehr Durchsatz und kürzere Wartezeit auf eine Verbindung (Datenabruf eines Turniers p95 51 → 33 ms, längste Warteschlange 508 → 109). Der Vergleich mischt aber alle Änderungen von 0.8-10a. Für die drei JSON-Module wurde deshalb der Stand von 0.8-10c mit einzeln zurückgebauten Modulen gemessen:
+0.8-10a also brings something under load, unlike the sequential measurement suggested: up to 15 % more throughput and shorter waiting time for a connection (data request of a tournament p95 51 → 33 ms, longest queue 508 → 109). But the comparison mixes all changes of 0.8-10a. For the three JSON modules the state of 0.8-10c was therefore measured with individually reverted modules:
 
-| Ziel | 0.8-10c | nur `tournament-teams.ts` zurück | alle drei zurück |
+| Target | 0.8-10c | only `tournament-teams.ts` reverted | all three reverted |
 | --- | --- | --- | --- |
-| `GET /tournaments/[id]/data` (K.-o.) | 481 / 149 | 437 / 160 | 401 / 175 |
-| `GET /tournaments/[id]/data` (Team) | 543 / 137 | 514 / 146 | 437 / 176 |
-| `/tournaments/[id]`, Pool-Wartezeit p95 | 81 ms | 95 ms | 117 ms |
+| `GET /tournaments/[id]/data` (knockout) | 481 / 149 | 437 / 160 | 401 / 175 |
+| `GET /tournaments/[id]/data` (team) | 543 / 137 | 514 / 146 | 437 / 176 |
+| `/tournaments/[id]`, pool waiting time p95 | 81 ms | 95 ms | 117 ms |
 | `GET /chat/list` | 674 / 109 | – | 671 / 108 |
 
-Entscheidungen (Schwelle: mindestens 10 % bei Durchsatz oder p95, oder eine klar kürzere Wartezeit mit Wirkung darauf):
+Decisions (threshold: at least 10 % in throughput or p95, or a clearly shorter waiting time with an effect on them):
 
-- **`tournament-bracket.ts` bleibt.** Trägt den größten Teil des Gewinns beim Datenabruf.
-- **`tournament-teams.ts` bleibt, knapp.** Beim K.-o.-Datenabruf 10 % mehr Durchsatz und 11 ms kürzeres p95, die Warteschlange halbiert, auch bei Einzelturnieren, weil sonst drei leere Abfragen laufen.
-- **`chat/list.ts` geht auf zwei Einzelabfragen zurück.** Durchsatz und p95 von `GET /chat/list` sind gleich, die 3 ms kürzere Pool-Wartezeit kommt beim Aufrufer nicht an. Damit fallen auch die `as`-Umwandlungen weg. `GET /chat/list` braucht 5 statt 4 Abfragen, die Startseite 15 statt 14 (Budget angepasst), `GET /notifications` liest die Liste nicht und bleibt bei 8. Die Startseite liegt unter Last im Rahmen der Schwankung (123 → 120 Anfragen je Sekunde).
-- **Seitenmarken** von Dateiliste und Ankündigungsverwaltung nutzen [`page-marks.ts`](../src/server/page-marks.ts). Die Prüfung der Felder bleibt bei der jeweiligen Liste.
-- **`joinedAt`** ist in `chat-permissions.ts` verpflichtend.
-- **`file-results.tsx` bleibt neben `useLiveData`.** `useLiveData` lädt eine Adresse auf ein Signal hin ganz neu. Die Dateiliste hängt Seiten an, bricht bei Sortierwechsel ab und behält die gezeigten Zeilen. Eine gemeinsame Fassung bräuchte beides in einem Hook.
-- **Der Rückfall in [`installation.ts`](../src/server/installation.ts) bleibt.** Ohne ihn schlösse ein nur beim LAN-Namen auftretender Lesefehler alle Bereiche und auch `/admin/settings`, weil der Verwaltungsrahmen die Schalter braucht.
-- **[`request-scope.ts`](../src/server/request-scope.ts) bleibt.** 17 Zeilen, eine Einbindung in `route-http.ts`, spart je Route-Handler die doppelte Installationsabfrage.
+- **`tournament-bracket.ts` stays.** Carries most of the gain in the data request.
+- **`tournament-teams.ts` stays, narrowly.** For the knockout data request 10 % more throughput and 11 ms shorter p95, the queue halved, also for individual tournaments, because otherwise three empty queries run.
+- **`chat/list.ts` goes back to two single queries.** Throughput and p95 of `GET /chat/list` are the same, the 3 ms shorter pool waiting time does not reach the caller. With this the `as` casts are gone too. `GET /chat/list` needs 5 instead of 4 queries, the home page 15 instead of 14 (budget adjusted), `GET /notifications` does not read the list and stays at 8. The home page is within the variation under load (123 → 120 requests per second).
+- **Page marks** of the file list and announcement administration use [`page-marks.ts`](../src/server/page-marks.ts). Checking the fields remains with the respective list.
+- **`joinedAt`** is mandatory in `chat-permissions.ts`.
+- **`file-results.tsx` stays next to `useLiveData`.** `useLiveData` reloads an address completely on a signal. The file list appends pages, aborts on a sort change and keeps the shown rows. A common version would need both in one hook.
+- **The fallback in [`installation.ts`](../src/server/installation.ts) stays.** Without it a read error occurring only for the LAN name would close all areas and also `/admin/settings`, because the admin frame needs the switches.
+- **[`request-scope.ts`](../src/server/request-scope.ts) stays.** 17 lines, one integration in `route-http.ts`, saves the duplicate installation query per route handler.
 
-Mit `npm run perf` auf dem Endstand liegen alle Seiten und GET-Einstiege im Abfragebudget. Nicht von diesem Schritt berührt und für 0.8-11 offen: der sequenzielle Scan der Bracket-Abfrage (siehe 0.8-10a), ein Scan über `group_memberships` (1 008 Zeilen) in der Gruppenliste der Verwaltung und der Speicher nach den HTTP-Messungen (303 MB bei 300 MB Budget, nach der Chat-Last 234 MB).
+With `npm run perf` on the final state all pages and GET entry points are within the query budget. Not touched by this step and open for 0.8-11: the sequential scan of the bracket query (see 0.8-10a), a scan over `group_memberships` (1,008 rows) in the group list of the admin area and the memory after the HTTP measurements (303 MB with a 300 MB budget, after the chat load 234 MB).
 
-## Endstand in 0.8-11
+## Final state in 0.8-11
 
-Gemessen am 12.12.2026 mit `npm run check:perf` auf derselben Maschine wie der Ausgangswert (0.8-08, 0.8-08a). Die Prüfung besteht im ersten Lauf.
+Measured on 2026-12-12 with `npm run check:perf` on the same machine as the baseline (0.8-08, 0.8-08a). The check passes in the first run.
 
-| Messwert | Ausgangswert | Endstand | Budget |
+| Measurement | Baseline | Final state | Budget |
 | --- | --- | --- | --- |
-| `/` (Startseite) | 65 Abfragen, 33 ms | 15 Abfragen, 21 ms | ≤ 15 |
-| `/people/[accountId]` | 50 Abfragen, 16 ms | 9 Abfragen, 17 ms | ≤ 12 |
-| `/chat` | 15 Abfragen | 10 Abfragen, 13 ms | ≤ 12 |
-| `/tournaments/[id]` (K.-o.) | 16 bis 18 Abfragen | 9 Abfragen, 16 ms | ≤ 12 |
-| `GET /notifications` | 15 Abfragen, 25 ms | 8 Abfragen, 11 ms | ≤ 8 |
-| `GET /chat/unread` | 10 Abfragen, 20 ms | 4 Abfragen, 7 ms | ≤ 6 |
-| `GET /tournaments/[id]/data` | 12 Abfragen | 5 Abfragen, 9 ms | ≤ 6 |
-| `/files` | 98 ms, 2,3 MB | 11 ms, 51 KB | ≤ 80 ms (Median) |
-| `/admin/announcements` | 29 ms, 552 KB | 14 ms, 117 KB | ≤ 80 ms (Median) |
-| `POST /login` (Median / p95) | 144 / 201 ms | 137 / 142 ms | p95 ≤ 400 ms |
-| JavaScript je Route (gzip) | 210 bis 236 KB | 194 bis 219 KB | ≤ 250 KB |
-| LCP / INP / CLS, höchster Wert | 184 ms / 24 ms / 0,024 | 168 ms / 16 ms / 0,024 | ≤ 1,0 s / ≤ 100 ms / ≤ 0,05 |
-| Chatzustellung, p95 | 5,7 bis 6,8 ms | 7,2 bis 7,9 ms | ≤ 150 ms |
-| RSS bei den HTTP-Messungen | 483 MB (Einzelwert) | 431 MB (Höchstwert) | ≤ 600 MB |
-| RSS nach der Chat-Last | 272 MB | 228 MB | ≤ 300 MB |
+| `/` (home page) | 65 queries, 33 ms | 15 queries, 21 ms | ≤ 15 |
+| `/people/[accountId]` | 50 queries, 16 ms | 9 queries, 17 ms | ≤ 12 |
+| `/chat` | 15 queries | 10 queries, 13 ms | ≤ 12 |
+| `/tournaments/[id]` (knockout) | 16 to 18 queries | 9 queries, 16 ms | ≤ 12 |
+| `GET /notifications` | 15 queries, 25 ms | 8 queries, 11 ms | ≤ 8 |
+| `GET /chat/unread` | 10 queries, 20 ms | 4 queries, 7 ms | ≤ 6 |
+| `GET /tournaments/[id]/data` | 12 queries | 5 queries, 9 ms | ≤ 6 |
+| `/files` | 98 ms, 2.3 MB | 11 ms, 51 KB | ≤ 80 ms (median) |
+| `/admin/announcements` | 29 ms, 552 KB | 14 ms, 117 KB | ≤ 80 ms (median) |
+| `POST /login` (median / p95) | 144 / 201 ms | 137 / 142 ms | p95 ≤ 400 ms |
+| JavaScript per route (gzip) | 210 to 236 KB | 194 to 219 KB | ≤ 250 KB |
+| LCP / INP / CLS, highest value | 184 ms / 24 ms / 0.024 | 168 ms / 16 ms / 0.024 | ≤ 1.0 s / ≤ 100 ms / ≤ 0.05 |
+| Chat delivery, p95 | 5.7 to 6.8 ms | 7.2 to 7.9 ms | ≤ 150 ms |
+| RSS during the HTTP measurements | 483 MB (single value) | 431 MB (maximum) | ≤ 600 MB |
+| RSS after the chat load | 272 MB | 228 MB | ≤ 300 MB |
 
-Zeiten sind Mediane, soweit nicht anders angegeben. Alle Seiten liegen bei p95 unter 25 ms.
+Times are medians unless stated otherwise. All pages have a p95 under 25 ms.
 
-**Speicher geklärt:** Das Budget „≤ 300 MB nach den HTTP-Messungen“ prüfte einen einzelnen Zeitpunkt, der zwischen 246 und 487 MB schwankte. Die Messung nach jedem Ziel zeigt den Grund: Beim Rendern der Seiten wächst der Speicher stetig auf etwa 460 MB, weil V8 auf einer Maschine mit viel Arbeitsspeicher spät aufräumt. Die erste große Speicherbereinigung (in diesem Lauf während der Anmeldungen) bringt ihn auf etwa 210 MB zurück. Es ist also kein Leck, und der Einzelwert zeigte nur, ob die Bereinigung schon gelaufen war. Gewertet wird deshalb jetzt der Höchstwert über alle Ziele mit Budget 600 MB (etwa ein Viertel Reserve, für den Referenz-Laptop unkritisch). Die Grenzen nach der Chat-Last (≤ 300 MB, Zuwachs ≤ 20 MB) bleiben und erkennen wachsenden Speicher.
+**Memory explained:** The budget “≤ 300 MB after the HTTP measurements” checked a single point in time that varied between 246 and 487 MB. Measuring after every target shows the reason: when rendering the pages, memory grows steadily to about 460 MB because V8 collects late on a machine with a lot of RAM. The first large garbage collection (in this run during the sign-ins) brings it back to about 210 MB. So it is no leak, and the single value only showed whether the collection had already run. Therefore the maximum over all targets is now rated with a budget of 600 MB (about a quarter of reserve, uncritical for the reference laptop). The limits after the chat load (≤ 300 MB, growth ≤ 20 MB) stay and detect growing memory.
 
-## Nachbesserungen nach 0.8-11
+## Follow-ups after 0.8-11
 
-Ein Review der Optimierungen hat drei Vereinfachungen ergeben, die hier die Stände oben ablösen:
+A review of the optimizations resulted in three simplifications that replace the states above:
 
-- **Sitzungsverlängerung** ist wieder eine eigene Anweisung: eine Abfrage mehr, höchstens einmal je Sitzung und Stunde. Beitrittszeiten und Lesestand kommen weiter aus der Sitzungsabfrage.
-- **`readTeams`** liest wieder mit drei Abfragen statt einer JSON-Abfrage.
-- **Einzelturniere** rufen `readTeams` nicht mehr auf, denn Teams kann es dort nicht geben (Fremdschlüssel auf `entry_kind`).
+- **Session extension** is a separate statement again: one more query, at most once per session and hour. Join times and read state still come from the session query.
+- **`readTeams`** reads with three queries again instead of one JSON query.
+- **Individual tournaments** no longer call `readTeams`, because there can be no teams there (foreign key on `entry_kind`).
 
-Gemessen am 12.12.2026 auf derselben Maschine, `npm run perf:load` mit zwei Läufen (Mittelwerte, Anfragen je Sekunde / p95 in ms). Die übrigen Ziele liegen im Rahmen der Schwankung.
+Measured on 2026-12-12 on the same machine, `npm run perf:load` with two runs (means, requests per second / p95 in ms). The other targets are within the variation.
 
-| Ziel | nach 0.8-10d | jetzt | Abfragen vorher → jetzt |
+| Target | after 0.8-10d | now | Queries before → now |
 | --- | --- | --- | --- |
-| `GET /tournaments/[id]/data` (K.-o.) | 473 / 151 | 553 / 132 | 5 → 4 |
+| `GET /tournaments/[id]/data` (knockout) | 473 / 151 | 553 / 132 | 5 → 4 |
 | `/tournaments/[id]` | 153 / 452 | 161 / 425 | 9 → 8 |
-| `GET /tournaments/[id]/data` (Team) | 543 / 137 (Stand 0.8-10c) | 522 / 137 | 5 → 7 |
-| `/tournaments/[id]/participants` (Team) | – | – | 9 → 11 (Budget ≤ 12) |
+| `GET /tournaments/[id]/data` (team) | 543 / 137 (state 0.8-10c) | 522 / 137 | 5 → 7 |
+| `/tournaments/[id]/participants` (team) | – | – | 9 → 11 (budget ≤ 12) |
 
-**Eigenes Budget:** Der Datenabruf eines Teamturniers braucht 7 Abfragen statt höchstens 6 wie andere GET-Einstiege. `check:perf` misst ihn als `GET /tournaments/[id]/data (Team)` mit dem Budget 7 (`queriesOf`). Begründung: Die drei Abfragen für Teams, Mitglieder und Einladungen sind lesbarer und typsicherer als eine gebündelte JSON-Abfrage, und die Zahl der Abfragen ist eine selbst gesetzte Grenze und kein Grund, Code unsauberer zu machen.
+**Own budget:** The data request of a team tournament needs 7 queries instead of at most 6 like other GET entry points. `check:perf` measures it as `GET /tournaments/[id]/data (Team)` with the budget 7 (`queriesOf`). Reason: the three queries for teams, members and invitations are more readable and type-safe than one bundled JSON query, and the number of queries is a self-imposed limit and no reason to make code less clean.

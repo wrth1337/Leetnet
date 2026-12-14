@@ -56,7 +56,7 @@ Passt ein Bereich nicht, findet `grep -l "<Adresse>" tests/browser/*.ts tests/in
 
 ### Grenzen
 
-- `README.md` nicht anfassen. Technische Änderungen kommen in das passende Dokument unter `docs/` (Übersicht in `docs/technik.md`): Befehle und Tests nach `development.md`, Konfiguration und Betrieb nach `operations.md`, Datenmodell und Protokolle nach `architecture.md`, Verhalten der Oberfläche nach `features.md`, Sprachen nach `i18n.md`, was Ausrichter betrifft nach `installation.md`. Ab Schritt 0.8-16a gilt wieder: README nur ändern, wenn es wichtige neue Informationen für Nutzer oder Ausrichter gibt.
+- `README.md` nicht anfassen. Technische Änderungen kommen in das passende Dokument unter `docs/` (Übersicht in der `README.md`): Befehle und Tests nach `development.md`, Konfiguration und Betrieb nach `operations.md`, Datenmodell und Protokolle nach `architecture.md`, Verhalten der Oberfläche nach `features.md`, Sprachen nach `i18n.md`, was Ausrichter betrifft nach `installation.md`. Ab Schritt 0.8-16a gilt wieder: README nur ändern, wenn es wichtige neue Informationen für Nutzer oder Ausrichter gibt.
 
 - Kein `git commit` und kein `git push` ohne ausdrücklichen Auftrag.
 - Eine ausgelieferte Migration in `db/migrations/` wird nie verändert, nur durch eine Folgemigration korrigiert.

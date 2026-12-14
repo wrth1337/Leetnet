@@ -117,9 +117,9 @@ Operating variables are named `LEETNET_*`. Installations from before the rename 
 
 ## Reverse proxy
 
-A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` header and set `X-Forwarded-Proto` with TLS. The sign-in lock counts the address of the TCP connection ([abuse protection](architecture.md#missbrauchsschutz-und-sicherheitsheader)).
+A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` header and set `X-Forwarded-Proto` with TLS. The sign-in lock counts the address of the TCP connection ([abuse protection](architecture.md#abuse-protection-and-security-headers)).
 
-Leetnet limits the size of requests itself ([abuse protection](architecture.md#missbrauchsschutz-und-sicherheitsheader)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
+Leetnet limits the size of requests itself ([abuse protection](architecture.md#abuse-protection-and-security-headers)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
 
 ## Backup and restore
 
