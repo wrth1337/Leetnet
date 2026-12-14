@@ -29,7 +29,7 @@
       "Read(./tsconfig.tsbuildinfo)",
       "Read(./node_modules/**)",
       "Read(./.next/**)",
-      "Read(./docs/arbeitsplan-archiv.md)",
+      "Read(./planning/arbeitsplan-archiv.md)",
       "Read(./build/**)",
       "Read(./test-results/**)",
       "Read(./playwright-report/**)"

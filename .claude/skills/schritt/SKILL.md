@@ -1,11 +1,13 @@
 ---
 name: schritt
-description: Bearbeitet genau einen Schritt (z. B. 0.1-13) aus Leetnet-Arbeitsplan.md von der Umsetzung bis zur Abnahme und Übergabe.
+description: Bearbeitet genau einen Schritt (z. B. 0.1-13) aus planning/Leetnet-Arbeitsplan.md von der Umsetzung bis zur Abnahme und Übergabe.
 argument-hint: "<Arbeitsplan-ID, z. B. 0.1-13>"
 disable-model-invocation: true
 ---
 
-Bearbeite Schritt **$ARGUMENTS** aus Leetnet-Arbeitsplan.md. Arbeite sparsam mit Kontext: Lies nur die Dateien, die der Schritt berührt. Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: erst mit Grep die Zeile bzw. Überschrift finden (`grep -n "$ARGUMENTS" Leetnet-Arbeitsplan.md`, `grep -n "^## \|^### " Leetnet-Produktplan.md`), dann nur diesen Bereich mit Offset und Limit lesen. Für breite Suchen über viele Dateien („wo wird X überall angezeigt?“) den Explore-Subagenten nutzen, damit nur das Ergebnis in deinen Kontext kommt.
+Bearbeite Schritt **$ARGUMENTS** aus planning/Leetnet-Arbeitsplan.md. Arbeite sparsam mit Kontext: Lies nur die Dateien, die der Schritt berührt. Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: erst mit Grep die Zeile bzw. Überschrift finden (`grep -n "$ARGUMENTS" planning/Leetnet-Arbeitsplan.md`, `grep -n "^## \|^### " planning/Leetnet-Produktplan.md`), dann nur diesen Bereich mit Offset und Limit lesen. Für breite Suchen über viele Dateien („wo wird X überall angezeigt?“) den Explore-Subagenten nutzen, damit nur das Ergebnis in deinen Kontext kommt.
+
+Arbeitsplan und Produktplan liegen in `planning/` (lokal, nicht im Repository).
 
 Bündle Werkzeugaufrufe, denn jeder Aufruf liest den ganzen bisherigen Kontext erneut: Lies alle Dateien, von denen du schon weißt, dass du sie brauchst, im selben Zug, und nimm voneinander unabhängige Änderungen ebenfalls zusammen in einem Zug vor. Das ändert nichts daran, was du liest und prüfst.
 

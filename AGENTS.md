@@ -1,6 +1,6 @@
 # Arbeiten an Leetnet
 
-Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Abschnitt im Produktplan. Der Produktplan beschreibt das Verhalten, der Arbeitsplan die Abnahme. Setze den kleinsten vollständigen Ablauf durch Oberfläche, Backend und Speicherung um, den dieser Schritt braucht. Die vorhandene Lösung für Login und Gruppenrechte dient ab v0.1 als Referenz für spätere Features. [Produktplan](Leetnet-Produktplan.md) · [Arbeitsplan](Leetnet-Arbeitsplan.md)
+Nimm den beauftragten Schritt aus dem Arbeitsplan und lies den zugehörigen Abschnitt im Produktplan. Der Produktplan beschreibt das Verhalten, der Arbeitsplan die Abnahme. Setze den kleinsten vollständigen Ablauf durch Oberfläche, Backend und Speicherung um, den dieser Schritt braucht. Die vorhandene Lösung für Login und Gruppenrechte dient ab v0.1 als Referenz für spätere Features. Beide liegen in `planning/` (`Leetnet-Produktplan.md`, `Leetnet-Arbeitsplan.md`), lokal und nicht im Repository.
 
 ## Wo gehört eine Änderung hin?
 

@@ -116,7 +116,7 @@ writes the database and all uploaded files into one archive under `backups/`. `l
 | [Languages](docs/i18n.md) | Developers, translators | Text modules and glossary |
 | [Development](docs/development.md) | Developers | Local setup, tests, harness, releases |
 
-Apart from the installation guide, the technical documents and the [product](Leetnet-Produktplan.md) and [work plan](Leetnet-Arbeitsplan.md) are written in German.
+Apart from the installation guide, the technical documents are written in German.
 
 ## Development
 

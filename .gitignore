@@ -55,5 +55,8 @@ next-env.d.ts
 # Claude Code (persönliche Einstellungen)
 .claude/settings.local.json
 
+# internal planning documents, not part of the repository
+/planning/
+
 # release archives of scripts/release.sh
 /dist/

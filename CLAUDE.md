@@ -4,7 +4,8 @@
 
 Die Regeln oben gelten unverändert; AGENTS.md bleibt die einzige Quelle. Dieser Abschnitt ergänzt nur, wie du in diesem Repository mit Claude Code arbeitest.
 
-- Ein Auftrag ist eine offene ID aus [Leetnet-Arbeitsplan.md](Leetnet-Arbeitsplan.md). `/schritt <ID>` startet ihn mit dem festen Ablauf aus `.claude/skills/schritt/SKILL.md`. Bearbeite keine weiteren IDs ungefragt.
+- Arbeitsplan und Produktplan liegen lokal in `planning/`. Der Ordner steht in `.gitignore` und gehört nicht zum Repository.
+- Ein Auftrag ist eine offene ID aus `planning/Leetnet-Arbeitsplan.md`. `/schritt <ID>` startet ihn mit dem festen Ablauf aus `.claude/skills/schritt/SKILL.md`. Bearbeite keine weiteren IDs ungefragt.
 - [docs/design-system.md](docs/design-system.md) ist die verbindliche Grundlage für jede neue Oberfläche: Tokens, Bausteine aus `src/ui/components/` und die Regeln unter „Muster“. Abweichungen werden nicht im Code beschlossen, sondern mit dem Nutzer geklärt und dann im Dokument festgehalten.
 - Jede neue abschaltbare Funktion trägt sich in die Funktionsliste `src/domain/features.ts` ein (Schlüssel, abhängige Teile; Name und Beschreibung stehen in beiden Sprachen im Textmodul `features`) und prüft `isFeatureEnabled` aus `src/server/features.ts` an ihren Seiten, HTTP- und Socket.IO-Einstiegen. Das gilt auch, wenn der Auftrag es nicht erwähnt.
 - Oberflächentexte immer in Deutsch und Englisch (Textmodule unter `src/domain/i18n/texts/`). Die Regel `leetnet/no-untranslated-text` meldet fest eingetragene Texte; wer die Texte einer Datei übersetzt, streicht sie aus `eslint-rules/untranslated-files.json` (ein Harness-Test verlangt das).
@@ -31,7 +32,7 @@ Integrations- und Browsertests brauchen den Testrunner (gemeinsame Datenbank und
 - Große Dokumente (Arbeitsplan, Produktplan, `docs/design-system.md`, die Dokumente unter `docs/`) nie ganz lesen: Überschrift oder ID per Grep finden, dann nur diesen Bereich mit Offset und Limit. Für Gestaltung reicht meist `docs/design-checkliste.md`.
 - Breite Suchen über viele Dateien an den Explore-Subagenten geben; in den eigenen Kontext kommt nur das Ergebnis.
 - Diffs erst mit `git diff --stat`, dann je Datei; Logs nur mit `--tail` (etwa `docker compose logs --tail=100 web`); keine großen Ausgaben ungefiltert in den Kontext.
-- `docs/arbeitsplan-archiv.md`, alte Review-Ordner und Testberichte sind gesperrt; sie werden für die Arbeit nicht gebraucht.
+- `planning/arbeitsplan-archiv.md`, alte Review-Ordner und Testberichte sind gesperrt; sie werden für die Arbeit nicht gebraucht.
 - Der Agent `architektur-review` läuft nur bei Schritten mit „Plan mit Opus“ oder Opus.
 - Der Agent `ui-review` (Sonnet) läuft einmal je Schritt mit Oberfläche, nachdem `npm run ui:screenshots -- <Ansicht>...` die betroffenen Ansichten aufgenommen hat (Syntax in `tests/ui-review/capture.ts`). Er sieht sich nur eine Auswahl der Bilder an (Standard-Skin bei 1280 und 390 px, CS 1.6 bei 1280 px, MMO und RTS nur bei Skin-Änderungen).
 

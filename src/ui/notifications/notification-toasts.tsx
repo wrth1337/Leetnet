@@ -1,7 +1,6 @@
 'use client';
 
-// Toasts and the sound for what arrives while the app is open (Leetnet-Produktplan.md, "Benachrichtigungen im
-// Einzelnen"). Only the front toast is operable and runs out; the ones behind it wait until they come forward.
+// Toasts and the sound for what arrives while the app is open. Only the front toast is operable and runs out; the ones behind it wait until they come forward.
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { arrivedEntries, entryKey, notificationAddress, pageOf, playsSound, resultTitle, showsToast, stackToasts,

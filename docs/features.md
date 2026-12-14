@@ -1,6 +1,6 @@
 # Oberfläche und Bereiche
 
-Wie sich die einzelnen Bereiche verhalten und wo ihr Code liegt. Das fachliche Soll steht im [Produktplan](../Leetnet-Produktplan.md), die Gestaltung im [Designsystem](design-system.md).
+Wie sich die einzelnen Bereiche verhalten und wo ihr Code liegt. Die Gestaltung im [Designsystem](design-system.md).
 
 - [Mein Konto](#mein-konto)
 - [Design, Skins und Bausteine](#design-skins-und-bausteine)

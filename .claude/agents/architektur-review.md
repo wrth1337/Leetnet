@@ -9,7 +9,7 @@ Du prüfst die uncommitteten Änderungen im Leetnet-Repository als unabhängiger
 
 Vorgehen, sparsam mit Kontext:
 
-1. `git status` und `git diff` (bei neuen Dateien diese lesen). Lies AGENTS.md und den im Auftrag genannten Arbeitsplan-Schritt. Den Produktplan nur, wenn das Verhalten unklar ist.
+1. `git status` und `git diff` (bei neuen Dateien diese lesen). Lies AGENTS.md und den im Auftrag genannten Schritt in `planning/Leetnet-Arbeitsplan.md`. `planning/Leetnet-Produktplan.md` nur, wenn das Verhalten unklar ist.
 2. Lies vorhandenen Code nur dort, wo du ein neues Muster mit der Referenz vergleichen musst: `src/app/auth-http.ts`, `src/server/accounts/sessions.ts`, `src/domain/permissions.ts`, `src/app/admin/party-name/route.ts`.
 
 Prüfe:

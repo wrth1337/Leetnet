@@ -1,6 +1,6 @@
 # Entwicklung
 
-Lokal entwickeln, testen, Releases bauen und mit Claude Code arbeiten. Features, Versionen und Abnahmen stehen im [Produktplan](../Leetnet-Produktplan.md), die Schritte im [Arbeitsplan](../Leetnet-Arbeitsplan.md).
+Lokal entwickeln, testen, Releases bauen und mit Claude Code arbeiten.
 
 - [Lokal entwickeln](#lokal-entwickeln)
 - [Arbeit mit Claude Code](#arbeit-mit-claude-code)

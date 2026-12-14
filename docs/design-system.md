@@ -1,6 +1,6 @@
 # Leetnet-Designsystem „Klar“
 
-Verbindliche Grundlage für jede neue Oberfläche ab v0.2.5. Es setzt Richtung B „Klar“ aus dem [Design-Canvas „LANtern v0.5 – Designrichtungen“](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) um (Artboards „B „Klar“ · Chat“ und „B „Klar“ · Verwaltung“) und gilt für alle Skins. Das Verhalten steht im [Produktplan](../Leetnet-Produktplan.md) unter v0.2.5, die Schritte im [Arbeitsplan](../Leetnet-Arbeitsplan.md).
+Verbindliche Grundlage für jede neue Oberfläche ab v0.2.5. Es setzt Richtung B „Klar“ aus dem [Design-Canvas „LANtern v0.5 – Designrichtungen“](https://claude.ai/artifact/VkjZ5koq5zjtpv2vQnhE4E) um (Artboards „B „Klar“ · Chat“ und „B „Klar“ · Verwaltung“) und gilt für alle Skins.
 
 Die Tokens stehen in [`src/ui/skins/base/tokens.css`](../src/ui/skins/base/tokens.css) (für alle Skins gleich) und im Token-Block `[data-skin='<id>']` der Skin-Dateien [`catppuccin-mocha.css`](../src/ui/skins/catppuccin-mocha.css), [`cs16.css`](../src/ui/skins/cs16.css) und [`mmo.css`](../src/ui/skins/mmo.css). Die Tabellen dieses Dokuments sind die Quelle: Ein Unit-Test ([`skins.test.ts`](../tests/unit/skins.test.ts)) prüft, dass Namen und Werte in Dokument und Stylesheets übereinstimmen.
 
@@ -240,7 +240,7 @@ Nur der primäre Knopf hat eigene Tokens, alle anderen Knöpfe nutzen die Rollen
 
 ### Feature-Tokens
 
-Ein Feature erhält eigene Skin-Tokens nur, wenn seine Form in den Skins grundsätzlich verschieden ist und die Rollen oben nicht reichen. Sie sind im Produktplan beim Feature festgelegt.
+Ein Feature erhält eigene Skin-Tokens nur, wenn seine Form in den Skins grundsätzlich verschieden ist und die Rollen oben nicht reichen. Sie werden beim Feature festgelegt.
 
 | Token | Catppuccin Mocha | CS 1.6 | MMO | RTS | Verwendung |
 | --- | --- | --- | --- | --- | --- |
