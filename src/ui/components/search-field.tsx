@@ -7,7 +7,8 @@ export function SearchField(props: Omit<ComponentProps<typeof FormField>, 'type'
   return (
     <div className="search-field">
       <SearchIcon />
-      <FormField {...props} type="search" hideLabel placeholder={props.label} autoComplete="off" />
+      <FormField {...props} type="search" hideLabel placeholder={props.label} autoComplete="off"
+        data-search-shortcut aria-keyshortcuts="/" />
     </div>
   );
 }

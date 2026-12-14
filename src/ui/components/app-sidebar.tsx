@@ -13,6 +13,7 @@ import { LanguageSwitch } from './language-switch';
 import { UnreadCount } from './unread-count';
 import { useFeatures, usePart } from '@/ui/features';
 import { UserMenu, type HeaderUser } from './user-menu';
+import { useSearchShortcut } from './shortcuts';
 
 export type NavigationEntry = {
   id: string;
@@ -99,6 +100,7 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
   currentPageId?: string;
   adminView?: AdminViewKey;
 }) {
+  useSearchShortcut();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -144,7 +146,9 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
       data-open={open || undefined}
       onKeyDown={(event) => {
         // A menu inside closes first and keeps the key to itself.
-        if (event.key === 'Escape' && open) close();
+        if (event.key !== 'Escape' || !open) return;
+        event.preventDefault();
+        close();
       }}
       // Tabbing out of the open layer closes it.
       onBlur={(event) => {

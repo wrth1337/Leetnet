@@ -53,7 +53,12 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
       onMouseLeave={hide}
       onFocus={show}
       onBlur={hide}
-      onKeyDown={(event) => { if (event.key === 'Escape') hide(); }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !visible) return;
+        // A panel behind waits for the next press. A dialog closes at once, as preventing the key would keep it open.
+        if (!event.currentTarget.closest('dialog')) event.preventDefault();
+        hide();
+      }}
     >
       {children}
       {placement && (

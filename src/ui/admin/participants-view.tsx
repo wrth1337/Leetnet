@@ -132,6 +132,7 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
           )} />
         <div className="filter-bar">
           <FormField id="participant-search" label={texts.search} hideLabel placeholder={texts.filter} type="search"
+            data-search-shortcut aria-keyshortcuts="/"
             value={query} onChange={(event) => setQuery(event.target.value)} />
           <FilterMenu label={texts.status} value={status} options={statusOptions} onChange={setStatus} />
           <FilterMenu label={texts.group} value={groupId ?? 'all'} onChange={setGroupFilter}

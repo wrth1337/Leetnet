@@ -2,11 +2,12 @@
 
 import type { MouseEvent, ReactNode, Ref } from 'react';
 import { IconButton } from '@/ui/components/button';
+import { useEscape } from '@/ui/components/shortcuts';
 import { useTexts } from '@/ui/i18n/language-provider';
 import { CloseIcon } from '@/ui/icons';
 
 // The panel to the right of a list: who or what is selected, its properties and the actions for it.
-// On narrow screens it takes the place of the list, and `back` leads to it again.
+// On narrow screens it takes the place of the list, and `back` leads to it again. Escape closes it.
 export function DetailPanel({ title, avatar, status, properties, actions, back, headingRef, onClose, children }: {
   title: string;
   avatar?: ReactNode;
@@ -20,6 +21,7 @@ export function DetailPanel({ title, avatar, status, properties, actions, back, 
   children?: ReactNode;
 }) {
   const texts = useTexts().common;
+  useEscape(onClose);
   return (
     <aside className="detail-panel" aria-label={texts.detailsOf(title)}>
       {back && <a className="detail-back" {...back}>{texts.back}</a>}
