@@ -10,12 +10,12 @@ test('Headings, lists, emphasis, links and code are recognised.', () => {
     '[LAN](https://example.org/lan) und [intern](/pages/3)', '', '```', 'a < b', '```',
   ].join('\n')} />);
   assert.match(html, /<h2>Netzwerk<\/h2>/);
-  assert.match(html, /<strong>wichtig<\/strong> und <em>kursiv<\/em> mit <code>code<\/code>/);
+  assert.match(html, /<strong>wichtig<\/strong> und <em>kursiv<\/em> mit <span class="code-inline"><code>code<\/code>/);
   assert.match(html, /<ul><li>Strom<\/li><li>Netz<\/li><\/ul>/);
   assert.match(html, /<ol><li>Erst<\/li><li>Dann<\/li><\/ol>/);
   assert.match(html, /<a href="https:\/\/example.org\/lan" rel="noopener noreferrer">LAN<\/a>/);
   assert.match(html, /<a href="\/pages\/3"/);
-  assert.match(html, /<pre><code>a &lt; b<\/code><\/pre>/);
+  assert.match(html, /<div class="code-block"><pre><code>a &lt; b<\/code><\/pre>/);
 });
 
 test('Injected HTML is output as text, never as markup.', () => {

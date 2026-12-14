@@ -387,6 +387,11 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Three cases are distinguishable: empty (“No files in “Patches” yet.” with “Upload” if allowed), no permission (“You don't have the permission for that.”), error (“Loading failed.” with “Try again”).
 - A fourth case “done” says that nothing is left open (notification panel: “All caught up”): a check mark of `--icon-md` in `--accent` on a round tile of `--space-12` in `--accent-subtle`. An optional title stands in bold `--text-primary` above the sentence, which is then in `--text-muted`.
 
+### Code
+
+- Inline code is a filled area (`--surface-sunken`, `--radius-sm`) followed by a ghost icon button to copy it (`--space-6`, on touch devices the area to hit is `--space-11`). Code blocks carry the button at the top right. Both come from `InlineCode` and `CodeBlock` ([component](../src/ui/components/copyable-code.tsx)). Code inside a link has no button.
+- After copying, the icon becomes a check mark in `--success` and “Copied” shows for two seconds. If the browser allows no copying, a toast says how to copy by hand.
+
 ### Loading placeholders
 
 - Skeleton rows in the shape and size of the later content, surface `--surface-raised`, `--radius-sm`, without text.

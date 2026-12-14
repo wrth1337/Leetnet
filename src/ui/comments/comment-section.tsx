@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { maximumCommentLength } from '@/domain/comments';
+import { splitCommentCode } from '@/domain/comment-code';
 import { splitLinks } from '@/domain/links';
 import { characterCount, cleanText } from '@/domain/text';
 import { formatRelativeTime } from '@/domain/time-format';
+import { CodeBlock, InlineCode } from '@/ui/components/copyable-code';
 import { Actions, useAction } from '@/ui/components/dialog-action';
 import { postForm } from '@/ui/components/post-form';
 import { Dialog } from '@/ui/components/dialog';
@@ -62,11 +64,7 @@ export function CommentSection({ announcementId, comments, open, now }: {
                     {formatRelativeTime(language, Date.parse(comment.createdAt), current) ?? comment.day}
                   </time>
                 </p>
-                <p className="comment-body">
-                  {splitLinks(comment.body).map((segment, index) => (segment.href
-                    ? <a key={index} href={segment.href} rel="noopener noreferrer">{segment.text}</a>
-                    : segment.text))}
-                </p>
+                <div className="comment-body"><CommentBody body={comment.body} /></div>
               </div>
               {comment.canDelete && (
                 <IconButton label={texts.deleteLabel(comment.authorName)} variant="danger" onClick={() => setDeleting(comment)}>
@@ -88,6 +86,16 @@ export function CommentSection({ announcementId, comments, open, now }: {
       </Dialog>
     </section>
   );
+}
+
+function CommentBody({ body }: { body: string }) {
+  return splitCommentCode(body).map((part, index) => {
+    if (part.type === 'code') return <InlineCode key={index} text={part.text} />;
+    if (part.type === 'codeBlock') return <CodeBlock key={index} text={part.text} />;
+    return splitLinks(part.text).map((segment, position) => (segment.href
+      ? <a key={`${index}-${position}`} href={segment.href} rel="noopener noreferrer">{segment.text}</a>
+      : segment.text));
+  });
 }
 
 function CommentForm({ url, onSaved }: { url: string; onSaved: () => void }) {

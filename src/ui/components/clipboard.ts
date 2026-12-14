@@ -16,9 +16,11 @@ export async function copyText(text: string): Promise<boolean> {
   field.className = 'visually-hidden';
   // Inside an open modal dialog only its own content can be selected.
   (focused?.closest('dialog') ?? document.body).append(field);
+  // Neither step may move the page: the field sits at the end of the document.
+  field.focus({ preventScroll: true });
   field.select();
   const copied = document.execCommand('copy');
   field.remove();
-  focused?.focus();
+  focused?.focus({ preventScroll: true });
   return copied;
 }

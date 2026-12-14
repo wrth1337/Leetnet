@@ -248,7 +248,9 @@
   text-decoration-thickness: var(--space-0-5);
 }
 
-.markdown code {
+/* Code in pages, announcements and comments, each with its copy button (copyable-code.tsx). */
+.markdown code,
+.comment-body code {
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
@@ -256,22 +258,107 @@
   font-size: 0.9em;
 }
 
-.markdown pre {
-  max-width: 100%;
+.code-inline {
+  position: relative;
+  white-space: normal;
+}
+
+.code-inline .button {
+  position: relative;
+  width: var(--space-6);
+  height: var(--space-6);
+  min-height: 0;
+  margin-left: var(--space-0-5);
+  border-radius: var(--radius-sm);
+}
+
+/* The button sits in the box of its tooltip, so that box is what aligns with the text. */
+.code-inline .tooltip-anchor {
+  vertical-align: middle;
+}
+
+/* The line stays as high as the text, the area to hit is as large as a touch target. */
+@media (pointer: coarse) {
+  .code-inline .button::after {
+    position: absolute;
+    inset: calc((var(--space-6) - var(--space-11)) / 2);
+    content: '';
+  }
+}
+
+.code-copied:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 100%;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-overlay);
+  color: var(--success);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.code-inline[data-copied] .button,
+.code-block[data-copied] .button {
+  color: var(--success);
+}
+
+.code-block {
+  position: relative;
   margin: 0 0 1.25em;
-  padding: var(--space-3) var(--space-4);
+}
+
+.code-block .button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  gap: 0;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+}
+
+.code-block .button [role='status']:not(:empty) {
+  margin-left: var(--space-1);
+}
+
+.code-block pre {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-10) var(--space-3) var(--space-4);
   overflow-x: auto;
   border: var(--border-width) solid;
   border-color: var(--edge-sunken);
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   line-height: 1.45;
+  white-space: pre;
   overflow-wrap: normal;
 }
 
-.markdown pre code {
+.code-block pre code {
   padding: 0;
   background: none;
+}
+
+@media (max-width: 800px) {
+  .code-block .button {
+    min-width: var(--space-11);
+    min-height: var(--space-11);
+  }
+
+  .code-block pre {
+    padding-right: var(--space-12);
+  }
+}
+
+@media print {
+  .code-inline .button,
+  .code-block .button {
+    display: none;
+  }
 }
 
 /* The editor is as wide inside the admin area as outside it, and centred in both. */

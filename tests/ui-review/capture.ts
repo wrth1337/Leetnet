@@ -127,9 +127,9 @@ INSERT INTO pages (author_id, title, body, navigation_added_at) VALUES (1, 'Turn
 INSERT INTO page_readers (page_id, group_id) SELECT 3, id FROM groups WHERE name IN ('Turnierleitung', 'Netzwerk und Technik');
 INSERT INTO page_readers (page_id, group_id) SELECT 2, id FROM groups WHERE name = 'Küche';
 INSERT INTO announcements (author_id, title, body)
-VALUES (1, 'Pizza kommt um 19 Uhr', 'Bestellungen bis **18 Uhr** an der Theke abgeben.');
+VALUES (1, 'Pizza kommt um 19 Uhr', E'Bestellungen bis **18 Uhr** an der Theke abgeben. Spielserver: \`10.0.0.5:27015\`\\n\\n\`\`\`\\nconnect 10.0.0.5:27015\\npassword lan --ein sehr langer Aufruf, der breiter ist als der Block und seitlich gescrollt werden muss\\n\`\`\`');
 INSERT INTO announcement_comments (announcement_id, author_id, body)
-VALUES (4, 2, 'Gibt es auch eine vegetarische?'), (4, 1, 'Ja, zwei Sorten.');
+VALUES (4, 2, 'Gibt es auch eine vegetarische?'), (4, 1, 'Ja, zwei Sorten. Karte: \`http://pizza.lan\`');
 
 INSERT INTO chat_rooms (name) VALUES ('Turniere');
 INSERT INTO chat_room_grants (room_id, group_id, access) SELECT 2, participant_group_id, 'write' FROM installation;
