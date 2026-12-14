@@ -12,7 +12,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Eine lange Dateiliste zeigt zuerst 100 Zeilen, ergänzt sie auf Knopfdruck und beginnt beim Sortieren neu.', async (t) => {
+test('A long file list shows 100 rows at first, adds more on request and starts over on sorting.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   await sql(`

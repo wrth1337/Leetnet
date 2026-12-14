@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Admins pflegen Namen, setzen Ersatzpasswörter und deaktivieren Konten; Teilnehmer dürfen das nicht.', async (t) => {
+test('Admins maintain names, set replacement passwords and deactivate accounts; participants may not.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

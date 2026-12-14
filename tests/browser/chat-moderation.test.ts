@@ -12,7 +12,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Admins löschen eine Raumnachricht per Tastatur; Leser sehen „Nachricht entfernt“.', async (t) => {
+test('Admins delete a room message by keyboard; readers see "Message removed".', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await installation.sql(`

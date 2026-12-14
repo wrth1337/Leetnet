@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Endet die Sitzung bei offener Seite, führt eine bleibende Meldung zur Anmeldung und zurück.', async (t) => {
+test('If the session ends while a page is open, a persistent message leads to the sign-in and back.', async (t) => {
   const { origin, request } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());

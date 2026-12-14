@@ -14,7 +14,7 @@ const protocolWords = new Set([
   'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', 'Escape', 'Tab', 'Backspace', 'Delete', 'PageUp', 'PageDown',
   'Location', 'Accept', 'Vary', 'Cookie', 'Authorization', 'Origin', 'Host', 'Referer', 'Range', 'Etag', 'Allow']);
 
-// Whether the value reads like text for people: "Zum Inhalt springen", "Verwaltung", "Mein Konto".
+// Whether the value reads like text for people: "Skip to content", "Administration", "My account".
 export function looksLikeText(value) {
   const text = value.trim();
   if (!/\p{L}{2}/u.test(text)) return false;

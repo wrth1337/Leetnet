@@ -4,7 +4,7 @@ import type { FileListPage } from '../../src/domain/file-catalog';
 import { setUpFiles } from '../fixtures/files-app';
 
 // "Patches": Olga (Orga) uploads, Tina (Zuschauer) downloads, Nora has no group; "Intern" is only Orga's.
-test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach Recht gefiltert.', async (t) => {
+test('The file list comes page by page from the server, sorted, searched and filtered by permission.', async (t) => {
   const { sql, request, cookieOf, categoryId } = await setUpFiles(t);
   const cookies = { Admin: await cookieOf('Admin', 'Admin-Test-123'), Tina: await cookieOf('Tina'), Nora: await cookieOf('Nora') };
   await sql(`
@@ -43,7 +43,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     return { found, total };
   };
 
-  await t.test('Standard ist neueste zuerst; die erste Seite nennt die Gesamtzahl, die weiteren nicht.', async () => {
+  await t.test('The default is newest first; the first page states the total, the further ones do not.', async () => {
     const first = await names('Tina', `category=${categoryId}&limit=2`);
     assert.deepEqual(first.files.map((file) => file.name), ['Notiz.txt', '100%_fertig.zip']);
     assert.equal(first.total, 5);
@@ -55,7 +55,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.ok(second.files.every((file) => !('mark' in file) && file.mayChange === false));
   });
 
-  await t.test('Jede Sortierung läuft ohne Lücke und Doppelte durch; Namen sortieren ohne Groß- und mit Zahlenwert.', async () => {
+  await t.test('Every sorting runs through without gaps or duplicates; names sort case-insensitively and by numeric value.', async () => {
     const all = (sort: string, dir: string) => walk('Tina', `category=${categoryId}&sort=${sort}&dir=${dir}`, 2);
     assert.deepEqual((await all('name', 'asc')).found, ['100%_fertig.zip', 'Notiz.txt', 'Patch 2.zip', 'patch 10.zip', 'Übersicht.png']);
     assert.deepEqual((await all('name', 'desc')).found, ['Übersicht.png', 'patch 10.zip', 'Patch 2.zip', 'Notiz.txt', '100%_fertig.zip']);
@@ -69,7 +69,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.deepEqual((await all('uploader', 'desc')).found, byName);
   });
 
-  await t.test('Die Suche trifft Teilstrings aller sichtbaren Kategorien; Platzhalter sind gewöhnliche Zeichen.', async () => {
+  await t.test('The search matches substrings across all visible categories; wildcards are ordinary characters.', async () => {
     assert.deepEqual((await walk('Tina', 'q=PATCH&sort=name&dir=asc', 10)).found, ['Patch 2.zip', 'patch 10.zip']);
     assert.deepEqual((await walk('Tina', `q=${encodeURIComponent('%_')}`, 10)).found, ['100%_fertig.zip']);
     assert.deepEqual((await walk('Tina', 'q=%25', 10)).found, ['100%_fertig.zip']);
@@ -79,7 +79,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.deepEqual((await walk('Tina', 'q=geheim', 10)).found, []);
   });
 
-  await t.test('Eine unsichtbare Kategorie sieht aus wie eine unbekannte; ohne Recht ist die Liste leer.', async () => {
+  await t.test('An invisible category looks like an unknown one; without permission the list is empty.', async () => {
     assert.equal((await list('Tina', `category=${internal}`)).status, 404);
     assert.equal((await list('Tina', 'category=999999')).status, 404);
     assert.equal((await list('Nora', `category=${categoryId}`)).status, 404);
@@ -87,7 +87,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.equal((await names('Admin', `category=${internal}`)).total, 1);
   });
 
-  await t.test('Ungültige Anfragen, fremde Marken und fehlende Sitzung werden abgewiesen.', async () => {
+  await t.test('Invalid requests, foreign cursors and a missing session are rejected.', async () => {
     for (const query of ['', 'q=%20', `category=${categoryId}&sort=path`, `category=${categoryId}&limit=501`, `category=${categoryId}&after=nonsense`]) {
       assert.equal((await list('Tina', query)).status, 400, query);
     }
@@ -97,7 +97,7 @@ test('Die Dateiliste kommt seitenweise vom Server, sortiert, durchsucht und nach
     assert.equal((await request(`/files/list?category=${categoryId}`)).status, 401);
   });
 
-  await t.test('Ist der Bereich abgeschaltet, antwortet die Liste nicht.', async () => {
+  await t.test('If the area is switched off, the list does not answer.', async () => {
     await sql("UPDATE installation SET disabled_features = ARRAY['files']");
     assert.equal((await list('Tina', `category=${categoryId}`)).status, 403);
   });

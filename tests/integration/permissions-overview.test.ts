@@ -17,7 +17,7 @@ function roomGrantRows(html: string) {
   }));
 }
 
-test('Die Rechteübersicht liefert Admins je Gruppe die Raumfreigaben; Teilnehmer bekommen sie nicht.', async (t) => {
+test('The permissions overview gives admins the room grants per group; participants do not get them.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Tina', 'Tina', 'Teilnehmer', '${hash}');

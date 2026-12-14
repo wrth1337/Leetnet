@@ -7,7 +7,7 @@ import { isolatedInstallation, root } from '../fixtures/installation';
 
 const run = promisify(execFile);
 
-test('Der Compose-Webdienst ist auf den Hostschnittstellen erreichbar.', async (t) => {
+test('The Compose web service is reachable on the host interfaces.', async (t) => {
   const installation = isolatedInstallation(t, { webBindAddress: '0.0.0.0' });
   await installation.build();
   const origin = await installation.startWeb();
@@ -18,7 +18,7 @@ test('Der Compose-Webdienst ist auf den Hostschnittstellen erreichbar.', async (
   assert.match(await homepage.text(), /<title>Leetnet<\/title>/);
 });
 
-test('Eine fehlerhafte Migration verhindert den Start der Webapp.', async (t) => {
+test('A faulty migration prevents the web app from starting.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-invalid-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory, isolatedNetwork: true });
@@ -41,7 +41,7 @@ test('Eine fehlerhafte Migration verhindert den Start der Webapp.', async (t) =>
   }
 });
 
-test('Vorbereitete Images starten isoliert und erhalten Konto, Mitgliedschaft und LAN-Namen nach einem Neustart.', async (t) => {
+test('Prepared images start isolated and keep account, membership and LAN name after a restart.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory, isolatedNetwork: true });

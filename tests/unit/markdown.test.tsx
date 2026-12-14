@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { parseMarkdown } from '../../src/domain/markdown';
 import { Markdown } from '../../src/ui/markdown';
 
-test('Überschriften, Listen, Hervorhebungen, Links und Code werden erkannt.', () => {
+test('Headings, lists, emphasis, links and code are recognised.', () => {
   const html = renderToStaticMarkup(<Markdown source={[
     '# Netzwerk', '', 'Das ist **wichtig** und *kursiv* mit `code`.', '', '- Strom', '- Netz', '', '1. Erst', '2. Dann', '',
     '[LAN](https://example.org/lan) und [intern](/pages/3)', '', '```', 'a < b', '```',
@@ -18,7 +18,7 @@ test('Überschriften, Listen, Hervorhebungen, Links und Code werden erkannt.', (
   assert.match(html, /<pre><code>a &lt; b<\/code><\/pre>/);
 });
 
-test('Eingeschleustes HTML wird als Text ausgegeben, nie als Markup.', () => {
+test('Injected HTML is output as text, never as markup.', () => {
   const html = renderToStaticMarkup(<Markdown source={[
     '<script>alert(1)</script>', '', '<img src=x onerror=alert(1)>', '', '**<b onclick="x()">fett</b>**', '', '# <u>Titel</u>',
   ].join('\n')} />);
@@ -27,27 +27,27 @@ test('Eingeschleustes HTML wird als Text ausgegeben, nie als Markup.', () => {
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
-test('Links mit gefährlichen oder unbekannten Schemata bleiben Text.', () => {
+test('Links with dangerous or unknown schemes stay text.', () => {
   for (const address of ['javascript:alert(1)', 'data:text/html,x', '//evil.example/x', 'JaVaScRiPt:alert(1)']) {
     const html = renderToStaticMarkup(<Markdown source={`[klick](${address})`} />);
     assert.doesNotMatch(html, /<a /, address);
   }
 });
 
-test('Unvollständige Auszeichnung bleibt wörtlich erhalten.', () => {
+test('Incomplete markup is kept literally.', () => {
   const html = renderToStaticMarkup(<Markdown source="Preis **offen und `Code" />);
   assert.equal(html, '<div class="markdown"><p>Preis **offen und `Code</p></div>');
 });
 
-test('Zeilenumbrüche im Absatz bleiben erhalten.', () => {
+test('Line breaks within a paragraph are kept.', () => {
   assert.match(renderToStaticMarkup(<Markdown source={'eins\nzwei'} />), /eins<br\/>zwei/);
 });
 
-test('Ein offener Codeblock ergibt trotzdem gültige Blöcke.', () => {
+test('An open code block still yields valid blocks.', () => {
   assert.deepEqual(parseMarkdown('```\nabc'), [{ type: 'codeBlock', text: 'abc' }]);
 });
 
-test('Eine nackte Adresse wird zum Link, ohne Satzzeichen am Ende.', () => {
+test('A bare address becomes a link, without punctuation at the end.', () => {
   const html = renderToStaticMarkup(<Markdown source={'Karte: https://pizza.lan/karte. Auch **(http://lan/a_(b))**\n\n- http://lan/c\n\n## http://lan/d'} />);
   assert.match(html, /Karte: <a href="https:\/\/pizza.lan\/karte" rel="noopener noreferrer">https:\/\/pizza.lan\/karte<\/a>\. /);
   assert.match(html, /<strong>\(<a href="http:\/\/lan\/a_\(b\)"[^>]*>http:\/\/lan\/a_\(b\)<\/a>\)<\/strong>/);
@@ -55,7 +55,7 @@ test('Eine nackte Adresse wird zum Link, ohne Satzzeichen am Ende.', () => {
   assert.match(html, /<h3><a href="http:\/\/lan\/d"/);
 });
 
-test('In Code und Linktexten entsteht kein zusätzlicher Link.', () => {
+test('No additional link arises in code and link texts.', () => {
   const code = renderToStaticMarkup(<Markdown source={'`http://lan/a`\n\n```\nhttp://lan/b\n```\n\njavascript:alert(1)'} />);
   assert.doesNotMatch(code, /<a /);
   const labelled = renderToStaticMarkup(<Markdown source="[**http://lan/label**](http://lan/ziel)" />);

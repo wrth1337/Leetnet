@@ -14,7 +14,7 @@ const storageKey = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(
 // File.lastModified of the chosen file in milliseconds, kept exactly for matching a file chosen again.
 const lastModified = 1764849600123;
 
-test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzungen in PostgreSQL ab.', async (t) => {
+test('The file schema secures categories, grants, files and upload sessions in PostgreSQL.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const { sql } = installation;
   await sql(`
@@ -37,7 +37,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
       VALUES (${values.account ?? anna}, ${values.category ?? category('Patches')}, '${values.name ?? 'spiel.zip'}', 'application/zip',
       '${storageKey(values.key)}', to_timestamp(${lastModified} / 1000.0), ${values.size ?? '2048'}, ${values.received ?? '0'})`;
 
-  await t.test('Kategorienamen sind ohne Groß-/Kleinschreibung eindeutig; neue Kategorien stehen hinten.', async () => {
+  await t.test('Category names are unique case-insensitively; new categories go to the end.', async () => {
     await sql("INSERT INTO file_categories (name) VALUES ('Patches'); INSERT INTO file_categories (name) VALUES ('Orga-Material')");
     await assert.rejects(sql("INSERT INTO file_categories (name) VALUES ('PATCHES')"), unique);
     await assert.rejects(sql("INSERT INTO file_categories (name) VALUES ('   ')"), check);
@@ -46,7 +46,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     assert.equal(await sql('SELECT string_agg(name, \',\' ORDER BY position) FROM file_categories'), 'Patches,Orga-Material,Spiele');
   });
 
-  await t.test('Je Gruppe gibt es eine Freigabe zum Herunterladen oder Hochladen.', async () => {
+  await t.test('Per group there is one grant for downloading or uploading.', async () => {
     await sql(`INSERT INTO file_category_grants (category_id, group_id, access) VALUES
       (${category('Patches')}, ${orga}, 'upload'), (${category('Patches')}, ${kitchen}, 'download')`);
     await assert.rejects(sql(`INSERT INTO file_category_grants (category_id, group_id, access) VALUES (${category('Patches')}, ${orga}, 'download')`), unique);
@@ -58,7 +58,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     );
   });
 
-  await t.test('Größe und angekündigte Größe speichern den 20-GB-Grenzwert exakt.', async () => {
+  await t.test('Size and announced size store the 20 GB limit exactly.', async () => {
     await sql(insertFile({ key: 1, name: 'riesig.zip', size: twentyGigabytes }));
     await sql(insertUpload({ key: 2, size: twentyGigabytes, received: twentyGigabytes }));
     assert.equal(await sql(`SELECT size_bytes FROM files WHERE storage_key = '${storageKey(1)}'`), twentyGigabytes);
@@ -73,7 +73,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     await sql(`DELETE FROM upload_sessions WHERE storage_key = '${storageKey(2)}'`);
   });
 
-  await t.test('Dateien brauchen gültigen Namen, MIME-Typ, SHA-256 und eine eigene Speicherkennung.', async () => {
+  await t.test('Files need a valid name, MIME type, SHA-256 and their own storage key.', async () => {
     await assert.rejects(sql(insertFile({ key: 10, sha: "decode('abcd', 'hex')" })), check);
     await assert.rejects(sql(insertFile({ key: 10, mime: 'Application/Zip' })), check);
     await assert.rejects(sql(insertFile({ key: 10, mime: 'text/plain; charset=utf-8' })), check);
@@ -88,7 +88,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     assert.equal(await sql("SELECT count(*) FROM files WHERE name = 'Übersicht (final).pdf'"), '2');
   });
 
-  await t.test('Eine Upload-Sitzung ist nie ein Katalogeintrag; erst der Abschluss macht sie zur Datei.', async () => {
+  await t.test('An upload session is never a catalogue entry; only completion turns it into a file.', async () => {
     await sql(insertUpload({ key: 20, account: cleo, name: 'karte.png', size: '4096', received: '1024' }));
     // Name, size and modification time identify the file to continue with after a reload, to the millisecond.
     assert.equal(
@@ -116,14 +116,14 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     assert.equal(await sql(`SELECT name || ':' || size_bytes || ':' || uploader_id FROM files WHERE storage_key = '${storageKey(20)}'`), `karte.png:4096:${cleo}`);
   });
 
-  await t.test('Ein Upload ergibt höchstens eine Datei; Dateien ohne bekannten Upload bleiben erlaubt.', async () => {
+  await t.test('An upload yields at most one file; files without a known upload stay allowed.', async () => {
     const uploadId = '00000000-0000-4000-8000-0000000000aa';
     await sql(`UPDATE files SET upload_id = '${uploadId}' WHERE storage_key = '${storageKey(20)}'`);
     await assert.rejects(sql(`UPDATE files SET upload_id = '${uploadId}' WHERE storage_key = '${storageKey(11)}'`), unique);
     assert.equal(await sql('SELECT count(*) FROM files WHERE upload_id IS NULL'), '3');
   });
 
-  await t.test('Nur leere Kategorien lassen sich löschen; Freigaben und offene Uploads gehen mit.', async () => {
+  await t.test('Only empty categories can be deleted; grants and open uploads go with them.', async () => {
     await assert.rejects(sql(`DELETE FROM file_categories WHERE id = ${category('Patches')}`), foreignKey);
     await sql(`INSERT INTO file_category_grants (category_id, group_id, access) VALUES (${category('Spiele')}, ${orga}, 'upload');
       ${insertUpload({ key: 30, category: category('Spiele'), account: ben })}`);
@@ -134,7 +134,7 @@ test('Das Dateischema sichert Kategorien, Freigaben, Dateien und Upload-Sitzunge
     );
   });
 
-  await t.test('Gruppen- und Kontolöschung über die Verwaltung beachten Freigaben, Dateien und Upload-Sitzungen.', async () => {
+  await t.test('Deleting groups and accounts through the administration respects grants, files and upload sessions.', async () => {
     const response = await login('Admin', 'Admin-Test-123');
     assert.equal(response.status, 303);
     const admin = response.headers.get('set-cookie')!.split(';', 1)[0]!;

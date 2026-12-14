@@ -22,7 +22,7 @@ const openList = async (page: Page) => {
   await Promise.all([page.waitForURL('**/tournaments'), (await interactive(link)).click()]);
 };
 
-test('Ein Versuch wird gemeldet, von der Turnierleitung bestätigt und steht in der Rangliste.', async (t) => {
+test('An attempt is reported, confirmed by the tournament direction and listed on the leaderboard.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await installation.sql(`

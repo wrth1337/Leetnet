@@ -20,7 +20,7 @@ const openProgramme = async (page: Page) => {
   await Promise.all([page.waitForURL('**/schedule'), (await interactive(link)).click()]);
 };
 
-test('Ein über die Seitenleiste angelegter Programmpunkt erscheint bei anderen ohne Neuladen.', async (t) => {
+test('A programme item created through the sidebar appears for others without reloading.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Plan-1');
   await installation.sql(`

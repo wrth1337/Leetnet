@@ -25,11 +25,11 @@ async function expectFilledWindow(page: Page) {
     scrollHeight: document.documentElement.scrollHeight,
     innerHeight: window.innerHeight,
   }));
-  assert.ok(layout.chatBottom <= layout.innerHeight, `Chat endet bei ${layout.chatBottom} px, Fenster ${layout.innerHeight} px`);
-  assert.ok(layout.scrollHeight <= layout.innerHeight, `Seite scrollt (${layout.scrollHeight} > ${layout.innerHeight})`);
+  assert.ok(layout.chatBottom <= layout.innerHeight, `Chat ends at ${layout.chatBottom} px, window ${layout.innerHeight} px`);
+  assert.ok(layout.scrollHeight <= layout.innerHeight, `Page scrolls (${layout.scrollHeight} > ${layout.innerHeight})`);
 }
 
-test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, in beiden Skins.', async (t) => {
+test('The chat is reachable through the navigation and opens "General", in both skins.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
@@ -70,7 +70,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   assert.ok(await list.isVisible());
   assert.equal(await page.getByRole('region', { name: 'Gespräch' }).count(), 0);
   const narrow = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-  assert.ok(narrow[0]! <= narrow[1]!, `Chat scrollt bei 390 px horizontal (${narrow[0]} > ${narrow[1]})`);
+  assert.ok(narrow[0]! <= narrow[1]!, `Chat scrolls horizontally at 390 px (${narrow[0]} > ${narrow[1]})`);
   // The entry opens the room as its own view, with a way back to the list.
   await general.click();
   await page.waitForURL(`${origin}/chat/rooms/*`);
@@ -92,7 +92,7 @@ test('Der Chat ist über die Navigation erreichbar und öffnet „Allgemein“, 
   await expectFilledWindow(pixel);
 });
 
-test('Zwei Fenster schreiben in „Allgemein“ und sehen die Nachrichten des anderen ohne Neuladen.', async (t) => {
+test('Two windows write in "General" and see each other\'s messages without reloading.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -148,7 +148,7 @@ test('Zwei Fenster schreiben in „Allgemein“ und sehen die Nachrichten des an
     const log = element.closest('[role="log"]')!;
     return element.getBoundingClientRect().top - log.getBoundingClientRect().top;
   });
-  assert.ok(position >= 0 && position < 200, `Alt 7 liegt ${position} px unter dem Anfang`);
+  assert.ok(position >= 0 && position < 200, `Old 7 is ${position} px below the start`);
 
   await pixel.field.fill('Antwort von Pixel');
   await pixel.page.getByRole('button', { name: 'Senden' }).click();
@@ -185,7 +185,7 @@ test('Zwei Fenster schreiben in „Allgemein“ und sehen die Nachrichten des an
   await tina.log.getByText('Zweiter Anlauf').waitFor();
 });
 
-test('Am Ende des Verlaufs behält der Chat nur die neuesten Nachrichten und lädt ältere beim Hochscrollen wieder.', async (t) => {
+test('At the end of the history the chat keeps only the newest messages and loads older ones again on scrolling up.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -240,7 +240,7 @@ test('Am Ende des Verlaufs behält der Chat nur die neuesten Nachrichten und lä
   await shownCount(200);
 });
 
-test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst mit der ersten Nachricht erscheint.', async (t) => {
+test('"New chat" starts a conversation by keyboard that appears for the partner only with the first message.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)
@@ -264,7 +264,7 @@ test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst
   const pixel = await open('Pixel');
   const focused = () => tina.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.id);
 
-  // By button: the search replaces the list, "Zurück" brings it back with the focus on the button.
+  // By button: the search replaces the list, "Back" brings it back with the focus on the button.
   await tina.getByRole('button', { name: 'Neuer Chat' }).press('Enter');
   const search = tina.getByRole('combobox', { name: 'Personen suchen' });
   await search.waitFor();
@@ -325,7 +325,7 @@ test('„Neuer Chat“ beginnt per Tastatur ein Gespräch, das beim Partner erst
   await tina.getByRole('log', { name: 'Nachrichten in Pixel' }).getByText('Hallo Paul').waitFor();
 });
 
-test('Eine neue Nachricht schiebt ihren Chat in der Liste nach oben, und die Suche findet ihn.', async (t) => {
+test('A new message moves its chat to the top of the list, and the search finds it.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -387,7 +387,7 @@ test('Eine neue Nachricht schiebt ihren Chat in der Liste nach oben, und die Suc
   assert.deepEqual(await names(tina), []);
 });
 
-test('Ein per Tastatur gesetzter Favorit steht oben, gilt in allen Fenstern des Kontos und nur für dieses.', async (t) => {
+test('A favorite set by keyboard stays on top, applies to all windows of the account and only to this one.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -477,7 +477,7 @@ test('Ein per Tastatur gesetzter Favorit steht oben, gilt in allen Fenstern des 
   assert.equal(await headStar(tina).getAttribute('aria-pressed'), 'true');
 });
 
-test('Ein abgemeldeter Besucher landet beim Aufruf des Chats bei der Anmeldung.', async (t) => {
+test('A signed-out visitor opening the chat ends up at the sign-in.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -491,7 +491,7 @@ test('Ein abgemeldeter Besucher landet beim Aufruf des Chats bei der Anmeldung.'
   assert.deepEqual(await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link').allInnerTexts(), ['Startseite']);
 });
 
-test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue Anmeldung führt zurück.', async (t) => {
+test('After a password reset the open chat shows the sign-out and signing in again leads back.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -527,7 +527,7 @@ test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue 
   assert.ok(await tina.getByRole('button', { name: 'Senden' }).isDisabled());
   assert.equal(await tina.getByRole('textbox', { name: 'Nachricht an Allgemein' }).inputValue(), 'Bin noch da');
 
-  // Narrow screens show only the list after "Zurück"; it says so too.
+  // Narrow screens show only the list after "Back"; it says so too.
   await tina.setViewportSize({ width: 390, height: 800 });
   const list = tina.getByRole('region', { name: 'Chats' });
   await list.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
@@ -540,7 +540,7 @@ test('Nach einem Passwortreset zeigt der offene Chat die Abmeldung und die neue 
   await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
 });
 
-test('Ein Name in RTL-Schrift steht isoliert, und nur Admin-Konten tragen die Marke „Admin“.', async (t) => {
+test('A name in RTL script is isolated, and only admin accounts carry the "Admin" mark.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

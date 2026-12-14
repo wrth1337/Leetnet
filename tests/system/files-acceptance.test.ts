@@ -29,7 +29,7 @@ function archiveChunk(index: number) {
 
 type Credentials = { nickname: string; password: string };
 
-test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstellung aus.', async (t) => {
+test('The file storage survives restart, permission removal, aborts and restore.', async (t) => {
   const installation = isolatedInstallation(t, { initialPassword: adminPassword, isolatedNetwork: true });
   const { compose, composeWithFile, sql } = installation;
   const backups = await mkdtemp(join(tmpdir(), 'leetnet-files-backup-'));
@@ -130,7 +130,7 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
   const half = archiveChunks / 2;
   await sendArchive(uploader, 0, half);
 
-  await t.test('Ein reines Downloadkonto kann auch per direkter Anfrage nichts hochladen.', async () => {
+  await t.test('A download-only account cannot upload anything even with a direct request.', async () => {
     const reader = await signIn(rita);
     const opened = await reader.create(category, 'fremd.zip', 4);
     assert.equal(opened.status, 403, await opened.clone().text());
@@ -142,7 +142,7 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
     assert.equal(await sql('SELECT count(*) FROM upload_sessions'), '1');
   });
 
-  await t.test('Ein abgebrochener Upload hinterlässt weder Eintrag noch Teildatei.', async () => {
+  await t.test('An aborted upload leaves neither an entry nor a partial file.', async () => {
     const before = await partialFiles();
     assert.equal(before.length, 1);
     const abandoned = await uploader.open(category, 'abgebrochen.zip', 2 * chunkBytes);
@@ -223,7 +223,7 @@ test('Die Dateiablage hält Neustart, Rechteentzug, Abbrüche und Wiederherstell
   const reader = await signIn(rita);
   await assertDownloads(reader);
 
-  await t.test('Erst der Entzug der letzten berechtigenden Gruppe sperrt Katalog, Links und Dateikarte.', async () => {
+  await t.test('Only removing the last entitling group blocks catalogue, links and file card.', async () => {
     const organiser = await signIn({ nickname: 'Admin', password: adminPassword });
     const leave = (id: string) => posted(organiser, `/admin/api/groups/${id}`, { intent: 'remove-member', accountId: rita.accountId });
     const cards = async () => {

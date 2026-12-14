@@ -26,7 +26,7 @@ const openTournament = async (page: Page, title: string) => {
   await Promise.all([page.waitForURL(/\/tournaments\/\d+$/), page.getByRole('link', { name: title }).click()]);
 };
 
-test('Eine Gruppenphase wird angelegt, gespielt und führt in den Turnierbaum.', async (t) => {
+test('A group stage is created, played and leads into the bracket.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const players = ['Anna', 'Ben', 'Cleo', 'Dora', 'Emil', 'Finn'];

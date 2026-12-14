@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Die Ankündigungsverwaltung ist Admins vorbehalten: erneut veröffentlichen, löschen, Ablehnung für Küche und Teilnehmer.', async (t) => {
+test('The announcement administration is reserved for admins: publish again, delete, refusal for kitchen and participants.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -51,7 +51,7 @@ test('Die Ankündigungsverwaltung ist Admins vorbehalten: erneut veröffentliche
   assert.doesNotMatch(await home(), /Pizza bis 19 Uhr/);
   const list = await (await request('/admin/announcements', { headers: { Cookie: admin } })).text();
   assert.match(list, /Zurückgenommen/);
-  // The actions of a row are built when its menu opens; the browser test opens it and finds "Erneut veröffentlichen".
+  // The actions of a row are built when its menu opens; the browser test opens it and finds "Publish again".
   assert.match(list, /aria-label="Aktionen: Pizza bis 19 Uhr/);
   assert.equal((await change(admin, 'restore')).status, 303);
   assert.equal(await withdrawnAt(), 'f');

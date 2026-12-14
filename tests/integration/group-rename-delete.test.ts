@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Gruppen werden umbenannt und gelöscht; Standardgruppen und Rechte bleiben geschützt.', async (t) => {
+test('Groups are renamed and deleted; default groups and permissions stay protected.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`
@@ -59,7 +59,7 @@ test('Gruppen werden umbenannt und gelöscht; Standardgruppen und Rechte bleiben
   assert.equal(await installation.sql(`SELECT count(*) FROM group_memberships WHERE group_id = ${kitchenId}`), '1');
   assert.equal(await installation.sql(`SELECT count(*) FROM group_grants WHERE group_id = ${kitchenId}`), '1');
 
-  // The admin group is neither renamable nor deletable; "Teilnehmer" cannot be deleted either.
+  // The admin group is neither renamable nor deletable; "Participants" cannot be deleted either.
   assert.equal((await change(adminGroupId, admin, { intent: 'rename', name: 'Chefs' })).status, 409);
   assert.equal(await installation.sql(`SELECT name FROM groups WHERE id = ${adminGroupId}`), 'Admin');
   for (const id of [adminGroupId, participantsId]) {

@@ -5,7 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { isolatedInstallation } from '../fixtures/installation';
 import { openAdminArea } from '../fixtures/user-menu';
 
-test('Das vorbereitete Compose-Image liefert Anmeldung und Skin ohne externe Browseranfragen.', async (t) => {
+test('The prepared Compose image delivers sign-in and skin without external browser requests.', async (t) => {
   const installation = isolatedInstallation(t, { isolatedNetwork: true });
   await installation.build();
   let origin = await installation.startWeb();

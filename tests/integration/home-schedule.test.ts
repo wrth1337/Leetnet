@@ -6,7 +6,7 @@ import { getDatabasePool } from '../../src/server/database';
 import { loadHomeSchedule } from '../../src/server/schedule';
 import { copiedDatabase } from '../fixtures/web-app';
 
-test('Die Startseite zeigt vom Programm das Laufende und die nächsten drei Punkte.', async (t) => {
+test('From the programme the home page shows what is running and the next three items.', async (t) => {
   const { installation: { sql }, database, drop } = await copiedDatabase('Admin-Test-123');
   Object.assign(process.env, database);
   const pool = getDatabasePool();

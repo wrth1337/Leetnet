@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openUserMenuEntry, openAdminArea } from '../fixtures/user-menu';
 
-test('Der LAN-Name erscheint nach der Umbenennung auch in einem zweiten Browser.', async (t) => {
+test('After renaming, the LAN name appears in a second browser too.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const firstBrowser = await launchChromium({ executablePath });

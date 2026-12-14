@@ -10,7 +10,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Neu-1';
 
-test('Zähler, erste ungelesene Nachricht und Lesen je Konto über die HTTP-Einstiege.', async (t) => {
+test('Counter, first unread message and reading per account through the HTTP entry points.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -118,7 +118,7 @@ test('Zähler, erste ungelesene Nachricht und Lesen je Konto über die HTTP-Eins
   assert.deepEqual(await asAnna.unread(), [`direct:${ben}=3`]);
 });
 
-test('Ein nachträglich lesbarer Raum zählt nur Nachrichten ab der Freigabe als ungelesen.', async (t) => {
+test('A room that becomes readable later counts only messages since the grant as unread.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`

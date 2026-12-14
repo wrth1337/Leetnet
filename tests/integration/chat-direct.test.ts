@@ -26,7 +26,7 @@ function collect(socket: Socket) {
   return received;
 }
 
-test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der ersten Nachricht.', async (t) => {
+test('Direct conversations belong to exactly the two accounts and come into being with the first message.', async (t) => {
   const app = await startInstalledWebApp(t, 'Admin-Test-123');
   const { installation: { sql }, origin, request, login } = app;
   const hash = await hashPassword(password);
@@ -78,7 +78,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
   };
   const settleAll = () => settle(...Object.values(sockets));
 
-  await t.test('Die Personensuche nennt alle aktiven Konten außer dem eigenen alphabetisch.', async () => {
+  await t.test("The person search names all active accounts except one's own, alphabetically.", async () => {
     const { people } = await read<{ people: ChatPerson[] }>(cookies.anna, '/chat/people');
     assert.deepEqual(people.map((person) => person.nickname), ['Admin', 'Ben', 'Cleo', 'Dora']);
     assert.deepEqual(people[1], { id: ben, nickname: 'Ben', firstName: 'Ben', lastName: 'Berg', initials: 'BB', isAdmin: false, seat: null });
@@ -87,12 +87,12 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
     }
   });
 
-  await t.test('Vor der ersten Nachricht ist das Gespräch leer und steht in keiner Liste.', async () => {
+  await t.test('Before the first message the conversation is empty and appears in no list.', async () => {
     assert.deepEqual(await history(cookies.anna, ben), { messages: [], complete: true });
     assert.deepEqual([await listed(cookies.anna), await listed(cookies.ben), await count()], [[], [], '0']);
   });
 
-  await t.test('Gespräche mit sich selbst, einem deaktivierten oder unbekannten Konto werden abgewiesen.', async () => {
+  await t.test('Conversations with oneself, a deactivated or unknown account are rejected.', async () => {
     for (const partner of [anna, gone, '999999', 'abc']) {
       assert.deepEqual(await send(sockets.anna, partner, 'Hallo'), { ok: false, error: 'not-found' }, partner);
       assert.equal((await get(cookies.anna, `/chat/direct/${partner}/messages`)).status, 404, partner);
@@ -101,7 +101,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
     assert.equal(await count(), '0');
   });
 
-  await t.test('Die erste Nachricht erreicht beide Partner, aber weder Dritte noch Admins.', async () => {
+  await t.test('The first message reaches both partners, but neither third parties nor admins.', async () => {
     const clientMessageId = randomUUID();
     const result = await send(sockets.anna, ben, 'Nur für Ben', clientMessageId);
     assert.ok(result.ok);
@@ -133,7 +133,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
     assert.equal(await count(), '1');
   });
 
-  await t.test('Gleichzeitige erste Nachrichten landen im selben Gespräch.', async () => {
+  await t.test('Simultaneous first messages end up in the same conversation.', async () => {
     // Several pairs, so at least some inserts of one pair overlap.
     const connections = { Cleo: sockets.cleo, Dora: await connect(await cookieOf('Dora')), Anna: sockets.anna, Ben: sockets.ben };
     const ids = { Cleo: cleo, Dora: dora, Anna: anna, Ben: ben };
@@ -149,7 +149,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
     assert.equal(await count(), String(1 + pairs.length));
   });
 
-  await t.test('Nickname-Wechsel und Passwortreset behalten den Verlauf beim Konto.', async () => {
+  await t.test('Nickname change and password reset keep the history with the account.', async () => {
     const post = (path: string, cookie: string, fields: Record<string, string>) => request(path, {
       method: 'POST', headers: { Cookie: cookie, Origin: origin }, body: new URLSearchParams(fields),
     });
@@ -164,7 +164,7 @@ test('1:1-Gespräche gehören genau den beiden Konten und entstehen mit der erst
     assert.equal((await listed(renewed)).includes('Anna'), true);
   });
 
-  await t.test('Mit deaktiviertem Partner bleibt der Verlauf lesbar, Senden wird abgewiesen.', async () => {
+  await t.test('With a deactivated partner the history stays readable, sending is rejected.', async () => {
     await sql(`UPDATE accounts SET status = 'disabled' WHERE id = ${ben}`);
     assert.deepEqual(await send(sockets.anna, ben, 'Noch da?'), { ok: false, error: 'forbidden' });
     assert.deepEqual(await bodies(cookies.anna, ben), ['Nur für Ben']);

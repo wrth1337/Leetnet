@@ -35,7 +35,7 @@ async function setUp(t: Parameters<typeof startInstalledWebApp>[0]) {
   return { ...app, cookies, groupId, open, html, save };
 }
 
-test('Eine beschränkte Seite fehlt Unberechtigten an jeder Stelle, mit ihr die offene Unterseite.', async (t) => {
+test('A restricted page is missing for the unauthorised in every place, and with it the open subpage.', async (t) => {
   const { installation, cookies, groupId, open, html, save } = await setUp(t);
   const [orga, technik] = [await groupId('Orga'), await groupId('Technik')];
   const created = await save('/pages', cookies.anna, { title: 'Geheimplan', body: 'Nur intern.', readers: 'groups' }, [orga, technik]);
@@ -53,7 +53,7 @@ test('Eine beschränkte Seite fehlt Unberechtigten an jeder Stelle, mit ihr die 
     assert.doesNotMatch(await response.text(), /Geheim/, path);
   }
   assert.equal((await save(`/pages/${id}/update`, cookies.paul, { title: 'x', body: 'y' })).status, 404);
-  // Home page with "Wichtige Seiten", the list of all pages and the sidebar of any other view.
+  // Home page with "Important pages", the list of all pages and the sidebar of any other view.
   for (const path of ['/', '/pages/all', '/account']) assert.doesNotMatch(await html(path, cookies.paul), /Geheim/, path);
 
   // A member of a group, the author and an admin read both.
@@ -82,7 +82,7 @@ test('Eine beschränkte Seite fehlt Unberechtigten an jeder Stelle, mit ihr die 
   assert.doesNotMatch(await html('/pages/all', cookies.tom), /Geheim/);
 });
 
-test('Der Autor einer Unterseite liest sie auch ohne die Elternseite und erfährt deren Titel nicht.', async (t) => {
+test('The author of a subpage reads it even without the parent page and does not learn its title.', async (t) => {
   const { installation, cookies, groupId, open, html } = await setUp(t);
   await installation.sql(`
     INSERT INTO pages (author_id, title, body) SELECT id, 'Geheimplan', 'Text' FROM accounts WHERE nickname = 'Anna';
@@ -95,7 +95,7 @@ test('Der Autor einer Unterseite liest sie auch ohne die Elternseite und erfähr
   assert.doesNotMatch(await html(`/pages/${child}`, cookies.paul), /Geheimplan/);
 });
 
-test('„Lesbar für“ wird geprüft gespeichert, bleibt ohne Angabe bestehen und endet mit der letzten Gruppe.', async (t) => {
+test('"Readable by" is checked and saved, stays without a value and ends with the last group.', async (t) => {
   const { installation, cookies, groupId, open, save } = await setUp(t);
   const orga = await groupId('Orga');
   const created = await save('/pages', cookies.anna, { title: 'Plan', body: 'Text' });
@@ -130,7 +130,7 @@ test('„Lesbar für“ wird geprüft gespeichert, bleibt ohne Angabe bestehen u
   assert.equal((await open(`/pages/${id}`, cookies.paul)).status, 200);
 });
 
-test('Speichern während eine gewählte Gruppe gelöscht wird, wartet, statt sich mit dem Löschen zu verklemmen.', async (t) => {
+test('Saving while a chosen group is being deleted waits instead of deadlocking with the deletion.', async (t) => {
   const { installation, cookies, groupId, save } = await setUp(t);
   const [orga, technik] = [await groupId('Orga'), await groupId('Technik')];
   const created = await save('/pages', cookies.anna, { title: 'Plan', body: 'Text', readers: 'groups' }, [orga, technik]);

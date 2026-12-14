@@ -22,7 +22,7 @@ const follow = async (page: Page, name: string, url: string) => {
   await Promise.all([page.waitForURL(url), (await interactive(link)).click()]);
 };
 
-test('Vom Programm und von „Deine Spiele“ geht es ins Turnier; eine neue Rundenzeit erscheint ohne Neuladen.', async (t) => {
+test('From the programme and from "Your games" you get into the tournament; a new round time appears without reloading.', async (t) => {
   const { installation, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await installation.sql(`
@@ -67,7 +67,7 @@ test('Vom Programm und von „Deine Spiele“ geht es ins Turnier; eine neue Run
   assert.equal(await page.evaluate(() => document.body.dataset.notReloaded), 'yes');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling');
 
-  // From "Deine Spiele" on the home page to the own match, with the keyboard.
+  // From "Your games" on the home page to the own match, with the keyboard.
   await follow(page, 'Startseite', `${origin}/`);
   const games = page.getByRole('region', { name: 'Deine Spiele' });
   await Promise.all([

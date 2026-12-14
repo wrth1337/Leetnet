@@ -8,7 +8,7 @@ import { loadFirstUnread, loadUnreadChats } from '../../src/server/unread';
 import { unreadLabel } from '../../src/domain/unread';
 import { copiedDatabase } from '../fixtures/web-app';
 
-test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestand.', async (t) => {
+test('Unread items arise per account from content, current permissions and read state.', async (t) => {
   const { installation: { sql }, database, drop } = await copiedDatabase('Admin-Test-123');
   Object.assign(process.env, database);
   const pool = getDatabasePool();
@@ -73,7 +73,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     };
   };
 
-  await t.test('Jedes Konto sieht nur sein Ungelesenes.', async () => {
+  await t.test('Every account sees only its own unread items.', async () => {
     assert.deepEqual(await sorted(member), {
       chats: [`direct:${ben}=2`, `room:${general}=1`, `room:${internal}=2`], announcements: [pizza],
     });
@@ -82,21 +82,21 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     assert.deepEqual(await sorted(outsider(cleo)), { chats: [`room:${general}=1`], announcements: [pizza] });
   });
 
-  await t.test('Entfernte Nachrichten und entzogene Räume verschwinden.', async () => {
+  await t.test('Removed messages and revoked rooms disappear.', async () => {
     await sql(`UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE id = ${moderated}`);
     assert.ok((await sorted(member)).chats.includes(`room:${internal}=1`));
     // Anna without the group: the room and its unread messages are gone.
     assert.deepEqual((await sorted(outsider(anna))).chats, [`direct:${ben}=2`, `room:${general}=1`]);
   });
 
-  await t.test('Der Lesestand und gelesene Ankündigungen zählen je Konto.', async () => {
+  await t.test('The read state and read announcements count per account.', async () => {
     await markChatReadUpTo(member, second);
     await markAnnouncementRead(member, pizza);
     assert.deepEqual(await sorted(member), { chats: [`room:${general}=1`, `room:${internal}=1`], announcements: [] });
     assert.deepEqual((await sorted(outsider(cleo))).announcements, [pizza]);
   });
 
-  await t.test('Zurückgenommene Ankündigungen verschwinden; erneut veröffentlichte zählen einmal und bleiben gelesen.', async () => {
+  await t.test('Withdrawn announcements disappear; republished ones count once and stay read.', async () => {
     await sql(`UPDATE announcements SET withdrawn_at = CURRENT_TIMESTAMP WHERE id = ${pizza}`);
     assert.deepEqual((await sorted(outsider(cleo))).announcements, []);
     await sql(`UPDATE announcements SET withdrawn_at = NULL WHERE id = ${pizza}`);
@@ -104,7 +104,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     assert.deepEqual((await sorted(member)).announcements, []);
   });
 
-  await t.test('Ein großer Rückstand wird in der Datenbank gezählt, höchstens bis 100.', async () => {
+  await t.test('A large backlog is counted in the database, up to at most 100.', async () => {
     // Thousands of received messages, and between them what never counts: own and removed ones, those up to the
     // baseline, and a room Cleo has no access to.
     await sql(`
@@ -146,7 +146,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     assert.deepEqual(await loadUnreadChats(outsider(cleo)), [{ kind: 'room', id: general, count: 99 }]);
   });
 
-  await t.test('Die Leseposition gilt bei gleicher Zeit nach der ID, und ein deaktiviertes Konto zählt nichts.', async () => {
+  await t.test('With equal time the read position follows the ID, and a deactivated account counts nothing.', async () => {
     await sql(`
       DELETE FROM chat_read_states WHERE account_id = ${cleo};
       DELETE FROM chat_messages WHERE room_id = ${general};
@@ -159,7 +159,7 @@ test('Ungelesenes entsteht je Konto aus Inhalten, aktuellen Rechten und Lesestan
     assert.deepEqual(await loadUnreadChats({ ...outsider(cleo), active: false }), []);
   });
 
-  await t.test('Die erste ungelesene Nachricht liegt unter den neuesten; eigene und entfernte beginnen nichts.', async () => {
+  await t.test('The first unread message is below the newest ones; own and removed ones start nothing.', async () => {
     await sql(`DELETE FROM chat_read_states WHERE account_id = ${cleo}; DELETE FROM chat_messages WHERE room_id = ${general}`);
     const ids: string[] = [];
     // The second is Cleo's own, the third gets removed.

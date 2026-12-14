@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accountsWithSharedSeat, canChangeSeat, normalizeSeat } from '../../src/domain/seat';
 
-test('Ein Platz wird getrimmt, ein leerer entfernt ihn.', () => {
+test('A seat is trimmed, an empty one removes it.', () => {
   assert.deepEqual(normalizeSeat('  B12 '), { seat: 'B12' });
   assert.deepEqual(normalizeSeat('Tisch 3/4'), { seat: 'Tisch 3/4' });
   assert.deepEqual(normalizeSeat(''), { seat: null });
   assert.deepEqual(normalizeSeat('   '), { seat: null });
 });
 
-test('Ein Platz hat höchstens 20 Zeichen in einer Zeile.', () => {
+test('A seat has at most 20 characters on one line.', () => {
   assert.deepEqual(normalizeSeat(` ${'x'.repeat(20)} `), { seat: 'x'.repeat(20) });
   // Counted like PostgreSQL counts them.
   assert.deepEqual(normalizeSeat('🪑'.repeat(20)), { seat: '🪑'.repeat(20) });
@@ -20,7 +20,7 @@ test('Ein Platz hat höchstens 20 Zeichen in einer Zeile.', () => {
   assert.equal(normalizeSeat(12), null);
 });
 
-test('Den eigenen Platz ändert jeder, fremde nur ein Admin.', () => {
+test("Everyone changes their own seat, others' only an admin.", () => {
   const participant = { id: '2', groups: [{ isAdminGroup: false, grantedActions: [] }] };
   const admin = { id: '1', groups: [{ isAdminGroup: true, grantedActions: [] }] };
   assert.equal(canChangeSeat(participant, '2'), true);
@@ -28,7 +28,7 @@ test('Den eigenen Platz ändert jeder, fremde nur ein Admin.', () => {
   assert.equal(canChangeSeat(admin, '3'), true);
 });
 
-test('Doppelt ist ein Platz, den mehrere aktive Konten nennen, ohne Rücksicht auf Groß- und Kleinschreibung.', () => {
+test('A seat is duplicate if several active accounts name it, ignoring case.', () => {
   const account = (id: string, seat: string | null, status: 'active' | 'disabled' = 'active') => ({ id, seat, status });
   assert.deepEqual([...accountsWithSharedSeat([
     account('1', 'B12'), account('2', 'b12'), account('3', 'B13'),

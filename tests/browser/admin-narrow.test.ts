@@ -56,7 +56,7 @@ async function openAdminView(page: Page, view: (typeof views)[number]) {
   await page.getByRole('heading', { level: 1, name: view.label }).waitFor();
 }
 
-test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmeraktionen stehen im Detailpanel und sind per Tastatur erreichbar.', async (t) => {
+test('Administration and header fit both skins at 390 px; participant actions are in the detail panel and reachable by keyboard.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -84,7 +84,7 @@ test('Verwaltung und Kopfzeile passen in beiden Skins bei 390 px; Teilnehmerakti
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
 
-  // Signed out there is nothing to put into a menu: no "Menü" button, and the LAN name is shown in full.
+  // Signed out there is nothing to put into a menu: no "Menu" button, and the LAN name is shown in full.
   const menu = page.getByRole('button', { name: 'Menü', exact: true });
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });

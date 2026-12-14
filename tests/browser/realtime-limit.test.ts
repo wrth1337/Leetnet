@@ -5,7 +5,7 @@ import { io } from 'socket.io-client';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Ein Tab über der Grenze sagt, warum er nicht verbunden ist, und verbindet sich beim Zurückkehren.', async (t) => {
+test('A tab over the limit says why it is not connected, and connects on returning.', async (t) => {
   const { origin, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const [name, value] = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!.split('=') as [string, string];
   // The other tabs of this session hold every place.

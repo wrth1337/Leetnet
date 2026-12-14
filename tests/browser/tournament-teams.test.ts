@@ -20,7 +20,7 @@ const openTournaments = async (page: Page) => {
   await Promise.all([page.waitForURL('**/tournaments'), (await interactive(link)).click()]);
 };
 
-test('Ein Team wird gegründet, lädt ein, und die Einladung wird über die Glocke angenommen.', async (t) => {
+test('A team is founded, invites, and the invitation is accepted through the bell.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Team-1');
   await installation.sql(`
@@ -57,7 +57,7 @@ test('Ein Team wird gegründet, lädt ein, und die Einladung wird über die Gloc
     admin.getByRole('button', { name: 'Anlegen', exact: true }).click(),
   ]);
 
-  // Anna founds a team through "Dein Team" and invites Bert.
+  // Anna founds a team through "Your team" and invites Bert.
   const anna = await open('Anna', 'Passwort-Team-1');
   await openTournaments(anna);
   await Promise.all([anna.waitForURL(/\/tournaments\/\d+$/), anna.getByRole('link', { name: 'Kicker' }).click()]);

@@ -4,7 +4,7 @@ import { entryName, type ChatListEntry } from '../../src/domain/chat-list';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Favoriten gehören einem Konto und setzen Lesezugriff auf den Chat voraus.', async (t) => {
+test('Favorites belong to an account and require read access to the chat.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`

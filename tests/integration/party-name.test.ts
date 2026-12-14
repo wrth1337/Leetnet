@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Nur Admins können den LAN-Party-Namen über HTTP ändern.', async (t) => {
+test('Only admins can change the LAN party name over HTTP.', async (t) => {
   const { installation, request, login, origin, output } = await startInstalledWebApp(t, 'Admin-Test-123', { ownDatabase: true });
   const participantHash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

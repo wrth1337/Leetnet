@@ -22,7 +22,7 @@ const openTournament = async (page: Page, title: string) => {
   await Promise.all([page.waitForURL(/\/tournaments\/\d+$/), page.getByRole('link', { name: title }).click()]);
 };
 
-test('Ein korrigiertes Ergebnis leert das Finale und bringt den richtigen Teilnehmer hinein.', async (t) => {
+test('A corrected result empties the final and puts the right participant in.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const players = ['Anna', 'Ben', 'Cleo', 'Dora'];

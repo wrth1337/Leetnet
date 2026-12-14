@@ -8,7 +8,7 @@ import { canMoveFile } from '../../src/domain/file-permissions';
 
 const params = (query: string) => new URLSearchParams(query);
 
-test('Die Anfrage an die Dateiliste hat Standardwerte und lehnt Unbekanntes ab.', () => {
+test('The request to the file list has defaults and rejects unknown values.', () => {
   assert.deepEqual(parseFileListQuery(params('category=7')), {
     categoryId: '7', search: '', sort: defaultFileSort, limit: filesPerView, after: null,
   });
@@ -22,12 +22,12 @@ test('Die Anfrage an die Dateiliste hat Standardwerte und lehnt Unbekanntes ab.'
   }
 });
 
-test('Die Suche behandelt Platzhalter und Maskierung als gewöhnliche Zeichen.', () => {
+test('The search treats wildcards and escaping as ordinary characters.', () => {
   assert.equal(containsPattern('patch'), '%patch%');
   assert.equal(containsPattern('100%_fertig\\'), '%100\\%\\_fertig\\\\%');
 });
 
-test('Ein zweiter Klick auf die sortierte Spalte kehrt die Richtung um.', () => {
+test('A second click on the sorted column reverses the direction.', () => {
   const byName = toggledFileSort(defaultFileSort, 'name');
   assert.deepEqual(byName, { key: 'name', direction: 'asc' });
   assert.deepEqual(toggledFileSort(byName, 'name'), { key: 'name', direction: 'desc' });
@@ -35,7 +35,7 @@ test('Ein zweiter Klick auf die sortierte Spalte kehrt die Richtung um.', () => 
   assert.deepEqual(toggledFileSort(defaultFileSort, 'uploadedAt'), { key: 'uploadedAt', direction: 'asc' });
 });
 
-test('Eine Vorschau haben nur Rasterbilder bis zur Grenze.', () => {
+test('Only raster images up to the limit have a preview.', () => {
   assert.equal(hasPreview('image/png', 100, 100), true);
   assert.equal(hasPreview('image/webp', 1, 100), true);
   assert.equal(hasPreview('image/png', 101, 100), false);
@@ -45,7 +45,7 @@ test('Eine Vorschau haben nur Rasterbilder bis zur Grenze.', () => {
   assert.equal(hasPreview('image/png', 10, 0), false);
 });
 
-test('Beim Verschieben werden nur Gruppen mit geändertem Zugriff genannt.', () => {
+test('When moving, only groups with changed access are named.', () => {
   const groups = [
     { id: '1', name: 'Gäste', color: 'pink' }, { id: '2', name: 'Orga', color: 'green' }, { id: '3', name: 'Teilnehmer', color: 'neutral' },
   ] as const;
@@ -58,7 +58,7 @@ test('Beim Verschieben werden nur Gruppen mit geändertem Zugriff genannt.', () 
   ]);
 });
 
-test('Verschieben dürfen nur aktive Admins.', () => {
+test('Only active admins may move.', () => {
   const admin = { id: '1', active: true, groups: [{ id: '1', isAdminGroup: true }] };
   assert.equal(canMoveFile(admin), true);
   assert.equal(canMoveFile({ ...admin, active: false }), false);

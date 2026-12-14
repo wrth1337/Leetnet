@@ -19,7 +19,7 @@
 // (admins only, one file) and 3 with a long name (participants upload, empty, with an unfinished upload of Tina that the upload
 // panel offers to continue). Room 1 ends with file links: an available one, one Tina may not download and one
 // to a deleted file. Tina's bell has a new announcement and two new conversations (one bundled, one from the long
-// nickname) and the earlier announcement under "Früher". Room 1 holds one removed message. Both rooms have unread messages for Tina. Every picture
+// nickname) and the earlier announcement under "Earlier". Room 1 holds one removed message. Both rooms have unread messages for Tina. Every picture
 // starts from this read state, although opening a chat reads it.
 // From the first view of exactly "/admin/files/downloads" or "/files/categories/1" on, three large downloads of
 // patch-1.2.zip run, two of Tina (her limit) and one of the long nickname; ask for "/admin/files/downloads?empty"
@@ -37,18 +37,18 @@
 // 3 has a draw that is not started yet (bracket tab: seeding and preview for the admin). 7 is running with five
 // entries, byes and a match for third place: match 1 is decided, 4 (final) and 5 (third place) wait. Match 2 (Admin
 // against the long nickname) is disputed, so the admin is told above the tournament. In match 3 Max reported and Tina
-// has to confirm: "Dein Spiel" above the tree and a new entry in her bell.
+// has to confirm: "Your match" above the tree and a new entry in her bell.
 // `>>#<id>=<value>` fills the field with that id, e.g. `/tournaments/7/bracket?match=1>>#correct-home=1>>#correct-away=3>>Ergebnis
 // korrigieren` for the dialog naming the dependent matches. From the first view of "/tournaments/7/participants?dropped-out"
 // on, Max has dropped out of 7 and Tina won match 3 by walkover.
 // 8 is a running round robin of five (tab "table"): two matchdays played, one result waits for Tina. 9 is a group
 // stage (tabs "groups" and "bracket") with two groups of three, Lea dropped out and one match open; from the first view
 // of "/tournaments/9/groups?played" on every group match is played, so the admin can start the knockout.
-// 10 is a running leaderboard by time with three attempts each: Tina has one valid and one open attempt ("Dein Spiel"
+// 10 is a running leaderboard by time with three attempts each: Tina has one valid and one open attempt ("Your match"
 // offers a third), two attempts wait for the admin.
 // From the first view of "/files?many" on there are 130 files in the first category, so its list offers "show more".
 // From the first view of "/announcements?many" on there are 25 older announcements, so the overview offers
-// "Weitere laden"; ask for "/announcements" before it to see the short list.
+// "Load more"; ask for "/announcements" before it to see the short list.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';

@@ -10,7 +10,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Gruppen-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Jeder gegen jeden und eine Gruppenphase werden bis in den K.-o.-Baum gespielt.', async (t) => {
+test('Round robin and a group stage are played through into the knockout bracket.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Bert', 'Cleo', 'Dora', 'Emil', 'Finn'];

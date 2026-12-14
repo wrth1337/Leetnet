@@ -5,7 +5,7 @@ import type { Schedule } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Das Programm pflegt nur, wer das Recht hat; Änderungen erreichen jede Verbindung nach dem Speichern.', async (t) => {
+test('Only those with the permission maintain the programme; changes reach every connection after saving.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Plan-1');
   await sql(`

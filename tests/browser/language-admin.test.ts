@@ -22,7 +22,7 @@ async function openAdminView(page: Page, name: string, path: string) {
   ]);
 }
 
-test('Einstellungen, Teilnehmer, Gruppen und Rechte erscheinen auf Englisch; die Teilnehmergruppe heißt „Participants“.', async (t) => {
+test('Settings, participants, groups and permissions appear in English; the participant group is called "Participants".', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Password-Olga-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, seat)

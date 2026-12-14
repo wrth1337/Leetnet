@@ -36,7 +36,7 @@ async function lookUp(download: ReturnType<typeof request>['download'], meanwhil
   return { result, looks, discarded };
 }
 
-test('Ändert sich während der Anfrage etwas, wird neu nachgeschlagen.', async (t) => {
+test('If something changes during the request, it is looked up again.', async (t) => {
   const changes = {
     'sign-out': () => endSessionDownloads(session),
     'end of the account': () => endAccountDownloads('3'),
@@ -51,7 +51,7 @@ test('Ändert sich während der Anfrage etwas, wird neu nachgeschlagen.', async 
   }
 });
 
-test('Fremde Sitzungen und Dateien lösen kein neues Nachschlagen aus.', async (t) => {
+test('Other sessions and files do not trigger a new lookup.', async (t) => {
   const { download } = request(t);
   const result = await lookUp(download, () => {
     endSessionDownloads(Buffer.from('another-session'));
@@ -60,7 +60,7 @@ test('Fremde Sitzungen und Dateien lösen kein neues Nachschlagen aus.', async (
   assert.deepEqual(result, { result: 1, looks: 1, discarded: [] });
 });
 
-test('Wer beim zweiten Nachschlagen nichts mehr laden darf, bekommt nichts.', async (t) => {
+test('Whoever may no longer load anything on the second lookup gets nothing.', async (t) => {
   const { download } = request(t);
   let looks = 0;
   const result = await download.lookUp(async () => {
@@ -72,18 +72,18 @@ test('Wer beim zweiten Nachschlagen nichts mehr laden darf, bekommt nichts.', as
   assert.equal(result, null);
 });
 
-test('Ändert sich dreimal hintereinander etwas, gilt die Anfrage als noch nicht entscheidbar.', async (t) => {
+test('If something changes three times in a row, the request counts as not yet decidable.', async (t) => {
   const { download } = request(t);
   assert.deepEqual(await lookUp(download, () => endDownloads('7')), { result: 'changing', looks: 3, discarded: [1, 2, 3] });
 });
 
-test('Geht der Client während des Nachschlagens, wird nichts gesendet.', async (t) => {
+test('If the client goes away during the lookup, nothing is sent.', async (t) => {
   const { download, response } = request(t);
   assert.deepEqual(await lookUp(download, () => response.emit('close')), { result: null, looks: 1, discarded: [1] });
   assert.equal(download.ended, true);
 });
 
-test('Nach Beginn der Antwort bricht das Sitzungsende sie ab und gibt den Platz frei.', async (t) => {
+test('Once the response has started, the end of the session aborts it and releases the slot.', async (t) => {
   const { download, response } = request(t);
   const started = download.start(
     { accountId: '3', nickname: 'Tina', fileName: 'Spiel.zip', totalBytes: 60_000_000, counted: true }, limits,

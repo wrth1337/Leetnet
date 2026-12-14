@@ -18,7 +18,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Glocke: Das leere Benachrichtigungspanel öffnet sich per Tastatur aus der Seitenleiste, breit und schmal, in beiden Skins.', async (t) => {
+test('Bell: the empty notification panel opens by keyboard from the sidebar, wide and narrow, in both skins.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Zwei-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
@@ -29,7 +29,7 @@ test('Glocke: Das leere Benachrichtigungspanel öffnet sich per Tastatur aus der
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
   const bell = page.getByRole('button', { name: 'Benachrichtigungen', exact: true });
-  // "Mein Konto" has a card of the same name, so the panel is told apart by its class.
+  // "My account" has a card of the same name, so the panel is told apart by its class.
   const panel = page.getByRole('region', { name: 'Benachrichtigungen' }).and(page.locator('.notification-panel'));
 
   // Signed out there is nothing to notify about.
@@ -108,7 +108,7 @@ test('Glocke: Das leere Benachrichtigungspanel öffnet sich per Tastatur aus der
   assert.equal(await radiusOf(panel), 0);
 });
 
-test('Glocke: Einträge öffnen und lesen per Tastatur, live in beiden Fenstern eines Kontos.', async (t) => {
+test('Bell: open and read entries by keyboard, live in both windows of one account.', async (t) => {
   const { installation, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Anna-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES
@@ -158,7 +158,7 @@ test('Glocke: Einträge öffnen und lesen per Tastatur, live in beiden Fenstern 
   await (await interactive(bellOf(second, 2))).press('Enter');
   assert.match(await section(second, 'Neu').innerText(), /Ankündigung: Turnier um acht[\s\S]*Ben · 2 neue Nachrichten[\s\S]*Pizza um sieben/);
 
-  // Arrow keys reach "Alle als gelesen", the announcement and the conversation; Enter opens it.
+  // Arrow keys reach "Mark all as read", the announcement and the conversation; Enter opens it.
   await (await interactive(bellOf(first, 2))).focus();
   await first.keyboard.press('ArrowDown');
   assert.ok(await isFocused(panelOf(first).getByRole('button', { name: 'Alle als gelesen' })));
@@ -168,7 +168,7 @@ test('Glocke: Einträge öffnen und lesen per Tastatur, live in beiden Fenstern 
   assert.ok(await isFocused(conversation));
   await Promise.all([first.waitForURL(`${origin}/chat/direct/${ben}`), first.keyboard.press('Enter')]);
 
-  // Read in one window, gone from "Neu" in the other, whose panel stays open.
+  // Read in one window, gone from "New" in the other, whose panel stays open.
   await bellOf(second, 1).waitFor();
   await section(second, 'Früher').getByRole('link', { name: /Neue Nachricht von Ben/ }).waitFor();
   assert.equal(await section(second, 'Neu').getByRole('link').count(), 1);
@@ -182,7 +182,7 @@ test('Glocke: Einträge öffnen und lesen per Tastatur, live in beiden Fenstern 
   await bellOf(second, 2).waitFor();
   assert.ok(await isFocused(turnier), 'the update moved the focus');
 
-  // "Alle als gelesen": no badge any more, the focus rests on the heading.
+  // "Mark all as read": no badge any more, the focus rests on the heading.
   await second.keyboard.press('Home');
   await second.keyboard.press('Enter');
   await bellOf(second, 0).waitFor();

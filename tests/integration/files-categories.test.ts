@@ -8,7 +8,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Dateien-1';
 
-test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.', async (t) => {
+test('Admins manage categories and grants; participants are rejected.', async (t) => {
   const { installation: { sql }, origin, request, login, filesDir } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -60,7 +60,7 @@ test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.',
   const material = await create('Orga-Material');
   assert.deepEqual(await names(), ['Patches', 'Orga-Material']);
 
-  await t.test('Namen sind ohne Groß-/Kleinschreibung eindeutig und begrenzt.', async () => {
+  await t.test('Names are unique case-insensitively and limited.', async () => {
     const taken = 'Eine Kategorie mit diesem Namen gibt es bereits.';
     await expectError(await post(admin, '', { name: 'PATCHES' }), 409, taken);
     await expectError(await post(admin, `/${material}`, { intent: 'rename', name: 'patches' }), 409, taken);
@@ -70,7 +70,7 @@ test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.',
     assert.deepEqual(await names(), ['Patches', 'Orga-Material']);
   });
 
-  await t.test('Teilnehmer, fremde Herkunft und Unbekanntes werden abgewiesen.', async () => {
+  await t.test('Participants, foreign origin and unknown things are rejected.', async () => {
     const forbidden = 'Du hast keinen Zugriff auf die Verwaltung.';
     const attempts: [string, Record<string, string>][] = [
       ['', { name: 'Neu' }],
@@ -94,7 +94,7 @@ test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.',
       'Admins haben in jeder Kategorie alle Rechte.');
   });
 
-  await t.test('Reihenfolge ändern, am Rand ohne Wirkung.', async () => {
+  await t.test('Change the order, no effect at the edge.', async () => {
     for (const [id, direction, expected] of [
       [material, 'up', ['Orga-Material', 'Patches']],
       [material, 'up', ['Orga-Material', 'Patches']],
@@ -105,7 +105,7 @@ test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.',
     }
   });
 
-  await t.test('Eine Freigabe bestimmt, wer die Kategorie sieht.', async () => {
+  await t.test('A grant determines who sees the category.', async () => {
     // Without a grant the participant sees neither the entry nor the address.
     assert.doesNotMatch(await (await catalogue('/files', tina)).text(), /Patches/);
     assert.equal((await catalogue(`/files/categories/${patches}`, tina)).status, 404);
@@ -140,7 +140,7 @@ test('Admins verwalten Kategorien und Freigaben; Teilnehmer werden abgewiesen.',
     assert.equal((await catalogue(`/files/categories/${patches}`, tina)).status, 404);
   });
 
-  await t.test('Eine Kategorie mit Dateien bleibt; eine leere geht samt offenen Uploads.', async () => {
+  await t.test('A category with files stays; an empty one goes along with its open uploads.', async () => {
     await sql(`
       INSERT INTO files (category_id, name, storage_key, size_bytes, mime_type, sha256, uploader_id)
       SELECT ${patches}, name, gen_random_uuid(), 1500, 'application/zip', sha256(name::bytea), a.id

@@ -6,7 +6,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Nach dem ersten Speichern bleibt der Beitrag unter seiner Bearbeiten-Adresse geöffnet.', async (t) => {
+test('After the first save the post stays open at its edit address.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await sql(`

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { excerptLength, excerptOf } from '../../src/domain/excerpt';
 
-test('Ein langer Text wird zwischen zwei Wörtern gekürzt und endet mit „…“.', () => {
+test('A long text is cut between two words and ends with "…".', () => {
   assert.equal(excerptOf('Bitte rechnet passend ab.', 18), 'Bitte rechnet…');
   // The limit falls exactly after a word, which therefore stays.
   assert.equal(excerptOf('Bitte rechnet passend ab.', 13), 'Bitte rechnet…');
@@ -14,12 +14,12 @@ test('Ein langer Text wird zwischen zwei Wörtern gekürzt und endet mit „…�
   assert.ok(Array.from(long).length <= excerptLength + 1);
 });
 
-test('Ein kurzer Text bleibt vollständig und ohne „…“.', () => {
+test('A short text stays complete and without "…".', () => {
   assert.equal(excerptOf('Bitte sauber halten.'), 'Bitte sauber halten.');
   assert.equal(excerptOf('x'.repeat(excerptLength)), 'x'.repeat(excerptLength));
 });
 
-test('Aus dem Markdown wird Klartext: Überschriften, Listen, Hervorhebungen, Links, Code und Zeilenumbrüche.', () => {
+test('Markdown becomes plain text: headings, lists, emphasis, links, code and line breaks.', () => {
   const source = [
     '## Netzwerk', '', 'Jeder Platz hat **einen** *Gigabit*-Port.\nSiehe [Plan](/pages/3).', '',
     '- Strom', '- `eth0`', '', '```', 'ping  lan', '```',
@@ -27,7 +27,7 @@ test('Aus dem Markdown wird Klartext: Überschriften, Listen, Hervorhebungen, Li
   assert.equal(excerptOf(source), 'Netzwerk Jeder Platz hat einen Gigabit-Port. Siehe Plan. Strom eth0 ping lan');
 });
 
-test('Beim Kürzen bleibt keine halbe Markdown-Syntax stehen.', () => {
+test('Truncating leaves no half Markdown syntax behind.', () => {
   assert.equal(excerptOf('Zahlung **nur bar an der Theke** bitte.', 17), 'Zahlung nur bar…');
   assert.equal(excerptOf('Mehr in der [Küche am Eingang](https://example.org/kueche) heute.', 19), 'Mehr in der Küche…');
   // A bare address is one word: it stays whole or is left out.
@@ -36,7 +36,7 @@ test('Beim Kürzen bleibt keine halbe Markdown-Syntax stehen.', () => {
   assert.equal(excerptOf('Preis **offen'), 'Preis **offen');
 });
 
-test('Ein Wort, das länger als der Auszug ist, wird nach Zeichen gekürzt; ein Emoji zählt als eines.', () => {
+test('A word longer than the excerpt is cut by characters; an emoji counts as one.', () => {
   assert.equal(excerptOf('Donaudampfschifffahrt', 5), 'Donau…');
   assert.equal(excerptOf('🍕🍕🍕🍕', 3), '🍕🍕🍕…');
   assert.equal(excerptOf('🍕🍕🍕', 3), '🍕🍕🍕');

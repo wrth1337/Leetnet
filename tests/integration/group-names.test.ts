@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Die Standardgruppen erscheinen in der Sprache des Betrachters, bis die Teilnehmergruppe umbenannt wird; Systemnamen sind gesperrt.', async (t) => {
+test("The default groups appear in the viewer's language until the participant group is renamed; system names are reserved.", async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const response = await login('Admin', 'Admin-Test-123');
   const cookie = response.headers.get('set-cookie')!.split(';', 1)[0]!;

@@ -20,7 +20,7 @@ async function openAdminView(page: Page, name: string, path: string) {
   ]);
 }
 
-test('Chaträume, Dateiablage, Seiten und Ankündigungen der Verwaltung erscheinen auf Englisch.', async (t) => {
+test("The administration's chat rooms, files, pages and announcements appear in English.", async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`
     INSERT INTO file_categories (name) VALUES ('Patches');

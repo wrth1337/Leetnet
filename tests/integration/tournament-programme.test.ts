@@ -10,7 +10,7 @@ const password = 'Passwort-Programm-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 const shown = (iso: string) => toBerlinLocalInput(new Date(iso));
 
-test('Turniere stehen im Programm, folgen einer verschobenen Runde und fehlen nach der Absage.', async (t) => {
+test('Tournaments appear in the programme, follow a moved round and are gone after cancellation.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`

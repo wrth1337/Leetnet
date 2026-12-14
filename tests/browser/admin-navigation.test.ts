@@ -14,7 +14,7 @@ const views = [
   { label: 'Ankündigungen', path: '/admin/announcements' },
 ];
 
-test('Die Verwaltung wechselt per Tastatur zwischen allen Ansichten und behält die Ansicht nach dem Neuladen.', async (t) => {
+test('The administration switches between all views by keyboard and keeps the view after reloading.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -36,8 +36,8 @@ test('Die Verwaltung wechselt per Tastatur zwischen allen Ansichten und behält 
       // From the previous link, one Tab reaches the next navigation entry; Enter opens it.
       await page.keyboard.press('Tab');
       const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      assert.equal(focused, view.label, `Tab erreicht nicht ${view.label}`);
-      assert.equal(await page.evaluate(() => document.activeElement?.matches(':focus-visible')), true, `Kein sichtbarer Fokus auf ${view.label}`);
+      assert.equal(focused, view.label, `Tab does not reach ${view.label}`);
+      assert.equal(await page.evaluate(() => document.activeElement?.matches(':focus-visible')), true, `No visible focus on ${view.label}`);
       await Promise.all([page.waitForURL(`**${view.path}`), page.keyboard.press('Enter')]);
     }
     assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), view.label);
@@ -62,10 +62,10 @@ test('Die Verwaltung wechselt per Tastatur zwischen allen Ansichten und behält 
   assert.equal(await navigation.count(), 0);
   const barBox = await page.locator('.app-sidebar').boundingBox();
   const mainBox = await page.locator('main').boundingBox();
-  assert.ok(barBox && mainBox && barBox.y + barBox.height <= mainBox.y + 1, 'Die Kopfleiste liegt nicht über dem Inhalt.');
+  assert.ok(barBox && mainBox && barBox.y + barBox.height <= mainBox.y + 1, 'The header overlaps the content.');
   await openSidebar(page);
   assert.equal(await navigation.getByRole('link').count(), views.length);
   assert.equal(await navigation.getByRole('link', { name: 'Teilnehmer' }).getAttribute('aria-current'), 'page');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(overflow <= 0, `Die Seite scrollt horizontal (${overflow} px)`);
+  assert.ok(overflow <= 0, `The page scrolls horizontally (${overflow} px)`);
 });

@@ -45,7 +45,7 @@ async function assertLightsUp(page: Page, button: Locator, name: string) {
   }
 }
 
-test('Primäre Knöpfe leuchten beim Überfahren in jedem Skin auf und bekommen keinen zusätzlichen Rahmen.', async (t) => {
+test('Primary buttons light up on hover in every skin and get no extra border.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO announcements (author_id, title, body)
     SELECT initial_admin_id, 'Pizza bis 19 Uhr bestellen', 'In der Küche.' FROM installation`);

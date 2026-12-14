@@ -22,7 +22,7 @@ const openTournament = async (page: Page, title: string) => {
   await Promise.all([page.waitForURL(/\/tournaments\/\d+$/), page.getByRole('link', { name: title }).click()]);
 };
 
-test('Ausgelost, gestartet und ein Ergebnis eingetragen: der Sieger rückt bei Zuschauern ohne Neuladen vor.', async (t) => {
+test('Drawn, started and one result entered: the winner advances for spectators without reloading.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const players = ['Anna', 'Ben', 'Cleo', 'Dora'];
@@ -98,7 +98,7 @@ test('Ausgelost, gestartet und ein Ergebnis eingetragen: der Sieger rückt bei Z
   assert.equal(await anna.evaluate(() => document.body.dataset.notReloaded), 'yes');
   assert.ok(await anna.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling');
 
-  // On the narrow screen a match is a view of its own, and "Zurück" returns to the tree.
+  // On the narrow screen a match is a view of its own, and "Back" returns to the tree.
   await anna.getByRole('region', { name: 'Finale' }).getByRole('link').click();
   await anna.getByRole('complementary', { name: /Details: Spiel 3/ }).waitFor();
   assert.equal(await anna.getByRole('button', { name: 'Ergebnis eintragen' }).count(), 0);

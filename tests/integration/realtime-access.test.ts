@@ -26,7 +26,7 @@ async function closedBy(socket: Socket & { closeReason?: Promise<string> }) {
   return Promise.race([socket.closeReason!, open]);
 }
 
-test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
+test('Open connections follow permission removal and the end of the session.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -78,7 +78,7 @@ test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
     assert.equal(response.status, 200, await response.clone().text());
   };
 
-  await t.test('Erst der Entzug der letzten berechtigenden Gruppe beendet Zustellung, Verlauf und Listeneintrag.', async () => {
+  await t.test('Only removing the last entitling group ends delivery, history and list entry.', async () => {
     const kim = await signIn('Kim');
     const kimId = await idOf('accounts', 'Kim');
     await say(rooms.orga, 'vorher');
@@ -105,7 +105,7 @@ test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
     assert.deepEqual(kim.received.at(-1), 'wieder da');
   });
 
-  await t.test('Wer nur über die Admin-Gruppe Zugriff hatte, verliert ihn mit der Mitgliedschaft.', async () => {
+  await t.test('Whoever had access only through the admin group loses it with the membership.', async () => {
     const ada = await signIn('Ada');
     await say(rooms.admin, 'nur für Admins');
     await roundTrip(ada.socket);
@@ -119,7 +119,7 @@ test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
     assert.ok(!(await ada.list()).some((entry) => entry.kind === 'room' && entry.id === rooms.admin));
   });
 
-  await t.test('Ohne Schreibrecht bleibt das Lesen: Senden wird abgewiesen, Nachrichten kommen weiter an.', async () => {
+  await t.test('Without write permission reading remains: sending is rejected, messages keep arriving.', async () => {
     const lea = await signIn('Lea');
     assert.equal((await lea.send(rooms.infos, 'darf ich')).ok, true);
     const writable = (await lea.list()).find((entry) => entry.kind === 'room' && entry.id === rooms.infos);
@@ -135,7 +135,7 @@ test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
     assert.equal(readable?.kind === 'room' && readable.access, 'read');
   });
 
-  await t.test('Passwortreset, Deaktivieren und Abmelden trennen die Verbindungen der Sitzung.', async () => {
+  await t.test("Password reset, deactivating and signing out disconnect the session's connections.", async () => {
     const rolf = [await signIn('Rolf'), await signIn('Rolf')];
     await manage(`/admin/api/participants/${await idOf('accounts', 'Rolf')}`, { intent: 'password' });
     for (const session of rolf) assert.equal(await closedBy(session.socket), 'io server disconnect');
@@ -151,7 +151,7 @@ test('Offene Verbindungen folgen Rechteentzug und Sitzungsende.', async (t) => {
     assert.equal(await closedBy(staying.socket), 'open');
   });
 
-  await t.test('Die eigene Passwortänderung trennt die anderen Sitzungen, nicht die eigene.', async () => {
+  await t.test("Changing one's own password disconnects the other sessions, not one's own.", async () => {
     const [own, other] = [await signIn('Paul'), await signIn('Paul')];
     const response = await own.post('/account/password', { currentPassword: password, newPassword: 'Neues-Passwort-9' });
     assert.equal(response.status, 200);

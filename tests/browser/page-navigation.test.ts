@@ -6,7 +6,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Ein Admin nimmt „Netzwerk und Strom“ in die Navigation auf; die Seitenadresse bleibt nach dem Entfernen gültig.', async (t) => {
+test('An admin adds "Netzwerk und Strom" to the navigation; the page address stays valid after removing it.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   const longBody = `Steckdosen am Tisch. ${'x'.repeat(400)}`;

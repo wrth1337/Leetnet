@@ -8,25 +8,25 @@ const request = (changes: Partial<UploadReservation> = {}): UploadReservation =>
   ...changes,
 });
 
-test('Der erste Upload eines Kontos darf den ganzen verfügbaren Speicher beanspruchen.', () => {
+test('The first upload of an account may claim all the available storage.', () => {
   assert.deepEqual(decideUploadReservation(request({ size: 1000 })), { allowed: true });
   assert.deepEqual(decideUploadReservation(request({ size: 1001 })),
     { allowed: false, reason: 'storage-full', neededBytes: 1001, availableBytes: 1000 });
 });
 
-test('Weitere Uploads bleiben zusammen innerhalb des Anteils.', () => {
+test('Further uploads stay together within the share.', () => {
   const second = { ownOpen: 1, ownPending: 150 };
   assert.deepEqual(decideUploadReservation(request({ ...second, size: 100 })), { allowed: true });
   assert.deepEqual(decideUploadReservation(request({ ...second, size: 101 })),
     { allowed: false, reason: 'upload-share', pendingBytes: 150, limitBytes: 250 });
 });
 
-test('Reservierungen anderer Konten verkleinern den Anteil, eigene nicht.', () => {
+test("Other accounts' reservations shrink the share, one's own do not.", () => {
   const decision = decideUploadReservation(request({ ownOpen: 1, ownPending: 100, othersPending: 600, size: 1 }));
   assert.deepEqual(decision, { allowed: false, reason: 'upload-share', pendingBytes: 100, limitBytes: 100 });
 });
 
-test('Nach der höchsten Anzahl offener Uploads kommt keiner dazu, auch kein leerer.', () => {
+test('After the highest number of open uploads none is added, not even an empty one.', () => {
   assert.deepEqual(decideUploadReservation(request({ ownOpen: 2, size: 0 })), { allowed: true });
   assert.deepEqual(decideUploadReservation(request({ ownOpen: 3, size: 0 })),
     { allowed: false, reason: 'too-many-uploads', maxOpen: 3 });

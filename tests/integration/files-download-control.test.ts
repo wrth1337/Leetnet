@@ -60,7 +60,7 @@ async function until(condition: () => Promise<boolean>, message: string) {
   assert.fail(message);
 }
 
-test('Zwei große Downloads teilen sich die Bandbreite, und eine neue Grenze wirkt sofort.', async (t) => {
+test('Two large downloads share the bandwidth, and a new limit takes effect at once.', async (t) => {
   const { as, storeFile, setLimits, download } = await setUp(t, { bandwidthMb: 4 });
   const id = await storeFile('Spiel.zip', 40 * megabyte);
   const responses = [await download(await as('Tina'), id), await download(await as('Olga'), id)];
@@ -86,7 +86,7 @@ test('Zwei große Downloads teilen sich die Bandbreite, und eine neue Grenze wir
   assert.deepEqual(received, [40 * megabyte, 40 * megabyte]);
 });
 
-test('Ein Konto bekommt höchstens zwei große Downloads, kleine Dateien laufen trotzdem.', async (t) => {
+test('An account gets at most two large downloads, small files still run.', async (t) => {
   const { as, storeFile, download, nicknames } = await setUp(t);
   const big = await storeFile('Spiel.zip', 30 * megabyte);
   const small = await storeFile('Patch.zip', megabyte - 1);
@@ -112,7 +112,7 @@ test('Ein Konto bekommt höchstens zwei große Downloads, kleine Dateien laufen 
   assert.deepEqual(await nicknames(), ['Olga', 'Tina', 'Tina']);
 });
 
-test('Ein Admin bricht einen Download ab; Teilnehmer sehen weder Liste noch Einstellungen.', async (t) => {
+test('An admin cancels a download; participants see neither list nor settings.', async (t) => {
   const { as, admin, post, storeFile, download, running, sql } = await setUp(t, { maxPerAccount: 1 });
   const id = await storeFile('Spiel.zip', 30 * megabyte);
   const tina = await as('Tina');
@@ -139,7 +139,7 @@ test('Ein Admin bricht einen Download ab; Teilnehmer sehen weder Liste noch Eins
   assert.equal((await download(tina, id)).status, 200);
 });
 
-test('Abmelden, Passwortwechsel, Passwortreset, Deaktivieren und Löschen beenden die Downloads.', async (t) => {
+test('Signing out, password change, password reset, deactivating and deleting end the downloads.', async (t) => {
   const { as, admin, post, storeFile, download, running, nicknames, accountId } = await setUp(t, { maxPerAccount: 5 });
   const id = await storeFile('Spiel.zip', 30 * megabyte);
   const olga = await download(await as('Olga'), id);
@@ -180,7 +180,7 @@ test('Abmelden, Passwortwechsel, Passwortreset, Deaktivieren und Löschen beende
   await olga.body!.cancel();
 });
 
-test('Entzogenes Recht und Verschieben beenden nur die nicht mehr erlaubten Downloads.', async (t) => {
+test('Removed permission and moving end only the downloads no longer allowed.', async (t) => {
   const { as, admin, post, sql, categoryId, storeFile, download, nicknames, accountId, groupId } = await setUp(t);
   const id = await storeFile('Spiel.zip', 30 * megabyte);
   await sql("INSERT INTO file_categories (name) VALUES ('Intern')");
@@ -222,7 +222,7 @@ test('Entzogenes Recht und Verschieben beenden nur die nicht mehr erlaubten Down
   await onlyTinaEnds(responses, 'file moved');
 });
 
-test('Ein stillstehender Download gibt seinen Platz nach der Frist frei.', async (t) => {
+test('A stalled download releases its slot after the timeout.', async (t) => {
   const { as, storeFile, download, nicknames } = await setUp(
     t, { maxPerAccount: 1, bandwidthMb: 20 }, { LEETNET_DOWNLOAD_STALL_SECONDS: '2' },
   );
@@ -246,7 +246,7 @@ test('Ein stillstehender Download gibt seinen Platz nach der Frist frei.', async
   await reader.cancel();
 });
 
-test('Ein gedrosselter großer Download belegt Arbeitsspeicher unabhängig von der Dateigröße.', async (t) => {
+test('A throttled large download uses memory independent of the file size.', async (t) => {
   const { app, as, storeFile, download } = await setUp(t, { bandwidthMb: 100 }, { NODE_OPTIONS: '--max-old-space-size=128' });
   const size = 300 * megabyte;
   const id = await storeFile('Gross.zip', size);

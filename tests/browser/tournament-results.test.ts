@@ -22,7 +22,7 @@ const openTournament = async (page: Page, title: string) => {
   await Promise.all([page.waitForURL(/\/tournaments\/\d+$/), page.getByRole('link', { name: title }).click()]);
 };
 
-test('Ein Spieler meldet, die Gegenseite bestätigt über die Glocke, und bei Widerspruch entscheidet die Leitung.', async (t) => {
+test('A player reports, the other side confirms through the bell, and on disagreement the direction decides.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   // Seeds in this order: the semi-finals are Anna against Dora and Ben against Cleo.

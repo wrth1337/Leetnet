@@ -5,7 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
 
-test('Ein Admin importiert drei Konten über die Teilnehmerverwaltung und eines meldet sich an.', async (t) => {
+test('An admin imports three accounts through participant management and one signs in.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
@@ -18,7 +18,7 @@ test('Ein Admin importiert drei Konten über die Teilnehmerverwaltung und eines 
   await page.goto(origin);
   await signIn('Admin', 'Admin-Test-123');
 
-  // Verwaltung -> Teilnehmer -> "Importieren".
+  // Administration -> Participants -> "Import".
   await openAdminArea(page);
   await Promise.all([
     page.waitForURL('**/admin/participants'),

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Angemeldete Konten kommentieren aktive Ankündigungen und löschen eigene; die Ankündigungsgruppe löscht jeden Kommentar.', async (t) => {
+test('Signed-in accounts comment on active announcements and delete their own; the announcement group deletes any comment.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

@@ -11,16 +11,16 @@ const people = [
 const nicknames = (list: readonly { nickname: string }[]) => list.map((person) => person.nickname);
 const never = () => false;
 
-test('Nickname: ohne Beachtung der Schreibweise, Zahlen nach Wert, Umlaute bei ihrem Grundbuchstaben.', () => {
+test('Nickname: case-insensitive, numbers by value, umlauts at their base letter.', () => {
   assert.deepEqual(nicknames(sortParticipants(people, { key: 'nickname', direction: 'asc' }, never)), ['Äpfel', 'bwirth', 'Koch2', 'Koch10']);
   assert.deepEqual(nicknames(sortParticipants(people, { key: 'nickname', direction: 'desc' }, never)), ['Koch10', 'Koch2', 'bwirth', 'Äpfel']);
 });
 
-test('Name: erst Nachname, dann Vorname.', () => {
+test('Name: last name first, then first name.', () => {
   assert.deepEqual(nicknames(sortParticipants(people, { key: 'name', direction: 'asc' }, never)), ['Koch2', 'Koch10', 'bwirth', 'Äpfel']);
 });
 
-test('Mitgliedschaft: Mitglieder zuerst, Gleichstand nach Nickname; die Eingabe bleibt unverändert.', () => {
+test('Membership: members first, ties by nickname; the input stays unchanged.', () => {
   const members = new Set(['Koch10', 'Äpfel']);
   const sorted = sortParticipants(people, { key: 'member', direction: 'asc' }, (person) => members.has(person.nickname));
   assert.deepEqual(nicknames(sorted), ['Äpfel', 'Koch10', 'bwirth', 'Koch2']);

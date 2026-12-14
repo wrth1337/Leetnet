@@ -9,7 +9,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Turnier-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Die Turnierleitung lost aus, startet und trägt Ergebnisse ein; der Sieger rückt vor.', async (t) => {
+test('The tournament direction draws, starts and enters results; the winner advances.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Ben', 'Cleo', 'Dora', 'Emil'];

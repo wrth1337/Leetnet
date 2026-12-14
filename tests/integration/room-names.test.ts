@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Der Systemraum erscheint in der Sprache des Betrachters; „Allgemein“ und „General“ sind für andere Räume gesperrt.', async (t) => {
+test('The system room appears in the viewer\'s language; "Allgemein" and "General" are reserved for other rooms.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const cookie = (await login('Admin', 'Admin-Test-123')).headers.get('set-cookie')!.split(';', 1)[0]!;
   const send = (path: string, fields: Record<string, string>, language: 'de' | 'en' = 'de') => request(path, {

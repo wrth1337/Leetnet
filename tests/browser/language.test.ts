@@ -17,7 +17,7 @@ async function signIn(page: Page, origin: string, labels: { password: string }) 
   await Promise.all([page.waitForURL('**/account'), page.getByLabel(labels.password).press('Enter')]);
 }
 
-test('Die Sprache lässt sich per Tastatur umschalten und gilt nach Neuladen und auf einem zweiten Gerät.', async (t) => {
+test('The language can be switched by keyboard and still applies after reloading and on a second device.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${await hashPassword(password)}')`);
@@ -45,7 +45,7 @@ test('Die Sprache lässt sich per Tastatur umschalten und gilt nach Neuladen und
   await signIn(secondDevice, origin, { password: 'Passwort' });
   assert.equal(await languageOf(secondDevice), 'en');
 
-  // "Mein Konto" offers the same choice, saves it at once and says so in the new language.
+  // "My account" offers the same choice, saves it at once and says so in the new language.
   const german = page.getByRole('radio', { name: 'Deutsch', exact: true });
   await (await interactive(german)).focus();
   await Promise.all([page.waitForEvent('load'), page.keyboard.press('Space')]);
@@ -54,7 +54,7 @@ test('Die Sprache lässt sich per Tastatur umschalten und gilt nach Neuladen und
   assert.ok(await german.isChecked());
 });
 
-test('Abgemeldet entscheidet die Browsersprache, bis auf der Anmeldung eine Sprache gewählt wird.', async (t) => {
+test('Signed out, the browser language decides until a language is chosen at the sign-in.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${await hashPassword(password)}')`);
@@ -86,7 +86,7 @@ test('Abgemeldet entscheidet die Browsersprache, bis auf der Anmeldung eine Spra
   assert.equal(await languageOf(page), 'en');
 });
 
-test('Ein Konto ohne Wahl speichert auch die Sprache, die der Browser schon zeigt.', async (t) => {
+test('An account without a choice also saves the language the browser already shows.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${await hashPassword(password)}')`);
@@ -101,7 +101,7 @@ test('Ein Konto ohne Wahl speichert auch die Sprache, die der Browser schon zeig
   await Promise.all([page.waitForEvent('load'), (await interactive(english)).press('Enter')]);
   assert.equal(await stored(), 'en');
 
-  // The same in "Mein Konto", where the option is already selected.
+  // The same in "My account", where the option is already selected.
   await installation.sql("UPDATE accounts SET language = NULL WHERE nickname = 'Zweiter'");
   await page.reload();
   const option = page.getByRole('radio', { name: 'English', exact: true });
@@ -109,7 +109,7 @@ test('Ein Konto ohne Wahl speichert auch die Sprache, die der Browser schon zeig
   assert.equal(await stored(), 'en');
 });
 
-test('Der Browser lädt nur die Texte der Sprache, die die Seite zeigt.', async (t) => {
+test('The browser loads only the texts of the language the page shows.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium();
   t.after(() => browser.close());

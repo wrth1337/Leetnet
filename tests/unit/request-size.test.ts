@@ -16,6 +16,6 @@ const cases: [string, string, number][] = [
   ['PATCH', '/files/uploads/abc/complete', defaultBodyBytes],
 ];
 
-test('Die Grenze hängt von Pfad und Methode ab.', () => {
+test('The limit depends on path and method.', () => {
   for (const [method, url, limit] of cases) assert.equal(requestBodyLimit({ method, url }, chunkBytes), limit, `${method} ${url}`);
 });

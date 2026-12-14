@@ -33,7 +33,7 @@ test('Times of the last week are relative.', () => {
   assert.equal(ago(7 * 24 * 60), null);
 });
 
-test('„Gestern“ stays right across the change to summer time.', () => {
+test('"Yesterday" stays right across the change to summer time.', () => {
   const now = new Date('2026-03-29T22:30:00Z');
   assert.equal(formatDayHeading('de', new Date('2026-03-29T10:00:00Z'), now), 'Gestern');
   assert.equal(formatChatListTime('de', new Date('2026-03-28T10:00:00Z'), now), '28.03.');

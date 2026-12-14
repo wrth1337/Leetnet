@@ -23,7 +23,7 @@ const setVisibility = (page: Page, state: 'visible' | 'hidden') => page.evaluate
   document.dispatchEvent(new Event('visibilitychange'));
 }, state);
 
-test('Ungelesen im Chat: Zähler, Trenner und Lesen beim Hinscrollen, in zwei Fenstern eines Kontos.', async (t) => {
+test('Unread in chat: counter, divider and reading on scrolling to it, in two windows of one account.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`

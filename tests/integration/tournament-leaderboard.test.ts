@@ -8,7 +8,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Rangliste-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Versuche einer Rangliste werden gemeldet, entschieden und begrenzt; nur die Leitung schließt sie ab.', async (t) => {
+test('Leaderboard attempts are reported, decided and limited; only the direction closes it.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Bert', 'Cleo'];

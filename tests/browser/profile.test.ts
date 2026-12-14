@@ -5,7 +5,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 
-test('Der Absender einer Raumnachricht führt zum Profil, von dort beginnt ein 1:1-Chat.', async (t) => {
+test('The sender of a room message leads to the profile, from where a direct chat starts.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, seat)

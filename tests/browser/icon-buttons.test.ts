@@ -6,7 +6,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Jeder Icon-Knopf in Teilnehmer, Rechte, Seiten und Ankündigungen hat einen Namen und zeigt ihn bei Tastaturfokus als Tooltip.', async (t) => {
+test('Every icon button in participants, permissions, pages and announcements has a name and shows it as a tooltip on keyboard focus.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });

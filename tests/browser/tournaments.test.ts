@@ -20,7 +20,7 @@ const openTournaments = async (page: Page) => {
   await Promise.all([page.waitForURL('**/tournaments'), (await interactive(link)).click()]);
 };
 
-test('Ein über die Seitenleiste angelegtes Turnier nimmt eine Anmeldung an, die ohne Neuladen erscheint.', async (t) => {
+test('A tournament created through the sidebar accepts a sign-up that appears without reloading.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Turnier-1');
   await installation.sql(`

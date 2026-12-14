@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Angemeldete sehen das Profil eines Kontos, deaktivierte ohne Nachricht, unbekannte als 404.', async (t) => {
+test('Signed-in users see the profile of an account, deactivated ones without message, unknown ones as 404.', async (t) => {
   const { installation, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, status, seat)
@@ -30,12 +30,12 @@ test('Angemeldete sehen das Profil eines Kontos, deaktivierte ohne Nachricht, un
   const other = await profile(benni);
   assert.equal(other.status, 200);
   for (const shown of ['Benni', 'Benjamin Berg', 'B12', 'Turnierleitung', participants, 'Nachricht senden']) {
-    assert.ok(other.main.includes(shown), `Das Profil nennt „${shown}“ nicht.`);
+    assert.ok(other.main.includes(shown), `The profile does not mention "${shown}".`);
   }
   assert.ok(other.main.includes(`href="/chat/direct/${benni}"`));
   assert.ok(!other.main.includes('Deaktiviert'));
   assert.ok(!other.main.includes('href="/account"'));
-  assert.ok(!other.html.includes('scrypt'), 'Der Passwort-Hash verlässt den Server.');
+  assert.ok(!other.html.includes('scrypt'), 'The password hash leaves the server.');
 
   const own = await profile(anna);
   assert.equal(own.status, 200);

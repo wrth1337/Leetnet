@@ -19,7 +19,7 @@ const openFromSidebar = async (page: Page, name: string, url: string) => {
   await Promise.all([page.waitForURL(url), (await interactive(link)).click()]);
 };
 
-test('Turnier und Programm erscheinen auf Englisch, vom Anlegen bis zur Anmeldung.', async (t) => {
+test('Tournament and programme appear in English, from creation to sign-up.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium();
   t.after(() => browser.close());

@@ -16,7 +16,7 @@ const match = (home: string, away: string, homeScore: number | null, awayScore: 
 const order = (rows: { entryId: string }[]) => rows.map((row) => row.entryId);
 
 for (const size of [4, 5]) {
-  test(`Bei ${size} Teilnehmern trifft jeder jeden genau einmal und spielt je Spieltag höchstens einmal.`, () => {
+  test(`With ${size} participants everyone meets everyone exactly once and plays at most once per match day.`, () => {
     const fixtures = roundRobinSchedule(size);
     assert.equal(fixtures.length, size * (size - 1) / 2);
     assert.equal(new Set(fixtures.map(({ home, away }) => [home, away].sort().join('-'))).size, fixtures.length);
@@ -30,11 +30,11 @@ for (const size of [4, 5]) {
   });
 }
 
-test('Die Gruppen werden in Schlangenlinie aus der Setzliste gefüllt.', () => {
+test('The groups are filled from the seeding list in serpentine order.', () => {
   assert.deepEqual(assignGroups([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4), [[1, 8, 9], [2, 7, 10], [3, 6], [4, 5]]);
 });
 
-test('Die Tabelle zählt zuerst Punkte: Sieg 3, Unentschieden 1.', () => {
+test('The table counts points first: win 3, draw 1.', () => {
   const rows = standings(
     [entry('a', 1), entry('b', 2), entry('c', 3)],
     [match('a', 'b', 1, 1), match('c', 'a', 1, 0), match('b', 'c', 0, 5)],
@@ -43,7 +43,7 @@ test('Die Tabelle zählt zuerst Punkte: Sieg 3, Unentschieden 1.', () => {
   assert.deepEqual(rows.map((row) => [row.points, row.won, row.drawn, row.lost]), [[6, 2, 0, 0], [1, 0, 1, 1], [1, 0, 1, 1]]);
 });
 
-test('Bei gleichen Punkten zählt die Differenz, dann die Summe der eigenen Spielstände.', () => {
+test('With equal points the difference counts, then the sum of own scores.', () => {
   const entries = [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 4)];
   assert.deepEqual(order(standings(entries.slice(0, 2).concat(entries.slice(2)), [
     match('a', 'c', 2, 1), match('b', 'd', 5, 1),
@@ -51,7 +51,7 @@ test('Bei gleichen Punkten zählt die Differenz, dann die Summe der eigenen Spie
   assert.deepEqual(order(standings(entries, [match('a', 'c', 2, 1), match('b', 'd', 3, 2)])).slice(0, 2), ['b', 'a']);
 });
 
-test('Bei genau zwei Gleichen entscheidet der direkte Vergleich vor der Setzliste.', () => {
+test('With exactly two equal the head-to-head decides before the seeding list.', () => {
   const rows = standings(
     [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 4)],
     // a and b both have one win, difference 0 and the score 3; b won their match.
@@ -62,7 +62,7 @@ test('Bei genau zwei Gleichen entscheidet der direkte Vergleich vor der Setzlist
   assert.deepEqual(order(tied), ['b', 'a']);
 });
 
-test('Bei drei Gleichen entscheidet der Platz in der Setzliste.', () => {
+test('With three equal the place in the seeding list decides.', () => {
   const rows = standings(
     [entry('c', 3), entry('a', 1), entry('b', 2)],
     [match('a', 'b', 1, 0), match('b', 'c', 1, 0), match('c', 'a', 1, 0)],
@@ -70,7 +70,7 @@ test('Bei drei Gleichen entscheidet der Platz in der Setzliste.', () => {
   assert.deepEqual(order(rows), ['a', 'b', 'c']);
 });
 
-test('Ein kampfloser Sieg gibt Punkte ohne Spielstand, zwei Ausgeschiedene bekommen nichts.', () => {
+test('A walkover gives points without a score, two dropped-out entries get nothing.', () => {
   const rows = standings(
     [entry('a', 1), entry('b', 2), entry('c', 3, true), entry('d', 4, true)],
     [match('a', 'c', null, null, 'home'), match('c', 'd', null, null, 'none'), match('b', 'd', 9, 0)],
@@ -80,7 +80,7 @@ test('Ein kampfloser Sieg gibt Punkte ohne Spielstand, zwei Ausgeschiedene bekom
   assert.deepEqual(rows.filter((row) => row.withdrawn).map((row) => [row.entryId, row.points]), [['c', 0], ['d', 0]]);
 });
 
-test('Wer ausgeschieden ist, steht hinter allen anderen, auch mit mehr Punkten.', () => {
+test('Whoever dropped out stands behind all others, even with more points.', () => {
   const rows = standings(
     [entry('a', 1, true), entry('b', 2), entry('c', 3)],
     [match('a', 'b', 5, 0), match('a', 'c', 5, 0), match('b', 'c', 1, 0)],
@@ -88,12 +88,12 @@ test('Wer ausgeschieden ist, steht hinter allen anderen, auch mit mehr Punkten.'
   assert.deepEqual(order(rows), ['b', 'c', 'a']);
 });
 
-test('Mit einem Weiterkommenden folgen die Gruppen der K.-o.-Setzordnung.', () => {
+test('With one advancing per group, the groups follow the knockout seeding order.', () => {
   assert.deepEqual(groupKnockoutSlots(4, 1).map(({ home, away }) => [home.group, away.group]), [[1, 4], [2, 3]]);
 });
 
 for (const groupCount of [2, 4, 8]) {
-  test(`Mit zwei Weiterkommenden aus ${groupCount} Gruppen treffen sich zwei aus einer Gruppe frühestens im Finale.`, () => {
+  test(`With two advancing from ${groupCount} groups, two from one group meet in the final at the earliest.`, () => {
     const slots = groupKnockoutSlots(groupCount, 2);
     assert.equal(slots.length, groupCount);
     const half = (pairs: typeof slots) => pairs.flatMap(({ home, away }) => [home, away]);
@@ -105,19 +105,19 @@ for (const groupCount of [2, 4, 8]) {
   });
 }
 
-test('Zu wenige Teilnehmer nennen den Grund je System.', () => {
+test('Too few participants state the reason per system.', () => {
   assert.equal(drawProblem('closed', 2, { format: 'round_robin', groupCount: null }), 'too-few-round-robin');
   assert.deepEqual(drawProblem('closed', 23, { format: 'groups', groupCount: 8 }), { groupsNeed: 8 });
   assert.equal(drawProblem('closed', 24, { format: 'groups', groupCount: 8 }), null);
 });
 
-test('Ein Unentschieden gibt es nur in Gruppenspielen.', () => {
+test('A draw exists only in group matches.', () => {
   const open = match('a', 'b', null, null);
   assert.equal(resultProblem('running', { ...open, group: 1 }, 1, 1), null);
   assert.equal(resultProblem('running', open, 1, 1), 'draw');
 });
 
-test('Zeiten gibt es je Spieltag und für jede Runde der K.-o.-Phase.', () => {
+test('There are times per match day and for every round of the knockout phase.', () => {
   const mode = { format: 'round_robin', groupCount: null, advancing: null, thirdPlace: false } as const;
   assert.deepEqual(timedRoundKeys(mode, 4), ['matchday_2', 'matchday_3']);
   assert.deepEqual(timedRoundKeys({ format: 'groups', groupCount: 2, advancing: 2, thirdPlace: true }, 8),
@@ -158,13 +158,13 @@ const sides = (matches: SettleableMatch[], id: string) => {
   return [found.homeEntryId, found.awayEntryId];
 };
 
-test('Die Tabellen füllen die erste K.-o.-Runde über Kreuz.', () => {
+test('The tables fill the first knockout round crosswise.', () => {
   const matches = apply(settleTournament(course(), [...playGroups(), ...emptyTree()]));
   assert.deepEqual(sides(matches, 'k1.0'), ['1', '3']);
   assert.deepEqual(sides(matches, 'k1.1'), ['2', '4']);
 });
 
-test('Eine Korrektur mit gleichem Sieger, aber anderen Plätzen ändert den Baum und nennt die abhängigen Spiele.', () => {
+test('A correction with the same winner but different places changes the bracket and names the dependent matches.', () => {
   // In group A seed 4 beats 5 only narrowly, and 5 beats 1: all three have one win.
   const circle = playGroups().map((entryMatch) => {
     if (entryMatch.group !== 1) return entryMatch;
@@ -194,14 +194,14 @@ test('Eine Korrektur mit gleichem Sieger, aber anderen Plätzen ändert den Baum
   assert.deepEqual(sides(apply(settled), 'k1.0'), ['4', '3']);
 });
 
-test('Wer in der Gruppe ausscheidet, verliert die offenen Spiele kampflos und kommt nicht weiter.', () => {
+test('Whoever drops out in the group loses the open matches by walkover and does not advance.', () => {
   const matches = apply(settleTournament(course(['4', '5']), groupMatches()));
   const walkovers = matches.filter((entryMatch) => entryMatch.walkover);
   assert.equal(walkovers.length, 3);
   assert.equal(walkovers.filter((entryMatch) => entryMatch.walkover === 'none').length, 1);
 });
 
-test('Fehlt ein Qualifizierter, bleibt sein Platz leer und der Gegner gewinnt kampflos.', () => {
+test('If a qualifier is missing, their place stays empty and the opponent wins by walkover.', () => {
   const matches = apply(settleTournament(course(['4', '5']), [...apply(settleTournament(course(['4', '5']), groupMatches()))
     .map((entryMatch) => (entryMatch.walkover ? entryMatch : { ...entryMatch, homeScore: 1, awayScore: 0 })), ...emptyTree()]));
   const second = matches.find((entryMatch) => entryMatch.id === 'k1.1')!;
@@ -210,21 +210,21 @@ test('Fehlt ein Qualifizierter, bleibt sein Platz leer und der Gegner gewinnt ka
   assert.deepEqual(sides(matches, 'k2.0')[1], second.homeEntryId);
 });
 
-test('Die K.-o.-Phase startet erst mit allen Gruppenergebnissen und nur einmal.', () => {
+test('The knockout phase starts only with all group results and only once.', () => {
   const tournament = { format: 'groups', knockoutStartedAt: null } as const;
   assert.equal(knockoutStartProblem('running', tournament, groupMatches()), 'groups-open');
   assert.equal(knockoutStartProblem('running', tournament, playGroups()), null);
   assert.equal(knockoutStartProblem('running', { ...tournament, knockoutStartedAt: 'x' }, playGroups()), 'knockout-started');
 });
 
-test('Ein Ausscheiden aus der Gruppenphase lässt sich nach dem Start der K.-o.-Phase nicht zurücknehmen.', () => {
+test('Dropping out of the group phase cannot be taken back after the knockout phase starts.', () => {
   const gone = { withdrawn: true, withdrawnInGroups: true };
   assert.equal(reinstateProblem('running', gone, false), null);
   assert.equal(reinstateProblem('running', gone, true), 'group-closed');
   assert.equal(reinstateProblem('running', { withdrawn: true, withdrawnInGroups: false }, true), null);
 });
 
-test('Wer die Gruppe nicht übersteht, zeigt seinen Gruppenplatz.', () => {
+test('Whoever does not get through the group shows their group place.', () => {
   const entries = course().entries;
   const matches = apply(settleTournament(course(), [...playGroups(), ...emptyTree()]));
   const places = settledPlaces({

@@ -27,7 +27,7 @@ const entrant = (entryId: string, name: string, mine: boolean, actorId: string, 
 const competitors: Competitor[] = [entrant('a', 'Null Pointer', true, '10', 1), entrant('b', 'Byte Club', false, '20', 2)];
 const knockout = { format: 'knockout', groupCount: null, advancing: null, knockoutStartedAt: null } as const;
 
-test('Ein Spiel ist spielbereit, gemeldet, strittig oder beendet.', () => {
+test('A match is ready, reported, disputed or finished.', () => {
   assert.equal(matchState(match()), 'ready');
   assert.equal(matchState(match({ awayEntryId: null })), 'waiting');
   assert.equal(matchState(match({ report: report() })), 'reported');
@@ -35,14 +35,14 @@ test('Ein Spiel ist spielbereit, gemeldet, strittig oder beendet.', () => {
   assert.equal(matchState(match({ report: report(), homeScore: 13, awayScore: 7 })), 'done');
 });
 
-test('Für eine Seite handelt nur der Spieler bzw. Kapitän.', () => {
+test('Only the player or captain acts for a side.', () => {
   assert.equal(actingSide(match(), competitors, '10'), 'home');
   assert.equal(actingSide(match(), competitors, '20'), 'away');
   assert.equal(actingSide(match(), competitors, '11'), null, 'a plain team member');
   assert.equal(actingSide(match(), competitors, '99'), null, 'a stranger');
 });
 
-test('Die erlaubten Aktionen hängen von Seite, Meldung und Recht ab.', () => {
+test('The allowed actions depend on side, report and permission.', () => {
   const actions = (current: TournamentMatch, side: 'home' | 'away' | null, leader = false) =>
     matchActions('running', current, side, leader);
   assert.deepEqual(actions(match(), 'home'), ['report']);
@@ -70,7 +70,7 @@ test('Die erlaubten Aktionen hängen von Seite, Meldung und Recht ab.', () => {
   assert.deepEqual(matchActions('cancelled', reported, 'away', true), []);
 });
 
-test('Melden lehnt fremde Konten, die zweite Meldung und unmögliche Stände ab.', () => {
+test('Reporting rejects foreign accounts, the second report and impossible scores.', () => {
   assert.equal(reportProblem('running', match(), 'home', 13, 7), null);
   assert.equal(reportProblem('running', match(), null, 13, 7), 'not-your-match');
   assert.equal(reportProblem('running', match({ report: report() }), 'away', 7, 13), 'reported-by-other');
@@ -90,7 +90,7 @@ test('Melden lehnt fremde Konten, die zweite Meldung und unmögliche Stände ab.
   assert.equal(reportProblem('closed', match(), 'home', 1, 0), 'not-running');
 });
 
-test('Bestätigen und Widersprechen gelten nur für die angezeigte Meldung der Gegenseite.', () => {
+test('Confirming and disputing apply only to the shown report of the other side.', () => {
   const reported = match({ report: report({ revision: 2 }) });
   assert.equal(answerProblem('running', reported, 'away', 2), null);
   assert.equal(answerProblem('running', reported, 'away', 1), 'report-changed');
@@ -102,19 +102,19 @@ test('Bestätigen und Widersprechen gelten nur für die angezeigte Meldung der G
   assert.equal(answerProblem('running', match({ report: report(), homeScore: 13, awayScore: 7 }), 'away', 1), 'decided');
 });
 
-test('Die Turnierleitung trägt auch über eine Meldung oder einen Widerspruch ein, aber nicht nach der Bestätigung.', () => {
+test('The tournament direction enters results even over a report or dispute, but not after confirmation.', () => {
   assert.equal(resultProblem('running', match({ report: disputed() }), 2, 1), null);
   assert.equal(resultProblem('running', match({ report: report(), homeScore: 13, awayScore: 7 }), 2, 1), 'decided');
 });
 
-test('Der Eintrag der Turnierleitung gilt nur für die angezeigte Meldung.', () => {
+test('The entry of the tournament direction applies only to the shown report.', () => {
   assert.equal(reportChangedSince(match(), null), false);
   assert.equal(reportChangedSince(match({ report: report({ revision: 2 }) }), 2), false);
   assert.equal(reportChangedSince(match({ report: report({ revision: 2 }) }), 1), true, 'changed meanwhile');
   assert.equal(reportChangedSince(match({ report: report() }), null), true, 'reported meanwhile');
 });
 
-test('„Dein Spiel“ nennt den nächsten Schritt des Kontos.', () => {
+test('"Your match" names the account\'s next step.', () => {
   const step = (current: TournamentMatch, accountId = '10', mine: 'a' | 'b' = 'a') => nextStep('running', {
     ...knockout, matches: [current], entryCount: 2,
     competitors: competitors.map((competitor) => ({ ...competitor, mine: competitor.entryId === mine })),
@@ -134,7 +134,7 @@ test('„Dein Spiel“ nennt den nächsten Schritt des Kontos.', () => {
   assert.equal(nextStep('cancelled', { ...over, matches: [match()] }, '10'), null);
 });
 
-test('Auf die Turnierleitung warten nur die strittigen Spiele.', () => {
+test('Only the disputed matches wait for the tournament direction.', () => {
   const waiting = waitingForLeaders([
     match({ id: '3', position: 2, report: disputed() }),
     match({ id: '1', position: 0, report: report() }),
@@ -144,7 +144,7 @@ test('Auf die Turnierleitung warten nur die strittigen Spiele.', () => {
   assert.deepEqual(waiting.map((entry) => entry.id), ['2', '3']);
 });
 
-test('Begründung und Revision werden geprüft.', () => {
+test('Reason and revision are checked.', () => {
   assert.equal(parseDisputeReason('  Es stand\n 13:11. '), 'Es stand 13:11.');
   assert.equal(parseDisputeReason('   '), null);
   assert.equal(parseDisputeReason(null), null);
@@ -154,12 +154,12 @@ test('Begründung und Revision werden geprüft.', () => {
   for (const wrong of ['0', '-1', '1.5', '', null, 3]) assert.equal(parseRevision(wrong), null);
 });
 
-test('In der Gruppe darf ein Unentschieden gemeldet werden.', () => {
+test('A draw may be reported in the group.', () => {
   assert.equal(reportProblem('running', match({ group: 1 }), 'home', 1, 1), null);
   assert.equal(reportProblem('running', match(), 'home', 1, 1), 'draw');
 });
 
-test('Nach den eigenen Gruppenspielen wartet man auf die K.-o.-Phase, in der Tabelle auf das Ende.', () => {
+test("After one's own group matches one waits for the knockout phase, in the table for the end.", () => {
   const grouped = {
     format: 'groups', groupCount: 2, advancing: 1, knockoutStartedAt: null, entryCount: 6,
     competitors: competitors.map((competitor) => ({ ...competitor, group: 1 })),

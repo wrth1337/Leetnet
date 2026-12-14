@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Ein Admin legt „Netzwerk“ mit zwei Unterseiten an, sortiert sie und folgt vom Menü dem Brotkrumenpfad zurück.', async (t) => {
+test('An admin creates "Netzwerk" with two subpages, sorts them and follows the breadcrumb trail back from the menu.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });

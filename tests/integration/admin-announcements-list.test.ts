@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Die Ankündigungsverwaltung lädt aktive und zurückgenommene Ankündigungen seitenweise.', async (t) => {
+test('The announcement administration loads active and withdrawn announcements page by page.', async (t) => {
   const { installation, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -35,7 +35,7 @@ test('Die Ankündigungsverwaltung lädt aktive und zurückgenommene Ankündigung
     return titles;
   };
 
-  await t.test('Jede Seite liefert höchstens 50 Zeilen, neueste zuerst, ohne Lücke und Doppelte.', async () => {
+  await t.test('Every page returns at most 50 rows, newest first, without gaps or duplicates.', async () => {
     const active = await walk('active');
     assert.equal(active.length, 98);
     assert.equal(active[0], 'Meldung 130');
@@ -45,7 +45,7 @@ test('Die Ankündigungsverwaltung lädt aktive und zurückgenommene Ankündigung
     assert.equal(withdrawn[0], 'Meldung 128');
   });
 
-  await t.test('Die Verwaltung nennt die Zahlen und zeigt nur die erste Seite jeder Gruppe.', async () => {
+  await t.test('The administration states the counts and shows only the first page of each group.', async () => {
     const html = await (await request('/admin/announcements', { headers: { Cookie: admin } })).text();
     assert.match(html, /Meldung 130/);
     // 50 active ones from the newest (130 down to 65) and all 32 withdrawn ones.
@@ -53,7 +53,7 @@ test('Die Ankündigungsverwaltung lädt aktive und zurückgenommene Ankündigung
     assert.equal(new Set(html.match(/Meldung \d{3}/g)).size, 82);
   });
 
-  await t.test('Nur Admins fragen, nur mit gültigem Status und gültiger Marke.', async () => {
+  await t.test('Only admins may ask, only with a valid status and a valid cursor.', async () => {
     assert.equal((await ask('status=active', null)).status, 401);
     assert.equal((await ask('status=active', gast)).status, 403);
     assert.equal((await ask('status=other')).status, 400);

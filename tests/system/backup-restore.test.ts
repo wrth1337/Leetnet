@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
-test('Eine PostgreSQL-Sicherung stellt Konten, Gruppen und ihre Beziehungen wieder her.', async () => {
+test('A PostgreSQL backup restores accounts, groups and their relationships.', async () => {
   try {
     const { stdout } = await run('bash', ['scripts/test-backup-restore.sh'], {
       cwd: root,

@@ -7,7 +7,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Teilnahme-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Profil und Startseite laden die Turniere mehrerer Konten gebündelt, ohne dass sich ihre Daten vermischen.', async (t) => {
+test('Profile and home page load the tournaments of several accounts in one go without mixing their data.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -48,14 +48,14 @@ test('Profil und Startseite laden die Turniere mehrerer Konten gebündelt, ohne 
     return /id="profile-tournaments"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
   };
   const annas = await tournamentsOf(anna, 'Anna');
-  for (const title of ['Kicker Alpha', 'Kicker Beta', 'Jenga Gamma']) assert.ok(annas.includes(title), `Annas Profil nennt „${title}“ nicht.`);
+  for (const title of ['Kicker Alpha', 'Kicker Beta', 'Jenga Gamma']) assert.ok(annas.includes(title), `Anna's profile does not mention "${title}".`);
   const bennis = await tournamentsOf(anna, 'Benni');
   assert.ok(bennis.includes('Kicker Alpha'));
   assert.ok(!bennis.includes('Kicker Beta') && !bennis.includes('Jenga Gamma'));
 
-  // "Deine Spiele" on the home page lists the ongoing tournaments of the viewer only; the programme names all.
+  // "Your games" on the home page lists the ongoing tournaments of the viewer only; the programme names all.
   const home = await (await benni.get('/')).text();
   const games = /aria-labelledby="home-games"[\s\S]*?<\/section>/.exec(home)?.[0] ?? '';
-  assert.ok(games.includes(`href="/tournaments/${kickerA}"`), 'Bennis Spiele nennen Kicker Alpha nicht.');
-  assert.ok(!games.includes(`href="/tournaments/${kickerB}"`), 'Bennis Spiele nennen ein fremdes Turnier.');
+  assert.ok(games.includes(`href="/tournaments/${kickerA}"`), "Benni's matches do not mention Kicker Alpha.");
+  assert.ok(!games.includes(`href="/tournaments/${kickerB}"`), "Benni's matches mention a foreign tournament.");
 });

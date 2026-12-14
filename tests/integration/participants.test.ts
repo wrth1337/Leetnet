@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword, verifyPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Admins legen Teilnehmer mit Nickname, Standardpasswort und Gruppe an.', async (t) => {
+test('Admins create participants with nickname, default password and group.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const guestHash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -42,7 +42,7 @@ test('Admins legen Teilnehmer mit Nickname, Standardpasswort und Gruppe an.', as
   assert.deepEqual(created.map((c) => c.nickname).sort(), ['BWirth', 'BWirth2']);
   for (const { password } of created) assert.match(password, /^[A-ZÄÖÜ][a-zäöüß]+[A-ZÄÖÜ][a-zäöüß]+\d{4}$/);
 
-  // Both accounts are in "Teilnehmer", the password is only stored as hash and works for login.
+  // Both accounts are in "Participants", the password is only stored as hash and works for login.
   for (const { nickname, password } of created) {
     const memberships = await installation.sql(`SELECT count(*) FROM group_memberships m
       JOIN accounts a ON a.id = m.account_id JOIN groups g ON g.id = m.group_id

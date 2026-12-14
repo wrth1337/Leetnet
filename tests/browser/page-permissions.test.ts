@@ -7,7 +7,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openSidebar } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Ein Admin beschränkt eine Seite im Editor auf eine Gruppe; nur deren Mitglied findet sie noch im Menü.', async (t) => {
+test('An admin restricts a page to a group in the editor; only its member still finds it in the menu.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

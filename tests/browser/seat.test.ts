@@ -5,7 +5,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
 
-test('Teilnehmer und Admin pflegen den Platz; die Teilnehmerliste kennzeichnet doppelte, die Personensuche nennt ihn.', async (t) => {
+test('Participant and admin maintain the seat; the participant list marks duplicates, the person search names it.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -25,7 +25,7 @@ test('Teilnehmer und Admin pflegen den Platz; die Teilnehmerliste kennzeichnet d
     return page;
   }
 
-  // The participant: user menu -> "Mein Konto", by keyboard.
+  // The participant: user menu -> "My account", by keyboard.
   const page = await signedIn('Tina', 'Passwort-Test-1');
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
   await page.waitForLoadState('networkidle');
@@ -40,7 +40,7 @@ test('Teilnehmer und Admin pflegen den Platz; die Teilnehmerliste kennzeichnet d
   await page.reload();
   assert.equal(await field.inputValue(), 'B12');
 
-  // The admin: Verwaltung -> Teilnehmer, the detail panel of another account.
+  // The admin: Administration -> Participants, the detail panel of another account.
   const admin = await signedIn('Admin', 'Admin-Test-123');
   await Promise.all([admin.waitForURL('**/admin/settings'), openAdminArea(admin)]);
   await Promise.all([

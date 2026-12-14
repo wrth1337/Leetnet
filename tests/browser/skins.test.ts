@@ -16,7 +16,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Ein Konto wählt in „Mein Konto“ seinen Skin; er bleibt nach Neuladen, in der Verwaltung und für andere Konten unberührt.', async (t) => {
+test('An account chooses its skin in "My account"; it persists after reload, in the administration, and leaves other accounts untouched.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Zwei-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -62,7 +62,7 @@ test('Ein Konto wählt in „Mein Konto“ seinen Skin; er bleibt nach Neuladen,
 const fontOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).fontFamily);
 const radiusOf = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
 
-test('Der Standard-Skin Catppuccin Mocha ist modern: Inter statt Pixelschrift, abgerundete Ecken, kein horizontales Scrollen.', async (t) => {
+test('The default skin Catppuccin Mocha is modern: Inter instead of pixel font, rounded corners, no horizontal scrolling.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Zwei-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -129,7 +129,7 @@ test('Der Standard-Skin Catppuccin Mocha ist modern: Inter statt Pixelschrift, a
   await page.keyboard.press('Escape');
 });
 
-test('Im CS-1.6-Skin bleibt die Pixelschrift Überschriften und der Marke vorbehalten; Navigation, Fließtext, Liste und Eingabefeld verwenden Inter.', async (t) => {
+test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; navigation, body text, list and input field use Inter.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -138,7 +138,7 @@ test('Im CS-1.6-Skin bleibt die Pixelschrift Überschriften und der Marke vorbeh
   const isPixel = (family: string) => assert.ok(/Arial Pixel/.test(family), `expected pixel font, got ${family}`);
   const isNormal = (family: string) => assert.ok(/Inter/.test(family) && !/Pixel/i.test(family), `expected normal font, got ${family}`);
 
-  // Choose CS 1.6 in „Mein Konto“; the sign-in lands there.
+  // Choose CS 1.6 in "My account"; the sign-in lands there.
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
   await page.waitForLoadState('networkidle'); // the form needs its client code before it can save
   await page.getByLabel('CS 1.6').focus();
@@ -170,7 +170,7 @@ const lookOf = (locator: Locator) => locator.evaluate((element) => {
 });
 const colorOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color);
 
-test('Im Skin CS 1.6 sind Kontrollkästchen und Radios runde Knöpfe mit Punkt und per Tastatur schaltbar; Catppuccin Mocha bleibt beim Browser.', async (t) => {
+test("In the CS 1.6 skin, checkboxes and radios are round buttons with a dot and can be toggled by keyboard; Catppuccin Mocha keeps the browser's.", async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -179,7 +179,7 @@ test('Im Skin CS 1.6 sind Kontrollkästchen und Radios runde Knöpfe mit Punkt u
   const page = await browser.newPage();
   await signIn(page, origin, 'Admin', 'Admin-Test-123');
 
-  // The skin is chosen under the user menu → „Mein Konto“.
+  // The skin is chosen under the user menu → "My account".
   const openAccount = async () => {
     await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
     await page.waitForLoadState('networkidle');
@@ -242,7 +242,7 @@ test('Im Skin CS 1.6 sind Kontrollkästchen und Radios runde Knöpfe mit Punkt u
 
 const backgroundOf = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).backgroundColor);
 
-test('Der Skin MMO ist in „Mein Konto“ mit Vorschau wählbar: goldene Serifenüberschriften, roter Primärknopf, lokale Schrift.', async (t) => {
+test('The MMO skin is selectable in "My account" with a preview: golden serif headings, red primary button, local font.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -286,7 +286,7 @@ test('Der Skin MMO ist in „Mein Konto“ mit Vorschau wählbar: goldene Serife
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
-test('Der Skin RTS ist in „Mein Konto“ mit Vorschau wählbar: goldene Versalüberschriften, blauer Primärknopf, lokale Schrift.', async (t) => {
+test('The RTS skin is selectable in "My account" with a preview: golden capital headings, blue primary button, local font.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });

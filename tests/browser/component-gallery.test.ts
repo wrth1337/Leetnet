@@ -22,7 +22,7 @@ async function launch(t: { after: (fn: () => unknown) => void }) {
   return browser;
 }
 
-test('Ohne Freigabe gibt es keine Komponenten-Galerie: kein Menüeintrag und Status 404.', async (t) => {
+test('Without the flag there is no component gallery: no menu entry and status 404.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_COMPONENT_GALLERY: '' } });
   const page = await (await launch(t)).newPage();
   await signInAsAdmin(page, origin);
@@ -32,7 +32,7 @@ test('Ohne Freigabe gibt es keine Komponenten-Galerie: kein Menüeintrag und Sta
   assert.equal(response!.status(), 404);
 });
 
-test('Die Galerie ist über die Verwaltung erreichbar, zeigt alle Skins mit genug Kontrast, sieht unverändert aus und ist mit der Tastatur bedienbar.', async (t) => {
+test('The gallery is reachable through the administration, shows all skins with enough contrast, looks unchanged and works by keyboard.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_COMPONENT_GALLERY: '1' } });
   // Only an admin may open it.
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

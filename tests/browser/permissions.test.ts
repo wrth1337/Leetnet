@@ -6,7 +6,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 
-test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein Mitglied zu.', async (t) => {
+test('An admin creates "Küche" and assigns it a permission and a member by keyboard.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -37,7 +37,7 @@ test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein M
   // The groups tab has its own address.
   await Promise.all([page.waitForURL('**/admin/permissions/groups'), tabs.getByRole('link', { name: 'Gruppen' }).press('Enter')]);
 
-  // Create the group in the dialog with the keyboard only; „Gruppe öffnen“ puts it into the address.
+  // Create the group in the dialog with the keyboard only; "Open group" puts it into the address.
   const open = page.getByRole('button', { name: 'Gruppe anlegen' });
   await open.focus();
   await page.keyboard.press('Enter');
@@ -90,7 +90,7 @@ test('Ein Admin legt „Küche“ an, weist ihr per Tastatur ein Recht und ein M
   assert.equal(await matrix.getByRole('checkbox', { name: 'Küche: Ankündigungen veröffentlichen' }).isChecked(), true);
 });
 
-test('Beim Wechsel zwischen Gruppen springen weder Seitenhöhe noch Scrollposition; Mitgliederliste und Gruppenliste scrollen für sich.', async (t) => {
+test('Switching between groups moves neither page height nor scroll position; member list and group list scroll on their own.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Einzeln'), ('Viele');
@@ -159,7 +159,7 @@ test('Beim Wechsel zwischen Gruppen springen weder Seitenhöhe noch Scrollpositi
   assert.equal((await measure()).panel, before.panel);
 });
 
-test('Der Dialog „Mitglieder verwalten“ listet alle Konten sortier- und durchsuchbar; Mitglieder lassen sich dort entfernen.', async (t) => {
+test('The "Manage members" dialog lists all accounts, sortable and searchable; members can be removed there.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Viele');
@@ -229,7 +229,7 @@ test('Der Dialog „Mitglieder verwalten“ listet alle Konten sortier- und durc
   await page.getByRole('heading', { level: 4, name: 'Mitglieder (30)' }).waitFor();
 });
 
-test('In der schmalen Ansicht öffnet die Gruppe als eigene Ansicht mit „Zurück“.', async (t) => {
+test('In the narrow view the group opens as its own view with "Back".', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -261,7 +261,7 @@ test('In der schmalen Ansicht öffnet die Gruppe als eigene Ansicht mit „Zurü
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
-test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga intern“ schreibt, und erreicht die Raumverwaltung.', async (t) => {
+test('Through Administration → Permissions the admin sees that "Orga" writes in "Orga intern" and reaches room management.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Orga');
     INSERT INTO chat_rooms (name) VALUES ('Orga intern');
@@ -293,7 +293,7 @@ test('Über Verwaltung → Rechte sieht der Admin, dass „Orga“ in „Orga in
   await page.getByRole('list', { name: 'Chaträume' }).getByText('Orga: Schreiben').waitFor();
 });
 
-test('Scheitern zwei schnelle Klicks auf dasselbe Recht, zeigt das Kästchen wieder den gespeicherten Stand.', async (t) => {
+test('If two quick clicks on the same permission fail, the checkbox shows the saved state again.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO groups (name) VALUES ('Küche')`);
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });

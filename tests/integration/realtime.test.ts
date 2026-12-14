@@ -20,7 +20,7 @@ function connect(t: TestContext, origin: string, headers: Record<string, string>
 const join = (socket: Socket, chat: unknown) => socket.timeout(5_000).emitWithAck('chat:join', chat);
 const notFound = { ok: false, error: 'not-found' };
 
-test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an und stellt nur lesbare Räume zu.', async (t) => {
+test('Socket.IO accepts only the session of active accounts from its own site and delivers only readable rooms.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -57,28 +57,28 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
   const annaCookie = await cookieOf('Anna');
   const as = (cookie: string) => connect(t, origin, { Cookie: cookie, Origin: origin });
 
-  await t.test('Eine gültige Sitzung verbindet.', async () => {
+  await t.test('A valid session connects.', async () => {
     assert.equal((await as(annaCookie)).connected, true);
   });
 
-  await t.test('Der Verbindungsaufbau verlängert die Sitzung.', async () => {
+  await t.test('Connecting extends the session.', async () => {
     await sql("UPDATE sessions SET expires_at = CURRENT_TIMESTAMP + INTERVAL '22 hours'");
     await as(annaCookie);
     assert.equal(await sql("SELECT count(*) FROM sessions WHERE expires_at > CURRENT_TIMESTAMP + INTERVAL '23 hours 54 minutes'"), '1');
   });
 
-  await t.test('Ohne gültige Sitzung gibt es keine Verbindung.', async () => {
+  await t.test('Without a valid session there is no connection.', async () => {
     await assert.rejects(connect(t, origin, { Origin: origin }), /unauthorized/);
     await assert.rejects(as(`leetnet_session=${'a'.repeat(43)}`), /unauthorized/);
   });
 
-  await t.test('Ein deaktiviertes Konto wird trotz bestehender Sitzung abgewiesen.', async () => {
+  await t.test('A deactivated account is rejected despite an existing session.', async () => {
     const cookie = await cookieOf('Dora');
     await sql("UPDATE accounts SET status = 'disabled' WHERE nickname = 'Dora'");
     await assert.rejects(as(cookie), /unauthorized/);
   });
 
-  await t.test('Fremde und fehlende Origin werden trotz gültiger Sitzung abgewiesen.', async () => {
+  await t.test('Foreign and missing origins are rejected despite a valid session.', async () => {
     for (const foreign of ['http://evil.example', origin.replace('http:', 'https:'), undefined]) {
       await assert.rejects(connect(t, origin, { Cookie: annaCookie, ...(foreign && { Origin: foreign }) }), /websocket error/);
     }
@@ -89,7 +89,7 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
   const cleoSocket = await as(await cookieOf('Cleo'));
   const adminSocket = await as(await cookieOf('Admin', 'Admin-Test-123'));
 
-  await t.test('Beitreten kann nur, wer den Raum lesen darf; unbekannt und verboten sehen gleich aus.', async () => {
+  await t.test('Only those who may read a room can join it; unknown and forbidden look the same.', async () => {
     // Direct conversations have no channel, so nobody joins one, whether taking part or not.
     const conversation = { kind: 'direct', id: direct };
     for (const socket of [annaSocket, benSocket, cleoSocket, adminSocket]) {
@@ -107,7 +107,7 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
     }
   });
 
-  await t.test('Eine Veröffentlichung erreicht nur Verbindungen, die den Raum lesen dürfen, auch ohne eigenen Beitritt.', async () => {
+  await t.test('A publication reaches only connections that may read the room, even without their own join.', async () => {
     // Fresh connections: the server joined their channels on its own.
     const sockets = {
       anna: await as(annaCookie),
@@ -135,7 +135,7 @@ test('Socket.IO nimmt nur die Sitzung aktiver Konten von der eigenen Seite an un
   });
 });
 
-test('Abgelaufene Sitzungen werden gelöscht und ihre Verbindungen getrennt.', async (t) => {
+test('Expired sessions are deleted and their connections closed.', async (t) => {
   const { installation: { sql }, origin, login } = await startInstalledWebApp(
     t, 'Admin-Test-123', { env: { LEETNET_SESSION_SWEEP_SECONDS: '1' } },
   );
@@ -161,7 +161,7 @@ test('Abgelaufene Sitzungen werden gelöscht und ihre Verbindungen getrennt.', a
   await assert.rejects(open(expiring), /unauthorized/);
 });
 
-test('Eine Abmeldung während des Verbindungsaufbaus weist die Verbindung ab.', async (t) => {
+test('A sign-out while connecting rejects the connection.', async (t) => {
   const { installation: { sql }, database, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const Cookie = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
   // The connection reads the session first and then the rooms, where the lock holds it.

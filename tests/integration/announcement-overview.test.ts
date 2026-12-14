@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 type List = { announcements: { id: string; title: string }[]; nextCursor: string | null };
 
-test('Die Übersicht listet aktive Ankündigungen, die neueste zuerst, und lädt je 20 ältere ohne Doppelte nach.', async (t) => {
+test('The overview lists active announcements, newest first, and loads 20 older ones at a time without duplicates.', async (t) => {
   const { installation, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Gast', 'Gast', 'Beispiel', '${hash}')`);

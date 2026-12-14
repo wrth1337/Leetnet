@@ -11,7 +11,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Teams-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Teams: Kapitänsrechte, letzter Platz, Einladungen in der Glocke und Eingriffe der Turnierleitung.', async (t) => {
+test("Teams: captain's rights, last place, invitations in the bell and interventions of the tournament direction.", async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Bert', 'Cleo', 'Dora', 'Emil', 'Fina'];
@@ -94,7 +94,7 @@ test('Teams: Kapitänsrechte, letzter Platz, Einladungen in der Glocke und Eingr
   assert.equal((await bert.read(id)).tournament.myInvitations.length, 1);
   // Others do not learn whom a team has invited.
   assert.deepEqual((await cleo.read(id)).tournament.teams[0]!.invited, []);
-  // Somebody else cannot mark it read; the recipient can, and it moves to "Früher".
+  // Somebody else cannot mark it read; the recipient can, and it moves to "Earlier".
   await cleo.markRead([{ kind: 'invitation', teamId: alpha }]);
   assert.equal(invitationsOf((await bert.bell()).fresh).length, 1);
   assert.equal((await bert.markRead([{ kind: 'invitation', teamId: alpha }])).status, 200);
@@ -225,7 +225,7 @@ test('Teams: Kapitänsrechte, letzter Platz, Einladungen in der Glocke und Eingr
   assert.equal((await cleo.bell()).expiresInMs, null);
 });
 
-test('Beim Update bleiben Einzelturniere und ihre Anmeldungen bestehen.', async (t) => {
+test('On update, single-player tournaments and their sign-ups stay.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });

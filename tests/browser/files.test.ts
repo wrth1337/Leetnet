@@ -50,11 +50,11 @@ async function expectFilledWindow(page: Page) {
     scrollHeight: document.documentElement.scrollHeight,
     innerHeight: window.innerHeight,
   }));
-  assert.ok(layout.filesBottom <= layout.innerHeight, `Dateiablage endet bei ${layout.filesBottom} px, Fenster ${layout.innerHeight} px`);
-  assert.ok(layout.scrollHeight <= layout.innerHeight, `Seite scrollt (${layout.scrollHeight} > ${layout.innerHeight})`);
+  assert.ok(layout.filesBottom <= layout.innerHeight, `File storage ends at ${layout.filesBottom} px, window ${layout.innerHeight} px`);
+  assert.ok(layout.scrollHeight <= layout.innerHeight, `Page scrolls (${layout.scrollHeight} > ${layout.innerHeight})`);
 }
 
-test('Die Dateiablage ist über die Navigation erreichbar und zeigt ihr leeres Gerüst, in beiden Skins.', async (t) => {
+test('The file storage is reachable through the navigation and shows its empty frame, in both skins.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, skin)
@@ -87,7 +87,7 @@ test('Die Dateiablage ist über die Navigation erreichbar und zeigt ihr leeres G
   assert.ok(await categories.isVisible());
   assert.equal(await page.getByRole('region', { name: 'Dateiliste' }).count(), 0);
   const narrow = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-  assert.ok(narrow[0]! <= narrow[1]!, `Dateiablage scrollt bei 390 px horizontal (${narrow[0]} > ${narrow[1]})`);
+  assert.ok(narrow[0]! <= narrow[1]!, `File storage scrolls horizontally at 390 px (${narrow[0]} > ${narrow[1]})`);
 
   // The same layout in the CS 1.6 skin.
   const pixel = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -106,7 +106,7 @@ test('Die Dateiablage ist über die Navigation erreichbar und zeigt ihr leeres G
   assert.equal(categoriesSize, await titleSize('Chats'));
 });
 
-test('Beim Öffnen einer Kategorie steht ein Ladehinweis, bis ihre Dateien da sind.', async (t) => {
+test('Opening a category shows a loading note until its files are there.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await sql("INSERT INTO file_categories (name) VALUES ('Patches'), ('Material')");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -157,7 +157,7 @@ test('Beim Öffnen einer Kategorie steht ein Ladehinweis, bis ihre Dateien da si
   await loading.waitFor({ state: 'detached' });
 });
 
-test('Ein Ladefehler der Dateien ist ein Fehler mit neuem Versuch, kein fehlendes Recht.', async (t) => {
+test('A failure to load files is an error with a retry, not a missing permission.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await sql("INSERT INTO file_categories (name) VALUES ('Patches')");
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
@@ -182,7 +182,7 @@ test('Ein Ladefehler der Dateien ist ein Fehler mit neuem Versuch, kein fehlende
   await list.getByRole('heading', { level: 2, name: 'Patches' }).waitFor();
 });
 
-test('Ein abgemeldeter Besucher landet beim Aufruf der Dateiablage bei der Anmeldung.', async (t) => {
+test('A signed-out visitor opening the file storage ends up at the sign-in.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -196,7 +196,7 @@ test('Ein abgemeldeter Besucher landet beim Aufruf der Dateiablage bei der Anmel
   assert.deepEqual(await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link').allInnerTexts(), ['Startseite']);
 });
 
-test('Ein Dateilink führt abgemeldet zur Anmeldung und danach zurück zur Statusseite.', async (t) => {
+test('A file link leads a signed-out visitor to the sign-in and then back to the status page.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -220,7 +220,7 @@ const picture = (suffix: string) => Buffer.concat([
   Buffer.from(suffix),
 ]);
 
-test('Per Knopf und Drag-and-drop hochgeladene Bilder erscheinen live und lassen sich herunterladen.', async (t) => {
+test('Images uploaded by button and by drag and drop appear live and can be downloaded.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   await installation.sql(`
@@ -314,7 +314,7 @@ test('Per Knopf und Drag-and-drop hochgeladene Bilder erscheinen live und lassen
   assert.equal(await panel.count(), 0);
 });
 
-test('Ein unterbrochener Upload setzt fort, auch nach dem Neuladen mit derselben Datei.', async (t) => {
+test('An interrupted upload resumes, also after reloading with the same file.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { LEETNET_UPLOAD_CHUNK_MB: '1' } });
   const hash = await hashPassword('Passwort-Dateien-1');
   await sql(`
@@ -384,7 +384,7 @@ test('Ein unterbrochener Upload setzt fort, auch nach dem Neuladen mit derselben
   assert.equal(await sql('SELECT count(*) FROM upload_sessions'), '0');
 });
 
-test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin verschiebt eine.', async (t) => {
+test('A file is searched, renamed and deleted by keyboard; the admin moves one.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   await sql(`
@@ -531,7 +531,7 @@ test('Eine Datei wird gesucht, per Tastatur umbenannt und gelöscht; der Admin v
   await offlineList.getByRole('rowheader', { name: 'lies-mich.txt' }).waitFor();
 });
 
-test('Eine Datei lässt sich in den Chat teilen; die Karte folgt dem Recht jedes Lesers.', async (t) => {
+test("A file can be shared into the chat; the card follows each reader's permission.", async (t) => {
   const { installation: { sql }, origin, filesDir } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   const content = Buffer.from('patch-inhalt');
@@ -599,7 +599,7 @@ test('Eine Datei lässt sich in den Chat teilen; die Karte folgt dem Recht jedes
   await noraLog.getByText('Datei nicht mehr vorhanden').waitFor();
 });
 
-test('Ohne freien Platz startet der Download nicht, sondern erklärt, warum.', async (t) => {
+test('Without a free slot the download does not start but explains why.', async (t) => {
   const { installation: { sql }, origin, filesDir, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   const key = randomUUID();

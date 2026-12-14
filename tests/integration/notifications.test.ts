@@ -8,7 +8,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Glocke-1';
 
-test('Die Glocke bündelt, liest und meldet Änderungen je Konto.', async (t) => {
+test('The bell bundles, reads and signals changes per account.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -98,7 +98,7 @@ test('Die Glocke bündelt, liest und meldet Änderungen je Konto.', async (t) =>
   assert.equal((await asAnna.bell()).fresh.length, 2);
   assert.equal(await sql(`SELECT count(*) FROM chat_read_states WHERE account_id = ${anna}`), '0');
 
-  // Reading the conversation signals all of Anna's connections; after signing in again it is under "Früher".
+  // Reading the conversation signals all of Anna's connections; after signing in again it is under "Earlier".
   const readElsewhere = [signal(first), signal(second)];
   assert.equal(await asAnna.read([readEntryRefOf(message)]), 200);
   await Promise.all(readElsewhere);
@@ -108,7 +108,7 @@ test('Die Glocke bündelt, liest und meldet Änderungen je Konto.', async (t) =>
   assert.deepEqual(after.earlier.map(entryKey), [`direct:${ben}`]);
   assert.equal(after.earlier[0]?.kind === 'direct' && after.earlier[0].count, 0);
 
-  // "Alle als gelesen" empties "Neu".
+  // "Mark all as read" empties "New".
   assert.equal(await asAnna.read(after.fresh.map(readEntryRefOf)), 200);
   const done = await asAnna.bell();
   assert.deepEqual(done.fresh, []);

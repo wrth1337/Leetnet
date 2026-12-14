@@ -4,7 +4,7 @@ import { entryName, type ChatListEntry } from '../../src/domain/chat-list';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Die Chatliste enthält je Konto nur lesbare Räume und eigene Gespräche, nach letzter Aktivität.', async (t) => {
+test('The chat list contains per account only readable rooms and own conversations, by latest activity.', async (t) => {
   const { installation: { sql }, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`

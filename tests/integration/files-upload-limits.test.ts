@@ -17,7 +17,7 @@ const addUploader = (sql: (query: string) => Promise<string>) => sql(`
     SELECT a.id, g.id FROM accounts a, groups g WHERE a.nickname = 'Nora' AND g.name = 'Orga';
 `);
 
-test('Je Konto ist die Zahl offener Uploads begrenzt, andere Konten bleiben unbeeinflusst.', async (t) => {
+test('The number of open uploads is limited per account, other accounts stay unaffected.', async (t) => {
   const { sql, filesDir, as } = await setUpFiles(t);
   await addUploader(sql);
   const olga = await as('Olga');
@@ -43,7 +43,7 @@ test('Je Konto ist die Zahl offener Uploads begrenzt, andere Konten bleiben unbe
   assert.deepEqual(statuses.sort(), [201, 201, 409, 409]);
 });
 
-test('Ab dem zweiten Upload darf ein Konto nur seinen Anteil des Speichers reservieren.', async (t) => {
+test('From the second upload on, an account may only reserve its share of the storage.', async (t) => {
   const { sql, filesDir, as } = await setUpFiles(t, { LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT: '1', LEETNET_FILES_RESERVE_MB: '0' });
   await addUploader(sql);
   const olga = await as('Olga');
@@ -64,7 +64,7 @@ test('Ab dem zweiten Upload darf ein Konto nur seinen Anteil des Speichers reser
   await idOf(await nora.create('Image.iso', twoPercent));
 });
 
-test('Ein Upload ohne jeden Abschnitt verfällt früher als ein begonnener.', async (t) => {
+test('An upload without any chunk expires earlier than a started one.', async (t) => {
   const { app, sql, filesDir, as } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '10' });
   const olga = await as('Olga');
   const stale = await idOf(await olga.create('Nie.zip', 10));
@@ -85,7 +85,7 @@ test('Ein Upload ohne jeden Abschnitt verfällt früher als ein begonnener.', as
   assert.deepEqual((await readdir(join(filesDir, 'partial'))).sort(), keys.sort());
 });
 
-test('Admins brechen den offenen Upload eines Kontos ab und geben seinen Speicher frei.', async (t) => {
+test("Admins cancel an account's open upload and free its storage.", async (t) => {
   const { sql, filesDir, request, origin, cookieOf, as, client } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '1' });
   const olga = await as('Olga');
   const content = randomBytes(10);

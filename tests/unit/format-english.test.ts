@@ -11,7 +11,7 @@ import { describeProgress } from '../../src/domain/transfer-progress';
 const now = new Date('2026-12-11T17:42:00Z');
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
-test('Englisch formatiert Zeiten nach en-US in der Zeitzone der Party.', () => {
+test("English formats times in en-US in the party's time zone.", () => {
   assert.equal(formatClock('en', now), '6:42 PM');
   assert.equal(formatExactTime('en', now), 'December 11, 2026 at 6:42 PM');
   assert.equal(formatProgrammeDay('en', now), 'Friday, December 11');
@@ -28,7 +28,7 @@ test('Englisch formatiert Zeiten nach en-US in der Zeitzone der Party.', () => {
   assert.equal(formatDuration('en', 3_900), '1 hr 5 min');
 });
 
-test('Englisch formatiert Größen und Anzahlen nach en-US.', () => {
+test('English formats sizes and counts in en-US.', () => {
   assert.equal(formatFileSize('en', 19_800_000_000), '19.8 GB');
   assert.equal(formatFileSize('de', 19_800_000_000), '19,8 GB');
   assert.equal(formatExactBytes('en', 19_812_345_678), '19,812,345,678 bytes');

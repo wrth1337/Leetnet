@@ -15,7 +15,7 @@ async function signIn(page: Page, origin: string) {
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
 }
 
-test('Benutzermenü, Mein Konto, Statusseiten und Funktionsschalter erscheinen auf Englisch.', async (t) => {
+test('User menu, my account, status pages and feature switches appear in English.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Zweiter', 'Zora', 'Zwei', '${await hashPassword(password)}')`);
@@ -70,7 +70,7 @@ test('Benutzermenü, Mein Konto, Statusseiten und Funktionsschalter erscheinen a
   await page.waitForFunction(() => document.title === 'This feature is switched off – Leetnet');
 });
 
-test('Die Funktionsschalter der Verwaltung zeigen Namen, Beschreibungen und den Dialog auf Englisch.', async (t) => {
+test("The administration's feature switches show names, descriptions and the dialog in English.", async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium();
   t.after(() => browser.close());

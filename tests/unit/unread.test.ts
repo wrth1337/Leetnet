@@ -40,7 +40,7 @@ for (const { name, unread, expected } of bellCases) {
   test(`bellCount: ${name}.`, () => assert.equal(bellCount(unread), expected));
 }
 
-test('Zähler der Chatliste: je Raum und Gesprächspartner, in der Summe zusammen.', () => {
+test('Chat list counters: per room and conversation partner, together in the sum.', () => {
   const chats = [{ kind: 'room', id: '7', count: 3 }, { kind: 'direct', accountId: '7', count: 98 }] as const;
   assert.equal(unreadCountOf(chats, { kind: 'room', id: '7' }), 3);
   assert.equal(unreadCountOf(chats, { kind: 'direct', accountId: '7' }), 98);
@@ -49,5 +49,5 @@ test('Zähler der Chatliste: je Raum und Gesprächspartner, in der Summe zusamme
 });
 
 for (const [count, label] of [[1, '1'], [99, '99'], [100, '99+']] as const) {
-  test(`unreadLabel: ${count} erscheint als ${label}.`, () => assert.equal(unreadLabel(count), label));
+  test(`unreadLabel: ${count} appears as ${label}.`, () => assert.equal(unreadLabel(count), label));
 }

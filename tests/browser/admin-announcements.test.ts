@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht sie erneut und löscht sie.', async (t) => {
+test('An admin creates an announcement, withdraws it, publishes it again and deletes it.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -42,7 +42,7 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
   const onHome = async () => page.goto(origin).then(() => page.getByRole('region', { name: 'Ankündigungen' }).getByText('Pizza bis 19 Uhr bestellen').count());
   assert.equal(await onHome(), 1);
 
-  // Withdrawing moves the row to "Zurückgenommen" and removes it from the home page.
+  // Withdrawing moves the row to "Withdrawn" and removes it from the home page.
   await page.goto(`${origin}/admin/announcements`);
   await openRowMenu(page, 'Pizza bis 19 Uhr bestellen');
   await Promise.all([
@@ -81,7 +81,7 @@ test('Ein Admin legt eine Ankündigung an, nimmt sie zurück, veröffentlicht si
   await withdrawn.getByText('Es gibt keine zurückgenommene Ankündigung.').waitFor();
 });
 
-test('Eine lange Ankündigungsliste zeigt zuerst 50 Zeilen und ergänzt sie auf Knopfdruck.', async (t) => {
+test('A long announcement list shows 50 rows at first and adds more on request.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await sql(`
     INSERT INTO announcements (author_id, title, body, created_at)

@@ -11,7 +11,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
 }
 
-test('Startseite, Ankündigung mit Kommentar und Seite erscheinen auf Englisch.', async (t) => {
+test('Home page, announcement with comment and page appear in English.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`
     INSERT INTO announcements (author_id, title, body)

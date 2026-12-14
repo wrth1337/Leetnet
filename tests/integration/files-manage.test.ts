@@ -10,7 +10,7 @@ import { setUpFiles } from '../fixtures/files-app';
 const megabyte = 1024 * 1024;
 
 // "Patches": Olga (Orga) uploads, Tina (Zuschauer) downloads, Nora has no group. "Material": only Orga downloads.
-test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Kategorie.', async (t) => {
+test('Files are renamed, moved and deleted according to the permissions of their category.', async (t) => {
   const app = await setUpFiles(t);
   const { sql, request, origin, filesDir, categoryId, cookieOf, as, upload } = app;
   await sql(`
@@ -43,7 +43,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
   });
   const nextChange = () => new Promise<unknown>((resolve) => socket.once('files:changed', resolve));
 
-  await t.test('Fremde Dateien bleiben unverändert, unsichtbare wirken unbekannt.', async () => {
+  await t.test("Other people's files stay unchanged, invisible ones look unknown.", async () => {
     for (const intent of ['rename', 'delete']) {
       const fields = { intent, name: 'neu.zip' };
       assert.equal((await manage('Olga', foreign.id, fields)).status, 403, `Uploader, ${intent} foreign`);
@@ -55,7 +55,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
     assert.equal(await sql('SELECT string_agg(name, \',\' ORDER BY id) FROM files'), 'von-olga.zip,vom-admin.zip');
   });
 
-  await t.test('Eigene Dateien benennt der Uploader um, fremde nur der Admin.', async () => {
+  await t.test("The uploader renames their own files, others' only the admin.", async () => {
     const changed = nextChange();
     assert.deepEqual(await answerOf(await manage('Olga', own.id, { intent: 'rename', name: '  Neu (1).zip ' })), [200, { result: 'saved' }]);
     assert.deepEqual(await changed, {});
@@ -67,7 +67,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
     assert.equal(await nameOf(own.id), 'Admin.zip');
   });
 
-  await t.test('Nur Admins verschieben und sehen, wessen Rechte sich ändern.', async () => {
+  await t.test('Only admins move and see whose permissions change.', async () => {
     for (const nickname of ['Olga', 'Tina', 'Nora'] as const) {
       assert.equal((await manage(nickname, own.id, { intent: 'move', categoryId: materialId })).status, 403, nickname);
       assert.equal((await request(`/files/${own.id}/manage`, { headers: { Cookie: cookies[nickname] } })).status, 403, nickname);
@@ -98,7 +98,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
     assert.equal((await manage('Admin', own.id, { intent: 'move', categoryId })).status, 200);
   });
 
-  await t.test('Löschen entfernt Katalogeintrag und Inhalt, beim Uploader auch ohne Uploadrecht.', async () => {
+  await t.test('Deleting removes the catalogue entry and content, for the uploader even without upload permission.', async () => {
     // Olga keeps only the download right and with it the rights on her own file.
     await sql(`UPDATE file_category_grants SET access = 'download' WHERE category_id = ${categoryId}`);
     const storageKey = await sql(`SELECT storage_key FROM files WHERE id = ${own.id}`);
@@ -115,7 +115,7 @@ test('Dateien umbenennen, verschieben und löschen nach den Rechten ihrer Katego
   });
 });
 
-test('Wird eine Datei gelöscht, bricht ihr laufender Download ab; andere laufen weiter.', async (t) => {
+test('When a file is deleted, its running download is aborted; others continue.', async (t) => {
   const { sql, request, origin, output, cookieOf, as, upload } = await setUpFiles(t, { LEETNET_UPLOAD_CHUNK_MB: '16' });
   const olga = await as('Olga');
   // Larger than what sockets buffer, so the transfer is still running when the file goes.

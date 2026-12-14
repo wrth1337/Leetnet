@@ -64,7 +64,7 @@ async function openGeneralRoom(t: TestContext) {
   return { installation, origin, request, login, page, log, general, removed, send, disconnect, reconnect };
 }
 
-test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrichten einmal und Löschungen.', async (t) => {
+test('After a lost connection the open chat shows missed messages once, and deletions.', async (t) => {
   const { origin, request, login, page, log, general, removed, send, disconnect, reconnect } = await openGeneralRoom(t);
 
   await disconnect();
@@ -89,7 +89,7 @@ test('Nach einem Verbindungsabbruch zeigt der geöffnete Chat verpasste Nachrich
   await page.getByRole('region', { name: 'Chats' }).getByText('Verpasste Nachricht').waitFor();
 });
 
-test('Schlägt das Nachladen nach dem Verbinden fehl, wird es wiederholt und bis dahin nichts als gelesen gemerkt.', async (t) => {
+test('If reloading after connecting fails, it is retried and nothing is marked as read until then.', async (t) => {
   const { installation, page, log, send, disconnect, reconnect } = await openGeneralRoom(t);
   const readUpTo = () => installation.sql(`
     SELECT m.body FROM chat_read_states s JOIN accounts a ON a.id = s.account_id

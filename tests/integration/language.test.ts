@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Altes-Passwort-1';
 
-test('Die Sprache wird am Konto gespeichert; abgemeldet entscheiden Cookie und Browsersprache.', async (t) => {
+test('The language is saved on the account; signed out, cookie and browser language decide.', async (t) => {
   const { installation, request, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

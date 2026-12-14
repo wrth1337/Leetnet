@@ -6,7 +6,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Neu-1';
 
 // The session carries the join times of the groups, so a group that was left must not keep a room readable.
-test('Nach dem Austritt aus der Gruppe ist der Raum nicht mehr ungelesen und nicht mehr lesbar; eine zweite Gruppe hält das Recht.', async (t) => {
+test('After leaving the group the room is no longer unread and no longer readable; a second group keeps the permission.', async (t) => {
   const { installation: { sql }, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`

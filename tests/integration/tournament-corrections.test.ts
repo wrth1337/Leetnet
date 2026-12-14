@@ -10,7 +10,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Korrektur-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Die Turnierleitung korrigiert Ergebnisse, lässt ausscheiden und nimmt das zurück.', async (t) => {
+test('The tournament direction corrects results, lets entries drop out and takes that back.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Bert', 'Cleo', 'Dora'];
@@ -125,7 +125,7 @@ test('Die Turnierleitung korrigiert Ergebnisse, lässt ausscheiden und nimmt das
   assert.equal((await otto.act(id, 'reinstate', { entryId: loser, dependents: '' })).status, 409);
 });
 
-test('Beim Update bleiben gespielte Ergebnisse bestehen und kampflose werden möglich.', async (t) => {
+test('On update, played results stay and walkovers become possible.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });

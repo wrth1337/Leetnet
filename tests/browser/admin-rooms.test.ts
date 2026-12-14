@@ -13,7 +13,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Ein über die Verwaltung angelegter Raum erscheint live im Chat und lässt sich dort wieder löschen.', async (t) => {
+test('A room created in the administration appears live in the chat and can be deleted there again.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await installation.sql(`

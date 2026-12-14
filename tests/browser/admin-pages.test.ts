@@ -5,7 +5,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
 
-test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in die Navigation auf und löscht sie wieder.', async (t) => {
+test('An admin creates a page with a list, checks the preview, adds it to the navigation and deletes it again.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -42,7 +42,7 @@ test('Ein Admin legt eine Seite mit Liste an, prüft die Vorschau, nimmt sie in 
   await page.getByRole('button', { name: 'Speichern' }).press('Enter');
   await page.getByText('Die Seite ist gespeichert.').waitFor();
 
-  // An unsaved change makes "Abbrechen" ask first; Escape keeps editing.
+  // An unsaved change makes "Cancel" ask first; Escape keeps editing.
   await page.getByRole('button', { name: 'Schreiben' }).press('Enter');
   await page.getByLabel('Titel').fill('Netzwerk, Strom und mehr');
   await page.getByText('Es gibt ungespeicherte Änderungen.').waitFor();

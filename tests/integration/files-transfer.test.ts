@@ -20,7 +20,7 @@ async function waitFor(condition: () => Promise<boolean>, what: string) {
   assert.fail(`Timed out: ${what}`);
 }
 
-test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe heruntergeladen.', async (t) => {
+test('Files are stored in chunks and downloaded with the current grant.', async (t) => {
   const app = await setUpFiles(t);
   const { sql, request, origin, filesDir, cookieOf, as, upload } = app;
   const olga = await as('Olga');
@@ -43,7 +43,7 @@ test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe herun
   const files = [await upload(olga, name, first), await upload(olga, name, second)];
   assert.deepEqual(await changed, {});
 
-  await t.test('Gleicher Anzeigename, getrennte zufällige Speicherkennungen.', async () => {
+  await t.test('Same display name, separate random storage keys.', async () => {
     const keys = (await sql('SELECT storage_key FROM files ORDER BY id')).split('\n');
     assert.equal(new Set(keys).size, 2);
     for (const key of keys) assert.match(key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -56,7 +56,7 @@ test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe herun
     );
   });
 
-  await t.test('Inhalt, Bytezahl und Header stimmen.', async () => {
+  await t.test('Content, byte count and headers match.', async () => {
     for (const [file, content] of [[files[0]!, first], [files[1]!, second]] as const) {
       const response = await download(file.url, tinaCookie);
       assert.equal(response.status, 200);
@@ -71,7 +71,7 @@ test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe herun
     }
   });
 
-  await t.test('HEAD, Teilbereich, unveränderter Inhalt und ungültiger Bereich.', async () => {
+  await t.test('HEAD, range, unchanged content and invalid range.', async () => {
     const url = files[0]!.url;
     const head = await download(url, tinaCookie, {}, 'HEAD');
     assert.equal(head.status, 200);
@@ -93,7 +93,7 @@ test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe herun
     assert.equal(outside.headers.get('content-range'), `bytes */${first.length}`);
   });
 
-  await t.test('Ohne Anmeldung führt die Adresse zur Anmeldung, ohne Recht zur Statusseite.', async () => {
+  await t.test('Without sign-in the address leads to the sign-in, without permission to the status page.', async () => {
     const url = files[0]!.url;
     const signedOut = await request(url);
     assert.equal(signedOut.status, 307);
@@ -113,7 +113,7 @@ test('Dateien werden in Abschnitten gespeichert und mit aktueller Freigabe herun
   });
 });
 
-test('Ein Download lässt sich ab einem Offset fortsetzen; jede Teilanfrage prüft die aktuelle Freigabe.', async (t) => {
+test('A download can be resumed from an offset; every partial request checks the current grant.', async (t) => {
   const { sql, request, cookieOf, as, upload, output } = await setUpFiles(t);
   const content = randomBytes(3 * megabyte + 11);
   const size = content.length;
@@ -167,7 +167,7 @@ test('Ein Download lässt sich ab einem Offset fortsetzen; jede Teilanfrage prü
   assert.doesNotMatch(output(), /A download broke off|Could not serve a download/);
 });
 
-test('Abschnitte zählen nur vollständig, in der richtigen Reihenfolge und mit aktuellem Uploadrecht.', async (t) => {
+test('Chunks count only when complete, in the right order and with current upload permission.', async (t) => {
   const app = await setUpFiles(t);
   const { sql, origin, filesDir, cookieOf, as, categoryId } = app;
   const olga = await as('Olga');
@@ -254,7 +254,7 @@ test('Abschnitte zählen nur vollständig, in der richtigen Reihenfolge und mit 
   assert.equal((await olga.complete(cancelled.id)).status, 404);
 });
 
-test('Upload-Einstiege weisen fremde Herkunft, fehlende Sitzung und deaktivierte Konten ab.', async (t) => {
+test('Upload entry points reject a foreign origin, a missing session and deactivated accounts.', async (t) => {
   // No periodic sweep during this test: it would free the upload of the disabled account, and the row that shows
   // the refused writes stored nothing would be gone.
   const { sql, origin, cookieOf, client, as } = await setUpFiles(t, { LEETNET_SESSION_SWEEP_SECONDS: '3600' });
@@ -278,7 +278,7 @@ test('Upload-Einstiege weisen fremde Herkunft, fehlende Sitzung und deaktivierte
   assert.equal(await sql('SELECT count(*) FROM files'), '0');
 });
 
-test('Ohne nutzbares Speicherverzeichnis startet der Server nicht.', async (t) => {
+test('Without a usable storage directory the server does not start.', async (t) => {
   const readOnly = await mkdtemp(join(tmpdir(), 'leetnet-files-'));
   await chmod(readOnly, 0o555);
   t.after(async () => {
@@ -295,7 +295,7 @@ test('Ohne nutzbares Speicherverzeichnis startet der Server nicht.', async (t) =
   }
 });
 
-test('Der Katalog und die Dateilinks folgen der aktuellen Freigabe; hochladen kann nur, wer das darf.', async (t) => {
+test('The catalogue and file links follow the current grant; only those allowed can upload.', async (t) => {
   const { sql, request, cookieOf, as, upload, categoryId } = await setUpFiles(t);
   const olga = await as('Olga');
   const tina = await as('Tina');
@@ -339,7 +339,7 @@ test('Der Katalog und die Dateilinks folgen der aktuellen Freigabe; hochladen ka
   assert.ok(!(await (await get('/files')).text()).includes('Karte.png'));
 });
 
-test('Scheitert das Speichern der Metadaten, entsteht kein Katalogeintrag und kein dauerhaft belegter Speicher.', async (t) => {
+test('If saving the metadata fails, no catalogue entry and no permanently used storage results.', async (t) => {
   const { sql, filesDir, as, output } = await setUpFiles(t);
   const olga = await as('Olga');
   await sql(`
@@ -374,7 +374,7 @@ test('Scheitert das Speichern der Metadaten, entsteht kein Katalogeintrag und ke
   assert.equal((await readdir(join(filesDir, 'content'))).length, 1);
 });
 
-test('Eine Freigabe, die während des Abschlusses geändert wird, wartet auf ihn; keiner von beiden scheitert.', async (t) => {
+test('A grant changed during completion waits for it; neither of the two fails.', async (t) => {
   const { sql, database, categoryId, as, output } = await setUpFiles(t);
   const olga = await as('Olga');
   const admin = await as('Admin', 'Admin-Test-123');
@@ -407,7 +407,7 @@ test('Eine Freigabe, die während des Abschlusses geändert wird, wartet auf ihn
   assert.equal(await sql('SELECT count(*) FROM files'), '1');
 });
 
-test('Reicht der freie Speicher nicht, wird der Upload vor dem ersten Byte abgewiesen.', async (t) => {
+test('If there is not enough free space, the upload is rejected before the first byte.', async (t) => {
   // The reserve alone is larger than any disk of the test machine.
   const { sql, filesDir, as } = await setUpFiles(t, { LEETNET_FILES_RESERVE_MB: String(1024 * 1024 * 1024) });
   const refused = await (await as('Olga')).create('Klein.zip', 1);
@@ -419,7 +419,7 @@ test('Reicht der freie Speicher nicht, wird der Upload vor dem ersten Byte abgew
   assert.deepEqual(await readdir(join(filesDir, 'partial')), []);
 });
 
-test('Nach einem Neustart setzt ein Upload fort; Abgelaufenes und Verwaistes wird frei.', async (t) => {
+test('After a restart an upload resumes; expired and orphaned data is freed.', async (t) => {
   // Several uploads stay open at once here.
   const { app, sql, filesDir, as, upload } = await setUpFiles(t, { LEETNET_UPLOAD_MAX_OPEN: '10' });
   const olga = await as('Olga');
@@ -482,7 +482,7 @@ test('Nach einem Neustart setzt ein Upload fort; Abgelaufenes und Verwaistes wir
   assert.equal(sha256(await readFile(join(filesDir, 'content', openKey))), sha256(content));
 });
 
-test('Ein Upload von mehreren hundert MB belegt Arbeitsspeicher unabhängig von der Dateigröße.', async (t) => {
+test('An upload of several hundred MB uses memory independent of the file size.', async (t) => {
   const { app, sql, as } = await setUpFiles(t, { LEETNET_UPLOAD_CHUNK_MB: '16', NODE_OPTIONS: '--max-old-space-size=128' });
   const olga = await as('Olga');
   const chunkBytes = 16 * megabyte;
@@ -506,7 +506,7 @@ test('Ein Upload von mehreren hundert MB belegt Arbeitsspeicher unabhängig von 
   assert.ok(grown < size / 3, `The server grew by ${Math.round(grown / megabyte)} MB for a file of ${Math.round(size / megabyte)} MB.`);
 });
 
-test('Ein Download von mehreren hundert MB belegt Arbeitsspeicher unabhängig von der Dateigröße.', async (t) => {
+test('A download of several hundred MB uses memory independent of the file size.', async (t) => {
   const { app, sql, categoryId, filesDir, cookieOf } = await setUpFiles(t, { NODE_OPTIONS: '--max-old-space-size=128' });
   // The file is put into the storage directly; uploading is covered above.
   const key = randomUUID();

@@ -2,25 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyFormat } from '../../src/domain/markdown-format';
 
-test('Fett umschließt die Auswahl und lässt sie markiert.', () => {
+test('Bold wraps the selection and keeps it selected.', () => {
   const edit = applyFormat('ein Wort hier', 4, 8, 'bold');
   assert.equal(edit.text, 'ein **Wort** hier');
   assert.equal(edit.text.slice(edit.selectionStart, edit.selectionEnd), 'Wort');
 });
 
-test('Ohne Auswahl wird ein Platzhalter eingefügt.', () => {
+test('Without a selection a placeholder is inserted.', () => {
   const edit = applyFormat('', 0, 0, 'italic');
   assert.equal(edit.text, '*Text*');
   assert.equal(edit.text.slice(edit.selectionStart, edit.selectionEnd), 'Text');
 });
 
-test('Ein Link markiert die Adresse zum Überschreiben.', () => {
+test('A link selects the address for overwriting.', () => {
   const edit = applyFormat('Hilfe', 0, 5, 'link');
   assert.equal(edit.text, '[Hilfe](https://)');
   assert.equal(edit.text.slice(edit.selectionStart, edit.selectionEnd), 'https://');
 });
 
-test('Liste und Überschrift wirken auf alle berührten Zeilen, ohne ein Präfix zu verdoppeln.', () => {
+test('List and heading affect all touched lines without doubling a prefix.', () => {
   const text = 'eins\n- zwei\ndrei\nvier';
   const edit = applyFormat(text, 2, 14, 'list');
   assert.equal(edit.text, '- eins\n- zwei\n- drei\nvier');

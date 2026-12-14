@@ -79,7 +79,7 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
   assert.equal(disabledLogin.headers.get('set-cookie'), null);
 });
 
-test('Die Anmeldung führt an das ursprüngliche Ziel zurück, aber nie auf eine andere Seite.', async (t) => {
+test('Sign-in leads back to the original target but never to another site.', async (t) => {
   const password = 'Startpasswort-123';
   const { origin, request } = await startInstalledWebApp(t, password);
   const signIn = (secret: string, next: string) => request('/login', {
@@ -99,7 +99,7 @@ test('Die Anmeldung führt an das ursprüngliche Ziel zurück, aber nie auf eine
   assert.equal((await signIn('falsch', '/chat')).headers.get('location'), '/?login=invalid-credentials&next=%2Fchat#login');
 });
 
-test('Eine Sitzung verlängert sich durch Nutzung, höchstens einmal pro Stunde.', async (t) => {
+test('A session is extended by use, at most once per hour.', async (t) => {
   const password = 'Startpasswort-123';
   const { installation: { sql }, request, login } = await startInstalledWebApp(t, password);
   const cookie = (await login('Admin', password)).headers.getSetCookie()[0]!.split(';')[0]!;

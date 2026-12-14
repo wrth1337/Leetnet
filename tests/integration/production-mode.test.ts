@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Ohne NODE_ENV startet der Server im Produktionsmodus, nicht im Entwicklungsmodus.', async (t) => {
+test('Without NODE_ENV the server starts in production mode, not development mode.', async (t) => {
   // An undefined value removes the variable from the child process.
   const { request } = await startInstalledWebApp(t, 'Admin-Test-123', { env: { NODE_ENV: undefined } });
   // The development server serves hot reloading here; the production server has no such route.

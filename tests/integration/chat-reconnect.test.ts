@@ -21,7 +21,7 @@ const opened = (socket: Socket) => new Promise<void>((resolve, reject) => {
 // A round trip on the connection: everything the server emitted to it before has arrived afterwards.
 const roundTrip = (socket: Socket) => socket.timeout(5_000).emitWithAck('chat:join', null);
 
-test('Nach einem Verbindungsabbruch gleicht der Client Verlauf, Rechte und Sitzung mit dem Server ab.', async (t: TestContext) => {
+test('After a lost connection the client reconciles history, permissions and session with the server.', async (t: TestContext) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   await sql(`
@@ -74,7 +74,7 @@ test('Nach einem Verbindungsabbruch gleicht der Client Verlauf, Rechte und Sitzu
     assert.ok(response.ok, String(response.status));
   };
 
-  await t.test('Verpasste Nachrichten kommen genau einmal hinzu, gelöschte Inhalte verschwinden.', async () => {
+  await t.test('Missed messages are added exactly once, deleted content disappears.', async () => {
     const lea = await signIn('Lea');
     const ben = await signIn('Ben');
     const first = await ben.send(general, 'eins');
@@ -103,7 +103,7 @@ test('Nach einem Verbindungsabbruch gleicht der Client Verlauf, Rechte und Sitzu
     assert.deepEqual(lea.live.slice(3).map((message) => message.body), ['sechs']);
   });
 
-  await t.test('Nach dem Wiederverbinden gelten die Rechte von jetzt.', async () => {
+  await t.test('After reconnecting, the permissions of now apply.', async () => {
     const lea = await signIn('Lea');
     const before = await admin.send(orga, 'vor der Trennung');
     await roundTrip(lea.socket);
@@ -123,7 +123,7 @@ test('Nach einem Verbindungsabbruch gleicht der Client Verlauf, Rechte und Sitzu
     assert.ok(!(await lea.list()).some((entry) => entry.kind === 'room' && entry.id === orga));
   });
 
-  await t.test('Eine Sitzung, die während der Trennung endete, verbindet sich nicht wieder.', async () => {
+  await t.test('A session that ended during the disconnect does not reconnect.', async () => {
     const kai = await signIn('Kai');
     kai.socket.disconnect();
     const response = await request('/logout', { method: 'POST', headers: { Cookie: kai.Cookie, Origin: origin }, redirect: 'manual' });
@@ -131,7 +131,7 @@ test('Nach einem Verbindungsabbruch gleicht der Client Verlauf, Rechte und Sitzu
     await assert.rejects(opened(kai.socket), { message: 'unauthorized' });
   });
 
-  await t.test('Der Abgleich nennt, wenn mehr fehlt, als eine Anfrage liefert, und weist falsche Anfragen ab.', async () => {
+  await t.test('The reconciliation says when more is missing than one request returns, and rejects wrong requests.', async () => {
     const lea = await signIn('Lea');
     const { messages: [oldest] } = await (await lea.history(general)).json() as { messages: ChatMessage[] };
     await sql(`

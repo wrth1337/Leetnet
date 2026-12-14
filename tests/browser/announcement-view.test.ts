@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 
-test('Eine Ankündigung wird von der Startseite aus geöffnet und über die Werkzeugleiste zurückgenommen.', async (t) => {
+test('An announcement is opened from the home page and withdrawn through the toolbar.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });

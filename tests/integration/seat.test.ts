@@ -4,7 +4,7 @@ import type { SearchedPerson } from '../../src/domain/chat-targets';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Teilnehmer ändern nur ihren eigenen Platz, Admins den jedes Kontos.', async (t) => {
+test('Participants change only their own seat, admins that of any account.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)

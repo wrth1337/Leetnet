@@ -13,7 +13,7 @@ const check = { code: '23514' };
 
 const clientId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und beachtet die Chatrechte.', async (t) => {
+test('The read state is saved per account, moves only forwards and respects chat permissions.', async (t) => {
   const { installation: { sql }, database, drop } = await copiedDatabase('Admin-Test-123');
   Object.assign(process.env, database);
   const pool = getDatabasePool();
@@ -81,7 +81,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
   const conversationRef = { kind: 'direct', id: conversation };
   const moved = (kind: 'room' | 'direct', id: string, didMove = true) => ({ chat: { kind, id }, moved: didMove });
 
-  await t.test('Zwei Konten haben im selben Gespräch und Raum unterschiedlichen Lesestand.', async () => {
+  await t.test('Two accounts have different read states in the same conversation and room.', async () => {
     assert.deepEqual(await markChatReadUpTo(member(anna), d2), moved('direct', conversation));
     assert.deepEqual(await markChatReadUpTo(member(ben), d3), moved('direct', conversation));
     assert.deepEqual(await markChatReadUpTo(member(anna), r1), moved('room', internal));
@@ -92,7 +92,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     assert.equal(await position(ben, 'room_id', internal), '-');
   });
 
-  await t.test('Eine verspätete Aktualisierung mit älterer Nachricht setzt den Lesestand nicht zurück.', async () => {
+  await t.test('A late update with an older message does not set the read state back.', async () => {
     assert.deepEqual(await markChatReadUpTo(member(anna), d4), moved('direct', conversation));
     assert.deepEqual(await markChatReadUpTo(member(anna), d1), moved('direct', conversation, false));
     // Reading the same message again moves nothing either.
@@ -107,7 +107,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     assert.equal(await position(ben, 'conversation_id', conversation), d4);
   });
 
-  await t.test('Gleichzeitige Aktualisierungen aus mehreren Tabs enden beim neuesten Stand.', async () => {
+  await t.test('Simultaneous updates from several tabs end at the newest state.', async () => {
     for (let round = 0; round < 10; round += 1) {
       await sql(`DELETE FROM chat_read_states WHERE account_id = ${ben} AND conversation_id = ${conversation}`);
       const order = round % 2 === 0 ? [d4, d1, d3, d2] : [d1, d2, d3, d4];
@@ -117,7 +117,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     }
   });
 
-  await t.test('Ohne Leserecht oder ohne gültige Nachricht wird kein Lesestand gespeichert.', async () => {
+  await t.test('Without read permission or a valid message no read state is saved.', async () => {
     // A message of a chat the account cannot read looks like an unknown one, so a guessed id reveals nothing.
     assert.equal(await markChatReadUpTo(outsider, d1), 'not-found');
     assert.equal(await markChatReadUpTo(outsider, r1), 'not-found');
@@ -131,7 +131,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     assert.equal(await position(cleo, 'room_id', general), g1);
   });
 
-  await t.test('Ein neues Konto startet ohne Rückstand; ein bestehendes behält seine Ausgangslinie.', async () => {
+  await t.test('A new account starts without a backlog; an existing one keeps its baseline.', async () => {
     await sql(`INSERT INTO announcements (author_id, title, body, created_at)
       VALUES (${adminId}, 'Pizza bis 19 Uhr', 'Küche', CURRENT_TIMESTAMP - INTERVAL '1 minute')`);
     const before = await sql(`SELECT read_baseline_at FROM accounts WHERE id = ${anna}`);
@@ -144,7 +144,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     assert.equal(await sql(`SELECT read_baseline_at FROM accounts WHERE id = ${anna}`), before);
   });
 
-  await t.test('Gelesene Ankündigungen bleiben über Rücknahme und erneute Veröffentlichung gelesen.', async () => {
+  await t.test('Read announcements stay read across withdrawal and republishing.', async () => {
     const pizza = await sql("SELECT id FROM announcements WHERE title = 'Pizza bis 19 Uhr'");
     const reads = () => sql(`SELECT coalesce(string_agg(account_id::text, ',' ORDER BY account_id), '-')
       FROM announcement_reads WHERE announcement_id = ${pizza}`);
@@ -162,7 +162,7 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     assert.equal(await sql('SELECT count(*) FROM announcement_reads'), '0');
   });
 
-  await t.test('PostgreSQL sichert einen Chat je Lesestand und einen Lesestand je Konto und Chat ab.', async () => {
+  await t.test('PostgreSQL secures one chat per read state and one read state per account and chat.', async () => {
     await assert.rejects(sql(`INSERT INTO chat_read_states (account_id, room_id, conversation_id, last_read_created_at, last_read_message_id)
       VALUES (${cleo}, ${internal}, ${conversation}, CURRENT_TIMESTAMP, ${r1})`), check);
     await assert.rejects(sql(`INSERT INTO chat_read_states (account_id, last_read_created_at, last_read_message_id)
@@ -177,14 +177,14 @@ test('Der Lesestand wird je Konto gespeichert, bewegt sich nur vorwärts und bea
     await assert.rejects(sql(`INSERT INTO announcement_reads (account_id, announcement_id) VALUES (${ben}, ${breakfast})`), unique);
   });
 
-  await t.test('Ein gelöschter Raum nimmt seine Lesestände mit; die anderen bleiben.', async () => {
+  await t.test('A deleted room takes its read states with it; the others stay.', async () => {
     await sql(`DELETE FROM chat_rooms WHERE id = ${internal}`);
     assert.equal(await sql(`SELECT count(*) FROM chat_read_states WHERE room_id = ${internal}`), '0');
     assert.equal(await position(anna, 'conversation_id', conversation), d4);
     assert.equal(await position(cleo, 'room_id', general), g1);
   });
 
-  await t.test('Ein Konto ohne eigene Inhalte bleibt mit Lesestand und Lesevermerken löschbar.', async () => {
+  await t.test('An account without content of its own stays deletable with read state and read marks.', async () => {
     const breakfast = await sql("SELECT id FROM announcements WHERE title = 'Frühstück'");
     assert.equal(await markAnnouncementRead({ id: cleo, groups: [] }, breakfast), 'marked');
     assert.equal(await deleteParticipant(admin, cleo), 'deleted');

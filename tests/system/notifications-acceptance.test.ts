@@ -32,7 +32,7 @@ const soundPause = (page: Page) => page.waitForTimeout(3_000);
 
 type Credentials = { nickname: string; password: string };
 
-test('Benachrichtigungen im Offline-Stack: Glocke, Toast, Ton, Raumzähler und Lesestand über Anmeldungen.', async (t) => {
+test('Notifications in the offline stack: bell, toast, sound, room counter and read state across sign-ins.', async (t) => {
   const installation = isolatedInstallation(t, { initialPassword: adminPassword, isolatedNetwork: true });
   await installation.build();
   const origin = await installation.startWeb();
@@ -184,7 +184,7 @@ test('Benachrichtigungen im Offline-Stack: Glocke, Toast, Ton, Raumzähler und L
   await chatLink(page, 0).waitFor();
   await bell(page, 1).waitFor();
 
-  // Sound switched off in "Mein Konto" stays off after the next login, on a second device too.
+  // Sound switched off in "My account" stays off after the next login, on a second device too.
   await openUserMenuEntry(page, 'Mein Konto');
   await page.waitForURL('**/account');
   await ready(page);

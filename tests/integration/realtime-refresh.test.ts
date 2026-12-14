@@ -15,7 +15,7 @@ import { copiedDatabase } from '../fixtures/web-app';
 
 const password = 'Passwort-Verteiler-1';
 
-test('Die Neuberechnung der Raumverteiler braucht für viele Verbindungen nicht mehr Abfragen.', async (t) => {
+test('Recomputing the room fan-out needs no more queries for many connections.', async (t) => {
   const { installation: { sql }, database, drop } = await copiedDatabase('Admin-Test-123');
   Object.assign(process.env, database);
   const pool = getDatabasePool();

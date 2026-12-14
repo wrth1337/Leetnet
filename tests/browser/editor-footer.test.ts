@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 
-test('Die Formatierungshilfe öffnet sich per Tastatur, der Zeichenzähler läuft mit und die Seite lässt sich speichern.', async (t) => {
+test('The formatting help opens by keyboard, the character counter follows and the page can be saved.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -37,7 +37,7 @@ test('Die Formatierungshilfe öffnet sich per Tastatur, der Zeichenzähler läuf
   assert.ok(Math.abs(counterBox.x + counterBox.width - (fieldBox.x + fieldBox.width)) <= 1);
   assert.equal(await counter.evaluate((element) => getComputedStyle(element).textAlign), 'right');
 
-  // The status has its own line above the actions; "Speichern" is the primary button on the right.
+  // The status has its own line above the actions; "Save" is the primary button on the right.
   await page.getByLabel('Titel').fill('Hausordnung');
   const status = page.getByText('Es gibt ungespeicherte Änderungen.');
   const save = page.getByRole('button', { name: 'Speichern' });

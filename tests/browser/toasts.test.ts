@@ -26,7 +26,7 @@ const setVisibility = (page: Page, state: 'visible' | 'hidden') => page.evaluate
 
 const focusWithin = (locator: Locator) => locator.evaluate((element) => element.contains(document.activeElement));
 
-test('Toasts: Direktnachricht und Ankündigung, per Tastatur erreichbar, je Browser in einem Tab.', async (t) => {
+test('Toasts: direct message and announcement, reachable by keyboard, in one tab per browser.', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, password);
   const hash = await hashPassword(password);
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES
@@ -90,7 +90,7 @@ test('Toasts: Direktnachricht und Ankündigung, per Tastatur erreichbar, je Brow
   await first.waitForTimeout(7_000);
   assert.equal(await toasts(first).count(), 1, 'the toast ran out although it has the focus');
 
-  // "Später" hides it; the entry stays new, and the focus does not get lost.
+  // "Later" hides it; the entry stays new, and the focus does not get lost.
   await front(first).getByRole('button', { name: 'Später' }).press('Enter');
   await toasts(first).waitFor({ state: 'detached' });
   assert.ok(await bell(first, 1).isVisible());
@@ -119,7 +119,7 @@ test('Toasts: Direktnachricht und Ankündigung, per Tastatur erreichbar, je Brow
   await toasts(first).waitFor({ state: 'detached' });
   await bell(first, 1).waitFor();
 
-  // "Öffnen" by keyboard leads to the conversation and reads it.
+  // "Open" by keyboard leads to the conversation and reads it.
   await send('Kommst du?');
   await front(first).getByText('Kommst du?').waitFor();
   await Promise.all([

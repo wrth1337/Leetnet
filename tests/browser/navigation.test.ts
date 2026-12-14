@@ -55,7 +55,7 @@ async function follow(page: Page, link: Locator, path: string) {
   await Promise.all([page.waitForURL((url) => url.pathname === path), link.click()]);
 }
 
-test('Ein laufender Upload übersteht den Seitenwechsel über Seitenleiste, Marke, Benutzermenü und Inhaltslinks.', async (t) => {
+test('A running upload survives page changes through sidebar, brand, user menu and content links.', async (t) => {
   const { page, finish } = await startUpload(t);
   const admin = page.getByRole('navigation', { name: 'Verwaltung' });
   const heading = (name: string) => page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
@@ -77,7 +77,7 @@ test('Ein laufender Upload übersteht den Seitenwechsel über Seitenleiste, Mark
   await finish();
 });
 
-test('Der Editor fragt bei ungespeichertem Text selbst, bevor er ohne Neuladen verlassen wird.', async (t) => {
+test('The editor itself asks before it is left without reloading while text is unsaved.', async (t) => {
   const { page, finish } = await startUpload(t);
   const admin = page.getByRole('navigation', { name: 'Verwaltung' });
   await follow(page, admin.getByRole('link', { name: 'Seiten' }), '/admin/pages');

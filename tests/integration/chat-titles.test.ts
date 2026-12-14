@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Jede Chatansicht trägt im Seitentitel den Raum- bzw. Gesprächspartnernamen.', async (t) => {
+test('Every chat view carries the room or partner name in the page title.', async (t) => {
   const password = 'Passwort-Titel-1';
   const { installation: { sql }, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);

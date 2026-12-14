@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar, openUserMenuEntry } from '../fixtures/user-menu';
 
-test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horizontales Scrollen und begrenzt Seitentext.', async (t) => {
+test('The page frame uses large screens, stays without horizontal scrolling on narrow ones and limits page text.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const longBody = `Steckdosen am Tisch, Kabelbinder im Rack. ${'Lange Zeile ohne Umbruch '.repeat(60)}`;
   await installation.sql(`
@@ -39,7 +39,7 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
       }));
       assert.ok(
         overflow.scrollWidth <= overflow.clientWidth,
-        `${route.path} bei ${width} px scrollt horizontal (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+        `${route.path} scrolls horizontally at ${width} px (${overflow.scrollWidth} > ${overflow.clientWidth})`,
       );
 
       // Narrow screens keep the main navigation behind the menu button.
@@ -48,11 +48,11 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
       }
       const navigationLinks = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link');
       const linkCount = await navigationLinks.count();
-      assert.ok(linkCount >= 1, `Navigation fehlt bei ${width} px auf ${route.path}`);
+      assert.ok(linkCount >= 1, `Navigation is missing at ${width} px on ${route.path}`);
       for (let index = 0; index < linkCount; index += 1) {
         const box = await navigationLinks.nth(index).boundingBox();
-        assert.ok(box, `Navigationslink ${index} ist bei ${width} px auf ${route.path} nicht sichtbar`);
-        assert.ok(box.x >= 0 && box.x + box.width <= width, `Navigationslink ${index} liegt bei ${width} px außerhalb des Fensters`);
+        assert.ok(box, `Navigation link ${index} is not visible at ${width} px on ${route.path}`);
+        assert.ok(box.x >= 0 && box.x + box.width <= width, `Navigation link ${index} is outside the window at ${width} px`);
       }
     }
 
@@ -60,14 +60,14 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
       const content = (await page.locator('.app-content').boundingBox())!;
       const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
       assert.ok(content.x === 240 && content.x + content.width === clientWidth - 8,
-        `Die Inhaltsfläche reicht bei 1920 px von ${content.x} bis ${content.x + content.width} px`);
+        `The content area spans from ${content.x} to ${content.x + content.width} px at 1920 px`);
     }
 
     if (width >= 1280) {
       await page.goto(`${origin}/pages/${pageId}`);
       const [area, article] = [(await page.locator('.app-content').boundingBox())!, (await page.locator('.view-article').boundingBox())!];
       const [left, right] = [article.x - area.x, area.x + area.width - article.x - article.width];
-      assert.ok(Math.abs(left - right) <= 2, `Die Seite steht bei ${width} px nicht mittig: links ${left} px, rechts ${right} px`);
+      assert.ok(Math.abs(left - right) <= 2, `The page is not centred at ${width} px: left ${left} px, right ${right} px`);
       const measure = await page.locator('.content-body').evaluate((element) => {
         const probe = document.createElement('div');
         probe.style.cssText = 'position:absolute;visibility:hidden;width:75ch';
@@ -78,7 +78,7 @@ test('Das Seitengerüst nutzt große Bildschirme, bleibt auf schmalen ohne horiz
       });
       assert.ok(
         measure.bodyWidth <= measure.limit + 1,
-        `Seitentext ist bei ${width} px ${measure.bodyWidth} px breit, erlaubt sind ${measure.limit} px (75 Zeichen)`,
+        `Page text is ${measure.bodyWidth} px wide at ${width} px, allowed are ${measure.limit} px (75 characters)`,
       );
     }
   }

@@ -4,7 +4,7 @@ import type { NotificationFeed } from '../../src/domain/notifications';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Teilnehmer 채ndern Nickname und Passwort und behalten Konto-ID und Gruppen.', async (t) => {
+test('Participants change nickname and password and keep account ID and groups.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Altes-Passwort-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -91,7 +91,7 @@ test('Teilnehmer 채ndern Nickname und Passwort und behalten Konto-ID und Gruppen
   assert.equal(await groupNames(), groupsBefore);
 });
 
-test('Der eingebaute Admin beh채lt den Nickname Admin, kann aber sein Passwort 채ndern.', async (t) => {
+test('The built-in admin keeps the nickname Admin but can change their password.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Altes-Passwort-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -122,7 +122,7 @@ test('Der eingebaute Admin beh채lt den Nickname Admin, kann aber sein Passwort �
   assert.equal((await post('/account/nickname', user, { nickname: 'Benni' })).status, 200);
 });
 
-test('Jedes Konto speichert seinen eigenen Skin; der Server rendert ihn direkt.', async (t) => {
+test('Every account saves its own skin; the server renders it directly.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Altes-Passwort-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -169,7 +169,7 @@ test('Jedes Konto speichert seinen eigenen Skin; der Server rendert ihn direkt.'
   assert.equal(await rendered(cookie), 'catppuccin-mocha');
 });
 
-test('Die Ton-Einstellung gilt am Konto: gespeichert f체r jede Anmeldung und mit den Benachrichtigungen geliefert.', async (t) => {
+test('The sound setting is on the account: saved for every sign-in and delivered with the notifications.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Altes-Passwort-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

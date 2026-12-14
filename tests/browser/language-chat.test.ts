@@ -13,7 +13,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
 }
 
-test('Glocke, Chatliste und Gespräch erscheinen auf Englisch.', async (t) => {
+test('Bell, chat list and conversation appear in English.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Password-Anna-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES

@@ -13,7 +13,7 @@ function connect(t: TestContext, origin: string, cookie: string) {
   });
 }
 
-test('Eine Sitzung hält höchstens 10 Live-Verbindungen.', async (t) => {
+test('A session holds at most 10 live connections.', async (t) => {
   const { origin, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const cookieOf = async () => (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
   const cookie = await cookieOf();

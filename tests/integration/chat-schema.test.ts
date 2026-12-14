@@ -9,7 +9,7 @@ const foreignKey = { code: '23503' };
 
 const clientId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in PostgreSQL ab.', async (t) => {
+test('The chat schema secures rooms, conversations, messages and favorites in PostgreSQL.', async (t) => {
   // A copy of the migrated and initialized template database: the chat schema on an empty installation.
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const { sql } = installation;
@@ -32,7 +32,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
   const roomMessage = (sender: string, room: string, n: number, body = "'Hallo'") =>
     `INSERT INTO chat_messages (sender_id, room_id, client_message_id, body) VALUES (${sender}, ${room}, '${clientId(n)}', ${body})`;
 
-  await t.test('„Allgemein“ ist der einzige, unveränderliche Systemraum ohne Freigaben.', async () => {
+  await t.test('"General" is the only, immutable system room without grants.', async () => {
     assert.equal(await sql('SELECT name FROM chat_rooms WHERE is_system'), 'Allgemein');
     await assert.rejects(sql(`UPDATE chat_rooms SET name = 'Plaudern' WHERE id = ${general}`), check);
     await assert.rejects(sql(`UPDATE chat_rooms SET is_system = false WHERE id = ${general}`), check);
@@ -48,7 +48,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     assert.equal(await sql(`SELECT name || ':' || count(*) OVER () FROM chat_rooms WHERE is_system`), 'Allgemein:1');
   });
 
-  await t.test('Raumnamen sind ohne Groß-/Kleinschreibung eindeutig; je Gruppe gibt es eine Freigabe zum Lesen oder Schreiben.', async () => {
+  await t.test('Room names are unique case-insensitively; per group there is one grant for reading or writing.', async () => {
     await assert.rejects(sql("INSERT INTO chat_rooms (name) VALUES ('orga-infos')"), unique);
     await assert.rejects(sql("INSERT INTO chat_rooms (name) VALUES ('ALLGEMEIN')"), unique);
     await assert.rejects(sql("INSERT INTO chat_rooms (name) VALUES ('   ')"), check);
@@ -62,7 +62,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     );
   });
 
-  await t.test('Ein Gespräch verbindet zwei verschiedene Konten, einmal je Paar, und entsteht nur mit seiner ersten Nachricht.', async () => {
+  await t.test('A conversation joins two different accounts, once per pair, and comes into being only with its first message.', async () => {
     const start = (from: string, to: string, n: number) => `BEGIN;
       INSERT INTO direct_conversations (first_account_id, second_account_id) VALUES (LEAST(${from}, ${to}), GREATEST(${from}, ${to}));
       INSERT INTO chat_messages (sender_id, conversation_id, client_message_id, body)
@@ -83,7 +83,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     assert.equal(await sql(`SELECT count(*) || ':' || (SELECT count(*) FROM chat_messages) FROM direct_conversations`), '1:1');
   });
 
-  await t.test('Nachrichten gehören zu genau einem Chat, haben 1 bis 2000 Zeichen und eine Sende-ID je Absender.', async () => {
+  await t.test('Messages belong to exactly one chat, have 1 to 2000 characters and one send ID per sender.', async () => {
     const conversation = await sql('SELECT id FROM direct_conversations');
     await assert.rejects(sql(`INSERT INTO chat_messages (sender_id, room_id, conversation_id, client_message_id, body)
       VALUES (${anna}, ${general}, ${conversation}, '${clientId(10)}', 'Beides')`), check);
@@ -97,7 +97,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     assert.equal(await sql(`SELECT count(*) FROM chat_messages WHERE client_message_id = '${clientId(14)}'`), '2');
   });
 
-  await t.test('Moderation entfernt den Inhalt einer Raumnachricht und behält die Zeile; 1:1-Nachrichten werden nicht moderiert.', async () => {
+  await t.test('Moderation removes the content of a room message and keeps the row; direct messages are not moderated.', async () => {
     const message = await sql(`SELECT id FROM chat_messages WHERE sender_id = ${ben} AND room_id = ${general}`);
     await assert.rejects(sql(`UPDATE chat_messages SET removed_at = CURRENT_TIMESTAMP WHERE id = ${message}`), check);
     await sql(`UPDATE chat_messages SET removed_at = CURRENT_TIMESTAMP, body = NULL WHERE id = ${message}`);
@@ -107,7 +107,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     await assert.rejects(sql(`UPDATE chat_messages SET body = NULL WHERE id <> ${message} AND room_id IS NOT NULL`), check);
   });
 
-  await t.test('Favoriten gehören einem Konto und verweisen je einmal auf genau einen Raum oder ein Gespräch.', async () => {
+  await t.test('Favorites belong to an account and each point once to exactly one room or one conversation.', async () => {
     const conversation = await sql('SELECT id FROM direct_conversations');
     await sql(`INSERT INTO chat_favorites (account_id, room_id) VALUES (${anna}, ${orgaInfo}), (${dora}, ${orgaInfo});
       INSERT INTO chat_favorites (account_id, conversation_id) VALUES (${anna}, ${conversation})`);
@@ -121,7 +121,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
       AND indexname IN ('chat_favorites_room_id_idx', 'chat_favorites_conversation_id_idx')`), '2');
   });
 
-  await t.test('Ein gelöschter Raum nimmt Freigaben, Favoriten und Nachrichten mit; andere Chats bleiben.', async () => {
+  await t.test('A deleted room takes grants, favorites and messages with it; other chats stay.', async () => {
     await sql(`INSERT INTO chat_rooms (name) VALUES ('Intern');
       INSERT INTO chat_room_grants (room_id, group_id, access) SELECT id, ${orga}, 'write' FROM chat_rooms WHERE name = 'Intern';
       INSERT INTO chat_favorites (account_id, room_id) SELECT ${cleo}, id FROM chat_rooms WHERE name = 'Intern';
@@ -133,7 +133,7 @@ test('Das Chatschema sichert Räume, Gespräche, Nachrichten und Favoriten in Po
     assert.equal(await counts(), '2/3/3');
   });
 
-  await t.test('Gruppen- und Kontolöschung über die Verwaltung beachten Raumfreigaben, Favoriten und Chatinhalte.', async () => {
+  await t.test('Deleting groups and accounts through the administration respects room grants, favorites and chat content.', async () => {
     const response = await login('Admin', 'Admin-Test-123');
     assert.equal(response.status, 303);
     const admin = response.headers.get('set-cookie')!.split(';', 1)[0]!;

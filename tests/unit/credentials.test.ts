@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isAcceptablePassword, maximumNicknameLength, normalizeNickname } from '../../src/domain/credentials';
 
-test('Nicknames werden getrimmt und nach Länge und Zeichen geprüft.', () => {
+test('Nicknames are trimmed and checked for length and characters.', () => {
   assert.equal(normalizeNickname('  BWirth  '), 'BWirth');
   assert.equal(normalizeNickname('   '), null);
   assert.equal(normalizeNickname('a\0b'), null);
@@ -14,7 +14,7 @@ test('Nicknames werden getrimmt und nach Länge und Zeichen geprüft.', () => {
   assert.equal(normalizeNickname('x'.repeat(maximumNicknameLength + 1)), null);
 });
 
-test('Passwörter brauchen 8 bis 128 Zeichen ohne Nullzeichen.', () => {
+test('Passwords need 8 to 128 characters without null characters.', () => {
   assert.equal(isAcceptablePassword('kurz'), false);
   assert.equal(isAcceptablePassword('12345678'), true);
   assert.equal(isAcceptablePassword('x'.repeat(129)), false);

@@ -11,7 +11,7 @@ const password = 'Passwort-Turnier-1';
 // A wall clock time in Berlin, so many hours from now.
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Turniere leitet nur, wer das Recht hat; angemeldet wird bis zum Schluss und nie über die Höchstzahl.', async (t) => {
+test('Only those with the permission run tournaments; sign-up is possible until the end and never above the maximum.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Tina', 'Uwe', 'Vera'];

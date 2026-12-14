@@ -18,7 +18,7 @@ const picture = Buffer.concat([
   Buffer.from('button'),
 ]);
 
-test('Dateiablage, Upload, Dialoge und Servermeldungen erscheinen auf Englisch.', async (t) => {
+test('File storage, upload, dialogs and server messages appear in English.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Password-Olga-1');
   await installation.sql(`

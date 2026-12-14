@@ -5,7 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 
-test('Ein Admin legt über den Dialog per Tastatur ein Konto an und findet es in der Liste.', async (t) => {
+test('An admin creates an account through the dialog by keyboard and finds it in the list.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });
@@ -53,7 +53,7 @@ test('Ein Admin legt über den Dialog per Tastatur ein Konto an und findet es in
   assert.equal((await page.content()).includes('Standardpasswort'), false);
 });
 
-test('Ein Admin öffnet ein Konto im Detailpanel, ändert dort seine Gruppen und filtert die Liste nach Gruppe und Status.', async (t) => {
+test('An admin opens an account in the detail panel, changes its groups there and filters the list by group and status.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`
     INSERT INTO accounts (nickname, first_name, last_name, password_hash, status)
@@ -155,7 +155,7 @@ test('Ein Admin öffnet ein Konto im Detailpanel, ändert dort seine Gruppen und
   assert.ok(await isFocused(row));
 });
 
-test('Bleibt die Antwort beim Anlegen oder Zurücksetzen aus, sagt der Dialog, was zu prüfen ist, und die Liste lädt neu.', async (t) => {
+test('If the response to creating or resetting does not arrive, the dialog says what to check and the list reloads.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());

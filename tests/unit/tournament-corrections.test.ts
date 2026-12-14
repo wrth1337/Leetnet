@@ -27,7 +27,7 @@ const find = (matches: Match[], id: string) => matches.find((match) => match.id 
 const sides = (matches: Match[], id: string) => [find(matches, id).homeEntryId, find(matches, id).awayEntryId];
 const ids = (affected: { match: Match }[]) => affected.map(({ match }) => match.id).sort();
 
-test('Ein Ergebnis bringt Sieger und im Halbfinale den Verlierer weiter.', () => {
+test('A result advances the winner and, in the semifinal, the loser.', () => {
   let matches = tree(4, true);
   matches = play(matches, 4, '1.0');
   matches = play(matches, 4, '1.1', 0, 2);
@@ -42,7 +42,7 @@ function playedOut() {
   return matches;
 }
 
-test('Eine Korrektur mit neuem Sieger leert alle abhängigen Spiele über mehrere Runden.', () => {
+test('A correction with a new winner empties all dependent matches across several rounds.', () => {
   const before = playedOut();
   const override = { matchId: '1.0', homeScore: 0, awayScore: 2 };
   const settled = settleKnockout(before, 8, none, override);
@@ -59,14 +59,14 @@ test('Eine Korrektur mit neuem Sieger leert alle abhängigen Spiele über mehrer
   assert.equal(isDecided(find(after, '2.1')), true);
 });
 
-test('Bleibt der Sieger gleich, ändert sich nur der Stand.', () => {
+test('If the winner stays the same, only the score changes.', () => {
   const before = playedOut();
   const settled = settleKnockout(before, 8, none, { matchId: '1.0', homeScore: 16, awayScore: 14 });
   assert.deepEqual(dependentsOf(settled, '1.0'), []);
   assert.deepEqual(settled.filter((entry) => entry.changed).map((entry) => entry.match.id), ['1.0']);
 });
 
-test('Eine Meldung im Folgespiel zählt als abhängig und verfällt.', () => {
+test('A report in the follow-up match counts as dependent and expires.', () => {
   let matches = tree(4);
   matches = play(play(matches, 4, '1.0'), 4, '1.1');
   find(matches, '2.0').report = {};
@@ -75,7 +75,7 @@ test('Eine Meldung im Folgespiel zählt als abhängig und verfällt.', () => {
   assert.equal(settled.find((entry) => entry.match.id === '2.0')!.dropsReport, true);
 });
 
-test('Beim Bestätigen bleibt die Meldung, beim Eintrag der Leitung verfällt sie.', () => {
+test('On confirmation the report stays, on an entry by the direction it expires.', () => {
   const matches = tree(2);
   find(matches, '1.0').report = {};
   const override = { matchId: '1.0', homeScore: 2, awayScore: 0 };
@@ -83,7 +83,7 @@ test('Beim Bestätigen bleibt die Meldung, beim Eintrag der Leitung verfällt si
   assert.equal(settleKnockout(matches, 2, none, override)[0]!.dropsReport, true);
 });
 
-test('Wer ausscheidet, verliert sein offenes Spiel kampflos; Gespieltes bleibt.', () => {
+test('Whoever drops out loses their open match by walkover; what was played stays.', () => {
   const matches = play(tree(4), 4, '1.0');
   find(matches, '1.1').report = {};
   const settled = settleKnockout(matches, 4, new Set(['2']));
@@ -98,7 +98,7 @@ test('Wer ausscheidet, verliert sein offenes Spiel kampflos; Gespieltes bleibt.'
   assert.equal(winnerOf(find(after, '2.0')), '3');
 });
 
-test('Ein kampfloser Sieg entsteht, sobald der Gegner eines Ausgeschiedenen feststeht, auch nach einem Freilos.', () => {
+test('A walkover arises as soon as the opponent of a dropped-out entry is known, also after a bye.', () => {
   // With three entries seed 1 stands in the final from the start.
   const waiting = settle(tree(3), 3, new Set(['1']));
   assert.equal(isDecided(find(waiting, '2.0')), false);
@@ -106,7 +106,7 @@ test('Ein kampfloser Sieg entsteht, sobald der Gegner eines Ausgeschiedenen fest
   assert.equal(winnerOf(find(after, '2.0')), '2');
 });
 
-test('Scheiden beide Gegner aus, rückt niemand nach und der nächste Gegner gewinnt kampflos.', () => {
+test('If both opponents drop out, nobody advances and the next opponent wins by walkover.', () => {
   const out = new Set(['1', '4']);
   const matches = settle(tree(4, true), 4, out);
   assert.equal(find(matches, '1.0').walkover, 'none');
@@ -116,7 +116,7 @@ test('Scheiden beide Gegner aus, rückt niemand nach und der nächste Gegner gew
   assert.equal(winnerOf(find(after, 'third.0')), '3');
 });
 
-test('Scheiden beide Finalisten aus, endet das Turnier ohne Sieger.', () => {
+test('If both finalists drop out, the tournament ends without a winner.', () => {
   const matches = play(play(tree(4), 4, '1.0'), 4, '1.1');
   const after = settle(matches, 4, new Set(['1', '2']));
   assert.equal(find(after, '2.0').walkover, 'none');
@@ -126,7 +126,7 @@ test('Scheiden beide Finalisten aus, endet das Turnier ohne Sieger.', () => {
   assert.equal(places.get('2'), undefined);
 });
 
-test('Scheidet nach seinem kampflosen Sieg auch der Sieger aus, bleibt Gespieltes bestehen.', () => {
+test('If the winner also drops out after their walkover win, what was played stays.', () => {
   // Seed 8 drops out, so seed 1 gets the quarter-final for free and then plays the semi-final.
   let matches = settle(tree(8), 8, new Set(['8']));
   const quarter = matches.find((match) => match.walkover)!;
@@ -139,7 +139,7 @@ test('Scheidet nach seinem kampflosen Sieg auch der Sieger aus, bleibt Gespielte
   assert.equal(winnerOf(find(settle(matches, 8, new Set(['8', '1'])), quarter.id)), '1');
 });
 
-test('Erscheint nach dem einen Finalisten auch der andere nicht, hat das Finale keinen Sieger.', () => {
+test('If after one finalist the other does not show up either, the final has no winner.', () => {
   const played = play(play(tree(4), 4, '1.0'), 4, '1.1');
   // The semi-finals were played, the final is given to seed 2, who then drops out as well.
   const first = settle(played, 4, new Set(['1']));
@@ -151,7 +151,7 @@ test('Erscheint nach dem einen Finalisten auch der andere nicht, hat das Finale 
   assert.equal(find(second, '1.0').homeScore, 2);
 });
 
-test('Die Rücknahme öffnet kampflose Spiele wieder und nennt die abhängigen.', () => {
+test('Taking it back reopens walkover matches and names the dependent ones.', () => {
   const dropped = settle(tree(4), 4, new Set(['1']));
   const played = settle(settle(dropped, 4, new Set(['1']), { matchId: '1.1', homeScore: 2, awayScore: 0 }), 4,
     new Set(['1']), { matchId: '2.0', homeScore: 2, awayScore: 0 });
@@ -162,14 +162,14 @@ test('Die Rücknahme öffnet kampflose Spiele wieder und nennt die abhängigen.'
   assert.deepEqual(sides(after, '2.0'), [null, '2']);
 });
 
-test('Nur eine vollständig gezeigte Liste gilt.', () => {
+test('Only a fully shown list counts.', () => {
   const affected = [{ match: { id: '5' } }, { match: { id: '7' } }];
   assert.equal(wereShown(affected, ['7', '5']), true);
   assert.equal(wereShown(affected, ['5', '6', '7']), true, 'less is affected than was shown');
   assert.equal(wereShown(affected, ['5']), false);
 });
 
-test('Korrigieren, Ausscheiden und Zurücknehmen haben ihre Grenzen.', () => {
+test('Correcting, dropping out and taking back have their limits.', () => {
   const sideIds = { homeEntryId: '1', awayEntryId: '2' };
   const done = { ...sideIds, homeScore: 2, awayScore: 1, walkover: null };
   assert.equal(correctionProblem('running', done, 1, 2), null);

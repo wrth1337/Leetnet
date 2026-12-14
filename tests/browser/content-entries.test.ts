@@ -5,7 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Redaktion und Küche erreichen Verfassen, ältere Seiten und zurückgenommene Ankündigungen von der Startseite aus.', async (t) => {
+test('Editorial team and kitchen reach writing, older pages and withdrawn announcements from the home page.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

@@ -5,7 +5,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 
-test('Ein Admin färbt „Orga“ per Tastatur; Teilnehmerliste und Profil zeigen die Farbe.', async (t) => {
+test('An admin colours "Orga" by keyboard; participant list and profile show the colour.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

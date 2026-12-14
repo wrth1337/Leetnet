@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Unterseiten bilden genau eine Ebene; Admins sortieren, und das Löschen macht Unterseiten eigenständig.', async (t) => {
+test('Subpages form exactly one level; admins sort, and deleting turns subpages into standalone pages.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

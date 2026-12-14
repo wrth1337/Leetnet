@@ -34,7 +34,7 @@ test('Every grantable action has a label and a short description in both languag
   }
 });
 
-test('Das eingebaute Admin-Konto bleibt in der Admin-Gruppe, in anderen Gruppen lässt es sich entfernen', () => {
+test('The built-in admin account stays in the admin group, it can be removed from other groups', () => {
   assert.equal(canRemoveMember('admin', { isBuiltInAdmin: true }), false);
   assert.equal(canRemoveMember('admin', { isBuiltInAdmin: false }), true);
   assert.equal(canRemoveMember('custom', { isBuiltInAdmin: true }), true);

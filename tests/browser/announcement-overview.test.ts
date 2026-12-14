@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Alle Ankündigungen sind über die Seitenleiste und die Startseite erreichbar, ältere lädt „Weitere laden“ nach.', async (t) => {
+test('All announcements are reachable through the sidebar and the home page, "Load more" loads older ones.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO announcements (author_id, title, body, created_at)
     SELECT a.id, 'Meldung ' || n, 'Bitte alle lesen.', CURRENT_TIMESTAMP - (30 - n) * INTERVAL '1 minute'

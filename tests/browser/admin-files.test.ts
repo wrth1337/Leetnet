@@ -28,7 +28,7 @@ async function choose(dialog: Locator, group: string, option: string) {
   await dialog.getByText(`Die Freigabe für „${group}“ wurde gespeichert.`).waitFor();
 }
 
-test('Über die Verwaltung angelegte Kategorien erscheinen nach ihrer Freigabe live im Katalog.', async (t) => {
+test('Categories created in the administration appear live in the catalogue once granted.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   await installation.sql(`
@@ -111,7 +111,7 @@ test('Über die Verwaltung angelegte Kategorien erscheinen nach ihrer Freigabe l
   await files.getByText('Nur herunterladen').waitFor();
   await files.getByText('Noch keine Dateien in dieser Kategorie.').waitFor();
 
-  // Narrow screens show the category alone; "Zurück" leads to the list.
+  // Narrow screens show the category alone; "Back" leads to the list.
   await tina.setViewportSize({ width: 390, height: 800 });
   assert.equal(await categories.count(), 0);
   await files.getByRole('link', { name: 'Zurück' }).press('Enter');
@@ -162,7 +162,7 @@ test('Über die Verwaltung angelegte Kategorien erscheinen nach ihrer Freigabe l
   await list.getByRole('link', { name: /^Treiber/ }).waitFor({ state: 'detached' });
 });
 
-test('Admins brechen einen offenen Upload über Verwaltung → Dateiablage ab.', async (t) => {
+test('Admins cancel an open upload under Administration → Files.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   // The partial content itself is not needed: cancelling also removes a session whose content is already gone.
@@ -198,7 +198,7 @@ test('Admins brechen einen offenen Upload über Verwaltung → Dateiablage ab.',
   assert.equal(await installation.sql('SELECT count(*) FROM upload_sessions'), '0');
 });
 
-test('Admins sehen laufende Downloads unter Verwaltung → Dateiablage, brechen einen ab und ändern die Grenzen.', async (t) => {
+test('Admins see running downloads under Administration → Files, cancel one and change the limits.', async (t) => {
   const { installation, origin, filesDir, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Dateien-1');
   const key = randomUUID();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Alle Seiten sind für jedes Konto auffindbar; zurückgenommene Ankündigungen sieht nur, wer sie wieder veröffentlichen darf.', async (t) => {
+test('All pages are findable for every account; withdrawn announcements are seen only by those who may publish them again.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

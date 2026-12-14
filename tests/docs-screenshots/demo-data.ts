@@ -10,7 +10,7 @@ export const demoNow = '2030-06-15T15:40:00+02:00';
 export const demoParticipant = 'Jule';
 
 // The participant of the pictures has no rights beyond those of everyone, so no organizer buttons show.
-// Accounts 2 to 13 in this order; account 1 is the built-in Admin. The groups are those beside "Teilnehmer".
+// Accounts 2 to 13 in this order; account 1 is the built-in Admin. The groups are those beside "Participants".
 const people: [nickname: string, firstName: string, lastName: string, seat: string, groups: number[]][] = [
   [demoParticipant, 'Julia', 'Funkelkiesel', 'A3', [3]],
   ['Tobi', 'Tobias', 'Nebelzwirn', 'A4', [1]],

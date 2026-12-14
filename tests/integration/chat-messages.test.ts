@@ -62,7 +62,7 @@ function collect(socket: Socket) {
   return received;
 }
 
-test('Der Verlauf liefert die jüngsten 20 Nachrichten und davor liegende, auch bei gleichen Zeitstempeln.', async (t) => {
+test('The history returns the latest 20 messages and those before them, also with equal timestamps.', async (t) => {
   const { sql, roomId, cookieOf, history, read, general } = await start(t);
   const anna = await cookieOf('Anna');
   const ben = await cookieOf('Ben');
@@ -99,7 +99,7 @@ test('Der Verlauf liefert die jüngsten 20 Nachrichten und davor liegende, auch 
   for (const room of [readOnly, '999999', 'abc']) assert.equal((await history(ben, room)).status, 404, room);
 });
 
-test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Leser verteilt.', async (t) => {
+test('Sent messages are saved once and only then delivered to the readers.', async (t) => {
   const { sql, roomId, cookieOf, read, connect, general } = await start(t);
   const anna = await cookieOf('Anna');
   const sender = await connect(anna);
@@ -118,7 +118,7 @@ test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Les
   await settle(sender, ben, cleo);
   for (const [name, messages] of Object.entries(received)) assert.deepEqual(messages, [result.message], name);
 
-  await t.test('Eine Wiederholung mit gleicher Sende-ID speichert und verteilt nicht erneut.', async () => {
+  await t.test('A repeat with the same send ID does not save and deliver again.', async () => {
     const repeated = await send(sender, general, 'Hallo zusammen', clientMessageId);
     assert.deepEqual(repeated, result);
     await settle(sender, ben, cleo);
@@ -131,7 +131,7 @@ test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Les
     assert.equal(await count(), '1');
   });
 
-  await t.test('Gleichzeitige Wiederholungen speichern und verteilen die Nachricht nur einmal.', async () => {
+  await t.test('Simultaneous repeats save and deliver the message only once.', async () => {
     const parallelId = randomUUID();
     const before = received.ben.length;
     const [first, second] = await Promise.all([0, 1].map(() => send(sender, general, 'Doppelt', parallelId)));
@@ -144,7 +144,7 @@ test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Les
     for (const messages of Object.values(received)) messages.pop();
   });
 
-  await t.test('Ohne Leserecht, ohne Schreibrecht und mit ungültigem Inhalt wird nichts gespeichert.', async () => {
+  await t.test('Without read permission, without write permission and with invalid content nothing is saved.', async () => {
     assert.deepEqual(await send(ben, readOnly, 'Darf ich?'), { ok: false, error: 'not-found' });
     assert.deepEqual(await send(sender, readOnly, 'Darf ich?'), { ok: false, error: 'forbidden' });
     assert.deepEqual(await send(ben, '999999', 'Hallo'), { ok: false, error: 'not-found' });
@@ -156,7 +156,7 @@ test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Les
     assert.equal(await count(), '1');
   });
 
-  await t.test('Bei einem Speicherfehler sieht niemand die Nachricht; der nächste Versuch gelingt.', async () => {
+  await t.test('On a save error nobody sees the message; the next attempt succeeds.', async () => {
     await sql(`
       CREATE FUNCTION test_reject_message() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'Storage failed.'; END $$;
@@ -177,7 +177,7 @@ test('Gesendete Nachrichten werden einmal gespeichert und erst danach an die Les
     assert.deepEqual(received.ben.map((message) => message.body), ['Hallo zusammen', 'Zweite']);
   });
 
-  await t.test('Mit beendeter Sitzung wird nicht gespeichert und die Verbindung getrennt.', async () => {
+  await t.test('With an ended session nothing is saved and the connection is closed.', async () => {
     const disconnected = new Promise((resolve) => ben.once('disconnect', resolve));
     await sql("DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE nickname = 'Ben')");
     // The server may close the connection before the acknowledgement arrives.

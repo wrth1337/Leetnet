@@ -13,7 +13,7 @@ test('Group names are trimmed and limited', () => {
   assert.equal(normalizeGroupName('x'.repeat(maximumGroupNameLength + 1)), null);
 });
 
-test('Eine Standardgruppe erscheint unter dem Namen der Sprache, eine umbenannte unter ihrem eigenen', () => {
+test("A default group appears under the language's name, a renamed one under its own", () => {
   assert.equal(groupLabel('en', { name: 'Teilnehmer', defaultName: 'participants' }), 'Participants');
   assert.equal(groupLabel('de', { name: 'Teilnehmer', defaultName: 'participants' }), 'Teilnehmer');
   assert.equal(groupLabel('en', { name: 'Admin', defaultName: 'admin' }), 'Admin');
@@ -21,7 +21,7 @@ test('Eine Standardgruppe erscheint unter dem Namen der Sprache, eine umbenannte
   assert.equal(groupLabel('en', { name: 'Gäste', defaultName: null }), 'Gäste');
 });
 
-test('Die Gruppen sind nach dem angezeigten Namen sortiert', () => {
+test('Groups are sorted by the displayed name', () => {
   const groups = [
     { name: 'Teilnehmer', defaultName: 'participants' as const },
     { name: 'Orga', defaultName: null },
@@ -31,7 +31,7 @@ test('Die Gruppen sind nach dem angezeigten Namen sortiert', () => {
   assert.deepEqual(labelGroups('de', groups).map((group) => group.name), ['Admin', 'Orga', 'Teilnehmer']);
 });
 
-test('Die Systemnamen beider Sprachen sind für andere Gruppen gesperrt, unabhängig von der Schreibweise', () => {
+test('The system names of both languages are reserved for other groups, case-insensitively', () => {
   for (const name of ['Admin', 'admin', 'Teilnehmer', 'TEILNEHMER', 'Participants', 'participants']) {
     assert.equal(isReservedGroupName(name), true, name);
   }

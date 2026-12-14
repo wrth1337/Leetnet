@@ -29,7 +29,7 @@ const setVisibility = (page: Page, state: 'visible' | 'hidden') => page.evaluate
 
 const tones = (page: Page) => page.evaluate(() => (window as unknown as { __tones: string[] }).__tones.splice(0));
 
-test('Benachrichtigungston: je Art und Skin, in einem Tab, gedrosselt und in „Mein Konto“ abschaltbar.', async (t) => {
+test('Notification sound: per kind and skin, in one tab, throttled and switchable off in "My account".', async (t) => {
   const { installation: { sql }, origin, request, login } = await startInstalledWebApp(t, password);
   const hash = await hashPassword(password);
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES
@@ -81,7 +81,7 @@ test('Benachrichtigungston: je Art und Skin, in einem Tab, gedrosselt und in „
   const pause = (page: Page) => page.waitForTimeout(3_000);
   const softDirect = ['sine:659', 'sine:880'];
 
-  // On for a new account; "Ton anhören" plays the sound of a direct message, by keyboard.
+  // On for a new account; "Play sound" plays the sound of a direct message, by keyboard.
   assert.equal(await toggle(first).getAttribute('aria-checked'), 'true');
   await (await interactive(card(first).getByRole('button', { name: 'Ton anhören' }))).press('Enter');
   await settle(first);

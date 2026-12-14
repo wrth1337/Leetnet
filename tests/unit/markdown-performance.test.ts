@@ -36,7 +36,7 @@ function assertFast(name: string, run: () => unknown): void {
   assert.ok(duration < limitMs, `${name}: ${Math.round(duration)} ms`);
 }
 
-test('Auch krankhafte Texte in voller Länge werden in kurzer Zeit gelesen.', () => {
+test('Even pathological texts of full length are read quickly.', () => {
   for (const [name, source] of inputs) {
     assert.ok(source.length <= maximumBodyLength, name);
     assertFast(`parseMarkdown, ${name}`, () => parseMarkdown(source));
@@ -46,7 +46,7 @@ test('Auch krankhafte Texte in voller Länge werden in kurzer Zeit gelesen.', ()
   }
 });
 
-test('Überschriften verlieren die Leerzeichen am Rand, auch wenn sie nur daraus bestehen.', () => {
+test('Headings lose the spaces at the edges, even if they consist only of them.', () => {
   const headingOf = (source: string) => parseMarkdown(source)[0];
   assert.deepEqual(headingOf('##  \t Netz  '), { type: 'heading', level: 2, children: [{ type: 'text', text: 'Netz' }] });
   assert.deepEqual(headingOf('#   '), { type: 'heading', level: 1, children: [{ type: 'text', text: ' ' }] });

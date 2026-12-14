@@ -4,7 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive } from '../fixtures/user-menu';
 
-test('Eine Ankündigung wird von der Startseite aus kommentiert; Zeitstempel und Kommentarzahl erscheinen.', async (t) => {
+test('An announcement is commented on from the home page; timestamp and comment count appear.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`INSERT INTO announcements (author_id, title, body)
     SELECT initial_admin_id, 'Pizza bis 19 Uhr bestellen', 'In der Küche.' FROM installation`);

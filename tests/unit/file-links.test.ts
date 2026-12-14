@@ -4,7 +4,7 @@ import { fileLinkId, linkedFiles } from '../../src/domain/file-links';
 
 const host = 'leetnet.lan:3000';
 
-test('Nur die dauerhafte Dateiadresse dieser App wird als Datei erkannt.', () => {
+test("Only this app's permanent file address is recognised as a file.", () => {
   assert.equal(fileLinkId('http://leetnet.lan:3000/files/12', host), '12');
   assert.equal(fileLinkId('https://Leetnet.lan:3000/files/12', host), '12');
   for (const address of [
@@ -14,7 +14,7 @@ test('Nur die dauerhafte Dateiadresse dieser App wird als Datei erkannt.', () =>
   ]) assert.equal(fileLinkId(address, host), null, address);
 });
 
-test('Verlinkte Dateien eines Textes zählen einmal; nur ein reiner Link wird durch seine Karte ersetzt.', () => {
+test('Linked files of a text count once; only a bare link is replaced by its card.', () => {
   const link = 'http://leetnet.lan:3000/files/3';
   assert.deepEqual(linkedFiles(`  ${link}\n`, host), { ids: ['3'], linkOnly: true });
   assert.deepEqual(linkedFiles(`${link} ${link}`, host), { ids: ['3'], linkOnly: true });

@@ -11,7 +11,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Ergebnis-1';
 const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
 
-test('Ergebnisse melden, bestätigen und widersprechen, mit dem Eintrag in der Glocke des Empfängers.', async (t) => {
+test("Report, confirm and dispute results, with the entry in the recipient's bell.", async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword(password);
   const nicknames = ['Otto', 'Anna', 'Bert', 'Cleo', 'Dora', 'Emil'];
@@ -120,7 +120,7 @@ test('Ergebnisse melden, bestätigen und widersprechen, mit dem Eintrag in der G
     assert.equal((await person.act(teams, 'dispute', { matchId: match.id, revision: '1' })).status, 403, person.nickname);
   }
 
-  // Somebody else cannot mark it read; for the recipient it moves to "Früher" and stays open.
+  // Somebody else cannot mark it read; for the recipient it moves to "Earlier" and stays open.
   const readRef = { kind: 'result', matchId: match.id, revision: 1 };
   await emil.markRead([readRef]);
   assert.deepEqual(await counts(answerer), [1, 0]);
@@ -221,7 +221,7 @@ test('Ergebnisse melden, bestätigen und widersprechen, mit dem Eintrag in der G
   assert.equal((await last.away.act(solo, 'confirm', { matchId: last.match.id, revision: '1' })).status, 409);
 });
 
-test('Beim Update bleiben laufende Turniere und ihre Spiele bestehen.', async (t) => {
+test('On update, running tournaments and their matches stay.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });

@@ -6,7 +6,7 @@ import { entryName, type ChatListEntry } from '../../src/domain/chat-list';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Admins verwalten Chaträume; Teilnehmer und der Systemraum bleiben geschützt.', async (t) => {
+test('Admins manage chat rooms; participants and the system room stay protected.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`
@@ -77,7 +77,7 @@ test('Admins verwalten Chaträume; Teilnehmer und der Systemraum bleiben geschü
   // Choosing another level replaces the grant.
   assert.equal((await grant(internal, orga, 'write')).status, 200);
 
-  // „Orga-Infos“: everyone reads, the Orga writes. The internal room stays hidden from others.
+  // "Orga-Infos": everyone reads, the Orga writes. The internal room stays hidden from others.
   assert.deepEqual(await tina.rooms(), ['Allgemein', 'Orga-Infos']);
   assert.deepEqual(await otto.rooms(), ['Allgemein', 'Orga intern', 'Orga-Infos']);
   assert.deepEqual(await admin.rooms(), ['Allgemein', 'Orga intern', 'Orga-Infos']);

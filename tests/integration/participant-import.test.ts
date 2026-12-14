@@ -7,7 +7,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 type Plan = { line: number; nickname: string | null; errors: string[] }[];
 type Created = { partyName: string; accounts: { nickname: string; password: string; seat: string | null }[] };
 
-test('Admins importieren Konten ganz oder gar nicht; Teilnehmer dürfen das nicht.', async (t) => {
+test('Admins import accounts entirely or not at all; participants may not.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

@@ -51,7 +51,7 @@ function rawRequest(origin: string, path: string, { method = 'POST', headers = {
 
 const form = { 'Content-Type': 'application/x-www-form-urlencoded' };
 
-test('Zu große Anfragen werden mit 413 abgewiesen, ohne im Speicher zu landen.', async (t) => {
+test('Requests that are too large are rejected with 413 without ending up in memory.', async (t) => {
   const app = await setUpFiles(t);
   const { origin, request, login, cookieOf, as, pid, output } = app;
 
@@ -67,7 +67,7 @@ test('Zu große Anfragen werden mit 413 abgewiesen, ohne im Speicher zu landen.'
     assert.match(response, /\r\nConnection: close\r\n/i);
   };
 
-  await t.test('Angekündigte und gestreamte Bodys an der Anmeldung.', async () => {
+  await t.test('Announced and streamed bodies at the sign-in.', async () => {
     // Resetting the peak to the current size leaves only what the requests add.
     await writeFile(`/proc/${pid()}/clear_refs`, '5');
     const before = await peakMemory(pid());
@@ -79,7 +79,7 @@ test('Zu große Anfragen werden mit 413 abgewiesen, ohne im Speicher zu landen.'
     assert.ok(grown < 50 * megabyte, `Memory grew by ${Math.round(grown / megabyte)} MB`);
   });
 
-  await t.test('Angemeldeter Einstieg und Upload-Abschnitt.', async () => {
+  await t.test('Signed-in entry point and upload chunk.', async () => {
     refused((await rawRequest(origin, '/admin/api/party-name', { headers: { ...form, Cookie: admin }, declared: 2 * megabyte })).response);
     refused((await rawRequest(origin, '/admin/api/party-name', { headers: { ...form, Cookie: admin }, send: 4 * megabyte })).response);
     refused((await rawRequest(origin, `/files/uploads/${id}`, {
@@ -91,7 +91,7 @@ test('Zu große Anfragen werden mit 413 abgewiesen, ohne im Speicher zu landen.'
     assert.equal(status.receivedBytes, 0);
   });
 
-  await t.test('Knapp unter der Grenze wird normal verarbeitet.', async () => {
+  await t.test('Just under the limit it is processed normally.', async () => {
     const signedIn = await request('/login', {
       method: 'POST',
       headers: { Origin: origin },

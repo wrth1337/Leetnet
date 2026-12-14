@@ -6,7 +6,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openUserMenuEntry } from '../fixtures/user-menu';
 
-test('„Mein Konto“ zeigt die Profilkarte mit der Konto-ID und ändert den Nickname in der Karte „Profil“.', async (t) => {
+test('"My account" shows the profile card with the account ID and changes the nickname in the "Profile" card.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Zwei-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -73,7 +73,7 @@ test('„Mein Konto“ zeigt die Profilkarte mit der Konto-ID und ändert den Ni
   assert.equal(await page.evaluate(() => document.documentElement.dataset.skin), 'cs16');
 });
 
-test('Der eingebaute Admin sieht das Admin-Kennzeichen, den Link zur Verwaltung und einen schreibgeschützten Nickname.', async (t) => {
+test('The built-in admin sees the admin mark, the link to the administration and a read-only nickname.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await launchChromium({ executablePath });

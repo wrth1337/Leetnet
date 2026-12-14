@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Alte /posts-Adressen leiten dauerhaft auf die Seite bzw. die Ankündigung weiter.', async (t) => {
+test('Old /posts addresses redirect permanently to the page or the announcement.', async (t) => {
   const { installation, request, login } = await startInstalledWebApp(t, 'Admin-Test-123');
   await installation.sql(`
     INSERT INTO pages (author_id, title, body) SELECT initial_admin_id, 'Netzwerk und Strom', 'Text' FROM installation;
@@ -41,7 +41,7 @@ test('Alte /posts-Adressen leiten dauerhaft auf die Seite bzw. die Ankündigung 
   assert.equal((await open(`/posts/${pageId}`, admin)).status, 404);
 });
 
-test('Die Freigabe heißt pages.publish; der alte Schlüssel posts.publish ist nicht mehr vergebbar.', async (t) => {
+test('The grant is called pages.publish; the old key posts.publish can no longer be granted.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

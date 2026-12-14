@@ -4,7 +4,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { grantableActions } from '../../src/domain/group-actions';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Die Gruppe „Admin“ ist die einzige Quelle für Admin-Status; der eingebaute Admin bleibt Mitglied.', async (t) => {
+test('The "Admin" group is the only source of admin status; the built-in admin stays a member.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Teilnehmer-Test-123');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)

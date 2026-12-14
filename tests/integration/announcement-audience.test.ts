@@ -68,7 +68,7 @@ async function roomSignals(t: TestContext, origin: string, cookie: string) {
   });
 }
 
-test('Eine Ankündigung für Gruppen fehlt allen anderen an jeder Stelle.', async (t) => {
+test('An announcement for groups is missing for everyone else in every place.', async (t) => {
   const { installation, cookies, groupId, open, html, save, publish, bell, markRead } = await setUp(t);
   const id = await publish('Geheimtreffen', [await groupId('Orga')]);
   const commented = await save(`/announcements/${id}/comments`, cookies.mia, { body: 'Geheimer Kommentar' });
@@ -117,7 +117,7 @@ test('Eine Ankündigung für Gruppen fehlt allen anderen an jeder Stelle.', asyn
   assert.match(await html('/announcements/withdrawn', cookies.kim), /Geheimtreffen/);
 });
 
-test('Wer die letzte Empfängergruppe verlässt, verliert Ankündigung und offene Benachrichtigung sofort.', async (t) => {
+test('Whoever leaves the last recipient group loses the announcement and open notification at once.', async (t) => {
   const { installation, origin, cookies, groupId, open, html, save, publish, bell } = await setUp(t);
   const [orga, technik] = [await groupId('Orga'), await groupId('Technik')];
   const id = await publish('Aufbauplan', [orga, technik]);
@@ -140,7 +140,7 @@ test('Wer die letzte Empfängergruppe verlässt, verliert Ankündigung und offen
   assert.doesNotMatch(await html('/announcements', cookies.tom), /Aufbauplan/);
 });
 
-test('„Sichtbar für“ wird geprüft gespeichert; ohne Angabe gilt „Alle“ bzw. bleibt die Auswahl bestehen.', async (t) => {
+test('"Visible to" is checked and saved; without a value "All" applies, or the selection stays.', async (t) => {
   const { installation, cookies, groupId, open, html, save, publish, bell } = await setUp(t);
   const orga = await groupId('Orga');
   const id = await publish('Pizza', []);
@@ -171,7 +171,7 @@ test('„Sichtbar für“ wird geprüft gespeichert; ohne Angabe gilt „Alle“
   assert.equal(await audience(), '');
 });
 
-test('Eine gelöschte Gruppe öffnet keine Ankündigung: ohne weitere Empfänger wird sie zurückgenommen.', async (t) => {
+test('A deleted group does not open an announcement: without other recipients it is withdrawn.', async (t) => {
   const { installation, cookies, groupId, open, html, save, publish, bell } = await setUp(t);
   const [orga, technik] = [await groupId('Orga'), await groupId('Technik')];
   const only = await publish('Nur Orga', [orga]);
@@ -190,7 +190,7 @@ test('Eine gelöschte Gruppe öffnet keine Ankündigung: ohne weitere Empfänger
   assert.deepEqual(await bell(cookies.tom), ['Orga und Technik']);
 });
 
-test('Speichern während eine gewählte Gruppe gelöscht wird, wartet, statt sich mit dem Löschen zu verklemmen.', async (t) => {
+test('Saving while a chosen group is being deleted waits instead of deadlocking with the deletion.', async (t) => {
   const { installation, cookies, groupId, save, publish } = await setUp(t);
   const [orga, technik] = [await groupId('Orga'), await groupId('Technik')];
   const id = await publish('Aufbauplan', [orga, technik]);
@@ -210,7 +210,7 @@ test('Speichern während eine gewählte Gruppe gelöscht wird, wartet, statt sic
   assert.equal((await saved).status, 200);
 });
 
-test('Beim Update gelten bestehende Ankündigungen weiter für alle.', async (t) => {
+test('On update, existing announcements keep applying to everyone.', async (t) => {
   const migrationsDirectory = await mkdtemp(`${root}.leetnet-upgrade-migrations.`);
   await chmod(migrationsDirectory, 0o755);
   const installation = isolatedInstallation(t, { migrationsDirectory });

@@ -19,7 +19,7 @@ async function signIn(page: Page, origin: string, nickname: string, password: st
   await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
 }
 
-test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sind per Tastatur bedienbar, in beiden Skins.', async (t) => {
+test('Sidebar: navigation, administration, user menu and mobile view work by keyboard, in both skins.', async (t) => {
   // /test-navigation exists only in the test build (tests/fixtures/app/).
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Zwei-1');
@@ -50,11 +50,11 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
   const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
   assert.equal(content.x + content.width, clientWidth - 8);
 
-  // The user menu at the bottom opens upwards; "Verwaltung" is no longer one of its entries.
+  // The user menu at the bottom opens upwards; "Administration" is no longer one of its entries.
   const userButton = page.getByRole('button', { name: 'Benutzermenü: Admin' });
   const entry = (name: string) => page.locator('.user-menu').getByRole(name === 'Abmelden' ? 'button' : 'link', { name });
   assert.equal(await userButton.getAttribute('aria-expanded'), 'false');
-  assert.equal(await userButton.getAttribute('data-current'), 'true'); // on "Mein Konto"
+  assert.equal(await userButton.getAttribute('data-current'), 'true'); // on "My account"
   await (await interactive(userButton)).focus();
   await page.keyboard.press('Enter');
   assert.equal(await userButton.getAttribute('aria-expanded'), 'true');
@@ -80,7 +80,7 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
   const bottom = await boxOf(userButton);
   assert.ok(bottom.y + bottom.height <= 500, 'the user menu left the window');
 
-  // "Verwaltung" marks the open view.
+  // "Administration" marks the open view.
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await page.getByRole('heading', { level: 1, name: 'Einstellungen' }).waitFor();
   assert.equal(await admin.getByRole('link', { name: 'Einstellungen' }).getAttribute('aria-current'), 'page');
@@ -156,7 +156,7 @@ test('Seitenleiste: Navigation, Verwaltung, Benutzermenü und mobile Ansicht sin
   await page.goto(`${origin}/account`);
   assert.equal(await page.getByRole('button', { name: 'Anmelden' }).count(), 1);
 
-  // CS 1.6 with an ordinary participant: square entries and no "Verwaltung".
+  // CS 1.6 with an ordinary participant: square entries and no "Administration".
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await page.locator('html').getAttribute('data-skin'), 'cs16');

@@ -16,7 +16,7 @@ export async function openSidebar(page: Page) {
   await (await interactive(toggle)).press('Enter');
 }
 
-// "Mein Konto" and "Abmelden" live in the user menu at the bottom of the sidebar. Operated by keyboard.
+// "My account" and "Sign out" live in the user menu at the bottom of the sidebar. Operated by keyboard.
 export async function openUserMenuEntry(page: Page, name: 'Mein Konto' | 'Abmelden') {
   await openSidebar(page);
   const button = await interactive(page.getByRole('button', { name: /^Benutzermenü:/ }));
@@ -24,7 +24,7 @@ export async function openUserMenuEntry(page: Page, name: 'Mein Konto' | 'Abmeld
   await page.getByRole(name === 'Abmelden' ? 'button' : 'link', { name, exact: true }).and(page.locator('.user-menu *')).press('Enter');
 }
 
-// The admin views are a section of the sidebar. Enters it at "Einstellungen", by keyboard.
+// The admin views are a section of the sidebar. Enters it at "Settings", by keyboard.
 export async function openAdminArea(page: Page) {
   await openSidebar(page);
   await Promise.all([

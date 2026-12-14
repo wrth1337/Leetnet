@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Ankündigungen und Seiten haben getrennte Rechte, und eine zurückgenommene Ankündigung verschwindet von der Startseite.', async (t) => {
+test('Announcements and pages have separate permissions, and a withdrawn announcement disappears from the home page.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

@@ -13,7 +13,7 @@ function entries(node: unknown, path: string): [string, string][] {
 // Words that are the same in both languages. Add to this list only on purpose.
 const sameInBoth = new Set(['features.items.chat.name', 'account.appearance.skin', 'account.profile.nickname', 'account.admin', 'login.nickname', 'navigation.chat', 'chat.title', 'chat.preview.sender', 'chat.sidebar.chats', 'navigation.poweredBy', 'time.seconds', 'files.table.columns.name', 'files.table.sortChoices.nameAsc', 'files.table.sortChoices.nameDesc', 'files.uploads.panel', 'files.share.chat', 'admin.members.columns.nickname', 'admin.members.columns.name', 'admin.permissions.grantLabel', 'admin.participants.status', 'admin.participants.nickname', 'admin.participantDialogs.nickname', 'admin.import.columns.name', 'admin.import.columns.nickname', 'admin.import.credentialsHeader.2', 'common.defaultGroupNames.admin', 'common.adminBadge', 'common.detailsOf', 'common.groupColors.neutral', 'common.groupColors.orange', 'common.groupColors.pink', 'adminContent.categories.positionTerm', 'adminContent.filesTabs.downloads', 'adminContent.pages.navigation', 'adminContent.pages.withTitle', 'adminContent.announcements.withTitle', 'content.editor.format.link', 'content.editor.format.code', 'content.editor.body', 'content.editor.examples.linkResult', 'content.editor.examples.code', 'gallery.samples.benno', 'gallery.samples.bennoInitials', 'gallery.samples.tina', 'gallery.samples.tinaInitials', 'gallery.samples.paul', 'gallery.samples.paulInitials', 'gallery.samples.otherInitials', 'gallery.buttons.standard', 'gallery.fields.name', 'gallery.fields.nameValue', 'gallery.fields.nickname', 'gallery.fields.nicknameValue', 'gallery.chips.admins', 'gallery.chips.status', 'gallery.chips.neutral', 'gallery.tables.admin', 'gallery.tables.nickname', 'home.profile.team', 'tournaments.labels.entryKinds.team', 'tournaments.form.optional', 'tournamentsPlay.standings.team', 'tournamentsPlay.standings.columns.difference.short', 'tournamentsPlay.leaderboard.team', 'tournamentsPlay.match.by.after', 'tournamentsTeams.card.noTeamLink', 'tournamentsTeams.list.title', 'tournamentsView.tabs.teams', 'tournamentsView.dialogs.optionalRound', 'tournamentsView.dialogs.personAction']);
 
-test('Jeder Schlüssel hat in beiden Sprachen einen eigenen, nicht leeren Text.', () => {
+test('Every key has its own non-empty text in both languages.', () => {
   const german = new Map(entries(textsFor('de'), ''));
   const english = new Map(entries(textsFor('en'), ''));
   assert.deepEqual([...english.keys()].sort(), [...german.keys()].sort());
@@ -25,7 +25,7 @@ test('Jeder Schlüssel hat in beiden Sprachen einen eigenen, nicht leeren Text.'
   }
 });
 
-test('Die erste unterstützte Sprache aus Accept-Language gilt, nach Gewicht.', () => {
+test('The first supported language from Accept-Language applies, by weight.', () => {
   assert.equal(languageFromAcceptLanguage('en-GB,en;q=0.9'), 'en');
   assert.equal(languageFromAcceptLanguage('fr-FR, de;q=0.5, en;q=0.8'), 'en');
   assert.equal(languageFromAcceptLanguage('de-AT'), 'de');
@@ -35,7 +35,7 @@ test('Die erste unterstützte Sprache aus Accept-Language gilt, nach Gewicht.', 
   assert.equal(languageFromAcceptLanguage(null), null);
 });
 
-test('Die Wahl am Konto gilt vor dem Cookie, der vor dem Browser, sonst Deutsch.', () => {
+test('The choice on the account overrides the cookie, the cookie the browser, otherwise German.', () => {
   assert.equal(resolveLanguage({ account: 'de', cookie: 'en', acceptLanguage: 'en' }), 'de');
   assert.equal(resolveLanguage({ account: null, cookie: 'en', acceptLanguage: 'de' }), 'en');
   assert.equal(resolveLanguage({ cookie: 'xx', acceptLanguage: 'en-US' }), 'en');

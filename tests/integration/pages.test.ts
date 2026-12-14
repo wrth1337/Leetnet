@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Seiten werden nur mit Recht gespeichert und nur vom Autor bearbeitet.', async (t) => {
+test('Pages are saved only with permission and edited only by the author.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -57,7 +57,7 @@ test('Seiten werden nur mit Recht gespeichert und nur vom Autor bearbeitet.', as
   assert.equal((await post(`/pages/${id}/update`, revoked, update)).status, 403);
 });
 
-test('Nur Admins ändern die Navigation, und Seiten verlangen eine Anmeldung.', async (t) => {
+test('Only admins change the navigation, and pages require a sign-in.', async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`
@@ -102,7 +102,7 @@ test('Nur Admins ändern die Navigation, und Seiten verlangen eine Anmeldung.', 
   assert.equal((await page('/pages/99999', gast)).status, 404);
 });
 
-test('Admins bearbeiten und löschen fremde Seiten, Nicht-Admins nicht; Löschen entfernt den Menüeintrag.', async (t) => {
+test("Admins edit and delete others' pages, non-admins do not; deleting removes the menu entry.", async (t) => {
   const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

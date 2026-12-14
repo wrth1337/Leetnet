@@ -6,7 +6,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
 
-test('Die Küche legt eine Ankündigung nur für „Orga“ an; nur Orga sieht sie und wird benachrichtigt.', async (t) => {
+test('The kitchen creates an announcement only for "Orga"; only Orga sees it and is notified.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Test-1');
   await installation.sql(`

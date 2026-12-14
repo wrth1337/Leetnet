@@ -11,7 +11,7 @@ const box = async (locator: Locator) => {
   return bounds;
 };
 
-test('Die Startseite zeigt Verwaltung, Ankündigungen, ungelesene Chats und wichtige Seiten, breit in zwei Spalten, schmal in einer.', async (t) => {
+test('The home page shows administration, announcements, unread chats and important pages, in two columns when wide, one when narrow.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
   const body = `Die Liste hängt an der **Theke**.\n\n- Margherita 8 €\n\nMehr in der [Küche](/pages/1). ${'Bitte rechnet passend ab. '.repeat(12)}`;
   await installation.sql(`

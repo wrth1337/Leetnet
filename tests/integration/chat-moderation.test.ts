@@ -6,7 +6,7 @@ import type { ChatMessage } from '../../src/domain/chat-messages';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
-test('Nur Admins löschen Raumnachrichten; Inhalt und Vorschau sind danach überall entfernt.', async (t) => {
+test('Only admins delete room messages; content and preview are removed everywhere afterwards.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Chat-1');
   await sql(`

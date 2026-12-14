@@ -40,7 +40,7 @@ function loginFrom(origin: string, localAddress: string, nickname: string, secre
   });
 }
 
-test('Nach fünf Fehlversuchen ist die Anmeldung von dieser Adresse gesperrt und gibt sich später wieder frei.', async (t) => {
+test('After five failed attempts sign-in from that address is locked and is released again later.', async (t) => {
   const { origin, installation: { sql }, request, login, attempt, advance } = await start(t);
   for (let count = 0; count < 5; count++) assert.equal(await attempt('Admin', 'falsch'), invalid);
 
@@ -69,7 +69,7 @@ test('Nach fünf Fehlversuchen ist die Anmeldung von dieser Adresse gesperrt und
   assert.equal(await attempt('Admin', password), '/account');
 });
 
-test('Eine Anmeldung setzt die Zählung zurück, und gleichzeitige Versuche umgehen die Sperre nicht.', async (t) => {
+test('A sign-in resets the count, and simultaneous attempts do not bypass the lock.', async (t) => {
   const { attempt } = await start(t);
   for (let round = 0; round < 2; round++) {
     for (let count = 0; count < 4; count++) assert.equal(await attempt('Admin', 'falsch'), invalid);
@@ -82,7 +82,7 @@ test('Eine Anmeldung setzt die Zählung zurück, und gleichzeitige Versuche umge
   assert.equal(burst.filter((location) => location === throttled).length, 7);
 });
 
-test('Ein Passwort mit mehr als 128 Zeichen wird am Login abgewiesen.', async (t) => {
+test('A password with more than 128 characters is rejected at the login.', async (t) => {
   const { installation: { sql }, attempt } = await start(t);
   const use = async (secret: string) => {
     await sql(`UPDATE accounts SET password_hash = '${await hashPassword(secret)}' WHERE nickname = 'Admin'`);
@@ -93,7 +93,7 @@ test('Ein Passwort mit mehr als 128 Zeichen wird am Login abgewiesen.', async (t
   assert.equal(await use('a'.repeat(129)), invalid);
 });
 
-test('Der Chat nimmt je Konto nur eine begrenzte Zahl von Nachrichten an.', async (t) => {
+test('The chat accepts only a limited number of messages per account.', async (t) => {
   const { origin, installation: { sql }, login, advance } = await start(t);
   await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
     VALUES ('Anna', 'Anna', 'Arndt', '${await hashPassword(password)}')`);
@@ -126,7 +126,7 @@ test('Der Chat nimmt je Konto nur eine begrenzte Zahl von Nachrichten an.', asyn
   assert.equal((await send(first, 'wieder frei')).ok, true);
 });
 
-test('Viele Nicknames von einer Adresse sind nach 20 Fehlversuchen je Minute gesperrt, Anmeldungen zählen nicht.', async (t) => {
+test('Many nicknames from one address are locked after 20 failed attempts per minute, sign-ins do not count.', async (t) => {
   const { origin, attempt, advance } = await start(t);
   for (let count = 0; count < 19; count++) assert.equal(await attempt(`Geist-${count}`, 'falsch'), invalid);
   for (let count = 0; count < 3; count++) assert.equal(await attempt('Admin', password), '/account');
@@ -140,7 +140,7 @@ test('Viele Nicknames von einer Adresse sind nach 20 Fehlversuchen je Minute ges
   assert.equal(await attempt('Admin', password), '/account');
 });
 
-test('Während vieler paralleler Fehlversuche bleibt eine gültige Anmeldung unter 500 ms.', async (t) => {
+test('During many parallel failed attempts a valid sign-in stays under 500 ms.', async (t) => {
   const { origin, attempt } = await start(t);
   const login = async () => {
     const started = performance.now();
@@ -165,7 +165,7 @@ test('Während vieler paralleler Fehlversuche bleibt eine gültige Anmeldung unt
   assert.equal(results.filter((location) => location === throttled).length, 28);
 });
 
-test('Die Passwortänderung prüft das aktuelle Passwort mit demselben Zähler wie die Anmeldung.', async (t) => {
+test('Changing the password checks the current password with the same counter as the sign-in.', async (t) => {
   const { origin, installation: { sql }, request, login, attempt, advance } = await start(t);
   const cookie = (await login('Admin', password)).headers.getSetCookie()[0]!.split(';')[0]!;
   const change = async (currentPassword: string, language = 'de') => {
@@ -194,7 +194,7 @@ test('Die Passwortänderung prüft das aktuelle Passwort mit demselben Zähler w
   assert.notEqual(await hash(), before);
 });
 
-test('Kommentare sind je Konto begrenzt.', async (t) => {
+test('Comments are limited per account.', async (t) => {
   const { origin, installation: { sql }, request, login, advance } = await start(t);
   await sql(`
     INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Anna', 'Anna', 'Arndt', '${await hashPassword(password)}');
@@ -224,7 +224,7 @@ test('Kommentare sind je Konto begrenzt.', async (t) => {
   assert.equal((await admin('Wieder frei')).status, 200);
 });
 
-test('Antworten verbieten das Einbetten und das Raten des Inhaltstyps.', async (t) => {
+test('Responses forbid embedding and content type sniffing.', async (t) => {
   const { request } = await start(t);
   // A page, a refused API request, a static file and an unknown address.
   for (const response of [

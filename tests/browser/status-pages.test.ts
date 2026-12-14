@@ -16,7 +16,7 @@ async function expectStatusPage(page: Page, origin: string, heading: string, mes
   await Promise.all([page.waitForURL(`${origin}/`), page.keyboard.press('Enter')]);
 }
 
-test('Unbekannte Adresse, fehlender Zugriff und Serverfehler zeigen eigene Seiten mit Rückweg und Browsertitel.', async (t) => {
+test('Unknown address, missing access and server error show their own pages with a way back and a browser title.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const hash = await hashPassword('Passwort-Gast-1');
   await installation.sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
@@ -58,7 +58,7 @@ test('Unbekannte Adresse, fehlender Zugriff und Serverfehler zeigen eigene Seite
   await expectStatusPage(page, origin, 'Serverfehler', /schiefgegangen/, 'Serverfehler – Leetnet');
   await page.getByRole('heading', { level: 1, name: 'Serverfehler' }).waitFor({ state: 'detached' });
 
-  // "Erneut versuchen" loads the same address once the cause is gone.
+  // "Try again" loads the same address once the cause is gone.
   await installation.sql('ALTER TABLE pages RENAME TO pages_away');
   await page.goto(`${origin}/pages/${await installation.sql("SELECT id FROM pages_away WHERE title = 'Infos'")}`);
   const retry = page.getByRole('button', { name: 'Erneut versuchen' });
