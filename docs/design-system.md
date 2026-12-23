@@ -81,9 +81,11 @@ Headings additionally set `--font-heading`, `--weight-heading`, `--heading-color
 | `--width-dialog-md` | `560px` | Dialog with a form |
 | `--width-prose` | `720px` | Reading width for pages, announcements and forms |
 | `--width-editor` | `960px` | Editor for pages and announcements |
+| `--width-wide` | `1600px` | Home page and administration lists: they fill the surface up to this width and stay centred on QHD and ultrawide screens |
 | `--breakpoint-compact` | `520px` | Phone: one column, dialogs across the full width |
 | `--breakpoint-narrow` | `800px` | Sidebar behind a menu button, tables as cards, detail panel as its own view |
 | `--hover-brightness` | `1.25` | Lighting up of the primary button on hover |
+| `--skeleton-delay` | `300ms` | Delay before a loading placeholder appears, so quick loads show none |
 
 Media queries cannot read custom properties. They therefore use the numbers of the `--breakpoint-*` tokens directly: `max-width: 800px` or `min-width: 801px`. The stylesheet rule allows only these values in `@media`.
 
@@ -230,6 +232,7 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | `--control-size` | `auto` | `var(--space-4)` | `var(--space-4)` | `var(--space-4)` | Their edge length |
 | `--control-background` | `transparent` | `#292c21` | `#0f0d0a` | `#05070a` | Surface of the drawn control |
 | `--control-label-checked` | `currentColor` | `var(--accent)` | `var(--accent)` | `var(--accent)` | Label of a checked element |
+| `--control-checked-edge` | `var(--edge-sunken)` | `var(--accent)` | `var(--edge-sunken)` | `var(--edge-sunken)` | Border of a checked element |
 
 With `prefers-reduced-motion: reduce`, `tokens.css` sets both durations to `0ms` in every skin, in skin previews too. Motion only shows changes of state (expanding, appearing), never decoration. Menus, panels and toasts fade in with `--duration-normal`, hover surfaces change with `--duration-fast` (both lists under “Motion” in `components.css`).
 
@@ -316,13 +319,14 @@ On hover the surface changes, never the size, and no button gets an additional f
 - The “Administration” section appears only for admins and contains its items directly.
 - The current entry has `--accent-subtle`, text and icon in `--accent`, `--weight-semibold` and `aria-current="page"`.
 - At the bottom the user box: avatar of `--space-7`, nickname in bold, name in `--text-muted`. It opens the user menu (My account, “Skin: …”, “Language: …”, Sign out) upwards. The skin and language entries expand their radio list inside the menu, the current one marked with a check; only one is open at a time. A skin applies at once and is saved; if that fails, the old one stays and an error toast says why. The sign-in page has a small globe button with the language code in its top right corner that opens the same list. Below it the app version, “Leetnet 0.9.0” (`--text-xs`, `--text-muted`). Only the entries above scroll.
+- On low windows (such as 1366 × 768) only the entries scroll and the user box stays: in the administration the section “Administration” then scrolls below the main navigation. This is deliberate, because compacter rows would shrink the touch targets and a height media query would be a second layout rule.
 - Signed out, the bar shows “Home” and “Sign in”. When narrow, the menu button and navigation are dropped, and the brand and “Sign in” stay in the top bar.
 - Below `--breakpoint-narrow` the bar disappears, and a narrow top bar with menu button, LAN name and bell slides it in as an overlay from the left (`--surface-ground`, `--shadow-overlay`, Escape and a click outside close it, focus moves in and back).
 
 ### Content surface
 
 - Sits next to the sidebar with `--content-inset` of space at the top, right and bottom, `--surface-content`, `--radius-xl`, `--shadow-raised` (CS 1.6: `--edge-raised` instead, without inset and radius), full remaining width and height.
-- Views with columns (chat, files, groups) fill the surface and scroll per column. Reading and form views (page, announcement, lists, “My account”, status pages) scroll as a whole, limit their content to `--width-prose` and stand centred in the surface together with head and action (`.view`). Text and comments keep to at most 75 characters per line. The editor is centred too, but up to `--width-editor` wide, inside and outside the administration. The other administration views stay left-aligned.
+- Views with columns (chat, files, groups) fill the surface and scroll per column. Reading and form views (page, announcement, lists, “My account”, status pages) scroll as a whole, limit their content to `--width-prose` and stand centred in the surface together with head and action (`.view`). Text and comments keep to at most 75 characters per line. The editor is centred too, but up to `--width-editor` wide, inside and outside the administration. The other administration views stay left-aligned. The file list keeps its table within `--width-wide`, so name and download stay together on QHD and ultrawide screens.
 - Head of a view (`ViewHeader`): breadcrumbs (`--text-sm`, `--text-muted`, separator “/”) only where there is a parent place, below them the page title in `--font-size-page-title`, bold, with an optional counter (`--text-md`, `--text-muted`) or badge, and on the right at most one primary action with at most one secondary action before it (“Import” before “Create participant”). The only exception is the announcement: there its toolbar stands on the right with two icon buttons with tooltips (“Edit” as well as “Take off the home page” or “Publish again”), no “Actions” menu. Below it, where applicable, details about the content (author, date). The padding of the view is `--space-5` vertically, `--space-7` horizontally. An editor has only this head, no box with a heading of its own.
 - Below `--breakpoint-narrow` the distance to the window edge and the radius are dropped, and the surface begins below the narrow top bar.
 - Links to views of the app use `AppLink` (also through `ButtonLink` and `IconLink`) and switch without reloading, so that uploads and the live connection stay. Downloads, signing out, signing in after the session has ended and the ways out of the server error page are real page loads. A view with unsaved input registers with `useLeaveGuard` and asks itself before it is left.
@@ -361,7 +365,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 - Always native `input type="checkbox"` or `radio`. The appearance comes only from `shell.css` and the `--control-*` tokens, and features do not style them themselves (at most their size). Semantics and keyboard operation remain those of the browser.
 - Catppuccin Mocha shows the browser's elements in `--control-accent`.
-- CS 1.6 draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle. This is the one exception to the square shapes of the skin.
+- CS 1.6 draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle and a golden rim (`--control-checked-edge`), so a set right stands out on the olive surface. This is the one exception to the square shapes of the skin.
 - A visible label wraps its element (`label`) and is shown in `--control-label-checked` when checked. If the element stands directly in the `label`, both are centred with `--space-1` between them.
 - Focus ring as everywhere. Disabled: without the dark surface, border and dot in `--text-disabled`.
 - MMO and RTS draw them from the same tokens: checkboxes square with a golden square, radios round with a golden dot.
@@ -463,6 +467,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 
 - Stylesheets in `src/` use only `var(--…)` for colours and pixel sizes. Literal values appear only in `tokens.css` and in the token block of a skin. `em`, `rem`, `%`, `fr`, `vh`/`vw`, unitless numbers and `0` are allowed when they are relative (such as `1.5` as a line height, `1fr` as a column).
 - A feature file may define custom properties of its own only as a reference (`--row-gap: var(--space-3)`), not with literal values.
-- `npm run check:styles` ([check](../scripts/check-styles.mjs), part of `npm run check`) reports violations with file, line and rule: `no-color-literal`, `no-px-literal`, `no-token-outside-token-file`, `media-breakpoint`. There are no exceptions.
+- `npm run check:styles` ([check](../scripts/check-styles.mjs), part of `npm run check`) reports violations with file, line and rule: `no-color-literal`, `no-px-literal`, `no-token-outside-token-file`, `media-breakpoint`, `frame-token` (a border takes its colour only from `--edge-*`, `--line-*`, `*-edge`, a state colour or `--accent`, never from a surface or fill token), `duration-token` (transitions and animations take times only from `--duration-*` and `--skeleton-delay`, `0` and `1ms` stay allowed), `file-icon-mapping` (file kind icons only through `FileTypeTile`) and `row-actions-component` (the “more” button of a row only through `RowMenu`). There are no exceptions.
+- A new pattern is created in the same step as a component, a gallery entry, a rule in `design-checklist.md` and, where it can be checked, a rule in `check-styles.mjs` with a negative test in `tests/harness.test.mjs`.
 - Inline styles in TSX exist only for computed positions (tooltip, menu placement).
 - Spacing and sizes that are not on the scale are no reason for a new token: round to the next step.

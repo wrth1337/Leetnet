@@ -2,6 +2,8 @@
 // Literal values are allowed in src/ui/skins/base/tokens.css and in the token block [data-skin='<id>'] of a
 // skin file (src/ui/skins/<id>.css). Everywhere else a stylesheet uses var(--…). Media queries may only use the
 // --breakpoint-* values from tokens.css (and +1px for min-width). There are no exceptions.
+// The v0.9 patterns are checked here too (docs/design-checklist.md): frame colours, motion durations, and in
+// components the shared file-kind icons and the row menu.
 import { error, log } from 'node:console';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -28,6 +30,15 @@ const namedColours = new Set(('aliceblue antiquewhite aqua aquamarine azure beig
   + 'yellow yellowgreen').split(' '));
 // Properties whose values are names, not colours (font families, grid areas, animations, counters).
 const namedValueProperties = /^(?:font-family|font|grid-template-areas|grid-area|animation-name|animation|counter-reset|counter-increment|content|list-style-type|transition-property|will-change)$/i;
+
+// Frame colours (docs/design-system.md, "Surfaces instead of frames"): a border takes its colour from an edge or line
+// token, a state colour or a group edge. Surface and fill tokens never draw a frame. Widths are not colours.
+const frameColour = /^--(?:edge-[a-z-]+|line-[a-z-]+|[a-z-]+-edge|danger|success|warning|accent|focus|text-disabled|surface-ground|print-ink)$/;
+const frameWidth = /^--(?:border-width|hairline|focus-ring-width|space-[a-z0-9-]+)$/;
+const borderProperty = /^border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?$/i;
+// Motion (docs/design-system.md, "Fonts, icons, motion"): times come from --duration-* tokens. 0 and 1ms stay allowed.
+const motionProperty = /^(?:transition|transition-duration|transition-delay|animation|animation-duration|animation-delay)$/i;
+const timeLiteral = /(?<![\w.-])(\d*\.?\d+)(m?s)\b/gi;
 
 // Splits a stylesheet into preludes (selectors, at-rules) and declarations with the line their text starts on.
 // Comments are skipped; strings and url() are blanked so their contents never match.
@@ -115,6 +126,18 @@ export function checkStyles(root, files) {
         const isToken = property.startsWith('--');
         const tokenPlace = path === tokenFile || (tokenBlock !== null && statement.context === tokenBlock);
         if (isToken && tokenPlace) continue;
+        if (borderProperty.test(property)) {
+          for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
+            if (!frameWidth.test(name) && !frameColour.test(name)) found.push(['frame-token', `${property}: ${name} is no edge or line token`]);
+          }
+        }
+        if (motionProperty.test(property)) {
+          const bare = value.replace(/var\([^)]*\)/g, '');
+          for (const match of bare.matchAll(timeLiteral)) {
+            const milliseconds = Number(match[1]) * (match[2].toLowerCase() === 's' ? 1000 : 1);
+            if (milliseconds > 1) found.push(['duration-token', `${property}: ${match[0]} is no --duration-* token`]);
+          }
+        }
         const literal = colourIn(property, value) || pixel.test(value);
         if (isToken && literal) {
           found.push(['no-token-outside-token-file', `${property} is defined with a literal value outside the token files`]);
@@ -129,15 +152,47 @@ export function checkStyles(root, files) {
   return violations;
 }
 
+// Component patterns: each one has a single owner file, everything else uses the shared component.
+const patterns = [
+  {
+    rule: 'file-icon-mapping',
+    match: /\b(?:TextFileIcon|PdfFileIcon|VideoFileIcon|ImageFileIcon|ProgramFileIcon)\b/g,
+    owners: ['src/ui/icons.tsx', 'src/ui/components/file-type-tile.tsx'],
+    message: 'file kind icons only through FileTypeTile',
+  },
+  {
+    rule: 'row-actions-component',
+    match: /\bMoreIcon\b|className=(?:"[^"]*|'[^']*|\{`[^`]*)\brow-menu\b/g,
+    owners: ['src/ui/icons.tsx', 'src/ui/components/row-menu.tsx'],
+    message: 'row actions only through RowMenu',
+  },
+];
+
+export function checkPatterns(root, files) {
+  const violations = [];
+  for (const file of files) {
+    const path = relative(root, file).split(sep).join('/');
+    const text = readFileSync(file, 'utf8');
+    for (const { rule, match, owners, message } of patterns) {
+      if (owners.includes(path)) continue;
+      for (const found of text.matchAll(match)) {
+        violations.push({ path, line: text.slice(0, found.index).split('\n').length, rule, message: `${found[0].trim()}: ${message}` });
+      }
+    }
+  }
+  return violations;
+}
+
 if (import.meta.main) {
   const root = process.cwd();
   const files = globSync('src/**/*.css', { cwd: root }).sort().map((file) => join(root, file));
-  const violations = checkStyles(root, files);
+  const components = globSync('src/**/*.tsx', { cwd: root }).sort().map((file) => join(root, file));
+  const violations = [...checkStyles(root, files), ...checkPatterns(root, components)];
   for (const { path, line, rule, message } of violations) error(`${path}:${line}  ${rule}  ${message}`);
   if (violations.length) {
-    error('Use the tokens from docs/design-system.md instead of colour and pixel values.');
+    error('Use the tokens and components from docs/design-system.md and docs/design-checklist.md.');
     process.exitCode = 1;
   } else {
-    log(`Stylesheets use tokens only (${files.length} files).`);
+    log(`Stylesheets and components follow the design rules (${files.length} stylesheets, ${components.length} components).`);
   }
 }

@@ -1,8 +1,8 @@
 /* Home page of a signed-in account: head, figures for admins, then announcements beside chats and pages. */
 
-/* The whole width of the content area, not the reading width of other views. */
+/* The width of the content area up to --width-wide, centred on ultrawide screens, not the reading width of other views. */
 .view.home-view {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--width-wide));
 }
 
 .home-view .view-eyebrow {

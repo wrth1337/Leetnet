@@ -58,11 +58,13 @@
   --width-dialog-md: 560px;
   --width-prose: 720px;
   --width-editor: 960px;
+  --width-wide: 1600px;
 
   /* Breakpoints: media queries cannot read custom properties and repeat these numbers (max-width: 800px,
      min-width: 801px). scripts/check-styles.mjs reads them from here. */
   --breakpoint-compact: 520px;
   --breakpoint-narrow: 800px;
+  --skeleton-delay: 300ms;
   --hover-brightness: 1.25;
 }
 

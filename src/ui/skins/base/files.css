@@ -216,6 +216,11 @@
   background: var(--surface-content);
 }
 
+.files-table {
+  /* On QHD and ultrawide screens the name and its download stay together, not at opposite edges. */
+  max-width: var(--width-wide);
+}
+
 .files-table .files-name {
   font-weight: var(--weight-regular);
   overflow-wrap: anywhere;

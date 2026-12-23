@@ -1,3 +1,4 @@
+// Sizes: LEETNET_UI_SIZES (desktop, phone, laptop, fullhd, qhd, ultrawide) and LEETNET_UI_SKINS select the pictures.
 // Takes the screenshots that the ui-review agent compares with docs/design-system.md. Not part of a test suite;
 // start it with `npm run ui:screenshots -- <view>...`.
 //
@@ -83,7 +84,22 @@ const featureViews: Record<string, string> = {
   '/?features-on': '',
 };
 const languageViews: Record<string, string> = { '/?english': 'en', '/?german': 'de' };
-const widths = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
+// The viewports of the final review (0.9-19). `LEETNET_UI_SIZES=laptop,2k` picks some by name, `LEETNET_UI_SKINS=cs16`
+// limits the skins; the default is every skin at desktop and phone width.
+const sizes: Record<string, { width: number; height: number }> = {
+  desktop: { width: 1440, height: 900 },
+  phone: { width: 390, height: 844 },
+  laptop: { width: 1366, height: 768 },
+  fullhd: { width: 1920, height: 1080 },
+  qhd: { width: 2560, height: 1440 },
+  ultrawide: { width: 3440, height: 1440 },
+  uhd: { width: 3840, height: 2160 },
+};
+const widths = (process.env.LEETNET_UI_SIZES ?? 'desktop,phone').split(',').map((name) => {
+  assert.ok(sizes[name], `Unknown size "${name}". Use ${Object.keys(sizes).join(', ')}.`);
+  return sizes[name]!;
+});
+const reviewedSkins = skins.filter(({ id }) => !process.env.LEETNET_UI_SKINS || process.env.LEETNET_UI_SKINS.split(',').includes(id));
 const nicknames = { admin: 'Admin', participant: 'Tina', visitor: null };
 const folder = fileURLToPath(new URL('../../.cache/ui-review/', import.meta.url));
 
@@ -138,7 +154,7 @@ INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_
 SELECT v.sender, 1, gen_random_uuid(), v.body, CURRENT_TIMESTAMP - make_interval(mins => v.age)
 FROM (VALUES
   (2, 'Hat jemand ein LAN-Kabel übrig?', 12),
-  (1, 'Am Infotisch liegen noch drei.', 10),
+  (1, 'Am Infotisch liegen noch drei, @Tina. Frag @Max nach mehr.', 10),
   (3, 'Der Server für die erste Runde läuft jetzt. Adresse steht auf der Seite „Turnierplan“, Passwort bekommt ihr bei der Turnierleitung.', 4)
 ) AS v(sender, body, age);
 INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at, removed_at)
@@ -453,7 +469,7 @@ test('screenshots for the UI review', async (t) => {
     }
     let taken = 0;
     for (const size of widths) {
-      for (const { id: skin } of skins) {
+      for (const { id: skin } of reviewedSkins) {
         await installation.sql('DELETE FROM chat_read_states');
         await installation.sql('UPDATE tournament_team_invitations SET read_at = NULL');
         if (signedOut) {

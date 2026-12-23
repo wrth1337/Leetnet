@@ -127,6 +127,7 @@
   --control-size: var(--space-4);
   --control-background: #0f0d0a;
   --control-label-checked: var(--accent);
+  --control-checked-edge: var(--edge-sunken);
 
   /* Buttons */
   --button-primary-background: #75150f;

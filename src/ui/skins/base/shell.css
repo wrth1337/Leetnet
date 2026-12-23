@@ -54,6 +54,7 @@ input[type='radio'] {
 
 input[type='checkbox']:checked,
 input[type='radio']:checked {
+  border-color: var(--control-checked-edge);
   background: radial-gradient(circle closest-side, var(--accent) 0 45%, transparent 60%), var(--control-background);
 }
 

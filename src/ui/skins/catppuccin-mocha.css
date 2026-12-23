@@ -124,6 +124,7 @@
   --control-size: auto;
   --control-background: transparent;
   --control-label-checked: currentColor;
+  --control-checked-edge: var(--edge-sunken);
 
   /* Buttons */
   --button-primary-background: var(--accent);

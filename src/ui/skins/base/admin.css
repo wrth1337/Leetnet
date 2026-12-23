@@ -61,7 +61,8 @@
 }
 
 .admin-form {
-  max-width: var(--width-prose);
+  width: min(100%, var(--width-prose));
+  justify-self: center;
 }
 
 .admin-form form {
@@ -140,7 +141,8 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-7);
+  /* On wide screens the list stays within --width-wide and centred. */
+  padding: var(--space-5) max(var(--space-7), calc((100% - var(--width-wide)) / 2));
 }
 
 .admin-column > * {
@@ -421,6 +423,18 @@
     row-gap: 0;
   }
 
+  /* Group chips of an account stand left-aligned below the name, not at the right edge. */
+  .admin-column .list-row-trailing:has(.chips) {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+    padding-left: calc(var(--space-9) + var(--space-3));
+  }
+
+  .admin-column .list-row-trailing .chips {
+    justify-content: flex-start;
+  }
+
   .list-row-trailing:has(> .list-row-number) {
     flex-basis: 100%;
     justify-content: flex-start;
@@ -556,7 +570,8 @@
 
 /* File storage usage: the meter takes the progress tokens of the skin. */
 .storage-usage {
-  max-width: var(--width-prose);
+  width: min(100%, var(--width-prose));
+  justify-self: center;
 }
 
 .storage-usage meter {
@@ -608,7 +623,8 @@
 .import-form {
   display: grid;
   justify-items: start;
-  max-width: var(--width-prose);
+  width: min(100%, var(--width-prose));
+  justify-self: center;
   gap: var(--space-4);
 }
 

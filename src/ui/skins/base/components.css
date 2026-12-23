@@ -1548,7 +1548,7 @@ body:has(.toast-session) .app-content {
   display: grid;
   gap: var(--space-3);
   opacity: 0;
-  animation: skeleton-appear 1ms linear 300ms forwards;
+  animation: skeleton-appear 1ms linear var(--skeleton-delay) forwards;
 }
 
 .skeleton-row {

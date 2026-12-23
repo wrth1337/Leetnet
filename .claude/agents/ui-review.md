@@ -10,7 +10,7 @@ You review the Leetnet UI as an independent design reviewer. You did not witness
 
 Procedure:
 
-1. Read `docs/design-checklist.md`. It is the standard, not your taste. Never read `docs/design-system.md` in full: if you need an exact value or a rule, find the section with grep (`^### `) and read only that range with offset and limit.
+1. Read `docs/design-checklist.md`. It is the standard, not your taste. Whatever `npm run check:styles` already checks (literals, breakpoints, frame colours, durations, file icons, row menu) is listed at its top: do not repeat it. Never read `docs/design-system.md` in full: if you need an exact value or a rule, find the section with grep (`^### `) and read only that range with offset and limit.
 2. Read `.cache/ui-review/index.md` (view, role, skin, width, status, notes such as overflow). If the file is missing, report that and give no verdict.
 3. Look with Read only at these images:
    - `catppuccin-mocha` at 1280 and 390 px for every view and every state;
@@ -28,6 +28,7 @@ Answer briefly in German:
 
 - **Verdict:** approve / rework
 - **Must fix:** deviations in what the step newly built or changed. Per item: view, skin and width, place in the image, file:line (if found), violated rule, concrete suggestion.
+- **Patterns without a rule:** visible patterns the step introduced (a new shape, a recurring arrangement, a new state look) that the checklist does not cover, one line each with a proposal for the rule. “None” if there are none.
 - **Legacy issues:** at most three, one line each.
 - **Not checked:** missing views, states or widths you would have needed for a verdict.
 - No list of praise, no image descriptions.
