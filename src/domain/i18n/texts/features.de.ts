@@ -27,6 +27,7 @@ export const features = {
     tournaments: { name: 'Turniere', description: 'Anmeldung, Teams, Spielplan und Ergebnisse.' },
     pages: { name: 'Seiten', description: 'Eigene Seiten, etwa mit Regeln oder Anfahrt.' },
     presence: { name: 'Online-Status', description: 'Zeigt, wer gerade im Server ist.' },
+    mentions: { name: 'Erwähnungen', description: 'Personen im Chat mit @ erwähnen.' },
   } satisfies Record<FeatureKey, { name: string; description: string }>,
   parts: {
     'tournament-times': 'Turnierzeiten im Programm',

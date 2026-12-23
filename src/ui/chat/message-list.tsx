@@ -2,15 +2,18 @@
 
 import { groupMessages, type ChatMessage } from '@/domain/chat-messages';
 import { linkedFiles } from '@/domain/file-links';
+import { Fragment } from 'react';
 import { splitLinks } from '@/domain/links';
+import { splitMentions, type Mention as MentionData } from '@/domain/mentions';
 import { formatClock, formatDayHeading, formatExactTime, formatMessageTime } from '@/domain/time-format';
 import { Button, IconButton } from '@/ui/components/button';
 import { TrashIcon } from '@/ui/icons';
 import type { PendingMessage } from './use-chat-messages';
 import { useNow } from '@/ui/components/use-now';
-import { usePart } from '@/ui/features';
+import { useFeatures, usePart } from '@/ui/features';
 import { AdminBadge } from '@/ui/components/admin-badge';
 import { Avatar } from '@/ui/components/avatar';
+import { Mention } from '@/ui/components/mention';
 import { PersonLink } from '@/ui/components/person-link';
 import { FileCardView } from './file-card';
 import { rejectionReason } from './send-message';
@@ -20,7 +23,7 @@ import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 
 // `files`: the cards of the files the text links to; a text that is only such a link is replaced by its card.
 // null: there are no cards, because the file area is switched off, and the text stays as written.
-function Body({ text, files }: { text: string; files: FileCards | null }) {
+function Body({ text, files, mentions, ownId }: { text: string; files: FileCards | null; mentions: MentionData[]; ownId: string }) {
   const { ids, linkOnly } = files ? linkedFiles(text, window.location.host) : { ids: [], linkOnly: false };
   return (
     <>
@@ -28,7 +31,9 @@ function Body({ text, files }: { text: string; files: FileCards | null }) {
         <p className="chat-message-body">
           {splitLinks(text).map((segment, index) => segment.href
             ? <a key={index} href={segment.href} target="_blank" rel="noopener noreferrer">{segment.text}</a>
-            : segment.text)}
+            : <Fragment key={index}>{splitMentions(segment.text, mentions).map(({ text: part, mention }, position) => mention
+              ? <Mention key={position} id={mention.id} nickname={mention.nickname} own={mention.id === ownId} />
+              : part)}</Fragment>)}
         </p>
       )}
       {files && ids.map((id) => <FileCardView key={id} id={id} card={files.cards[id]} failed={files.failed} />)}
@@ -63,13 +68,14 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
   useNow();
   const now = new Date();
   const showCards = usePart('file-cards');
+  const showMentions = useFeatures().has('mentions');
   const cards = useFileCards(showCards ? [...messages.map((message) => message.body), ...pending.map((entry) => entry.body)] : []);
   const files = showCards ? cards : null;
   const press = useLongPress();
   // Unconfirmed messages stand at the end and group like stored ones.
   const waiting = new Map(pending.map((entry) => [entry.clientMessageId, entry]));
   const rows = [...messages, ...pending.map((entry): ChatMessage => ({
-    id: entry.clientMessageId, clientMessageId: entry.clientMessageId, sender: own, body: entry.body, createdAt: entry.createdAt,
+    id: entry.clientMessageId, clientMessageId: entry.clientMessageId, sender: own, body: entry.body, createdAt: entry.createdAt, mentions: [],
   }))];
   return (
     <ol className="chat-messages">
@@ -100,7 +106,7 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
                     <Time value={message.createdAt} className="chat-message-time" format="full" />
                   </p>
                 )}
-                {message.body === null ? <p className="chat-message-removed">{texts.messages.removed}</p> : <Body text={message.body} files={files} />}
+                {message.body === null ? <p className="chat-message-removed">{texts.messages.removed}</p> : <Body text={message.body} files={files} mentions={showMentions ? message.mentions : []} ownId={own.id} />}
                 {entry?.status === 'sending' && <p className="chat-delivery">{texts.messages.sending}</p>}
                 {entry?.status === 'failed' && (
                   <p className="chat-delivery chat-delivery-failed">

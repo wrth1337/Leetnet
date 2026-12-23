@@ -25,6 +25,8 @@ export const common: typeof source = {
 
   defaultGroupNames: { admin: 'Admin', participants: 'Participants' },
   adminBadge: 'Admin',
+  // Read out after a mention of the signed-in account in a chat message.
+  mentionsYou: 'mentions you',
   systemRoomName: 'General',
   close: 'Close',
   back: 'Back',

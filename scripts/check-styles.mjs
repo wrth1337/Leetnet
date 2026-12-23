@@ -166,6 +166,12 @@ const patterns = [
     owners: ['src/ui/icons.tsx', 'src/ui/components/row-menu.tsx'],
     message: 'row actions only through RowMenu',
   },
+  {
+    rule: 'mention-component',
+    match: /className=(?:"[^"]*|'[^']*|\{`[^`]*)\bmention\b/g,
+    owners: ['src/ui/components/mention.tsx'],
+    message: 'mentions only through Mention',
+  },
 ];
 
 export function checkPatterns(root, files) {

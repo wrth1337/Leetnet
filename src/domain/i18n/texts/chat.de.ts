@@ -55,6 +55,7 @@ export const chat = {
     signedOut: 'Du bist abgemeldet. Melde dich neu an, um zu senden.',
     label: (name: string) => `Nachricht an ${name}`,
     send: 'Senden',
+    suggestions: 'Personen erwähnen',
     hint: 'Enter sendet · Umschalt+Enter für neue Zeile',
   },
   messages: {

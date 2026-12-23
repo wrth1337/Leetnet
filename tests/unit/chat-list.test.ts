@@ -17,7 +17,7 @@ const direct = (accountId: string, nickname: string, lastMessage: ChatPreview): 
   partner: { id: accountId, nickname, firstName: 'Paula', lastName: 'Sommer', initials: 'PS', isAdmin: false },
 });
 const message = (id: number, minute: number, body: string): ChatMessage => ({
-  id: String(id), clientMessageId: '', body, createdAt: at(minute), sender: { id: '2', nickname: 'Pixel', initials: 'P', isAdmin: false },
+  id: String(id), clientMessageId: '', body, mentions: [], createdAt: at(minute), sender: { id: '2', nickname: 'Pixel', initials: 'P', isAdmin: false },
 });
 const names = (entries: readonly ChatListEntry[]) => entries.map(entryName);
 

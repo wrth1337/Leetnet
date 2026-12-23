@@ -202,7 +202,7 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
             {direct ? texts.conversation.partnerDeactivated(name) : texts.conversation.roomReadOnly}
           </p>
         )
-        : <MessageComposer recipient={`${direct ? '@' : '#'}${name}`} onSend={send} />}
+        : <MessageComposer recipient={`${direct ? '@' : '#'}${name}`} roomId={chat.kind === 'room' ? chat.id : undefined} onSend={send} />}
       {canModerate && <RemoveMessageDialog message={removing} onRemove={remove} onClose={() => setRemoving(null)} />}
     </section>
   );

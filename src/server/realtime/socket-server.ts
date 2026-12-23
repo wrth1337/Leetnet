@@ -4,6 +4,7 @@ import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
 import { canAccessChat } from '@/domain/chat-permissions';
 import type { ChatTargetRef } from '@/domain/chat-targets';
+import { readMentionIds } from '@/domain/mentions';
 import { isSameOrigin } from '@/domain/same-origin';
 import { readSession, readSessionCookie, readTokenHash } from '../accounts/sessions';
 import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
@@ -117,10 +118,12 @@ async function send(socket: ChatSocket, value: unknown) {
   }
   // Connections stay open while the chat is off; they just cannot do anything.
   if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
-  const { chat: chatValue, clientMessageId, body } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const { chat: chatValue, clientMessageId, body, mentions } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
   const target = readTargetRef(chatValue);
   if (!target) return { ok: false, error: 'not-found' };
-  const result = await sendMessage(chatActor(account), target, clientMessageId, body);
+  // With mentions switched off the text stays plain and nothing is stored beside it.
+  const mentionIds = await isFeatureEnabled('mentions') ? readMentionIds(mentions) : [];
+  const result = await sendMessage(chatActor(account), target, clientMessageId, body, mentionIds);
   return typeof result === 'string' ? { ok: false, error: result } : { ok: true, message: result.message };
 }
 

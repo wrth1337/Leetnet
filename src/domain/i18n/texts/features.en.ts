@@ -26,6 +26,7 @@ export const features: typeof source = {
     tournaments: { name: 'Tournaments', description: 'Sign-up, teams, bracket and results.' },
     pages: { name: 'Pages', description: 'Your own pages, for example with rules or directions.' },
     presence: { name: 'Online status', description: 'Shows who is on the server right now.' },
+    mentions: { name: 'Mentions', description: 'Mention people in the chat with @.' },
   },
   parts: {
     'tournament-times': 'Tournament times in the schedule',

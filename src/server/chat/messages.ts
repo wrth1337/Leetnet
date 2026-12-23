@@ -12,10 +12,11 @@ import { roomLabel } from '@/domain/room-name';
 import { chatSendLimit } from '@/domain/rate-limit';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
+import { acceptMentions, type Mention, type MentionCandidate } from '@/domain/mentions';
 import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
-import { isAdminAccountSql } from '../groups';
+import { isAdminAccountSql, isAdminGroupSql } from '../groups';
 import { loadFirstUnread } from '../unread';
 import { loadChatTarget, loadNamedRoom, type ChatRef } from './access';
 import { findConversationId, loadDirectChat } from './direct';
@@ -40,18 +41,24 @@ export async function loadRoom(actor: Actor, id: string, language: Language): Pr
 
 type MessageRow = {
   id: string; clientMessageId: string; senderId: string; nickname: string; firstName: string; lastName: string;
-  isAdmin: boolean; body: string | null; createdAt: string;
+  isAdmin: boolean; body: string | null; createdAt: string; mentions: Mention[];
 };
 
 const selectMessages = `
   SELECT m.id::text AS id, m.client_message_id::text AS "clientMessageId", m.sender_id::text AS "senderId",
          a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", m.body,
          ${isAdminAccountSql('a.id')} AS "isAdmin",
-         ${utcTimestamp('m.created_at')} AS "createdAt"
+         ${utcTimestamp('m.created_at')} AS "createdAt",
+         -- The current nickname of every mentioned account: a change of name shows in old messages too.
+         COALESCE((
+           SELECT json_agg(json_build_object('id', x.id::text, 'nickname', x.nickname, 'writtenAs', mm.written_as)
+                           ORDER BY mm.written_as)
+           FROM chat_message_mentions mm JOIN accounts x ON x.id = mm.account_id WHERE mm.message_id = m.id
+         ), '[]') AS mentions
   FROM chat_messages m JOIN accounts a ON a.id = m.sender_id`;
 
-const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, isAdmin, body, createdAt }: MessageRow): ChatMessage => ({
-  id, clientMessageId, body, createdAt,
+const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, isAdmin, body, createdAt, mentions }: MessageRow): ChatMessage => ({
+  id, clientMessageId, body, createdAt, mentions: body === null ? [] : mentions,
   sender: { id: senderId, nickname, isAdmin, initials: initialsOf(firstName, lastName, nickname) },
 });
 
@@ -126,13 +133,26 @@ export async function listDirectMessages(
 // The send id was already used in another chat; thrown so that nothing of this attempt is kept.
 class SendIdTaken extends Error {}
 
-// Stores the message, or finds the one stored earlier under the same send id.
-async function storeMessage(client: pg.PoolClient, senderId: string, chat: ChatRef, clientMessageId: string, body: string) {
+// Stores the message with its mentions, or finds the one stored earlier under the same send id.
+async function storeMessage(
+  client: pg.PoolClient, senderId: string, chat: ChatRef, clientMessageId: string, body: string,
+  mentions: readonly { accountId: string; writtenAs: string }[] = [],
+) {
   const inserted = await client.query(
     `INSERT INTO chat_messages (sender_id, ${chatColumn(chat)}, client_message_id, body) VALUES ($1, $2, $3, $4)
      ON CONFLICT (sender_id, client_message_id) DO NOTHING`,
     [senderId, chat.id, clientMessageId, body],
   );
+  // A repeated send stores nothing, so it adds no mention either.
+  if (inserted.rowCount === 1 && mentions.length > 0) {
+    await client.query(
+      `INSERT INTO chat_message_mentions (message_id, account_id, written_as)
+       SELECT m.id, x.account_id, x.written_as
+       FROM chat_messages m, unnest($3::bigint[], $4::text[]) AS x(account_id, written_as)
+       WHERE m.sender_id = $1 AND m.client_message_id = $2`,
+      [senderId, clientMessageId, mentions.map(({ accountId }) => accountId), mentions.map(({ writtenAs }) => writtenAs)],
+    );
+  }
   const { rows: [row] } = await client.query<MessageRow>(
     `${selectMessages} WHERE m.sender_id = $1 AND m.client_message_id = $2 AND m.${chatColumn(chat)} = $3`,
     [senderId, clientMessageId, chat.id],
@@ -152,8 +172,24 @@ function readMessage(clientMessageId: unknown, input: unknown) {
   return isClientMessageId(clientMessageId) ? { clientMessageId, body } : 'invalid';
 }
 
+type MentionRow = Omit<MentionCandidate, 'groups'> & { groups: { id: string; isAdminGroup: boolean; joinedAt: string }[] };
+
+// The accounts the client named, with what the room's read right is decided by. Unknown ids are simply missing.
+async function loadMentionCandidates(client: pg.PoolClient, ids: readonly string[]): Promise<MentionCandidate[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await client.query<MentionRow>(
+    `SELECT a.id::text AS id, a.nickname, a.status = 'active' AS active,
+            COALESCE(json_agg(json_build_object('id', m.group_id::text, 'isAdminGroup', ${isAdminGroupSql('m.group_id')},
+              'joinedAt', ${utcTimestamp('m.joined_at')})) FILTER (WHERE m.group_id IS NOT NULL), '[]') AS groups
+     FROM accounts a LEFT JOIN group_memberships m ON m.account_id = a.id
+     WHERE a.id = ANY($1::bigint[]) GROUP BY a.id`,
+    [ids],
+  );
+  return rows;
+}
+
 async function storeInRoom(
-  client: pg.PoolClient, actor: Actor, roomId: string, clientMessageId: unknown, input: unknown,
+  client: pg.PoolClient, actor: Actor, roomId: string, clientMessageId: unknown, input: unknown, mentionIds: readonly string[],
 ): Promise<Rejection | Stored> {
   if (!isEntityId(roomId)) return 'not-found';
   const chat: ChatRef = { kind: 'room', id: roomId };
@@ -164,7 +200,8 @@ async function storeInRoom(
   if (!canAccessChat(actor, target, 'write')) return 'forbidden';
   const message = readMessage(clientMessageId, input);
   if (typeof message === 'string') return message;
-  return storeMessage(client, actor.id, chat, message.clientMessageId, message.body);
+  const mentions = acceptMentions(message.body, actor.id, target, await loadMentionCandidates(client, mentionIds));
+  return storeMessage(client, actor.id, chat, message.clientMessageId, message.body, mentions);
 }
 
 // The first message creates the conversation in the same transaction. When both start at once, the second
@@ -196,15 +233,17 @@ export type SendResult = SendRejection | { message: ChatMessage };
 
 // Stores a message and distributes it after the commit. The client chooses `clientMessageId`;
 // repeating it returns the stored message without storing or distributing it again.
+// `mentionIds`: the accounts the client says the text mentions. Only rooms have mentions, and the server keeps
+// only those the text names and that may read the room.
 export async function sendMessage(
-  actor: Actor, target: ChatTargetRef, clientMessageId: unknown, input: unknown,
+  actor: Actor, target: ChatTargetRef, clientMessageId: unknown, input: unknown, mentionIds: readonly string[] = [],
 ): Promise<SendResult> {
   // Every attempt counts, also a repeated or refused one, because each of them costs database work.
   if (!takeSlot(`chat:${actor.id}`, chatSendLimit)) return 'rate-limited';
   let outcome: Rejection | Stored;
   try {
     outcome = await inTransaction(async (client) => target.kind === 'room'
-      ? storeInRoom(client, actor, target.id, clientMessageId, input)
+      ? storeInRoom(client, actor, target.id, clientMessageId, input, mentionIds)
       : storeDirect(client, actor, target.accountId, clientMessageId, input));
   } catch (error) {
     if (error instanceof SendIdTaken) return 'invalid';
@@ -218,6 +257,8 @@ export async function sendMessage(
       for (const accountId of participantIds) publishToAccount(accountId, 'chat:message', { chat, message, participantIds });
     } else {
       publishToRoom(chat.id, 'chat:message', { chat, message });
+      // The bell of a mentioned account lists the room's mentions.
+      for (const { id } of message.mentions) publishToAccount(id, 'notifications:changed', {});
     }
   }
   return { message };
@@ -233,17 +274,21 @@ export async function removeRoomMessage(
   if (!target || !canAccessChat(actor, target, 'read')) return 'not-found';
   if (!canAccessChat(actor, target, 'moderate')) return 'forbidden';
   if (!isEntityId(messageId)) return 'not-found';
-  const pool = getDatabasePool();
   // The room condition keeps messages of other rooms and of direct conversations out of reach.
-  const removed = await pool.query(
-    `UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP
-     WHERE id = $1 AND room_id = $2 AND removed_at IS NULL`,
-    [messageId, roomId],
-  );
-  if (removed.rowCount) {
+  // The mentions go with the text they belong to. They are deleted by a second statement, so that one that was committed while the update waited for its lock is found too.
+  const removed = await inTransaction(async (client) => {
+    const { rowCount } = await client.query(
+      'UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE id = $1 AND room_id = $2 AND removed_at IS NULL',
+      [messageId, roomId]);
+    if (rowCount) {
+      await client.query('DELETE FROM chat_message_mentions WHERE message_id = $1', [messageId]);
+    }
+    return rowCount === 1;
+  });
+  if (removed) {
     publishToRoom(roomId, 'chat:removed', { chat, messageId });
     return 'removed';
   }
-  const { rowCount } = await pool.query('SELECT 1 FROM chat_messages WHERE id = $1 AND room_id = $2', [messageId, roomId]);
+  const { rowCount } = await getDatabasePool().query('SELECT 1 FROM chat_messages WHERE id = $1 AND room_id = $2', [messageId, roomId]);
   return rowCount ? 'removed' : 'not-found';
 }

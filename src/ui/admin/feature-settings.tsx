@@ -20,6 +20,7 @@ const icons: Record<FeatureKey, typeof ChatIcon> = {
   tournaments: TrophyIcon,
   pages: PagesIcon,
   presence: ParticipantsIcon,
+  mentions: ChatIcon,
 };
 
 const address = '/admin/api/features';

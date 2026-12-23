@@ -6,7 +6,7 @@ import { isEntityId } from '@/domain/entity-id';
 import type { ReadPosition } from '@/domain/unread';
 import { getDatabasePool, utcTimestamp } from '../database';
 
-type ChatActor = NonNullable<Parameters<typeof canAccessChat>[0]>;
+export type ChatActor = NonNullable<Parameters<typeof canAccessChat>[0]>;
 
 // A stored chat: a room or a direct conversation, named by its id.
 export type ChatRef = { kind: 'room' | 'direct'; id: string };

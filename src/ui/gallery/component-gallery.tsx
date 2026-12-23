@@ -5,6 +5,8 @@ import { useTexts } from '@/ui/i18n/language-provider';
 import { skins, type SkinId } from '@/domain/skins';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
+import { Mention } from '@/ui/components/mention';
+import { SuggestionList } from '@/ui/components/suggestion-list';
 import { Button, IconButton } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { Chip, Chips } from '@/ui/components/chip';
@@ -138,6 +140,15 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           <StatusDot tone="warning">{texts.chips.interrupted}</StatusDot>
           <StatusDot tone="danger">{texts.chips.signedOut}</StatusDot>
           <StatusDot>{texts.chips.unknown}</StatusDot>
+        </div>
+        <p className="gallery-row" aria-label={texts.chips.mentions}>
+          {texts.chips.mentionText} <Mention id="1" nickname={texts.samples.tina} /> {texts.chips.mentionOwnText} <Mention id="2" own nickname={texts.samples.paul} />
+        </p>
+        <div className="gallery-suggestions">
+          <SuggestionList id="gallery-suggestions" label={texts.chips.suggestions} active={0} onPick={() => undefined} people={[
+            { id: '1', nickname: texts.samples.tina, firstName: texts.samples.tina, lastName: '', initials: texts.samples.tinaInitials, isAdmin: false },
+            { id: '2', nickname: texts.samples.paul, firstName: texts.samples.paul, lastName: '', initials: texts.samples.paulInitials, isAdmin: true },
+          ]} />
         </div>
         <div className="gallery-row">
           <Avatar id={0} size="sm">{texts.samples.bennoInitials}</Avatar>

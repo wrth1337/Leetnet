@@ -57,6 +57,7 @@ export const chat: typeof source = {
     signedOut: 'You are signed out. Sign in again to send.',
     label: (name) => `Message to ${name}`,
     send: 'Send',
+    suggestions: 'Mention people',
     hint: 'Enter sends · Shift+Enter for a new line',
   },
   messages: {

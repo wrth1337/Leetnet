@@ -5,6 +5,8 @@ import { isEntityId } from './entity-id';
 import { chatAddress, type ChatPerson } from './chat-targets';
 import type { Language } from './i18n/languages';
 import { textsFor } from './i18n/texts';
+import { roomLabel } from './room-name';
+import { unreadLabel } from './unread';
 
 // Read entries kept under "Earlier".
 export const earlierLimit = 20;
@@ -59,7 +61,22 @@ export type ResultNotification = {
   createdAt: string;
 };
 
-export type NotificationEntry = DirectNotification | AnnouncementNotification | InvitationNotification | ResultNotification;
+// Unread messages of a room that mention the account, bundled per room until the room is read.
+export type MentionNotification = {
+  kind: 'mention';
+  room: { id: string; name: string; isSystem: boolean };
+  // Who wrote the newest mention.
+  sender: ChatPerson;
+  // Unread mentions in the room.
+  count: number;
+  // The newest mention: marking it reads the room up to there.
+  lastMessageId: string;
+  preview: string;
+  createdAt: string;
+};
+
+export type NotificationEntry =
+  DirectNotification | AnnouncementNotification | InvitationNotification | ResultNotification | MentionNotification;
 export type Notifications = { fresh: NotificationEntry[]; earlier: NotificationEntry[] };
 // What the browser loads: the entries and, as of the same moment, whether the account wants to hear them.
 export type NotificationFeed = Notifications & {
@@ -72,6 +89,7 @@ export type NotificationFeed = Notifications & {
 export function entryKey(entry: NotificationEntry) {
   if (entry.kind === 'direct') return `direct:${entry.partner.id}`;
   if (entry.kind === 'result') return `result:${entry.matchId}`;
+  if (entry.kind === 'mention') return `mention:${entry.room.id}`;
   return entry.kind === 'announcement' ? `announcement:${entry.id}` : `invitation:${entry.teamId}`;
 }
 
@@ -79,11 +97,19 @@ export function entryKey(entry: NotificationEntry) {
 export function notificationAddress(entry: NotificationEntry) {
   if (entry.kind === 'direct') return chatAddress({ kind: 'direct', accountId: entry.partner.id });
   if (entry.kind === 'result') return `/tournaments/${entry.tournamentId}/${entry.tab}?match=${entry.matchId}`;
+  if (entry.kind === 'mention') return chatAddress({ kind: 'room', id: entry.room.id });
   return entry.kind === 'announcement' ? `/announcements/${entry.id}` : `/tournaments/${entry.tournamentId}`;
 }
 
 // The page of an address. Tabs tell their path without a query, which only chooses something on that page.
 export const pageOf = (address: string) => address.split('?')[0]!;
+
+// "3 mentions in General", or "LKoch mentioned you in General" for one.
+export const mentionTitle = (language: Language, { room, sender, count }: MentionNotification) => {
+  const texts = textsFor(language).notifications;
+  const name = roomLabel(language, room);
+  return count > 1 ? texts.mentions(unreadLabel(count), name) : texts.mentionedBy(sender.nickname, name);
+};
 
 // "LKoch invites you to team Null Pointer"
 export const invitationTitle = (language: Language, { inviter, teamName }: InvitationNotification) =>
@@ -160,9 +186,9 @@ export function playsSound(own: TabState, others: readonly TabState[], address: 
 export const badgeLabel = (count: number) => count >= 10 ? '9+' : String(count);
 
 // The number in the window title: every chat with something unread once, rooms included, plus the new entries of
-// the bell. A direct conversation is among the chats already.
+// the bell. A direct conversation and a room with mentions are among the chats already.
 export const tabTitleCount = (unreadChats: number, fresh: readonly NotificationEntry[]) =>
-  unreadChats + fresh.filter((entry) => entry.kind !== 'direct').length;
+  unreadChats + fresh.filter((entry) => entry.kind !== 'direct' && entry.kind !== 'mention').length;
 
 // Puts that number in front of the window title; a number already there is replaced.
 export function titleWithCount(title: string, count: number): string {
@@ -179,7 +205,7 @@ export type ReadEntryRef =
   | { kind: 'result'; matchId: string; revision: number };
 
 export function readEntryRefOf(entry: NotificationEntry): ReadEntryRef {
-  if (entry.kind === 'direct') return { kind: 'message', messageId: entry.lastMessageId };
+  if (entry.kind === 'direct' || entry.kind === 'mention') return { kind: 'message', messageId: entry.lastMessageId };
   if (entry.kind === 'result') return { kind: 'result', matchId: entry.matchId, revision: entry.revision };
   return entry.kind === 'announcement'
     ? { kind: 'announcement', id: entry.id }

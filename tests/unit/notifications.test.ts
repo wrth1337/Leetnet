@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mayPlaySound } from '../../src/domain/notification-sound';
-import { arrivedEntries, badgeLabel, buildNotifications, entryKey, notificationAddress, playsSound, readEntryRefs,
+import { arrivedEntries, badgeLabel, buildNotifications, entryKey, mentionTitle, notificationAddress, readEntryRefOf, playsSound, readEntryRefs,
   showsToast,
   stackToasts, tabTitleCount, titleWithCount, type NotificationEntry, type TabState } from '../../src/domain/notifications';
 
@@ -47,7 +47,7 @@ for (const [title, count, expected] of [
 }
 
 test('tabTitleCount: a direct conversation in the bell is not counted a second time.', () => {
-  const fresh = [{ kind: 'direct' }, { kind: 'announcement' }, { kind: 'invitation' }] as NotificationEntry[];
+  const fresh = [{ kind: 'direct' }, { kind: 'mention' }, { kind: 'announcement' }, { kind: 'invitation' }] as NotificationEntry[];
   assert.equal(tabTitleCount(3, fresh), 5);
   assert.equal(tabTitleCount(0, []), 0);
 });
@@ -152,4 +152,22 @@ for (const [name, lastAt, expected] of [
 test('notificationAddress: leads to the conversation or the announcement.', () => {
   assert.equal(notificationAddress(direct('2', 1, 1)), '/chat/direct/2');
   assert.equal(notificationAddress(announcement('7', 1, true)), '/announcements/7');
+});
+
+const mention = (count: number, isSystem = false) => ({
+  kind: 'mention', room: { id: '7', name: 'Turniere', isSystem }, count, lastMessageId: '42', preview: 'Hi @Anna', createdAt: at(4),
+  sender: { id: '2', nickname: 'Ben', firstName: '', lastName: '', initials: 'B', isAdmin: false },
+}) as const;
+
+test('mention entries: one per room, named by the room, leading to it and reading it up to the newest mention.', () => {
+  assert.equal(entryKey(mention(3)), 'mention:7');
+  assert.equal(notificationAddress(mention(3)), '/chat/rooms/7');
+  assert.deepEqual(readEntryRefOf(mention(3)), { kind: 'message', messageId: '42' });
+});
+
+test('mentionTitle: one mention names the sender, several are counted per room, the system room has the name of the language.', () => {
+  assert.equal(mentionTitle('de', mention(1)), 'Ben hat dich in Turniere erwähnt');
+  assert.equal(mentionTitle('en', mention(3)), '3 mentions in Turniere');
+  assert.equal(mentionTitle('de', mention(3, true)), '3 Erwähnungen in Allgemein');
+  assert.equal(mentionTitle('en', mention(100, true)), '99+ mentions in General');
 });

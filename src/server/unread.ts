@@ -15,7 +15,7 @@ const chatColumn = (kind: ChatRef['kind']) => kind === 'room' ? 'room_id' : 'con
 
 // A message `m` of a readable chat is unread if it was received, still has its content and lies after the
 // position the chat counts as read to. The arguments are SQL expressions.
-const unreadMessage = (accountId: string, upToCreatedAt: string, upToId: string) =>
+export const unreadMessage = (accountId: string, upToCreatedAt: string, upToId: string) =>
   `m.sender_id <> ${accountId} AND m.removed_at IS NULL AND (m.created_at, m.id) > (${upToCreatedAt}, ${upToId})`;
 
 // An announcement `n` that notifies the account is new to it if it was created after the baseline, however often it

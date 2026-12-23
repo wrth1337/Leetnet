@@ -1,5 +1,6 @@
 // Rules for chat messages and for merging history with live delivery. Shared by server and browser.
 import { compareEntityIds } from './entity-id';
+import type { Mention } from './mentions';
 import { characterCount, cleanText } from './text';
 import { calendarDayKey } from './time-format';
 
@@ -37,6 +38,8 @@ export type ChatMessage = {
   body: string | null;
   // ISO 8601 in UTC with microseconds, so it sorts like the database sorts.
   createdAt: string;
+  // The accounts the text mentions, with their current nicknames. Empty for a removed message and in direct chats.
+  mentions: Mention[];
 };
 
 export function normalizeMessage(input: unknown): string | null {

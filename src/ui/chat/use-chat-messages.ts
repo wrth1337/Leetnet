@@ -13,6 +13,8 @@ import { createClientMessageId, emitMessage } from './send-message';
 // `rejection` is why the server refused the last attempt; unset if it did not answer.
 export type PendingMessage = {
   clientMessageId: string; body: string; createdAt: string; status: 'sending' | 'failed'; rejection?: SendRejection;
+  // The accounts the text may mention; the server decides which of them stay.
+  mentions?: string[];
 };
 
 type History = { messages: ChatMessage[]; complete: boolean; firstUnreadId?: string };
@@ -197,13 +199,13 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     ).finally(() => { loadingOlder.current = false; });
   }, [address, oldestId]);
 
-  const deliver = async ({ clientMessageId, body }: { clientMessageId: string; body: string }) => {
+  const deliver = async ({ clientMessageId, body, mentions }: { clientMessageId: string; body: string; mentions?: string[] }) => {
     const mark = (next: PendingMessage['status'], rejection?: SendRejection) => setPending((current) =>
       current.map((entry) => entry.clientMessageId === clientMessageId ? { ...entry, status: next, rejection } : entry));
     mark('sending');
     if (!socket?.connected) return mark('failed');
     try {
-      const reply = await emitMessage(socket, kind === 'room' ? { kind, id } : { kind, accountId: id }, clientMessageId, body);
+      const reply = await emitMessage(socket, kind === 'room' ? { kind, id } : { kind, accountId: id }, clientMessageId, body, mentions);
       if (!reply.ok) return mark('failed', reply.error);
       setMessages((current) => mergeMessages(current, [reply.message]));
     } catch {
@@ -211,9 +213,10 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     }
   };
 
-  const send = (body: string) => {
+  const send = (body: string, mentions: string[]) => {
     const entry: PendingMessage = {
       clientMessageId: createClientMessageId(), body, createdAt: new Date().toISOString(), status: 'sending',
+      mentions: kind === 'room' ? mentions : [],
     };
     setPending((current) => [...current, entry]);
     void deliver(entry);

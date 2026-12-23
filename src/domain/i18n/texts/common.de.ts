@@ -26,6 +26,8 @@ export const common = {
   // The two default groups, shown under these names for as long as nobody renamed them.
   defaultGroupNames: { admin: 'Admin', participants: 'Teilnehmer' },
   adminBadge: 'Admin',
+  // Read out after a mention of the signed-in account in a chat message.
+  mentionsYou: 'erwähnt dich',
   // The system chat room, shown under this name for as long as it exists; no other room may take it.
   systemRoomName: 'Allgemein',
   // Shared building blocks.

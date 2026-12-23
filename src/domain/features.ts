@@ -11,6 +11,7 @@ export const features = [
   { key: 'tournaments' },
   { key: 'pages' },
   { key: 'presence' },
+  { key: 'mentions' },
 ] as const;
 
 export type FeatureKey = (typeof features)[number]['key'];

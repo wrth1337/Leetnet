@@ -20,7 +20,7 @@
 // (admins only, one file) and 3 with a long name (participants upload, empty, with an unfinished upload of Tina that the upload
 // panel offers to continue). Room 1 ends with file links: an available one, one Tina may not download and one
 // to a deleted file. Tina's bell has a new announcement and two new conversations (one bundled, one from the long
-// nickname) and the earlier announcement under "Earlier". Room 1 holds one removed message. Both rooms have unread messages for Tina. Every picture
+// nickname) and the earlier announcement under "Earlier". Room 1 holds one removed message and one message that mentions Tina and Max. Both rooms have unread messages for Tina, and the last one of room 1 mentions her, which shows as an entry in her bell. Every picture
 // starts from this read state, although opening a chat reads it.
 // From the first view of exactly "/admin/files/downloads" or "/files/categories/1" on, three large downloads of
 // patch-1.2.zip run, two of Tina (her limit) and one of the long nickname; ask for "/admin/files/downloads?empty"
@@ -157,6 +157,8 @@ FROM (VALUES
   (1, 'Am Infotisch liegen noch drei, @Tina. Frag @Max nach mehr.', 10),
   (3, 'Der Server für die erste Runde läuft jetzt. Adresse steht auf der Seite „Turnierplan“, Passwort bekommt ihr bei der Turnierleitung.', 4)
 ) AS v(sender, body, age);
+INSERT INTO chat_message_mentions (message_id, account_id, written_as)
+SELECT m.id, a.id, a.nickname FROM chat_messages m, accounts a WHERE m.body LIKE 'Am Infotisch%' AND a.nickname IN ('Tina', 'Max');
 INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at, removed_at)
 VALUES (3, 1, gen_random_uuid(), NULL, CURRENT_TIMESTAMP - interval '3 minutes', CURRENT_TIMESTAMP);
 WITH conversation AS (
@@ -305,8 +307,11 @@ FROM (VALUES
   (1, 3, 1, 'Die zweite Runde beginnt in zehn Minuten.'),
   (2, 1, 1, 'Bitte alle auf den Turnierserver wechseln.'),
   (3, 3, 2, 'Gruppe B spielt zuerst.'),
-  (4, 1, 2, 'Ergebnisse bitte an die Turnierleitung.')
+  (4, 1, 2, 'Ergebnisse bitte an die Turnierleitung.'),
+  (5, 3, 1, '@Tina, kannst du die Ergebnisse von Gruppe B eintragen?')
 ) AS v(position, sender, room, body) ORDER BY v.position;
+INSERT INTO chat_message_mentions (message_id, account_id, written_as)
+SELECT id, 2, 'Tina' FROM chat_messages WHERE room_id = 1 AND body LIKE '@Tina,%';
 `;
 
 function parse(view: string) {

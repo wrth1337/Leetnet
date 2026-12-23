@@ -3,7 +3,7 @@
 // Toasts and the sound for what arrives while the app is open. Only the front toast is operable and runs out; the ones behind it wait until they come forward.
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { arrivedEntries, entryKey, notificationAddress, pageOf, playsSound, resultTitle, showsToast, stackToasts,
+import { arrivedEntries, entryKey, mentionTitle, notificationAddress, pageOf, playsSound, resultTitle, showsToast, stackToasts,
   type NotificationEntry, type SeenEntries, invitationTitle,
 } from '@/domain/notifications';
 import { unreadLabel } from '@/domain/unread';
@@ -99,7 +99,8 @@ function NotificationToast({ entry, depth, onHold, onDismiss, onOpen }: {
             {entry.count > 1 && <span className="notification-count">{texts.newMessages(unreadLabel(entry.count))}</span>}
           </>
         ) : entry.kind === 'invitation' ? invitationTitle(language, entry)
-          : entry.kind === 'result' ? resultTitle(language, entry) : entry.title}
+          : entry.kind === 'result' ? resultTitle(language, entry)
+          : entry.kind === 'mention' ? mentionTitle(language, entry) : entry.title}
       </span>
       <time className="notification-time" dateTime={entry.createdAt} title={formatExactTime(language, time)}>{texts.toast.now}</time>
       <IconButton variant="ghost" size="sm" label={texts.toast.close} onClick={leave}><CloseIcon /></IconButton>

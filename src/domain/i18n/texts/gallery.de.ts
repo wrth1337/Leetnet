@@ -27,6 +27,7 @@ export const gallery = {
     status: 'Status', all: 'Alle', active: 'Aktiv',
     neutral: 'Neutral', withdrawn: 'Zurückgenommen', blocked: 'Gesperrt',
     connected: 'Verbunden', interrupted: 'Unterbrochen', signedOut: 'Abgemeldet', unknown: 'Unbekannt',
+    suggestions: 'Vorschläge nach @', mentions: 'Erwähnungen im Text', mentionText: 'Hallo', mentionOwnText: 'und',
   },
   tables: {
     title: 'Tabelle, Liste und Detailpanel',

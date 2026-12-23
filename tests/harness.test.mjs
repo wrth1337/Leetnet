@@ -128,6 +128,44 @@ test('The stylesheet rule allows tokens and rejects colour and pixel literals.',
 
 });
 
+test('The stylesheet rule also guards frames, durations, file icons and row actions.', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'leetnet-patterns-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const check = () => {
+    const result = spawnSync(execPath, [join(root, 'scripts/check-styles.mjs')], { cwd: dir, encoding: 'utf8' });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  source(dir, 'ui/skins/base/tokens.css', ':root { --breakpoint-narrow: 800px; --duration-fast: 150ms; }');
+  source(dir, 'ui/skins/base/view.css', [
+    '.a { border: var(--border-width) solid var(--line-subtle); border-color: var(--edge-raised); }',
+    '.b { transition: background-color var(--duration-fast) var(--easing-standard); animation: x 1ms linear var(--skeleton-delay); }',
+    '.c { border-bottom: var(--hairline) solid var(--group-blue-edge); transition: none; }',
+  ].join('\n'));
+  source(dir, 'ui/components/file-type-tile.tsx', 'import { PdfFileIcon } from "@/ui/icons"; export const T = PdfFileIcon;');
+  source(dir, 'ui/components/row-menu.tsx', 'import { MoreIcon } from "@/ui/icons"; export const R = () => <i className="row-menu"><MoreIcon /></i>;');
+  source(dir, 'ui/components/mention.tsx', 'export const M = () => <span className="mention">@Ben</span>;');
+  const valid = check();
+  assert.equal(valid.status, 0, valid.output);
+
+  source(dir, 'ui/chat/body.tsx', 'export const B = () => <span className="chat-mention mention">@Ben</span>;');
+  source(dir, 'ui/skins/base/view.css', [
+    '.a { border: var(--border-width) solid var(--surface-raised); }',
+    '.b { border-color: var(--fill-subtle); }',
+    '.c { transition: opacity 150ms ease; }',
+    '.d { animation: x 0.3s linear; }',
+    '.e { transition-delay: 300ms; }',
+  ].join('\n'));
+  source(dir, 'ui/files/list.tsx', 'export const L = () => <><PdfFileIcon /><button className="row-menu"><MoreIcon /></button></>;');
+  const invalid = check();
+  assert.ok(invalid.status > 0, invalid.output);
+  for (const finding of [
+    'view.css:1  frame-token', 'view.css:2  frame-token', 'view.css:3  duration-token', 'view.css:4  duration-token',
+    'view.css:5  duration-token', 'list.tsx:1  file-icon-mapping', 'list.tsx:1  row-actions-component', 'body.tsx:1  mention-component',
+  ]) {
+    assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
+  }
+});
+
 const untranslatedRule = 'leetnet/no-untranslated-text';
 const untranslatedList = JSON.parse(readFileSync(join(root, 'eslint-rules/untranslated-files.json'), 'utf8'));
 

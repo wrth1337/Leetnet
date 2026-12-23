@@ -7,6 +7,7 @@ import { AnnouncementsIcon, TrophyIcon } from '@/ui/icons';
 
 export function EntryPicture({ entry }: { entry: NotificationEntry }) {
   if (entry.kind === 'direct') return <Avatar id={entry.partner.id}>{entry.partner.initials}</Avatar>;
+  if (entry.kind === 'mention') return <Avatar id={entry.sender.id}>{entry.sender.initials}</Avatar>;
   return (
     <span className="notification-tile" aria-hidden="true">
       {entry.kind === 'announcement' ? <AnnouncementsIcon /> : <TrophyIcon />}

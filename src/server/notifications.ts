@@ -6,14 +6,14 @@ import type { TournamentFormat } from '@/domain/tournaments';
 import { buildNotifications, earlierLimit, type NotificationEntry, type NotificationFeed, type Notifications,
   type ReadEntryRef, type ResultNotification } from '@/domain/notifications';
 import { excerptOf } from '@/domain/excerpt';
-import { unreadCountCap } from '@/domain/unread';
+import { readUpTo, unreadCountCap } from '@/domain/unread';
 import { listReadableChats } from './chat/access';
 import { personColumns, toPerson, type PersonRow } from './chat/direct';
 import { getDatabasePool, utcTimestamp } from './database';
 import { readEnabledFeatures } from './features';
 import { markAnnouncementRead, markChatReadUpTo, markInvitationRead, markResultRead } from './read-state';
 import { publishToAccount } from './realtime/hub';
-import { countUnread, newAnnouncementSql } from './unread';
+import { countUnread, newAnnouncementSql, unreadMessage } from './unread';
 import { notifyingAnnouncementSql } from './announcement-access';
 import { openRegistrationSql, openReportSql, reportRecipientSql } from './tournament-change';
 
@@ -23,6 +23,9 @@ type Actor = Parameters<typeof listReadableChats>[0] & { id: string; readBaselin
 const previewLength = 200;
 
 type DirectRow = PersonRow & { conversationId: string; messageId: string; body: string; createdAt: string };
+type MentionRow = PersonRow & {
+  roomId: string; roomName: string; isSystem: boolean; count: number; messageId: string; body: string; createdAt: string;
+};
 type AnnouncementRow = { id: string; title: string; body: string; createdAt: string; unread: boolean };
 type InvitationRow = PersonRow & {
   teamId: string; teamName: string; tournamentId: string; tournamentTitle: string; createdAt: string; unread: boolean;
@@ -45,7 +48,10 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
   const readable = enabled.has('chat') ? await listReadableChats(actor) : [];
   const announcementParams: unknown[] = [actor.id, actor.readBaselineAt];
   const notifying = notifyingAnnouncementSql(actor, 'n', announcementParams);
-  const [unreadChats, directs, announcements, invitations, results] = await Promise.all([
+  // Mentions belong to rooms and to their own switch; a switched-off one lists none.
+  const mentionRooms = enabled.has('mentions') ? readable.filter((chat) => chat.kind === 'room')
+    .map((chat) => ({ chatId: chat.id, ...readUpTo(actor.readBaselineAt, chat.since, chat.position) })) : [];
+  const [unreadChats, directs, mentions, announcements, invitations, results] = await Promise.all([
     countUnread(actor, readable),
     // Per readable conversation the last received message; one without such a message notifies of nothing.
     pool.query<DirectRow>(
@@ -59,6 +65,30 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
        ) m
        JOIN accounts a ON a.id = m.sender_id`,
       [readable.filter((chat) => chat.kind === 'direct').map((chat) => chat.id), actor.id],
+    ),
+    // Per readable room the unread mentions of this account: how many (up to the cap) and the newest one.
+    mentionRooms.length === 0 ? none : pool.query<MentionRow>(
+      `SELECT ${personColumns}, r.id::text AS "roomId", r.name AS "roomName", r.is_system AS "isSystem",
+              mentioned.count, last.id::text AS "messageId", left(last.body, ${previewLength}) AS body,
+              ${utcTimestamp('last.created_at')} AS "createdAt"
+       FROM unnest($2::bigint[], $3::timestamptz[], $4::bigint[]) AS c(room_id, created_at, message_id)
+       JOIN chat_rooms r ON r.id = c.room_id
+       CROSS JOIN LATERAL (
+         SELECT count(*)::int AS count FROM (
+           SELECT 1 FROM chat_message_mentions x JOIN chat_messages m ON m.id = x.message_id
+           WHERE x.account_id = $1 AND m.room_id = c.room_id AND ${unreadMessage('$1', 'c.created_at', 'c.message_id')}
+           LIMIT ${unreadCountCap}
+         ) AS capped
+       ) mentioned
+       CROSS JOIN LATERAL (
+         SELECT m.id, m.sender_id, m.body, m.created_at
+         FROM chat_message_mentions x JOIN chat_messages m ON m.id = x.message_id
+         WHERE x.account_id = $1 AND m.room_id = c.room_id AND ${unreadMessage('$1', 'c.created_at', 'c.message_id')}
+         ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+       ) last
+       JOIN accounts a ON a.id = last.sender_id
+       WHERE mentioned.count > 0`,
+      [actor.id, mentionRooms.map((room) => room.chatId), mentionRooms.map((room) => room.createdAt), mentionRooms.map((room) => room.id)],
     ),
     // Every new announcement (up to the cap) and the newest read ones. Own, withdrawn and those addressed to others
     // never notify.
@@ -110,6 +140,11 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
         preview: body.replace(/\s+/g, ' '), createdAt, unread: count > 0,
       };
     }),
+    // Only unread ones: reading the room reads its mentions, so nothing is left to show under "Earlier".
+    ...mentions.rows.map(({ roomId, roomName, isSystem, count, messageId, body, createdAt, ...person }) => ({
+      kind: 'mention' as const, room: { id: roomId, name: roomName, isSystem }, sender: toPerson(person), count,
+      lastMessageId: messageId, preview: body.replace(/\s+/g, ' '), createdAt, unread: true,
+    })),
     ...announcements.rows.map(({ id, title, body, createdAt, unread }) => ({
       kind: 'announcement' as const, id, title, preview: body, createdAt, unread,
     })),

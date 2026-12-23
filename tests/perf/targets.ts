@@ -68,6 +68,7 @@ export function targets(ids: Ids): Target[] {
     read('GET /chat/unread', '/chat/unread'),
     read('GET /notifications', '/notifications'),
     read('GET /chat/rooms/[id]/messages (Allgemein)', `/chat/rooms/${ids.busyRoom}/messages`),
+    read('GET /chat/rooms/[id]/mentionable', `/chat/rooms/${ids.busyRoom}/mentionable`),
     read('GET /chat/direct/[accountId]/messages', `/chat/direct/${ids.conversationPartner}/messages`),
     read('GET /announcements/list', '/announcements/list'),
     read('GET /files/cards', `/files/cards?id=${ids.file}&id=${ids.category}`),

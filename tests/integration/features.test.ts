@@ -34,7 +34,7 @@ test('Only admins switch features off and on, and nothing but known features.', 
 
   // A new installation has everything switched on.
   assert.equal(await stored(), '{}');
-  assert.deepEqual(await switches(), Array(7).fill(true));
+  assert.deepEqual(await switches(), Array(8).fill(true));
 
   const off = { feature: 'schedule', enabled: 'off' };
   assert.equal((await save(participant, off)).status, 403);
@@ -51,12 +51,12 @@ test('Only admins switch features off and on, and nothing but known features.', 
   // Repeating it changes nothing.
   assert.equal((await save(admin, off)).status, 200);
   assert.equal(await stored(), '{schedule}');
-  assert.deepEqual(await switches(), [true, true, true, false, true, true, true]);
+  assert.deepEqual(await switches(), [true, true, true, false, true, true, true, true]);
 
   // Two switches at once do not undo each other.
   const both = await Promise.all(['chat', 'pages'].map((feature) => save(admin, { feature, enabled: 'off' })));
   assert.deepEqual(both.map(({ status }) => status), [200, 200]);
-  assert.deepEqual(await switches(), [false, true, true, false, true, false, true]);
+  assert.deepEqual(await switches(), [false, true, true, false, true, false, true, true]);
 
   for (const feature of ['schedule', 'chat', 'pages']) {
     assert.equal((await save(admin, { feature, enabled: 'on' })).status, 200);

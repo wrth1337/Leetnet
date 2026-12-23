@@ -7,7 +7,7 @@ export const notifications = {
   loadFailed: 'Benachrichtigungen konnten nicht geladen werden.',
   retry: 'Erneut versuchen',
   allRead: 'Alles gelesen',
-  allReadHint: 'Neue Direktnachrichten, Ankündigungen und Einladungen erscheinen hier.',
+  allReadHint: 'Neue Direktnachrichten, Erwähnungen, Ankündigungen und Einladungen erscheinen hier.',
   fresh: 'Neu',
   earlier: 'Früher',
   unreadMark: ', ungelesen',
@@ -15,6 +15,8 @@ export const notifications = {
   newMessages: (count: string) => `${count} neue Nachrichten`,
   newMessageFrom: (nickname: string) => `Neue Nachricht von ${nickname}`,
   // "LKoch lädt dich ins Team Null Pointer ein"
+  mentions: (count: string, room: string) => `${count} Erwähnungen in ${room}`,
+  mentionedBy: (nickname: string, room: string) => `${nickname} hat dich in ${room} erwähnt`,
   invitation: (inviter: string, teamName: string) => `${inviter} lädt dich ins Team ${teamName} ein`,
   // "Ergebnis bestätigen: Null Pointer 13 : 7 Byte Club", with a score that does not break apart.
   result: (home: string, homeScore: number, awayScore: number, away: string) =>

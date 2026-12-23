@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  badgeLabel, entryKey, invitationTitle, notificationAddress, readEntryRefOf, resultTitle, tabTitleCount, type NotificationEntry,
+  badgeLabel, entryKey, invitationTitle, mentionTitle, notificationAddress, readEntryRefOf, resultTitle, tabTitleCount, type NotificationEntry,
 } from '@/domain/notifications';
 import { unreadLabel } from '@/domain/unread';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
@@ -44,6 +44,7 @@ function Entry({ entry, unread, now, onOpen }: {
             {entry.kind === 'announcement' ? texts.announcement(entry.title)
               : entry.kind === 'invitation' ? invitationTitle(language, entry)
               : entry.kind === 'result' ? resultTitle(language, entry)
+              : entry.kind === 'mention' ? mentionTitle(language, entry)
               : entry.count > 1
                 ? <>{entry.partner.nickname}<span className="notification-count"> · {texts.newMessages(unreadLabel(entry.count))}</span></>
                 : texts.newMessageFrom(entry.partner.nickname)}

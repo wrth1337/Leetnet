@@ -53,7 +53,7 @@ test('Bell: the empty notification panel opens by keyboard from the sidebar, wid
   assert.ok(await isFocused(bell));
   assert.equal(await panel.getByRole('heading', { level: 2 }).innerText(), 'Benachrichtigungen');
   await panel.getByText('Alles gelesen').waitFor();
-  assert.match(await panel.innerText(), /Alles gelesen\s+Neue Direktnachrichten, Ankündigungen und Einladungen erscheinen hier\./);
+  assert.match(await panel.innerText(), /Alles gelesen\s+Neue Direktnachrichten, Erwähnungen, Ankündigungen und Einladungen erscheinen hier\./);
   assert.equal(await panel.getByRole('button', { name: 'Alle als gelesen' }).count(), 0);
   const [opened, opener] = [await boxOf(panel), await boxOf(bell)];
   assert.ok(opened.y >= opener.y + opener.height, 'the panel covers the bell');

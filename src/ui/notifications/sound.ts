@@ -7,8 +7,8 @@ import type { NotificationEntry } from '@/domain/notifications';
 import { resolveSkin, type SkinId } from '@/domain/skins';
 
 type Kind = NotificationEntry['kind'];
-// An invitation and a result to confirm sound like a direct message: all are meant for one person.
-type Tone = Exclude<Kind, 'invitation' | 'result'>;
+// An invitation, a result to confirm and a mention sound like a direct message: all are meant for one person.
+type Tone = Exclude<Kind, 'invitation' | 'result' | 'mention'>;
 
 type Design = {
   wave: OscillatorType;

@@ -31,6 +31,9 @@ export function createClientMessageId() {
 export type SendReply = { ok: true; message: ChatMessage } | { ok: false; error: SendRejection };
 
 // Rejects if the server does not answer in time; repeating it with the same id stores the message only once.
-export async function emitMessage(socket: Socket, chat: ChatTargetRef, clientMessageId: string, body: string): Promise<SendReply> {
-  return await socket.timeout(confirmationTimeout).emitWithAck('chat:send', { chat, clientMessageId, body }) as SendReply;
+// `mentions`: the ids of the accounts the text mentions; the server checks them against the text and the room.
+export async function emitMessage(
+  socket: Socket, chat: ChatTargetRef, clientMessageId: string, body: string, mentions: readonly string[] = [],
+): Promise<SendReply> {
+  return await socket.timeout(confirmationTimeout).emitWithAck('chat:send', { chat, clientMessageId, body, mentions }) as SendReply;
 }
