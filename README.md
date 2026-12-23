@@ -16,7 +16,7 @@ The interface is available in English and German. Every guest picks their own la
 
 ![Chat with the room list on the left and the room “General” with a “New messages” marker on the right](docs/screenshots/en/chat.webp)
 
-Rooms for everyone or for a few groups, plus direct messages between guests. Messages arrive live, unread counts show where something happened, and the history is still there after a reload or a lost connection. A link to a file from the file storage shows up as a card with name and size.
+Rooms for everyone or for a few groups, plus direct messages between guests. Messages arrive live, unread counts show where something happened, and the history is still there after a reload or a lost connection. Type `@` to mention someone in a room, react to messages with an emoji and see who is online. A link to a file from the file storage shows up as a card with name and size.
 
 ### File storage
 
@@ -28,7 +28,7 @@ Share patches, maps and photos at LAN speed instead of passing around USB sticks
 
 ![Open notification panel under the bell with new messages, a tournament result to confirm and announcements](docs/screenshots/en/notifications.webp)
 
-Organisers post announcements on the home page, for everyone or for selected groups, and guests can comment on them. The bell collects new messages, announcements and tournament events. New ones also pop up as a toast, with an optional sound and a counter in the browser tab.
+Organisers post announcements on the home page, for everyone or for selected groups, and guests can comment on them. An announcement can carry an anonymous poll, for example about the pizza order. The bell collects new messages, mentions, announcements and tournament events. New ones also pop up as a toast, with an optional sound and a counter in the browser tab.
 
 ### Schedule and tournaments
 
@@ -37,6 +37,12 @@ Organisers post announcements on the home page, for everyone or for selected gro
 ![Knockout bracket of a Mario Kart 8 tournament with finished, reported and waiting matches and a “Confirm result” button](docs/screenshots/en/tournament.webp)
 
 The schedule shows what happens when and where. Tournaments come in four formats (knockout, round robin, group stage with knockout, leaderboard) for single players or teams. Players report their own results and the opponent confirms them, so the bracket keeps itself up to date.
+
+### Projector view
+
+![Projector view with the running items of the schedule, the next one and a bar with the number of guests online, messages and participants](docs/screenshots/en/projector.webp)
+
+A full screen view for a projector or a big TV. It turns through the schedule, announcements, open polls, running tournaments, latest results, some numbers about the party and pages you choose, such as the Wi-Fi details. It shows only what everyone may see.
 
 ### Pages
 

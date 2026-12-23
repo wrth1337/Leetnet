@@ -17,6 +17,7 @@ The run uses the test environment ([test runner](../scripts/run-tests.mjs), mode
 - **Queries:** The ten queries with the largest total time and the five most frequent ones are run with their values through `EXPLAIN (ANALYZE, BUFFERS)` (in a rolled-back transaction).
 - **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, without throttling) opens 12 main views three times each as a first visit (new context, empty cache). Transferred JavaScript and CSS is measured per response with gzip (level 6). “Route-specific” is the JavaScript that not every measured route loads. LCP, CLS and INP come from `PerformanceObserver`. INP is the longest of one click and three tab inputs (median of the three runs). Inline scripts in the HTML do not count.
 - **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO clients (`perf01` to `perf60`, each with its own session) are in “Allgemein”. In one burst every client sends one message, spread over one second (60 messages, 3,600 deliveries). Delivery time = sending until arrival at the respective client (same clock in the measuring process). Five bursts one after another, lost and duplicate messages are counted.
+- **Presence** ([`presence-load.ts`](../tests/perf/presence-load.ts)): after the chat load, 150 Socket.IO connections of the 60 accounts open at the same moment (the wave after a restart) and close again, watched by one client that stays. Counted are the events that client receives during each wave, their size, the lists sent, the accounts shown and the RSS before and after. Measured on 2026-12-15: 2 events while connecting and 2 while disconnecting, the largest 309 bytes, 60 accounts shown, 150 connections open within 150 ms, RSS unchanged.
 - **Memory:** RSS of the Node process from `/proc` after every HTTP target (the maximum counts) and after every burst. Growth from burst 2 to the last.
 - **Output:** `.cache/perf/report.md` (tables with budget comparison) and `.cache/perf/result.json`. The run succeeds even when a budget is exceeded.
 
@@ -46,7 +47,8 @@ Conditions: local, production build, seed as above, warm, requests one after ano
 | GET entry point, server time | p95 ≤ 50 ms | 0.8-08 |
 | Write entry point, server time | p95 ≤ 100 ms, `POST /login` p95 ≤ 400 ms (scrypt) | 0.8-08 |
 | Queries per page | ≤ 12, the home page ≤ 15 (five sources in one request) | 0.8-08, 0.8-10a, 0.8-10d |
-| Queries per GET entry point | ≤ 6, `GET /notifications` ≤ 8 (chat, announcements, invitations and results in one response), data request of a team tournament ≤ 7 (teams, members and invitations as simple single queries) | 0.8-08, 0.8-10a, after 0.8-11 |
+| Queries per GET entry point | ≤ 6, `GET /notifications` ≤ 9 (chat, mentions, announcements, invitations and results in one response), data request of a team tournament ≤ 7 (teams, members and invitations as simple single queries), `GET /screen/data` ≤ 11, the page `/screen` ≤ 13 | 0.8-08, 0.8-10a, after 0.8-11 |
+| Queries of `POST /announcements/[id]/poll/vote` | ≤ 11 instead of 10: the vote locks, reads and replaces in separate statements, which concurrent votes and edits need ([architecture](architecture.md#data-model-and-sign-in)), and answers with the new result | 0.10-09 |
 | Queries per write entry point | ≤ 10 | 0.8-08 |
 | Query count of the same target | equal in all runs | 0.8-08 |
 | Single query | mean ≤ 10 ms, max ≤ 50 ms | 0.8-08 |
@@ -55,6 +57,7 @@ Conditions: local, production build, seed as above, warm, requests one after ano
 | CSS per route (gzip) | ≤ 40 KB | 0.8-08a |
 | LCP / INP / CLS of the main views | ≤ 1.0 s / ≤ 100 ms / ≤ 0.05 | 0.8-08a |
 | Chat delivery with 60 clients, burst of 60 messages in 1 s | p95 ≤ 150 ms, max ≤ 500 ms, no lost or duplicate message | 0.8-08a |
+| Presence wave: 150 connections open and close at once | at most 3 events (≤ 2 KB each) while connecting and while disconnecting, every connection gets the list once, all accounts shown, memory growth ≤ 20 MB | 0.10-01 |
 | Memory of the Node process | RSS maximum during the HTTP measurements ≤ 600 MB, after the chat load ≤ 300 MB, growth under repeated load ≤ 20 MB | 0.8-08a, 0.8-11 |
 
 **What counts as a failure** (`check:perf`):
@@ -163,7 +166,7 @@ Measured on 2026-12-12 with `npm run perf` on the same machine. Before is the st
 | `GET /chat/list` | 7 | 4 | ≤ 6 |
 | `GET /chat/unread` | 9 | 4 | ≤ 6 |
 | `GET /chat/rooms/[id]/messages`, `GET /chat/direct/[accountId]/messages` | 8 or 10 | 6 | ≤ 6 |
-| `GET /notifications` | 15 | 8 | ≤ 8 (own budget) |
+| `GET /notifications` | 15 | 8 | ≤ 9 (own budget, 0.10-05: one more query for the unread mentions of the rooms, which no other query covers) |
 | `/files`, `/files/categories/[id]` | 9 or 11, 1.5 MB, 64 ms | 7, 51 KB, 11 ms | ≤ 12 |
 | `/admin/announcements` | 7, 279 KB | 8, 116 KB | ≤ 12 |
 
@@ -176,7 +179,7 @@ All pages and GET entry points are thus within budget, and the query count was t
 - **Tournaments:** `readBrackets` is one query with JSON subqueries (entries with players, matches with reports, round times) instead of five, `readTeams` one instead of three, `readTournament` uses the entries of the bracket query also for the list of individual registrations. `readParticipations` (home page, profile) filters involved tournaments and the team name in SQL.
 - **File list page by page** (`GET /files/list`, [architecture.md](architecture.md#managing-and-finding-files)): The page carries only categories with counters (correlated count via `files_category_idx`), 100 rows per request, keyset paging, search and sorting on the server. `/files` weighs 51 instead of 1,473 KB, the page time drops from 64 to 11 ms.
 - **Announcement administration:** 50 rows per status, more via `GET /admin/api/announcements`.
-- **Own budgets** (`queriesOf` in [`budgets.ts`](../tests/perf/budgets.ts)): The home page (announcements, matches, schedule, chats, pages) and `GET /notifications` (chat, announcements, invitations, results) combine several independent sources. Further bundling would mix domain functions. They are exactly at the budget, 0.8-11 checks them there.
+- **Own budgets** (`queriesOf` in [`budgets.ts`](../tests/perf/budgets.ts)): The home page (announcements, matches, schedule, chats, pages) and `GET /notifications` (chat, announcements, invitations, results) combine several independent sources. Further bundling would mix domain functions. They are exactly at the budget, 0.8-11 checks them there. `GET /screen/data` (0.10-11) may use 9: programme, announcements, polls, totals and the running tournaments are independent sources, and the tournament slides read the running tournaments, their trees and the attempts of leaderboards with one query each (measured 10.5 ms median). Since 0.10-11a it may use 10: the latest results are one more query over all tournaments, also finished ones, which the running ones do not cover. Since 0.10-12 it may use 11: how the view is set up is read first, together with the chosen page, because it decides which of the other queries run at all. The page `/screen` renders the same data next to the LAN name and may use 13 (0.10-12).
 
 Known and not fixed:
 

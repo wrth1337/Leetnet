@@ -21,6 +21,14 @@ npm run dev
 
 With `LEETNET_DEV_ADMIN_PASSWORD` you can set your own initial password for a new development database. `LEETNET_DEV_PROJECT` allows a separate development installation, its default is `leetnet-dev`. The development database is kept when Next.js stops. On later starts the last saved password applies.
 
+On the first start an empty development database is filled with an invented party: LAN name and logo, 30 accounts with seats and groups, pages, announcements with comments and a schedule from yesterday to the day after tomorrow. All accounts use the development password, and the console names it at every start, for example with **Jule** (participant), **Tobi** (tournament crew) and **Bea** (organiser). The times are relative to the moment of filling. A database with content is never touched.
+
+```sh
+npm run dev:reset
+```
+
+`npm run dev:reset` empties the development database (only this database, not the stored files), runs Flyway and fills it again, then stops. `LEETNET_DEV_SEED=0` leaves a new database without demo data. The data lives in [`tests/demo/`](../tests/demo/party.ts): accounts, groups, pages, announcements with polls, the programme, chats, small files of every kind, a tournament of every format and the projector settings. All times are relative to the moment of filling, and Jule is the account with unread messages and a result to confirm. The data goes through the server functions of the app and is shared with the documentation screenshots. It is not part of the built images.
+
 ## Working with Claude Code
 
 Claude Code reads the [development rules](../AGENTS.md) through [CLAUDE.md](../CLAUDE.md). A work plan step is assigned there with `/schritt <ID>` ([skill](../.claude/skills/schritt/SKILL.md)). The agents [`architektur-review`](../.claude/agents/architektur-review.md) and [`ui-review`](../.claude/agents/ui-review.md) check a step before it is ticked off.
@@ -85,7 +93,7 @@ The images depend on font rendering and the Chromium version. On another machine
 
 ### Screenshots for the UI review
 
-`npm run ui:screenshots` starts the app like a browser test with sample data and captures the named views in every skin at 1280 and 390 px. Images and a list (`index.md`, with HTTP status and horizontal overflow) are then under `.cache/ui-review/`. Every run replaces the previous one. Roles (`participant:`, `visitor:`, otherwise admin), clicks (`>>button name`) and the sample data are described in [`tests/ui-review/capture.ts`](../tests/ui-review/capture.ts). Like the browser tests it needs Docker Compose and Chromium.
+`npm run ui:screenshots` starts the app like a browser test with sample data and captures the named views in every skin at 1440 and 390 px. `LEETNET_UI_SIZES` picks other viewports by name (`desktop` 1440×900, `phone` 390×844, `laptop` 1366×768, `fullhd` 1920×1080, `qhd` 2560×1440, `ultrawide` 3440×1440, `uhd` 3840×2160) and `LEETNET_UI_SKINS` limits the skins, for example `LEETNET_UI_SIZES=laptop,fullhd,qhd,ultrawide LEETNET_UI_SKINS=catppuccin-mocha,cs16 npm run ui:screenshots -- participant:/`. Images and a list (`index.md`, with HTTP status and horizontal overflow) are then under `.cache/ui-review/`. Every run replaces the previous one. Roles (`participant:`, `visitor:`, otherwise admin), clicks (`>>button name`) and the sample data are described in [`tests/ui-review/capture.ts`](../tests/ui-review/capture.ts). Like the browser tests it needs Docker Compose and Chromium.
 
 ```sh
 npm run ui:screenshots -- /admin/participants participant:/chat/rooms/1 '/admin/chat-rooms>>Raum anlegen'
@@ -95,7 +103,7 @@ The Claude Code agent [`ui-review`](../.claude/agents/ui-review.md) compares the
 
 ### Screenshots for the documentation
 
-`npm run docs:screenshots` produces the images for the README, documentation and landing page under `docs/screenshots/de/` and `en/`. It starts the production build like a browser test with the invented party “ColdOak LAN” (in the respective language) and captures every view at 1440 px in the default skin. `<view>-<skin>.webp` and `<view>-mobile.webp` (390 px) exist for a selection. Server and browser run on a fixed time, so another run without a change to the interface replaces the files byte for byte (on the same machine with the same Chromium version). Data and views are described in [`tests/docs-screenshots/demo-data.ts`](../tests/docs-screenshots/demo-data.ts) and [`capture.ts`](../tests/docs-screenshots/capture.ts). The demo time is in June 2030. It must be before the real clock, because the database keeps its own time. Like the browser tests it needs Docker Compose and Chromium.
+`npm run docs:screenshots` produces the images for the README, documentation and landing page under `docs/screenshots/de/` and `en/`. It starts the production build like a browser test with the invented party “ColdOak LAN” (in the respective language) and captures every view at 1440 px in the default skin. `<view>-<skin>.webp` and `<view>-mobile.webp` (390 px) exist for a selection. Server and browser run on a fixed time, so another run without a change to the interface replaces the files byte for byte (on the same machine with the same Chromium version). The party is the one of the development database ([`tests/demo/`](../tests/demo/party.ts)), [`demo-data.ts`](../tests/docs-screenshots/demo-data.ts) adds what only the pictures need, and [`capture.ts`](../tests/docs-screenshots/capture.ts) describes the views. The demo time is in June 2030. It must be before the real clock, because the database keeps its own time. Like the browser tests it needs Docker Compose and Chromium.
 
 ### Run times
 
