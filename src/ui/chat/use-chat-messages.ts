@@ -8,6 +8,7 @@ import {
 } from '@/domain/chat-messages';
 import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
 import { useRealtime } from '@/ui/realtime/connection';
+import type { MessageReaction } from '@/domain/reactions';
 import { createClientMessageId, emitMessage } from './send-message';
 
 // `rejection` is why the server refused the last attempt; unset if it did not answer.
@@ -21,6 +22,8 @@ type History = { messages: ChatMessage[]; complete: boolean; firstUnreadId?: str
 
 // A live message as the server distributes it; direct ones name both participants.
 export type LiveMessage = { chat: { kind: string; id: string }; message: ChatMessage; participantIds?: string[] };
+
+export type LiveReactions = { chat: { kind: string; id: string }; messageId: string; reactions: MessageReaction[] };
 
 export type LiveRemoval = { chat: { kind: string; id: string }; messageId: string };
 
@@ -169,6 +172,31 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
     return () => { socket.off('chat:removed', receive); };
   }, [socket, kind, id, markRemoved]);
 
+  // The complete state of a message's reactions replaces what is shown. The event goes to the readers of the room or to
+  // both participants, so a direct chat checks nothing more; an unknown message id is ignored.
+  const setReactions = useCallback((messageId: string, reactions: MessageReaction[]) => {
+    setMessages((current) => current.map((message) => message.id === messageId && message.body !== null ? { ...message, reactions } : message));
+  }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+    const receive = ({ messageId, reactions }: LiveReactions) => setReactions(messageId, reactions);
+    socket.on('chat:reactions', receive);
+    return () => { socket.off('chat:reactions', receive); };
+  }, [socket, setReactions]);
+
+  // Toggles the account's reaction. The answer carries the new state, so it shows without waiting for the event.
+  const react = useCallback(async (messageId: string, emoji: string) => {
+    if (!socket?.connected) return;
+    try {
+      const reply = await socket.timeout(10_000).emitWithAck('chat:react', { messageId, emoji }) as
+        { ok: true; messageId: string; reactions: MessageReaction[] } | { ok: false };
+      if (reply.ok) setReactions(reply.messageId, reply.reactions);
+    } catch (error) {
+      console.error('Could not react to the message:', error);
+    }
+  }, [socket, setReactions]);
+
   // Moderation of a room message; false: not removed.
   const remove = async (messageId: string) => {
     try {
@@ -225,7 +253,7 @@ export function useChatMessages(kind: ChatTargetRef['kind'], id: string, ownId: 
   const shown = useMemo(() => applyRemovals(messages, removed), [messages, removed]);
 
   return {
-    status, complete, older, loadOlder, retryLoading, send, remove, trim, gap,
+    status, complete, older, loadOlder, retryLoading, send, remove, react, trim, gap,
     messages: shown,
     firstNewId: unreadOnOpen ?? unreadSince,
     // A repeated send keeps its id, so a message that did arrive is not stored twice.

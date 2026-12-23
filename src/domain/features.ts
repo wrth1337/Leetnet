@@ -12,6 +12,7 @@ export const features = [
   { key: 'pages' },
   { key: 'presence' },
   { key: 'mentions' },
+  { key: 'reactions' },
 ] as const;
 
 export type FeatureKey = (typeof features)[number]['key'];

@@ -8,7 +8,7 @@ import { formatDayHeading } from '../../src/domain/time-format';
 
 function message(id: string, createdAt = '2026-12-03T10:00:00.000000Z', senderId = '1'): ChatMessage {
   return {
-    id, createdAt, clientMessageId: `client-${id}`, body: `Nachricht ${id}`, mentions: [],
+    id, createdAt, clientMessageId: `client-${id}`, body: `Nachricht ${id}`, mentions: [], reactions: [],
     sender: { id: senderId, nickname: 'Anna', initials: 'AA', isAdmin: false },
   };
 }

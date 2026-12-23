@@ -13,6 +13,7 @@ import { chatSendLimit } from '@/domain/rate-limit';
 import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
 import { acceptMentions, type Mention, type MentionCandidate } from '@/domain/mentions';
+import type { MessageReaction } from '@/domain/reactions';
 import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
@@ -20,6 +21,7 @@ import { isAdminAccountSql, isAdminGroupSql } from '../groups';
 import { loadFirstUnread } from '../unread';
 import { loadChatTarget, loadNamedRoom, type ChatRef } from './access';
 import { findConversationId, loadDirectChat } from './direct';
+import { reactionsSql } from './reactions';
 
 type Actor = NonNullable<Parameters<typeof canAccessChat>[0]> & { id: string; readBaselineAt: string };
 
@@ -41,7 +43,7 @@ export async function loadRoom(actor: Actor, id: string, language: Language): Pr
 
 type MessageRow = {
   id: string; clientMessageId: string; senderId: string; nickname: string; firstName: string; lastName: string;
-  isAdmin: boolean; body: string | null; createdAt: string; mentions: Mention[];
+  isAdmin: boolean; body: string | null; createdAt: string; mentions: Mention[]; reactions: MessageReaction[];
 };
 
 const selectMessages = `
@@ -54,11 +56,12 @@ const selectMessages = `
            SELECT json_agg(json_build_object('id', x.id::text, 'nickname', x.nickname, 'writtenAs', mm.written_as)
                            ORDER BY mm.written_as)
            FROM chat_message_mentions mm JOIN accounts x ON x.id = mm.account_id WHERE mm.message_id = m.id
-         ), '[]') AS mentions
+         ), '[]') AS mentions,
+         ${reactionsSql} AS reactions
   FROM chat_messages m JOIN accounts a ON a.id = m.sender_id`;
 
-const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, isAdmin, body, createdAt, mentions }: MessageRow): ChatMessage => ({
-  id, clientMessageId, body, createdAt, mentions: body === null ? [] : mentions,
+const toMessage = ({ id, clientMessageId, senderId, nickname, firstName, lastName, isAdmin, body, createdAt, mentions, reactions }: MessageRow): ChatMessage => ({
+  id, clientMessageId, body, createdAt, mentions: body === null ? [] : mentions, reactions: body === null ? [] : reactions,
   sender: { id: senderId, nickname, isAdmin, initials: initialsOf(firstName, lastName, nickname) },
 });
 
@@ -275,13 +278,15 @@ export async function removeRoomMessage(
   if (!canAccessChat(actor, target, 'moderate')) return 'forbidden';
   if (!isEntityId(messageId)) return 'not-found';
   // The room condition keeps messages of other rooms and of direct conversations out of reach.
-  // The mentions go with the text they belong to. They are deleted by a second statement, so that one that was committed while the update waited for its lock is found too.
+  // The mentions and reactions go with the text they belong to. They are deleted by a second statement, so that a
+  // reaction that was committed while the update waited for its lock is found too.
   const removed = await inTransaction(async (client) => {
     const { rowCount } = await client.query(
       'UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE id = $1 AND room_id = $2 AND removed_at IS NULL',
       [messageId, roomId]);
     if (rowCount) {
       await client.query('DELETE FROM chat_message_mentions WHERE message_id = $1', [messageId]);
+      await client.query('DELETE FROM chat_message_reactions WHERE message_id = $1', [messageId]);
     }
     return rowCount === 1;
   });

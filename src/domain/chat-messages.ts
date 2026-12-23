@@ -1,6 +1,7 @@
 // Rules for chat messages and for merging history with live delivery. Shared by server and browser.
 import { compareEntityIds } from './entity-id';
 import type { Mention } from './mentions';
+import type { MessageReaction } from './reactions';
 import { characterCount, cleanText } from './text';
 import { calendarDayKey } from './time-format';
 
@@ -40,6 +41,8 @@ export type ChatMessage = {
   createdAt: string;
   // The accounts the text mentions, with their current nicknames. Empty for a removed message and in direct chats.
   mentions: Mention[];
+  // Who reacted with which emoji. Empty for a removed message.
+  reactions: MessageReaction[];
 };
 
 export function normalizeMessage(input: unknown): string | null {

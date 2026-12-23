@@ -6,6 +6,7 @@ import { skins, type SkinId } from '@/domain/skins';
 import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { Mention } from '@/ui/components/mention';
+import { ReactionBar, ReactionChips } from '@/ui/components/reactions';
 import { SuggestionList } from '@/ui/components/suggestion-list';
 import { Button, IconButton } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
@@ -144,6 +145,13 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
         <p className="gallery-row" aria-label={texts.chips.mentions}>
           {texts.chips.mentionText} <Mention id="1" nickname={texts.samples.tina} /> {texts.chips.mentionOwnText} <Mention id="2" own nickname={texts.samples.paul} />
         </p>
+        <div className="gallery-row" aria-label={texts.chips.reactions}>
+          <ReactionBar ownId="2" onToggle={() => undefined} reactions={[{ emoji: '\u{1F44D}', accounts: [{ id: '2', nickname: texts.samples.paul }] }]} />
+          <ReactionChips ownId="2" onToggle={() => undefined} reactions={[
+            { emoji: '\u{1F44D}', accounts: [{ id: '1', nickname: texts.samples.tina }, { id: '2', nickname: texts.samples.paul }] },
+            { emoji: '\u{1F389}', accounts: [{ id: '1', nickname: texts.samples.tina }] },
+          ]} />
+        </div>
         <div className="gallery-suggestions">
           <SuggestionList id="gallery-suggestions" label={texts.chips.suggestions} active={0} onPick={() => undefined} people={[
             { id: '1', nickname: texts.samples.tina, firstName: texts.samples.tina, lastName: '', initials: texts.samples.tinaInitials, isAdmin: false },

@@ -103,6 +103,7 @@ test('The stylesheet rule allows tokens and rejects colour and pixel literals.',
     '@media (max-width: 800px) { .view { gap: 0; } }',
     '@media (min-width: 801px) { .view { --row-gap: var(--space-2); } }',
   ].join('\n'));
+  source(dir, 'ui/components/reactions.tsx', 'export const R = () => <ul className="reaction-chips"><li className="reaction-chip" /></ul>;');
   const valid = check();
   assert.equal(valid.status, 0, valid.output);
 
@@ -148,6 +149,7 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
   assert.equal(valid.status, 0, valid.output);
 
   source(dir, 'ui/chat/body.tsx', 'export const B = () => <span className="chat-mention mention">@Ben</span>;');
+  source(dir, 'ui/chat/chips.tsx', 'export const C = () => <button className="reaction-chip" />;');
   source(dir, 'ui/skins/base/view.css', [
     '.a { border: var(--border-width) solid var(--surface-raised); }',
     '.b { border-color: var(--fill-subtle); }',
@@ -160,7 +162,7 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
   assert.ok(invalid.status > 0, invalid.output);
   for (const finding of [
     'view.css:1  frame-token', 'view.css:2  frame-token', 'view.css:3  duration-token', 'view.css:4  duration-token',
-    'view.css:5  duration-token', 'list.tsx:1  file-icon-mapping', 'list.tsx:1  row-actions-component', 'body.tsx:1  mention-component',
+    'view.css:5  duration-token', 'list.tsx:1  file-icon-mapping', 'list.tsx:1  row-actions-component', 'body.tsx:1  mention-component', 'chips.tsx:1  reaction-component',
   ]) {
     assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
   }

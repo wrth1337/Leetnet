@@ -1885,3 +1885,76 @@ body:has(.toast-session) .app-content {
   }
 }
 
+/* Reactions to a message: a bar of the six emojis and chips with the counts. The own reaction uses the accent. */
+.reaction-bar {
+  display: flex;
+  gap: var(--space-0-5);
+}
+
+.reaction-bar-button,
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reaction-bar-button {
+  justify-content: center;
+  min-width: var(--space-8);
+  min-height: var(--space-8);
+  padding: 0;
+}
+
+.reaction-bar-button:hover,
+.reaction-chip:hover {
+  background: var(--state-hover);
+}
+
+.reaction-bar-button[aria-pressed='true'] {
+  background: var(--accent-subtle);
+}
+
+.reaction-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reaction-chip {
+  padding: var(--space-0-5) var(--space-2);
+  border-color: var(--edge-raised);
+  background: var(--fill-subtle);
+  font-size: var(--text-sm);
+}
+
+/* The count and the accent show the own reaction, so colour is not the only sign. */
+.reaction-chip[data-own] {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+.reaction-chip-count {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none) {
+  .reaction-bar-button {
+    min-width: var(--space-11);
+    min-height: var(--space-11);
+  }
+
+  .reaction-chip {
+    min-height: var(--space-11);
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useFeatures } from '@/ui/features';
 import { lazyDialog } from '@/ui/components/lazy-dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findEntry } from '@/domain/chat-list';
@@ -47,8 +48,9 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
   const direct = chat.kind === 'direct' ? chat.partner : null;
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
-  const { status, messages, firstNewId, gap, complete, older, loadOlder, retryLoading, pending, send, resend, remove, trim } =
+  const { status, messages, firstNewId, gap, complete, older, loadOlder, retryLoading, pending, send, resend, remove, react, trim } =
     useChatMessages(chat.kind, chat.kind === 'direct' ? chat.partner.id : chat.id, ownId, isFollowing);
+  const reactionsOn = useFeatures().has('reactions');
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const { chats, setFavorite } = useChats();
   const target: ChatTargetRef = chat.kind === 'direct'
@@ -186,7 +188,8 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
                 )}
               </div>
               <MessageList messages={messages} pending={pending} own={own} onResend={onResend}
-                firstNewId={firstNewId} onRemove={canModerate ? setRemoving : undefined} />
+                firstNewId={firstNewId} onRemove={canModerate ? setRemoving : undefined}
+                onReact={reactionsOn ? (messageId, emoji) => void react(messageId, emoji) : undefined} />
             </>
           )}
         </div>

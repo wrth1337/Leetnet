@@ -68,6 +68,16 @@ export const chat = {
     // "Nachricht von LKoch, 14:03 Uhr, löschen"
     remove: (nickname: string, clock: string) => `Nachricht von ${nickname}, ${clock} Uhr, löschen`,
   },
+  reactions: {
+    bar: 'Reagieren',
+    // "Mit 👍 reagieren"
+    add: (emoji: string) => `Mit ${emoji} reagieren`,
+    group: 'Reaktionen',
+    // The label of the picker button when the signed-in account already used the emoji.
+    remove: (emoji: string) => `${emoji}-Reaktion zurücknehmen`,
+    // Added to the name list of a chip for the signed-in account.
+    you: 'du',
+  },
   rejections: {
     forbidden: 'Du hast hier kein Schreibrecht.',
     notFound: 'Du hast keinen Zugriff auf diesen Chat.',

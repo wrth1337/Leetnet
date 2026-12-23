@@ -46,7 +46,8 @@ test('Admins delete a room message by keyboard; readers see "Message removed".',
   await log.focus();
   await admin.keyboard.press('Tab');
   assert.ok(await log.getByRole('link', { name: 'Tina' }).evaluate((element) => element === document.activeElement));
-  await admin.keyboard.press('Tab');
+  // Then the six reactions come first.
+  for (let reaction = 0; reaction <= 6; reaction++) await admin.keyboard.press('Tab');
   assert.ok(await remove.evaluate((element) => element === document.activeElement));
   assert.equal(await opacity(), '1');
   await admin.keyboard.press('Enter');

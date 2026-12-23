@@ -172,6 +172,12 @@ const patterns = [
     owners: ['src/ui/components/mention.tsx'],
     message: 'mentions only through Mention',
   },
+  {
+    rule: 'reaction-component',
+    match: /className=(?:"[^"]*|'[^']*|\{`[^`]*)\breaction-(?:bar|chip)/g,
+    owners: ['src/ui/components/reactions.tsx'],
+    message: 'reactions only through ReactionBar and ReactionChips',
+  },
 ];
 
 export function checkPatterns(root, files) {

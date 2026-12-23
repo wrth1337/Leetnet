@@ -28,7 +28,7 @@ export const gallery: typeof source = {
     status: 'Status', all: 'All', active: 'Active',
     neutral: 'Neutral', withdrawn: 'Withdrawn', blocked: 'Blocked',
     connected: 'Connected', interrupted: 'Interrupted', signedOut: 'Signed out', unknown: 'Unknown',
-    suggestions: 'Suggestions after @', mentions: 'Mentions in a text', mentionText: 'Hello', mentionOwnText: 'and',
+    suggestions: 'Suggestions after @', mentions: 'Mentions in a text', mentionText: 'Hello', mentionOwnText: 'and', reactions: 'Reactions to a message',
   },
   tables: {
     title: 'Table, list and detail panel',

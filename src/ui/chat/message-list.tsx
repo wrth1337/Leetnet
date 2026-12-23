@@ -14,6 +14,8 @@ import { useFeatures, usePart } from '@/ui/features';
 import { AdminBadge } from '@/ui/components/admin-badge';
 import { Avatar } from '@/ui/components/avatar';
 import { Mention } from '@/ui/components/mention';
+import { ReactionBar, ReactionChips } from '@/ui/components/reactions';
+import type { ReactionEmoji } from '@/domain/reactions';
 import { PersonLink } from '@/ui/components/person-link';
 import { FileCardView } from './file-card';
 import { rejectionReason } from './send-message';
@@ -52,7 +54,7 @@ function Time({ value, className, format }: { value: string; className: string; 
 }
 
 // Messages of one chat as rows: the first of a group names the sender, the following ones only show their text.
-export function MessageList({ messages, pending, own, firstNewId, onResend, onRemove }: {
+export function MessageList({ messages, pending, own, firstNewId, onResend, onRemove, onReact }: {
   messages: ChatMessage[];
   pending: PendingMessage[];
   own: ChatMessage['sender'];
@@ -61,6 +63,8 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
   onResend: (entry: PendingMessage) => void;
   // Set for accounts that may moderate this chat.
   onRemove?: (message: ChatMessage) => void;
+  // Set while the area "Reactions" is on.
+  onReact?: (messageId: string, emoji: ReactionEmoji) => void;
 }) {
   const language = useLanguage();
   const texts = useTexts().chat;
@@ -75,7 +79,7 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
   // Unconfirmed messages stand at the end and group like stored ones.
   const waiting = new Map(pending.map((entry) => [entry.clientMessageId, entry]));
   const rows = [...messages, ...pending.map((entry): ChatMessage => ({
-    id: entry.clientMessageId, clientMessageId: entry.clientMessageId, sender: own, body: entry.body, createdAt: entry.createdAt, mentions: [],
+    id: entry.clientMessageId, clientMessageId: entry.clientMessageId, sender: own, body: entry.body, createdAt: entry.createdAt, mentions: [], reactions: [],
   }))];
   return (
     <ol className="chat-messages">
@@ -86,13 +90,15 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
         const startsGroup = grouped || firstNew;
         const reason = entry && rejectionReason(texts, entry.rejection);
         const removable = !entry && message.body !== null && onRemove !== undefined;
+        const reactable = !entry && message.body !== null && onReact !== undefined;
+        const react = (emoji: ReactionEmoji) => { press.close(); onReact!(message.id, emoji); };
         return (
           <li key={message.id} data-message-id={entry ? undefined : message.id}
             className={`chat-message${startsGroup ? ' chat-message-first' : ''}${entry ? ` chat-message-${entry.status}` : ''}`}>
             {day && <h3 className="chat-day">{formatDayHeading(language, new Date(message.createdAt), now)}</h3>}
             {firstNew && <p className="chat-unread-divider">{texts.conversation.newMessages}</p>}
             <div className="chat-message-row" data-actions-open={press.openId === message.id || undefined}
-              {...(removable ? press.handlers(message.id) : {})}>
+              {...(removable || reactable ? press.handlers(message.id) : {})}>
               <div className="chat-message-gutter">
                 {startsGroup
                   ? <Avatar id={message.sender.id}>{message.sender.initials}</Avatar>
@@ -107,6 +113,7 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
                   </p>
                 )}
                 {message.body === null ? <p className="chat-message-removed">{texts.messages.removed}</p> : <Body text={message.body} files={files} mentions={showMentions ? message.mentions : []} ownId={own.id} />}
+                {reactable && <ReactionChips reactions={message.reactions} ownId={own.id} onToggle={react} />}
                 {entry?.status === 'sending' && <p className="chat-delivery">{texts.messages.sending}</p>}
                 {entry?.status === 'failed' && (
                   <p className="chat-delivery chat-delivery-failed">
@@ -115,8 +122,10 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
                   </p>
                 )}
               </div>
-              {removable && (
+              {(removable || reactable) && (
                 <div className="chat-actions">
+                  {reactable && <ReactionBar reactions={message.reactions} ownId={own.id} onToggle={react} />}
+                  {removable && (
                   <IconButton
                     variant="danger" size="sm" onClick={() => { press.close(); onRemove!(message); }}
                     label={texts.messages.remove(message.sender.nickname, formatClock(language, new Date(message.createdAt)))}
@@ -124,6 +133,7 @@ export function MessageList({ messages, pending, own, firstNewId, onResend, onRe
                     <TrashIcon />
                     <span className="chat-action-label">{texts.messages.removeShort}</span>
                   </IconButton>
+                  )}
                 </div>
               )}
             </div>

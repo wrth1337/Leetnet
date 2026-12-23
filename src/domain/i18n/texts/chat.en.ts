@@ -68,6 +68,13 @@ export const chat: typeof source = {
     removeShort: 'Delete',
     remove: (nickname, clock) => `Delete message from ${nickname}, ${clock}`,
   },
+  reactions: {
+    bar: 'React',
+    add: (emoji) => `React with ${emoji}`,
+    group: 'Reactions',
+    remove: (emoji) => `Take back ${emoji} reaction`,
+    you: 'you',
+  },
   rejections: {
     forbidden: 'You are not allowed to write here.',
     notFound: 'You do not have access to this chat.',

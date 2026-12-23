@@ -9,6 +9,7 @@ import { isSameOrigin } from '@/domain/same-origin';
 import { readSession, readSessionCookie, readTokenHash } from '../accounts/sessions';
 import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
 import { sendMessage } from '../chat/messages';
+import { toggleReaction } from '../chat/reactions';
 import { isFeatureEnabled } from '../features';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 import { accessVersion, registerRealtime } from './hub';
@@ -127,6 +128,20 @@ async function send(socket: ChatSocket, value: unknown) {
   return typeof result === 'string' ? { ok: false, error: result } : { ok: true, message: result.message };
 }
 
+// Toggles the reaction of this connection's account; the use case distributes the result after the commit.
+async function react(socket: ChatSocket, value: unknown) {
+  const account = await readSession(socket.data.token);
+  if (!account) {
+    socket.disconnect(true);
+    return { ok: false, error: 'not-found' };
+  }
+  if (!await isFeatureEnabled('chat')) return { ok: false, error: 'feature-off' };
+  if (!await isFeatureEnabled('reactions')) return { ok: false, error: 'feature-off' };
+  const { messageId, emoji } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const result = await toggleReaction(chatActor(account), messageId, emoji);
+  return typeof result === 'string' ? { ok: false, error: result } : { ok: true, ...result };
+}
+
 // Answers an event that expects an acknowledgement; failures reach the client as "unavailable".
 function answer(socket: ChatSocket, event: string, work: (value: unknown) => Promise<unknown>) {
   socket.on(event, (value: unknown, reply: unknown) => {
@@ -182,6 +197,7 @@ export function attachRealtime(httpServer: HttpServer) {
     void socket.join(socket.data.channels);
     answer(socket, 'chat:join', (value) => join(socket, value));
     answer(socket, 'chat:send', (value) => send(socket, value));
+    answer(socket, 'chat:react', (value) => react(socket, value));
     trackPresence(socket);
   });
 

@@ -28,6 +28,7 @@ export const features = {
     pages: { name: 'Seiten', description: 'Eigene Seiten, etwa mit Regeln oder Anfahrt.' },
     presence: { name: 'Online-Status', description: 'Zeigt, wer gerade im Server ist.' },
     mentions: { name: 'Erwähnungen', description: 'Personen im Chat mit @ erwähnen.' },
+    reactions: { name: 'Reaktionen', description: 'Auf Chatnachrichten mit Emojis reagieren.' },
   } satisfies Record<FeatureKey, { name: string; description: string }>,
   parts: {
     'tournament-times': 'Turnierzeiten im Programm',
