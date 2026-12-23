@@ -11,6 +11,7 @@
     "tests/perf/check.ts",
     "tests/ui-review/capture.ts",
     "tests/docs-screenshots/capture.ts",
+    "tests/demo/cli.ts",
     "tests/docs-screenshots/fake-clock.mjs",
     "tests/fixtures/app/src/app/**/{page,route}.{ts,tsx}"
   ],
