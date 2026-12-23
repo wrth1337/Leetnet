@@ -13,7 +13,7 @@ const registry = globalThis as typeof globalThis & { [key]?: Server; [bundlesKey
 
 // Hints to everybody that make every open tab load again. Changes come in bursts, for example while a tournament
 // runs, so these are sent at most once per window.
-const bundled = new Set(['notifications:changed', 'tournaments:changed']);
+const bundled = new Set(['notifications:changed', 'tournaments:changed', 'polls:changed']);
 const bundleWindowMs = 500;
 
 export function registerRealtime(server: Server) {

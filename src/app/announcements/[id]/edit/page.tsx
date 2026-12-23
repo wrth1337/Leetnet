@@ -13,6 +13,7 @@ import { listGroupTags } from '@/server/groups';
 import { readPartyName } from '@/server/party-name';
 import { listNavigationPages } from '@/server/pages';
 import { SiteShell } from '@/ui/components/site-shell';
+import { pollSectionForEditor } from '@/server/polls';
 import { ContentEditor } from '@/ui/content-editor';
 
 const loadAnnouncement = cache(async (id: string) => {
@@ -39,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
         <ContentEditor kind="announcement" content={{ id: announcement.id, title: announcement.title, body: announcement.body }}
-          readers={{ groups: await listGroupTags(await currentLanguage()), selected: announcement.audienceGroupIds }} />
+          readers={{ groups: await listGroupTags(await currentLanguage()), selected: announcement.audienceGroupIds }} poll={await pollSectionForEditor(announcement.id)} />
       </main>
     </SiteShell>
   );

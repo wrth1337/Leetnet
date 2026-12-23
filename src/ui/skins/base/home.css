@@ -363,6 +363,17 @@
   gap: var(--space-1);
 }
 
+.home-poll {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+/* Its own link above the title link that covers the card. */
+.home-poll a {
+  position: relative;
+  z-index: 1;
+}
+
 .home-comments .icon {
   width: var(--icon-sm);
   height: var(--icon-sm);
@@ -517,6 +528,14 @@
   .home-section-head .button,
   .announcement-links .button,
   .announcement-more {
+    min-height: var(--space-11);
+  }
+}
+
+@media (max-width: 800px) {
+  .home-poll a {
+    display: inline-flex;
+    align-items: center;
     min-height: var(--space-11);
   }
 }

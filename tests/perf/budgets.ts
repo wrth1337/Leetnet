@@ -15,7 +15,8 @@ export const budgets = {
   queries: { page: 12, read: 6, write: 10 },
   // Targets with their own limit (docs/performance.md): those that gather several sources in one request, and the
   // team tournament, whose teams are read with plain queries.
-  queriesOf: { '/': 15, 'GET /notifications': 9, 'GET /tournaments/[id]/data (Team)': 7, } as Readonly<Record<string, number>>,
+  queriesOf: { '/': 15, 'GET /notifications': 9, 'GET /tournaments/[id]/data (Team)': 7,
+    'POST /announcements/[id]/poll/vote': 11, } as Readonly<Record<string, number>>,
   // A single query, in milliseconds.
   query: { meanMs: 10, maxMs: 50 },
   // A sequential scan that looks at this many rows or more in one of the most expensive queries is a finding.

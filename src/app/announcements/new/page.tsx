@@ -11,6 +11,7 @@ import { listGroupTags } from '@/server/groups';
 import { readPartyName } from '@/server/party-name';
 import { listNavigationPages } from '@/server/pages';
 import { SiteShell } from '@/ui/components/site-shell';
+import { pollSectionForEditor } from '@/server/polls';
 import { ContentEditor } from '@/ui/content-editor';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +28,7 @@ export default async function Page() {
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
-        <ContentEditor kind="announcement" readers={{ groups: await listGroupTags(await currentLanguage()), selected: [] }} />
+        <ContentEditor kind="announcement" readers={{ groups: await listGroupTags(await currentLanguage()), selected: [] }} poll={await pollSectionForEditor(null)} />
       </main>
     </SiteShell>
   );

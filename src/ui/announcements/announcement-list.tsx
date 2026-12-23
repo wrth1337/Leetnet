@@ -40,6 +40,13 @@ export function AnnouncementList({ announcements, headingLevel, focusedId, focus
               <ChatIcon />{item.commentCount === 1 ? texts.commentCount.one : texts.commentCount.other(item.commentCount)}
             </span>
           </p>
+          {item.pollVoters !== null && (
+            <p className="home-poll">
+              <AppLink href={`/announcements/${item.id}#poll`}>
+                {item.pollVoters === 1 ? texts.pollSummary.one : texts.pollSummary.other(item.pollVoters)}
+              </AppLink>
+            </p>
+          )}
         </li>
       ))}
     </ul>

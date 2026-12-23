@@ -6,6 +6,7 @@ import {
 import { audienceInput, type AudienceProblem, type GroupViewer } from '@/domain/audience';
 import { normalizeContentInput } from '@/domain/content-input';
 import { isEntityId } from '@/domain/entity-id';
+import { toBerlinLocalInput } from '@/domain/schedule';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
 import { announcementAudienceSql, notifyingAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
@@ -13,6 +14,8 @@ import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { decodePageMark, encodePageMark } from './page-marks';
 import { publishToAll } from './realtime/hub';
+import { applyPollChange, PollRejected, readPollChange, type PollForm, type PollSaveProblem } from './polls';
+import { isFeatureEnabled } from './features';
 import { newAnnouncementSql } from './unread';
 import { initialsOf } from '@/domain/initials';
 import type { Language } from '@/domain/i18n/languages';
@@ -21,7 +24,7 @@ type Actor = Parameters<typeof canEditAnnouncement>[0] & GroupViewer;
 
 // The "visible to" choice as the form sends it; see `audienceInput`.
 export type AudienceForm = { mode: unknown; groupIds: readonly unknown[] };
-export type AnnouncementSaveResult = ContentResult | AudienceProblem;
+export type AnnouncementSaveResult = ContentResult | AudienceProblem | PollSaveProblem;
 
 // Open bells load their entries again. The signal says nothing about the announcement, so everyone may get it.
 const announcementsChanged = () => publishToAll('notifications:changed', {});
@@ -37,20 +40,23 @@ async function writeAudience(client: PoolClient, announcementId: string, groupId
 }
 
 // A chosen group that does not exist (any more).
-function saveProblem(error: unknown): 'unknown-group' {
+function saveProblem(error: unknown): 'unknown-group' | PollSaveProblem {
+  if (error instanceof PollRejected) return error.problem;
   const { code, constraint } = error as { code?: string; constraint?: string };
   if (code === '23503' && constraint === 'announcement_audience_group_id_fkey') return 'unknown-group';
   throw error;
 }
 
 export async function createAnnouncement(
-  account: Actor, title: unknown, body: unknown, audience?: AudienceForm,
+  account: Actor, title: unknown, body: unknown, audience?: AudienceForm, pollForm?: PollForm,
 ): Promise<AnnouncementSaveResult> {
   if (!canCreateAnnouncement(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
   const groupIds = audienceInput(audience?.mode, audience?.groupIds ?? []);
   if (typeof groupIds === 'string') return groupIds;
+  const poll = await readPollChange(pollForm);
+  if (typeof poll === 'string') return poll;
   let id: string;
   try {
     // Announcement and audience are stored together, so a restricted one is never open in between.
@@ -60,6 +66,7 @@ export async function createAnnouncement(
         [account.id, input.title, input.body],
       );
       if (groupIds) await writeAudience(client, announcement!.id, groupIds);
+      if (poll) await applyPollChange(client, announcement!.id, poll);
       return announcement!.id;
     });
   } catch (error) {
@@ -70,7 +77,7 @@ export async function createAnnouncement(
 }
 
 export async function updateAnnouncement(
-  account: Actor, announcementId: string, title: unknown, body: unknown, audience?: AudienceForm,
+  account: Actor, announcementId: string, title: unknown, body: unknown, audience?: AudienceForm, pollForm?: PollForm,
 ): Promise<AnnouncementSaveResult> {
   if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
@@ -78,6 +85,8 @@ export async function updateAnnouncement(
   if (!input) return 'invalid';
   const groupIds = audienceInput(audience?.mode, audience?.groupIds ?? []);
   if (typeof groupIds === 'string') return groupIds;
+  const poll = await readPollChange(pollForm);
+  if (typeof poll === 'string') return poll;
   try {
     const found = await inTransaction(async (client) => {
       if (groupIds) await lockChosenGroups(client, groupIds);
@@ -88,6 +97,7 @@ export async function updateAnnouncement(
       );
       if (result.rowCount !== 1) return false;
       if (groupIds) await writeAudience(client, announcementId, groupIds);
+      if (poll) await applyPollChange(client, announcementId, poll);
       return true;
     });
     if (!found) return 'not-found';
@@ -131,6 +141,8 @@ export type AnnouncementEntry = {
   id: string; title: string; excerpt: string; authorId: string; authorName: string; authorInitials: string; commentCount: number;
   // Not read by this viewer yet, as the bell counts it.
   unread: boolean;
+  // Votes cast by how many people, for an announcement with a poll while polls are on; null without one.
+  pollVoters: number | null;
   publishedAt: string; publishedExact: string; publishedAge: string; audience: GroupTagData[];
 };
 export type AnnouncementList = { announcements: AnnouncementEntry[]; nextCursor: string | null };
@@ -144,15 +156,18 @@ export async function listActiveAnnouncements(
   const params: unknown[] = before ? [limit + 1, before.micros, before.id] : [limit + 1];
   const account = `$${params.push(String(viewer.id))}::bigint`;
   const baseline = `$${params.push(viewer.readBaselineAt)}`;
+  const polls = await isFeatureEnabled('polls');
   const unread = `(${notifyingAnnouncementSql(viewer, 'n', params)} AND ${newAnnouncementSql(account, baseline)})`;
   const { rows } = await getDatabasePool().query<{
     id: string; title: string; body: string; authorId: string; authorName: string; createdAt: Date; micros: string; commentCount: number;
-    audience: StoredGroupTag[]; firstName: string; lastName: string; unread: boolean;
+    audience: StoredGroupTag[]; firstName: string; lastName: string; unread: boolean; pollVoters: number | null;
   }>(
     `SELECT n.id::text AS id, n.title, n.body, n.author_id::text AS "authorId", a.nickname AS "authorName", n.created_at AS "createdAt",
             a.first_name AS "firstName", a.last_name AS "lastName", ${unread} AS unread,
             (extract(epoch FROM n.created_at) * 1000000)::bigint::text AS micros,
             (SELECT count(*)::int FROM announcement_comments c WHERE c.announcement_id = n.id) AS "commentCount",
+            ${polls ? `CASE WHEN EXISTS (SELECT 1 FROM announcement_polls p WHERE p.announcement_id = n.id)
+              THEN (SELECT count(DISTINCT v.account_id)::int FROM announcement_poll_votes v WHERE v.announcement_id = n.id) END` : 'NULL::int'} AS "pollVoters",
             ${announcementAudienceSql('n.id')} AS audience
      FROM announcements n JOIN accounts a ON a.id = n.author_id
      WHERE n.withdrawn_at IS NULL AND ${visibleAnnouncementSql(viewer, 'n', params)}
@@ -163,8 +178,8 @@ export async function listActiveAnnouncements(
   const last = shown.at(-1);
   const now = Date.now();
   return {
-    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, firstName, lastName, commentCount, unread, createdAt, audience }) => ({
-      id, title, excerpt, authorId, authorName, commentCount, unread, audience: labelGroupTags(language, audience),
+    announcements: withExcerpts(shown).map(({ id, title, excerpt, authorId, authorName, firstName, lastName, commentCount, unread, pollVoters, createdAt, audience }) => ({
+      id, title, excerpt, authorId, authorName, commentCount, unread, pollVoters, audience: labelGroupTags(language, audience),
       authorInitials: initialsOf(firstName, lastName, authorName),
       publishedAt: createdAt.toISOString(),
       publishedExact: formatExactTime(language, createdAt),
@@ -276,4 +291,19 @@ export async function setAnnouncementWithdrawn(
   if (result.rowCount !== 1) return 'not-found';
   announcementsChanged();
   return 'saved';
+}
+
+// Ends the poll of an announcement now. An ended poll stays as it is, so repeating this is harmless.
+export async function closePoll(account: Actor, announcementId: string): Promise<'forbidden' | 'not-found' | { endsAt: string }> {
+  if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
+  if (!canEditAnnouncement(account)) return 'forbidden';
+  await getDatabasePool().query(
+    `UPDATE announcement_polls SET ends_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+     WHERE announcement_id = $1 AND (ends_at IS NULL OR ends_at > CURRENT_TIMESTAMP)`, [announcementId],
+  );
+  const { rows: [poll] } = await getDatabasePool().query<{ endsAt: Date }>(
+    'SELECT ends_at AS "endsAt" FROM announcement_polls WHERE announcement_id = $1', [announcementId],
+  );
+  // The end as the editor shows it, to the minute.
+  return poll ? { endsAt: toBerlinLocalInput(poll.endsAt) } : 'not-found';
 }

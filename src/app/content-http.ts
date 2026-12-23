@@ -5,8 +5,10 @@ import type { ContentKind } from '@/domain/content-input';
 import { createAnnouncement, updateAnnouncement, type AnnouncementSaveResult } from '@/server/announcements';
 import { createPage, updatePage, type PageSaveResult, type ParentProblem } from '@/server/pages';
 import type { PageReadersProblem } from '@/domain/page-permissions';
+import type { PollProblem } from '@/domain/polls';
+import type { PollForm } from '@/server/polls';
 
-type Problem = ParentProblem | PageReadersProblem;
+type Problem = ParentProblem | PageReadersProblem | PollProblem | 'poll-locked';
 
 // 'no-groups' has one wording per kind and is named there.
 const problems: Record<Exclude<Problem, 'no-groups'>, { message: (texts: Texts['content']['server']) => string; status: number }> = {
@@ -17,9 +19,25 @@ const problems: Record<Exclude<Problem, 'no-groups'>, { message: (texts: Texts['
   'parent-is-subpage': { message: (texts) => texts.parentIsSubpage, status: 422 },
   'has-subpages': { message: (texts) => texts.hasSubpages, status: 422 },
   conflict: { message: (texts) => texts.conflict, status: 409 },
+  'poll-invalid': { message: (texts) => texts.poll.invalid, status: 422 },
+  'poll-options': { message: (texts) => texts.poll.options, status: 422 },
+  'poll-duplicate': { message: (texts) => texts.poll.duplicate, status: 422 },
+  'poll-end-past': { message: (texts) => texts.poll.endPast, status: 422 },
+  'poll-locked': { message: (texts) => texts.poll.locked, status: 409 },
 };
 
 const readersOf = (form: FormData | null) => ({ mode: form?.get('readers'), groupIds: form?.getAll('readerGroupIds') ?? [] });
+
+// No `poll` field: the poll stays as it is. The feature switch is checked where the change is applied.
+const pollOf = (form: FormData | null): PollForm | undefined => {
+  const action = form?.get('poll');
+  if (action === 'remove') return { remove: true };
+  if (action !== 'save') return undefined;
+  return {
+    remove: false,
+    fields: { question: form?.get('pollQuestion'), options: form?.getAll('pollOptions') ?? [], multiple: form?.get('pollMultiple'), endsAt: form?.get('pollEndsAt') },
+  };
+};
 
 // Pages and announcements are saved through the same editor, so their entries share one flow and differ in the use case.
 const kinds = {
@@ -31,9 +49,9 @@ const kinds = {
   },
   announcement: {
     create: (account: SessionAccount, form: FormData | null) =>
-      createAnnouncement(account, form?.get('title'), form?.get('body'), readersOf(form)),
+      createAnnouncement(account, form?.get('title'), form?.get('body'), readersOf(form), pollOf(form)),
     update: (account: SessionAccount, id: string, form: FormData | null) =>
-      updateAnnouncement(account, id, form?.get('title'), form?.get('body'), readersOf(form)),
+      updateAnnouncement(account, id, form?.get('title'), form?.get('body'), readersOf(form), pollOf(form)),
   },
 } as const;
 

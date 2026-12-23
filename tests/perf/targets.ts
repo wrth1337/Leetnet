@@ -2,7 +2,7 @@
 import type { TargetKind } from './budgets';
 
 export type Ids = {
-  room: string; busyRoom: string; conversationPartner: string; announcement: string; page: string; subpage: string;
+  room: string; busyRoom: string; conversationPartner: string; announcement: string; pollOption: string; page: string; subpage: string;
   category: string; file: string; scheduleItem: string; knockout: string; groups: string; league: string;
   leaderboard: string; team: string; open: string; account: string; participants: string[];
 };
@@ -71,6 +71,7 @@ export function targets(ids: Ids): Target[] {
     read('GET /chat/rooms/[id]/mentionable', `/chat/rooms/${ids.busyRoom}/mentionable`),
     read('GET /chat/direct/[accountId]/messages', `/chat/direct/${ids.conversationPartner}/messages`),
     read('GET /announcements/list', '/announcements/list'),
+    read('GET /announcements/[id]/poll', `/announcements/${ids.announcement}/poll`),
     read('GET /files/cards', `/files/cards?id=${ids.file}&id=${ids.category}`),
     read('GET /schedule/list', '/schedule/list'),
     read('GET /tournaments/list', '/tournaments/list'),
@@ -92,6 +93,8 @@ export function targets(ids: Ids): Target[] {
     { name: 'POST /language', kind: 'write', role: 'participant', method: 'POST', path: '/language', body: (run) => new URLSearchParams({ language: run % 2 ? 'en' : 'de' }) },
     { name: 'POST /schedule/items', kind: 'write', role: 'admin', method: 'POST', path: '/schedule/items', expect: [201],
       body: (run) => new URLSearchParams({ title: `Messpunkt ${run}`, startsAt: `2030-06-${String(1 + run % 28).padStart(2, '0')}T${String(8 + run % 12).padStart(2, '0')}:00`, endsAt: '', location: 'Halle', description: '' }) },
+    { name: 'POST /announcements/[id]/poll/vote', kind: 'write', role: 'participant', method: 'POST', path: `/announcements/${ids.announcement}/poll/vote`, body: form({ option: ids.pollOption }) },
+    { name: 'POST /announcements/[id]/poll/close', kind: 'write', role: 'admin', method: 'POST', path: `/announcements/${ids.announcement}/poll/close` },
   ];
 }
 

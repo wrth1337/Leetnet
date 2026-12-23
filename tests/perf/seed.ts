@@ -103,6 +103,10 @@ FROM accounts a, generate_series(1, ${size.announcements}) n WHERE a.nickname = 
 -- Every fifth announcement goes to two teams only.
 INSERT INTO announcement_audience (announcement_id, group_id)
 SELECT a.id, g.id FROM announcements a, groups g WHERE a.title ~ '^Ankündigung [0-9]*[05]$' AND g.name IN ('Team 1', 'Team 4');
+-- The announcement the measurements use carries a poll, so its editor and the closing of it are measured.
+INSERT INTO announcement_polls (announcement_id, question) SELECT id, 'Was essen wir?' FROM announcements WHERE title = 'Ankündigung 101';
+INSERT INTO announcement_poll_options (announcement_id, position, label)
+SELECT a.id, o.position, o.label FROM announcements a, (VALUES (0, 'Pizza'), (1, 'Nudeln'), (2, 'Burger')) AS o(position, label) WHERE a.title = 'Ankündigung 101';
 WITH p AS (SELECT array_agg(id ORDER BY id) AS ids FROM accounts WHERE left(nickname, 4) = 'perf')
 INSERT INTO announcement_comments (announcement_id, author_id, body, created_at)
 SELECT a.id, p.ids[1 + (a.id + c) % ${size.accounts}], 'Kommentar ' || c || ': Danke für die Info, wir sind dabei.',

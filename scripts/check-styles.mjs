@@ -178,6 +178,18 @@ const patterns = [
     owners: ['src/ui/components/reactions.tsx'],
     message: 'reactions only through ReactionBar and ReactionChips',
   },
+  {
+    rule: 'repeatable-fields-component',
+    match: /className=(?:"[^"]*|'[^']*|\{`[^`]*)\brepeatable-/g,
+    owners: ['src/ui/components/repeatable-fields.tsx'],
+    message: 'repeatable field lists only through RepeatableFields',
+  },
+  {
+    rule: 'result-bars-component',
+    match: /className=(?:"[^"]*|'[^']*|\{`[^`]*)\bresult-bar/g,
+    owners: ['src/ui/components/result-bars.tsx'],
+    message: 'result bars only through ResultBars',
+  },
 ];
 
 export function checkPatterns(root, files) {

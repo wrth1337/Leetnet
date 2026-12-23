@@ -7,6 +7,8 @@ import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { Mention } from '@/ui/components/mention';
 import { ReactionBar, ReactionChips } from '@/ui/components/reactions';
+import { ResultBars } from '@/ui/components/result-bars';
+import { RepeatableFields } from '@/ui/components/repeatable-fields';
 import { SuggestionList } from '@/ui/components/suggestion-list';
 import { Button, IconButton } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
@@ -63,6 +65,7 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
   const [mode, setMode] = useState<(typeof modes)[number]['value']>('write');
   const [role, setRole] = useState('read');
   const [filter, setFilter] = useState<'all' | 'active'>('all');
+  const [repeatable, setRepeatable] = useState([...texts.chips.repeatableSample, '']);
   const [on, setOn] = useState(true);
   const [tab, setTab] = useState<'overview' | 'groups'>('overview');
   const [dialog, setDialog] = useState(false);
@@ -152,6 +155,12 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
             { emoji: '\u{1F389}', accounts: [{ id: '1', nickname: texts.samples.tina }] },
           ]} />
         </div>
+        <RepeatableFields id="gallery-repeatable" legend={texts.chips.repeatable} values={repeatable} onChange={setRepeatable} min={2} max={4}
+          maxLength={100} label={texts.chips.repeatableOption} removeLabel={texts.chips.repeatableRemove} addLabel={texts.chips.repeatableAdd} />
+        <ResultBars voters={4} rows={[
+          { id: '1', label: texts.chips.repeatableSample[0] ?? '', votes: 3, own: true },
+          { id: '2', label: texts.chips.repeatableSample[1] ?? '', votes: 1, own: false },
+        ]} />
         <div className="gallery-suggestions">
           <SuggestionList id="gallery-suggestions" label={texts.chips.suggestions} active={0} onPick={() => undefined} people={[
             { id: '1', nickname: texts.samples.tina, firstName: texts.samples.tina, lastName: '', initials: texts.samples.tinaInitials, isAdmin: false },
@@ -277,7 +286,7 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           next={{ time: '18:00', startsIn: texts.home.startsIn, title: texts.home.next, location: texts.home.place, href: '#' }} />
         <AnnouncementList headingLevel={3} announcements={[{
           id: `${skin}-sample`, title: texts.home.announcement, excerpt: texts.home.excerpt, authorId: '2',
-          authorName: texts.samples.tina, authorInitials: texts.samples.tinaInitials, commentCount: 2, unread: true,
+          authorName: texts.samples.tina, authorInitials: texts.samples.tinaInitials, commentCount: 2, unread: true, pollVoters: 12,
           publishedAt: '2026-05-03T12:00:00Z', publishedExact: texts.home.published, publishedAge: texts.home.published,
           audience: [{ id: '1', name: texts.home.group, color: 'orange' }],
         }]} />

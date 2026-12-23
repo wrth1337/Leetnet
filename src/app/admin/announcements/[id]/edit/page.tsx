@@ -7,6 +7,7 @@ import { currentAccount } from '@/app/auth-http';
 import { listGroupTags } from '@/server/groups';
 import { readAnnouncementForEditor } from '@/server/announcements';
 import { notFoundTitle } from '@/app/status-titles';
+import { pollSectionForEditor } from '@/server/polls';
 import { ContentEditor } from '@/ui/content-editor';
 import { adminCrumbs } from '@/ui/admin/admin-views';
 
@@ -27,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <AdminFrame current="announcements">
       <ContentEditor kind="announcement" content={{ id: announcement.id, title: announcement.title, body: announcement.body }}
         crumbs={adminCrumbs(await currentLanguage(), 'announcements')} cancelHref="/admin/announcements"
-        readers={{ groups: await listGroupTags(await currentLanguage()), selected: announcement.audienceGroupIds }} />
+        readers={{ groups: await listGroupTags(await currentLanguage()), selected: announcement.audienceGroupIds }} poll={await pollSectionForEditor(announcement.id)} />
     </AdminFrame>
   );
 }

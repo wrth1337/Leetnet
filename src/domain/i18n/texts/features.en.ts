@@ -28,6 +28,7 @@ export const features: typeof source = {
     presence: { name: 'Online status', description: 'Shows who is on the server right now.' },
     mentions: { name: 'Mentions', description: 'Mention people in the chat with @.' },
     reactions: { name: 'Reactions', description: 'React to chat messages with emojis.' },
+    polls: { name: 'Polls', description: 'Polls on announcements.' },
   },
   parts: {
     'tournament-times': 'Tournament times in the schedule',

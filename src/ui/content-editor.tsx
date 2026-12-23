@@ -17,6 +17,9 @@ import { useRouter } from 'next/navigation';
 import { localeOf } from '@/domain/i18n/languages';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { GroupAudienceField } from '@/ui/group-audience-field';
+import { draftOfPoll, PollEditor, pollKey, type PollDraft } from '@/ui/announcements/poll-editor';
+import { parseBerlinLocalTime } from '@/domain/schedule';
+import { isPollEnded, type PollForEditor } from '@/domain/polls';
 import type { GroupColor } from '@/domain/group-colors';
 
 type Message = { kind: 'ok' | 'error'; text: string };
@@ -38,7 +41,7 @@ type Readers = { groups: { id: string; name: string; color: GroupColor }[]; sele
 // One comparable value for the choice, whatever order the groups were ticked in.
 const readersKey = (restricted: boolean, selected: readonly string[]) => (restricted ? `groups:${[...selected].sort().join()}` : 'all');
 
-export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers }: {
+export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers, poll }: {
   content?: { id: string; title: string; body: string };
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
@@ -47,6 +50,8 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   cancelHref?: string;
   hierarchy?: Hierarchy;
   readers?: Readers;
+  // Only the editor of an announcement passes this, and only while polls are switched on; `current` is null without a poll.
+  poll?: { current: PollForEditor | null };
 }) {
   const language = useLanguage();
   const allTexts = useTexts();
@@ -76,9 +81,14 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   const [restricted, setRestricted] = useState((readers?.selected.length ?? 0) > 0);
   const [readerIds, setReaderIds] = useState(readers?.selected ?? []);
   const readerChoice = readersKey(restricted, readerIds);
+  const [pollDraft, setPollDraft] = useState<PollDraft | null>(draftOfPoll(poll?.current ?? null));
+  const [pollEnded, setPollEnded] = useState(poll?.current?.ended ?? false);
+  const [closingPoll, setClosingPoll] = useState(false);
+  const [pollFailure, setPollFailure] = useState<string | null>(null);
   // What the server holds; any difference to the fields is an unsaved change.
   const [saved, setSaved] = useState({
     title: content?.title ?? '', body: content?.body ?? '', parentId: hierarchy?.parentId ?? '', readerChoice,
+    poll: pollKey(draftOfPoll(poll?.current ?? null)),
   });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -91,7 +101,9 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   const edit = (change: () => void) => { change(); setMessage((current) => (current?.kind === 'ok' ? null : current)); };
   // A textarea counts a line break as one character; stored texts may still carry CRLF.
   const bodyLength = characterCount(normalizeLineBreaks(body));
-  const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId || readerChoice !== saved.readerChoice;
+  const currentPoll = pollKey(pollDraft);
+  const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId || readerChoice !== saved.readerChoice
+    || currentPoll !== saved.poll;
   const heading = contentId ? kindTexts.edit : kindTexts.create;
   const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
 
@@ -105,7 +117,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const sent = { title, body, parentId, readerChoice };
+    const sent = { title, body, parentId, readerChoice, poll: currentPoll };
     setBusy(true);
     setMessage(null);
     try {
@@ -116,12 +128,23 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         form.delete('readers');
         form.delete('readerGroupIds');
       }
+      // An untouched poll is not sent either. Without a poll section nothing is said about it.
+      if (poll && sent.poll !== saved.poll) {
+        form.set('poll', pollDraft ? 'save' : 'remove');
+        if (pollDraft) {
+          form.set('pollQuestion', pollDraft.question);
+          for (const option of pollDraft.options) form.append('pollOptions', option);
+          form.set('pollMultiple', pollDraft.multiple ? 'on' : 'off');
+          form.set('pollEndsAt', pollDraft.endsAt);
+        }
+      }
       const response = await fetch(contentId ? `${collection}/${contentId}/update` : createAt, { method: 'POST', body: form });
       const data = await response.json() as { id?: string; error?: string };
       if (response.ok && data.id) {
         setContentId(data.id);
         if (!contentId) showSavedAddress(data.id);
         setSaved(sent);
+        setPollEnded(isPollEnded(parseBerlinLocalTime(pollDraft?.endsAt), new Date()));
         if (sent.parentId !== '') setInNavigation(false);
         setMessage({ kind: 'ok', text: kindTexts.saved });
       } else {
@@ -131,6 +154,28 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
       setMessage({ kind: 'error', text: commonTexts.unreachable });
     }
     setBusy(false);
+  }
+
+  // Ends the saved poll at once; the end shown moves to now, as the server stored it.
+  async function closePoll() {
+    if (!contentId || !pollDraft) return;
+    setClosingPoll(true);
+    setPollFailure(null);
+    try {
+      const response = await fetch(`${collection}/${contentId}/poll/close`, { method: 'POST' });
+      const data = await response.json().catch(() => ({})) as { error?: string; endsAt?: string };
+      if (response.ok && data.endsAt) {
+        const next = { ...pollDraft, endsAt: data.endsAt };
+        setPollDraft(next);
+        setSaved((current) => ({ ...current, poll: pollKey(next) }));
+        setPollEnded(true);
+      } else {
+        setPollFailure(data.error ?? texts.editor.poll.closeFailed);
+      }
+    } catch {
+      setPollFailure(commonTexts.unreachable);
+    }
+    setClosingPoll(false);
   }
 
   // A reload or bookmark now leads to the saved entry, in the admin area as outside it. Replacing the address
@@ -217,6 +262,11 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
             {body.trim() ? <Markdown source={body} /> : <p>{texts.editor.noBody}</p>}
           </div>
         )}
+        {poll && (
+          <PollEditor draft={pollDraft} onChange={(next) => edit(() => setPollDraft(next))} locked={poll.current?.locked ?? false}
+            ended={pollEnded} canClose={Boolean(contentId) && currentPoll === saved.poll} closing={closingPoll} onClose={() => void closePoll()}
+            failure={pollFailure} />
+        )}
         <div className="editor-status">
           {dirty && !message && <Notice kind="info">{texts.editor.unsaved}</Notice>}
           {message && <Notice kind={message.kind === 'error' ? 'error' : 'success'}>{message.text}</Notice>}
@@ -230,7 +280,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         <p>{texts.editor.discardBody}</p>
         <div className="dialog-actions">
           <Button type="button" onClick={() => setLeaving(null)}>{texts.editor.keepEditing}</Button>
-          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice }); leaving?.go(); }}>{texts.editor.discard}</Button>
+          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice, poll: currentPoll }); leaving?.go(); }}>{texts.editor.discard}</Button>
         </div>
       </Dialog>
     </section>

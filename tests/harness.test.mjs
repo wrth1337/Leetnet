@@ -150,6 +150,8 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
 
   source(dir, 'ui/chat/body.tsx', 'export const B = () => <span className="chat-mention mention">@Ben</span>;');
   source(dir, 'ui/chat/chips.tsx', 'export const C = () => <button className="reaction-chip" />;');
+  source(dir, 'ui/poll/answers.tsx', 'export const D = () => <ul className="repeatable-list" />;');
+  source(dir, 'ui/poll/tally.tsx', 'export const E = () => <li className="result-bar-fill" />;');
   source(dir, 'ui/skins/base/view.css', [
     '.a { border: var(--border-width) solid var(--surface-raised); }',
     '.b { border-color: var(--fill-subtle); }',
@@ -162,7 +164,7 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
   assert.ok(invalid.status > 0, invalid.output);
   for (const finding of [
     'view.css:1  frame-token', 'view.css:2  frame-token', 'view.css:3  duration-token', 'view.css:4  duration-token',
-    'view.css:5  duration-token', 'list.tsx:1  file-icon-mapping', 'list.tsx:1  row-actions-component', 'body.tsx:1  mention-component', 'chips.tsx:1  reaction-component',
+    'view.css:5  duration-token', 'list.tsx:1  file-icon-mapping', 'list.tsx:1  row-actions-component', 'body.tsx:1  mention-component', 'chips.tsx:1  reaction-component', 'answers.tsx:1  repeatable-fields-component', 'tally.tsx:1  result-bars-component',
   ]) {
     assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
   }

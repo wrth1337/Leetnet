@@ -29,6 +29,7 @@ export const features = {
     presence: { name: 'Online-Status', description: 'Zeigt, wer gerade im Server ist.' },
     mentions: { name: 'Erwähnungen', description: 'Personen im Chat mit @ erwähnen.' },
     reactions: { name: 'Reaktionen', description: 'Auf Chatnachrichten mit Emojis reagieren.' },
+    polls: { name: 'Umfragen', description: 'Umfragen an Ankündigungen.' },
   } satisfies Record<FeatureKey, { name: string; description: string }>,
   parts: {
     'tournament-times': 'Turnierzeiten im Programm',

@@ -33,6 +33,7 @@ export async function prepare(t: TestContext) {
     conversationPartner: await one(`SELECT CASE WHEN c.first_account_id = p.id THEN c.second_account_id ELSE c.first_account_id END
       FROM direct_conversations c, accounts p WHERE p.nickname = 'perf01' AND p.id IN (c.first_account_id, c.second_account_id) ORDER BY c.id LIMIT 1`),
     announcement: await one("SELECT id FROM announcements WHERE title = 'Ankündigung 101'"),
+    pollOption: await one("SELECT o.id FROM announcement_poll_options o JOIN announcements n ON n.id = o.announcement_id WHERE n.title = 'Ankündigung 101' AND o.position = 0"),
     page: await one("SELECT id FROM pages WHERE title = 'Seite 3'"),
     subpage: await one("SELECT id FROM pages WHERE title = 'Unterseite 7'"),
     category: await one("SELECT id FROM file_categories WHERE name = 'Kategorie 1'"),

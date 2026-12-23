@@ -22,6 +22,7 @@ const icons: Record<FeatureKey, typeof ChatIcon> = {
   presence: ParticipantsIcon,
   mentions: ChatIcon,
   reactions: ChatIcon,
+  polls: AnnouncementsIcon,
 };
 
 const address = '/admin/api/features';

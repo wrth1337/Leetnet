@@ -5,11 +5,12 @@ import { useRealtime } from './connection';
 
 // Data that the server only signals changes of: loaded once the connection stands, after every reconnect and
 // whenever the caller calls `reload` for a signal. `failed` tells that the last attempt did; the data stays.
-// `missing` tells that the server no longer has it. Without an address, as for a switched-off area, nothing is asked.
+// `missing` tells that the server no longer has it, `forbidden` that this account may not read it. Without an address, as for a switched-off area, nothing is asked.
 export function useLiveData<Data>(address: string | null) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
   // One request at a time; a signal meanwhile asks for one more afterwards, so an older answer never wins.
   const loading = useRef<Promise<void> | null>(null);
   const again = useRef(false);
@@ -28,6 +29,7 @@ export function useLiveData<Data>(address: string | null) {
         try {
           const response = await fetch(from, { cache: 'no-store' });
           setMissing(response.status === 404);
+          setForbidden(response.status === 403);
           if (!response.ok) {
             // Left unread, the answer keeps the request open.
             await response.arrayBuffer();
@@ -52,5 +54,5 @@ export function useLiveData<Data>(address: string | null) {
     if (status === 'connected' || status === 'disconnected') void reload();
   }, [reload, status]);
 
-  return { data, failed, missing, reload };
+  return { data, failed, missing, forbidden, reload };
 }

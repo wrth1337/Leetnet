@@ -12,6 +12,7 @@ import { parseFormFailure } from '@/domain/form-failure';
 import { initialsOf } from '@/domain/initials';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { readAnnouncement } from '@/server/announcements';
+import { readPollView } from '@/server/polls';
 import { listComments } from '@/server/comments';
 import { readPartyName } from '@/server/party-name';
 import { listNavigationPages } from '@/server/pages';
@@ -28,6 +29,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { ViewHeader } from '@/ui/components/view-header';
 import { PersonLink } from '@/ui/components/person-link';
+import { PollVote } from '@/ui/announcements/poll-vote';
 import { AnnouncementAudience } from '@/ui/announcements/announcement-audience';
 import { currentLanguage, currentTexts } from '@/app/language-http';
 
@@ -57,6 +59,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     console.error('Could not load the comments:', error);
     return null;
   });
+  const poll = await isFeatureEnabled('polls') ? await readPollView(account, announcement.id) : null;
   return (
     <SiteShell page="announcements" user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
@@ -93,6 +96,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <FormFailureNotice code={parseFormFailure(error)} />
           </ViewHeader>
           <div className="content-body"><Markdown source={announcement.body} /></div>
+          {poll && <PollVote announcementId={announcement.id} initial={poll} endsLabel={poll.endsAt ? formatExactTime(language, new Date(poll.endsAt)) : null} />}
         </article>
         <CommentSection announcementId={announcement.id} open={acceptsComments(announcement)} now={new Date().toISOString()}
           comments={comments && comments.map((comment) => ({

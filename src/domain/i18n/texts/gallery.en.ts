@@ -28,7 +28,7 @@ export const gallery: typeof source = {
     status: 'Status', all: 'All', active: 'Active',
     neutral: 'Neutral', withdrawn: 'Withdrawn', blocked: 'Blocked',
     connected: 'Connected', interrupted: 'Interrupted', signedOut: 'Signed out', unknown: 'Unknown',
-    suggestions: 'Suggestions after @', mentions: 'Mentions in a text', mentionText: 'Hello', mentionOwnText: 'and', reactions: 'Reactions to a message',
+    suggestions: 'Suggestions after @', mentions: 'Mentions in a text', mentionText: 'Hello', mentionOwnText: 'and', reactions: 'Reactions to a message', repeatable: 'Answer list of a poll', repeatableOption: (number) => `Answer ${number}`, repeatableRemove: (number) => `Remove answer ${number}`, repeatableAdd: 'Add answer', repeatableSample: ['Noodles', 'Salad'],
   },
   tables: {
     title: 'Table, list and detail panel',

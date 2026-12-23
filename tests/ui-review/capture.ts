@@ -16,7 +16,7 @@
 // The data below gives every view something to show. The ids are stable because each run starts from a fresh copy:
 // accounts 1 Admin, 2 Tina (the participant), 3 Max, 4 a long nickname, 5 a disabled one; groups "Turnierleitung" (green),
 // "Küche" and "Netzwerk und Technik" beside the built-in ones, all three with Tina; chat rooms 1 "Allgemein" and 2 "Turniere"; pages 1 (with subpage 2, readable only by "Küche", the fourth group) and 3 (readable only by "Turnierleitung" and "Netzwerk und Technik");
-// announcement 4 (for everyone) with comments, 5 for "Turnierleitung" and "Netzwerk und Technik", 6 withdrawn and only for "Küche"; Tina and Max share a seat, the long nickname has a long one, Admin has none; file categories 1 "Patches" (two files, participants download), 2 "Orga-Material"
+// announcement 4 (for everyone) with comments and a poll without votes, 5 (with a poll that has a vote) for "Turnierleitung" and "Netzwerk und Technik", 6 withdrawn and only for "Küche"; Tina and Max share a seat, the long nickname has a long one, Admin has none; file categories 1 "Patches" (two files, participants download), 2 "Orga-Material"
 // (admins only, one file) and 3 with a long name (participants upload, empty, with an unfinished upload of Tina that the upload
 // panel offers to continue). Room 1 ends with file links: an available one, one Tina may not download and one
 // to a deleted file. Tina's bell has a new announcement and two new conversations (one bundled, one from the long
@@ -301,6 +301,10 @@ WITH helpers AS (
   RETURNING id
 )
 INSERT INTO announcement_audience (announcement_id, group_id) SELECT helpers.id, g.id FROM helpers, groups g WHERE g.name = 'Küche';
+INSERT INTO announcement_polls (announcement_id, question, multiple_choice) VALUES (4, 'Welche Pizza bestellen wir?', true), (5, 'Wann beginnt das Finale?', false);
+INSERT INTO announcement_poll_options (announcement_id, position, label)
+VALUES (4, 0, 'Margherita'), (4, 1, 'Salami'), (4, 2, 'Vegetarisch'), (5, 0, 'Um 18 Uhr'), (5, 1, 'Um 20 Uhr');
+INSERT INTO announcement_poll_votes (announcement_id, option_id, account_id) SELECT 5, id, 2 FROM announcement_poll_options WHERE announcement_id = 5 AND position = 0;
 INSERT INTO chat_messages (sender_id, room_id, client_message_id, body, created_at)
 SELECT v.sender, v.room, gen_random_uuid(), v.body, clock_timestamp()
 FROM (VALUES
