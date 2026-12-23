@@ -3,13 +3,14 @@
 import type { AssetResult, VitalsResult } from './browser';
 import { budgets, knownScans, type TargetKind } from './budgets';
 import type { BurstResult } from './chat-load';
+import type { PresenceResult } from './presence-load';
 
 type TargetResult = { name: string; kind: TargetKind; status: number; bytes: number; medianMs: number; p95Ms: number;
   firstByteMedianMs: number; queries: { min: number; median: number; max: number }; queryMsMedian: number };
 type QueryResult = { text: string; count: number; meanMs: number; maxMs: number; plan: string; sequentialScans: string[] };
 export type Result = {
   measuredAt: string; machine: { cpu?: string; cores: number; memoryGb: number }; node: string;
-  targets: TargetResult[]; assets: AssetResult[]; vitals: VitalsResult[]; chat: { clients: number; bursts: BurstResult[] };
+  targets: TargetResult[]; assets: AssetResult[]; vitals: VitalsResult[]; chat: { clients: number; bursts: BurstResult[] }; presence: PresenceResult;
   memory: { peakRequestsMb: number; afterLoadMb: number; growthMb: number };
   queries: QueryResult[];
   notMeasured: string[];
@@ -61,6 +62,15 @@ export function violations(result: Result): Violation[] {
     check(`chat burst ${index + 1}`, 'delivery p95 ms', burst.p95Ms, budgets.chat.p95Ms, true);
     check(`chat burst ${index + 1}`, 'delivery max ms', burst.maxMs, budgets.chat.maxMs, true);
   });
+  const { presence } = result;
+  check('presence', 'connections without the list', presence.connections - presence.lists, 0, false);
+  check('presence', 'events while connecting', presence.connectEvents, budgets.presence.eventsPerWave, false);
+  check('presence', 'events while disconnecting', presence.disconnectEvents, budgets.presence.eventsPerWave, false);
+  check('presence', 'bytes of the largest event', presence.largestEventBytes, budgets.presence.bytesPerEvent, false);
+  // Only the observer's own account stays.
+  check('presence', 'accounts still online after disconnecting', Math.abs(presence.onlineAfterDisconnect - 1), 0, false);
+  check('presence', 'accounts missing after connecting', presence.accounts - presence.onlineAfterConnect, 0, false);
+  check('presence', 'RSS growth MB', presence.rssAfterMb - presence.rssBeforeMb, budgets.presence.growthMb, true);
   check('memory', 'peak RSS MB during the HTTP measurements', result.memory.peakRequestsMb, budgets.memory.peakRequestsMb, true);
   check('memory', 'RSS MB after the chat load', result.memory.afterLoadMb, budgets.memory.rssMb, true);
   check('memory', 'RSS growth MB', result.memory.growthMb, budgets.memory.growthMb, true);

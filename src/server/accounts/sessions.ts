@@ -23,6 +23,8 @@ export type SessionAccount = {
   // null: no choice of its own, the cookie and the browser decide.
   language: Language | null;
   notificationSound: boolean;
+  // Whether others may see the account as online.
+  showOnlineStatus: boolean;
   // Chats count only what arrived after this time as unread for the account.
   readBaselineAt: string;
   // `joinedAt`: since when the account is a member, which decides from when it reads a room.
@@ -98,7 +100,8 @@ export async function readSession(token: string | undefined): Promise<SessionAcc
   const { rows: [row] } = await getDatabasePool().query<Omit<SessionAccount, 'skin'> & { skin: string | null; renewDue: boolean }>(
     `SELECT s.expires_at < CURRENT_TIMESTAMP + make_interval(secs => $2) AS "renewDue",
             a.id, a.nickname, a.first_name AS "firstName", a.last_name AS "lastName", a.skin, a.language,
-            a.notification_sound AS "notificationSound", ${utcTimestamp('a.read_baseline_at')} AS "readBaselineAt",
+            a.notification_sound AS "notificationSound", a.show_online_status AS "showOnlineStatus",
+            ${utcTimestamp('a.read_baseline_at')} AS "readBaselineAt",
             ${accountGroups}
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND ${usableSession}`,

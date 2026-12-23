@@ -11,9 +11,10 @@ import { sendMessage } from '../chat/messages';
 import { isFeatureEnabled } from '../features';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 import { accessVersion, registerRealtime } from './hub';
+import { presence, presenceEvents } from './presence';
 
 // refreshRun: see refresh.ts.
-type SocketData = { token: string; session: string; channels: string[]; refreshRun?: number };
+type SocketData = { token: string; session: string; accountId: string; showOnlineStatus: boolean; channels: string[]; refreshRun?: number };
 type JoinResult = { ok: true } | { ok: false; error: 'not-found' | 'unavailable' | 'feature-off' };
 type Events = Record<string, (...values: unknown[]) => void>;
 type ChatSocket = Socket<Events, Events, Events, SocketData>;
@@ -67,6 +68,8 @@ async function authenticate(socket: ChatSocket) {
   const rooms = (await loadReadableRooms())(chatActor(account));
   socket.data.token = token;
   socket.data.session = sessionChannel(tokenHash);
+  socket.data.accountId = account.id;
+  socket.data.showOnlineStatus = account.showOnlineStatus;
   socket.data.channels = [accountChannel(account.id), socket.data.session, ...rooms.map(({ id }) => roomChannel(id))];
   return true;
 }
@@ -135,6 +138,17 @@ function answer(socket: ChatSocket, event: string, work: (value: unknown) => Pro
   });
 }
 
+// Counts the connection for its account and tells it once who is online. Later changes follow as batches.
+function trackPresence(socket: ChatSocket) {
+  const tracker = presence();
+  tracker.connect(socket.data.accountId, socket.data.showOnlineStatus);
+  socket.once('disconnect', () => tracker.disconnect(socket.data.accountId));
+  isFeatureEnabled('presence').then(
+    (enabled) => { if (enabled && socket.connected) socket.emit(presenceEvents.list, { online: tracker.online() }); },
+    (error: unknown) => console.error('Could not send the presence list:', error),
+  );
+}
+
 export function attachRealtime(httpServer: HttpServer) {
   const io = new Server<Events, Events, Events, SocketData>(httpServer, {
     // The client is part of the app bundle. WebSocket only: it always carries an Origin header.
@@ -165,6 +179,7 @@ export function attachRealtime(httpServer: HttpServer) {
     void socket.join(socket.data.channels);
     answer(socket, 'chat:join', (value) => join(socket, value));
     answer(socket, 'chat:send', (value) => send(socket, value));
+    trackPresence(socket);
   });
 
   registerRealtime(io);

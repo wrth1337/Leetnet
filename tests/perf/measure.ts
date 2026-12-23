@@ -11,6 +11,7 @@ import pg from 'pg';
 import { budgets, type TargetKind } from './budgets';
 import { measureBrowser, views } from './browser';
 import { measureChat, residentMb } from './chat-load';
+import { measurePresence } from './presence-load';
 import { violations, type Result } from './evaluate';
 import { password, prepare } from './prepare';
 import { size } from './seed';
@@ -102,6 +103,8 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
   const chatCookies: string[] = [];
   for (let n = 1; n <= size.accounts; n++) chatCookies.push(await cookieOf(`perf${String(n).padStart(2, '0')}`));
   const bursts = await measureChat(app.origin, chatCookies, ids.busyRoom, app.pid(), budgets.chat.bursts);
+  console.log('\nPresence wave ...');
+  const presence = await measurePresence(app.origin, chatCookies, app.pid(), budgets.presence.connections);
   const memory = { peakRequestsMb, afterLoadMb: bursts.at(-1)!.rssMb, growthMb: bursts.at(-1)!.rssMb - bursts[1]!.rssMb };
 
   // The plans of the most expensive and most frequent queries.
@@ -160,7 +163,7 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
       queries: { min: Math.min(...m.queries), median: quantile(m.queries, 0.5), max: Math.max(...m.queries) },
       queryMsMedian: round(quantile(m.queryMs, 0.5)),
     })),
-    assets: browser.assets, vitals: browser.vitals, chat: { clients: size.accounts, bursts }, memory,
+    assets: browser.assets, vitals: browser.vitals, chat: { clients: size.accounts, bursts }, presence, memory,
     queries: plans, notMeasured,
   };
   await writeFile(`${folder}result.json`, JSON.stringify(result, null, 2));
@@ -205,6 +208,16 @@ function report(result: Result) {
     `RSS of the Node process: peak ${result.memory.peakRequestsMb} MB during the HTTP measurements (budget ${budgets.memory.peakRequestsMb} MB), `
     + `${result.memory.afterLoadMb} MB after the last burst (budget ${budgets.memory.rssMb} MB); growth from burst 2 to the last: `
     + `${result.memory.growthMb} MB (budget ${budgets.memory.growthMb} MB). ${cell('memory')}`, '');
+  const p = result.presence;
+  lines.push('## Presence under load', '',
+    `${p.connections} connections of ${p.accounts} accounts open at the same moment (${p.connectMs} ms until all are open) and close again; one client stays connected and counts what it receives.`, '',
+    '| Measure | Value | Budget |', '| --- | --- | --- |',
+    `| Lists sent (one per connection) | ${p.lists} of ${p.connections}, ${Math.round(p.listBytes / p.lists)} bytes each | ${cell('presence')} |`,
+    `| Events while connecting | ${p.connectEvents} | at most ${budgets.presence.eventsPerWave} |`,
+    `| Events while disconnecting | ${p.disconnectEvents} | at most ${budgets.presence.eventsPerWave} |`,
+    `| Largest event | ${p.largestEventBytes} bytes | at most ${budgets.presence.bytesPerEvent} |`,
+    `| Accounts online after connecting / after disconnecting | ${p.onlineAfterConnect} / ${p.onlineAfterDisconnect} | all / only the watcher |`,
+    `| RSS before / after | ${p.rssBeforeMb} / ${p.rssAfterMb} MB | growth at most ${budgets.presence.growthMb} MB |`, '');
   lines.push('## Queries', '', 'The ten queries with the most total time and the five most frequent ones.', '');
   for (const query of result.queries) {
     const flags = found.filter((violation) => violation.subject === query.text).map((violation) => violation.text);

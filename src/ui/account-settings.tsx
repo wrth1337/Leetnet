@@ -20,7 +20,7 @@ import { saveSkin, useSkin } from '@/ui/skin';
 
 type Message = { kind: 'ok' | 'error'; text: string };
 
-async function post(url: string, body: FormData, unreachable: string): Promise<{ ok: boolean; data: { error?: string; nickname?: string; seat?: string | null; sound?: boolean } }> {
+async function post(url: string, body: FormData, unreachable: string): Promise<{ ok: boolean; data: { error?: string; nickname?: string; seat?: string | null; sound?: boolean; show?: boolean } }> {
   try {
     const response = await fetch(url, { method: 'POST', body });
     return { ok: response.ok, data: await response.json() };
@@ -225,6 +225,47 @@ export function NotificationCard({ sound }: { sound: boolean }) {
         <div className="setting-controls">
           <Button type="button" size="sm" onClick={() => void listen()}><VolumeIcon />{texts.listen}</Button>
           <Switch label={texts.sound} hideLabel describedBy="sound-description" checked={enabled} onChange={(next) => void toggle(next)} />
+        </div>
+      </div>
+      <MessageLine message={message} />
+    </Card>
+  );
+}
+
+export function OnlineStatusCard({ show }: { show: boolean }) {
+  const texts = useTexts().account.presence;
+  const unreachable = useTexts().common.unreachable;
+  const [enabled, setEnabled] = useState(show);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+
+  // Saved at once; a failure puts the switch back.
+  async function toggle(next: boolean) {
+    if (busy) return;
+    setEnabled(next);
+    setBusy(true);
+    setMessage(null);
+    const body = new FormData();
+    body.set('status', next ? 'on' : 'off');
+    const { ok, data } = await post('/account/online-status', body, unreachable);
+    setBusy(false);
+    if (ok && data.show === next) {
+      setMessage({ kind: 'ok', text: next ? texts.shown : texts.hidden });
+    } else {
+      setEnabled(!next);
+      setMessage({ kind: 'error', text: data.error ?? texts.statusFailedRetry });
+    }
+  }
+
+  return (
+    <Card titleId="online-status-title" title={texts.title}>
+      <div className="setting-row">
+        <div className="setting-text">
+          <span className="setting-label" aria-hidden="true">{texts.show}</span>
+          <p id="online-status-description" className="setting-description">{texts.showDescription}</p>
+        </div>
+        <div className="setting-controls">
+          <Switch label={texts.show} hideLabel describedBy="online-status-description" checked={enabled} onChange={(next) => void toggle(next)} />
         </div>
       </div>
       <MessageLine message={message} />

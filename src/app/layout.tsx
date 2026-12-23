@@ -16,6 +16,7 @@ import { LanguageProvider } from '@/ui/i18n/language-provider';
 import { NotificationToasts } from '@/ui/notifications/notification-toasts';
 import { NotificationsProvider } from '@/ui/notifications/use-notifications';
 import { RealtimeProvider } from '@/ui/realtime/connection';
+import { PresenceProvider } from '@/ui/realtime/presence';
 import { FeatureRefresh } from '@/ui/realtime/feature-refresh';
 import { SignedOutToast } from '@/ui/realtime/signed-out-toast';
 import '@/ui/skins/base/tokens.css';
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {account ? (
             <RealtimeProvider>
               <FeatureRefresh />
+              <PresenceProvider>
               <FeaturesProvider enabled={[...enabled]}>
                 <NotificationsProvider>
                   <UnreadChatsProvider>
@@ -75,6 +77,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   </UnreadChatsProvider>
                 </NotificationsProvider>
               </FeaturesProvider>
+              </PresenceProvider>
             </RealtimeProvider>
           ) : <ToastProvider>{children}</ToastProvider>}
         </LanguageProvider>

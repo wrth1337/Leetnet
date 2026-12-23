@@ -7,7 +7,7 @@ import { isAdmin } from '@/domain/permissions';
 import { readSeat } from '@/server/accounts/seat';
 import { isBuiltInAdmin } from '@/server/accounts/settings';
 import { readPartyName } from '@/server/party-name';
-import { isPartEnabled } from '@/server/features';
+import { isFeatureEnabled, isPartEnabled } from '@/server/features';
 import { listNavigationPages } from '@/server/pages';
 import { AccountPage } from '@/ui/account-page';
 import { SiteShell } from '@/ui/components/site-shell';
@@ -36,6 +36,7 @@ export default async function Page({ searchParams }: {
         isAdmin={isAdmin(account)}
         logoutFailed={logout === 'failed'}
         notifies={await isPartEnabled('notifications')}
+        showOnlineStatus={await isFeatureEnabled('presence') ? account.showOnlineStatus : null}
       />
     </SiteShell>
   );

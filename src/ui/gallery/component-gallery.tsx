@@ -45,6 +45,7 @@ export function ComponentGallery() {
 function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
   const titleId = `gallery-${skin}`;
   const texts = useTexts().gallery;
+  const accountTexts = useTexts().account;
   const roles = [
     { value: 'none', label: texts.fields.roles.none },
     { value: 'read', label: texts.fields.roles.read },
@@ -144,6 +145,7 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           <Avatar id={2}>{texts.samples.paulInitials}</Avatar>
           <Avatar id={3} size="lg">{texts.samples.otherInitials}</Avatar>
           <Avatar>#</Avatar>
+          <span className="avatar avatar-color-2"><span aria-hidden="true">{texts.samples.tinaInitials}</span><span className="online-dot" role="img" aria-label={accountTexts.presence.online} /></span>
         </div>
       </Block>
 

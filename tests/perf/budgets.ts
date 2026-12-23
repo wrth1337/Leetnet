@@ -27,6 +27,9 @@ export const budgets = {
   chat: { p95Ms: 150, maxMs: 500, bursts: 5 },
   // Resident memory of the Node process: the highest value while pages render (V8 collects late, about 470 MB),
   // the value after the chat load and its growth from the second to the last burst.
+  // 150 connections open at once and close again (restart wave), watched by one client that stays: at most this many
+  // events per wave and bytes per event, every connection is told the list once, and the memory returns.
+  presence: { connections: 150, eventsPerWave: 3, bytesPerEvent: 2048, growthMb: 20 },
   memory: { peakRequestsMb: 600, rssMb: 300, growthMb: 20 },
 } as const;
 

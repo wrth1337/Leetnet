@@ -25,6 +25,7 @@ export const features: typeof source = {
     schedule: { name: 'Schedule', description: 'The timetable of the LAN party.' },
     tournaments: { name: 'Tournaments', description: 'Sign-up, teams, bracket and results.' },
     pages: { name: 'Pages', description: 'Your own pages, for example with rules or directions.' },
+    presence: { name: 'Online status', description: 'Shows who is on the server right now.' },
   },
   parts: {
     'tournament-times': 'Tournament times in the schedule',

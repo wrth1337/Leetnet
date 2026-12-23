@@ -48,6 +48,16 @@ export const account = {
     soundInvalid: 'Wähle „an“ oder „aus“.',
     cannotPlay: 'Dein Browser kann den Ton nicht abspielen.',
   },
+  presence: {
+    title: 'Online-Status',
+    show: 'Online-Status zeigen',
+    showDescription: 'Andere sehen einen grünen Punkt an deinem Avatar, solange du verbunden bist. Ausgeschaltet erscheinst du für alle als nicht online.',
+    shown: 'Dein Online-Status ist sichtbar.',
+    hidden: 'Du erscheinst für alle als nicht online.',
+    online: 'Gerade online',
+    statusFailedRetry: 'Die Einstellung „Online-Status zeigen“ konnte nicht gespeichert werden. Versuche es erneut.',
+    statusInvalid: 'Wähle „an“ oder „aus“.',
+  },
   security: {
     title: 'Sicherheit',
     currentPassword: 'Aktuelles Passwort',

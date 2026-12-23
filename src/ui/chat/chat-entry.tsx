@@ -39,7 +39,7 @@ export function ChatEntry({ address, name, avatar, avatarId, preview, removed, t
         data-kind={avatarId ? 'direct' : 'room'}
         data-unread={unread > 0 ? (avatarId ? 'direct' : 'room') : undefined}
       >
-        <Avatar id={avatarId}>{avatar}</Avatar>
+        <Avatar id={avatarId} presence>{avatar}</Avatar>
         <span className="chat-entry-text">
           <span className="chat-entry-line">
             <span className="chat-entry-name">{name}</span>

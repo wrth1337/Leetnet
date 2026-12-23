@@ -50,6 +50,16 @@ export const account: typeof source = {
     soundInvalid: 'Choose “on” or “off”.',
     cannotPlay: 'Your browser cannot play the sound.',
   },
+  presence: {
+    title: 'Online status',
+    show: 'Show online status',
+    showDescription: 'Others see a green dot on your avatar while you are connected. Switched off, you appear as offline to everybody.',
+    shown: 'Your online status is visible.',
+    hidden: 'You appear as offline to everybody.',
+    online: 'Online',
+    statusFailedRetry: 'The setting “Show online status” could not be saved. Try again.',
+    statusInvalid: 'Choose “on” or “off”.',
+  },
   security: {
     title: 'Security',
     currentPassword: 'Current password',

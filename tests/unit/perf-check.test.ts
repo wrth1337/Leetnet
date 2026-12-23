@@ -7,9 +7,14 @@ const target = (name: string, p95Ms: number, max: number, min = max) => ({
   queries: { min, median: max, max }, queryMsMedian: 1,
 });
 
+const calm: Result['presence'] = {
+  connections: 150, accounts: 60, connectMs: 500, lists: 150, listBytes: 9_000, connectEvents: 2, disconnectEvents: 2,
+  largestEventBytes: 600, onlineAfterConnect: 60, onlineAfterDisconnect: 1, rssBeforeMb: 200, rssAfterMb: 205,
+};
+
 const result = (changes: Partial<Result> = {}): Result => ({
   measuredAt: '', machine: { cores: 1, memoryGb: 1 }, node: '', targets: [target('/a', 20, 12)], assets: [], vitals: [],
-  chat: { clients: 60, bursts: [] }, memory: { peakRequestsMb: 200, afterLoadMb: 200, growthMb: 0 }, queries: [], notMeasured: [], ...changes,
+  chat: { clients: 60, bursts: [] }, presence: calm, memory: { peakRequestsMb: 200, afterLoadMb: 200, growthMb: 0 }, queries: [], notMeasured: [], ...changes,
 });
 const metrics = (changes: Partial<Result>) => violations(result(changes)).map((violation) => violation.metric);
 
@@ -49,4 +54,13 @@ test('chat bursts count together, but only once per run', () => {
   const burst = (n: number): Violation => ({ ...slow(`chat burst ${n}`), metric: 'delivery p95 ms' });
   assert.equal(verdict([[burst(1), burst(2)]]).status, 'again');
   assert.equal(verdict([[burst(1)], [burst(4)]]).status, 'failed');
+});
+
+test('the presence wave must tell every connection the list, stay within its events and bytes, and leave nobody online', () => {
+  assert.deepEqual(metrics({ presence: calm }), []);
+  assert.deepEqual(metrics({ presence: { ...calm, lists: 149 } }), ['connections without the list']);
+  assert.deepEqual(metrics({ presence: { ...calm, connectEvents: 4, disconnectEvents: 4 } }), ['events while connecting', 'events while disconnecting']);
+  assert.deepEqual(metrics({ presence: { ...calm, largestEventBytes: 5_000 } }), ['bytes of the largest event']);
+  assert.deepEqual(metrics({ presence: { ...calm, onlineAfterConnect: 55, onlineAfterDisconnect: 40 } }), ['accounts still online after disconnecting', 'accounts missing after connecting']);
+  assert.deepEqual(metrics({ presence: { ...calm, rssAfterMb: 230 } }), ['RSS growth MB']);
 });

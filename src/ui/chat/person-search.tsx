@@ -82,7 +82,7 @@ export function PersonSearch({ onSelect, onBack }: { onSelect: (person: ChatPers
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onSelect(person)}
             >
-              <Avatar id={person.id}>{person.initials}</Avatar>
+              <Avatar id={person.id} presence>{person.initials}</Avatar>
               <span className="chat-person-names">
                 <span className="chat-person-head">
                   <bdi className="chat-entry-name">{person.nickname}</bdi>

@@ -147,7 +147,7 @@ function ParticipantsContent({ currentAccountId, data }: { currentAccountId: str
           {visible.map((person) => (
             <ListRow key={person.id} {...selection.rowLink(person.id)} current={person.id === selected?.id}
               muted={person.status === 'disabled'}
-              leading={<Avatar id={person.id}>{initials(person)}</Avatar>}
+              leading={<Avatar id={person.id} presence>{initials(person)}</Avatar>}
               title={fullName(person)}
               // Only the nickname is isolated: a right-to-left one must not move the seat.
               meta={(
@@ -249,7 +249,7 @@ function ParticipantDetail({ person, sharedSeat, groups, currentAccountId, headi
   const actions = useParticipantActions(person, currentAccountId, onOpen);
   return (
     <DetailPanel title={fullName(person)} headingRef={headingRef} back={back} onClose={onClose}
-      avatar={<Avatar id={person.id} size="lg">{initials(person)}</Avatar>}
+      avatar={<Avatar id={person.id} size="lg" presence>{initials(person)}</Avatar>}
       status={person.status === 'active'
         ? <StatusDot tone="success">{texts.active}</StatusDot>
         : <StatusDot>{texts.disabled}</StatusDot>}

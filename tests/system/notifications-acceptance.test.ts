@@ -92,7 +92,7 @@ test('Notifications in the offline stack: bell, toast, sound, room counter and r
     .getByRole('link', { name: unread ? `Chat ${unread} ungelesen` : 'Chat', exact: true });
   // The entry of a chat in the list, with this many unread messages.
   const chatEntry = (page: Page, name: string, unread: number) => page.getByRole('region', { name: 'Chats' }).getByRole('link', {
-    name: unread ? new RegExp(`^${name}.*(?<!\\d)${unread} ungelesen$`) : new RegExp(`^${name}(?!.*ungelesen)`),
+    name: unread ? new RegExp(`^(Gerade online )?${name}.*(?<!\\d)${unread} ungelesen$`) : new RegExp(`^(Gerade online )?${name}(?!.*ungelesen)`),
   });
   const soundSwitch = (page: Page) => page.getByRole('region', { name: 'Benachrichtigungen' }).getByRole('switch', { name: 'Ton' });
 

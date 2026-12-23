@@ -146,7 +146,7 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
     <section className="chat-conversation" aria-label={texts.conversation.label} data-narrow-view={narrowView}>
       <div className="chat-conversation-head" data-kind={chat.kind}>
         <ChatBackLink />
-        <Avatar id={direct?.id}>{direct ? direct.initials : <RoomIcon />}</Avatar>
+        <Avatar id={direct?.id} presence>{direct ? direct.initials : <RoomIcon />}</Avatar>
         <div className="chat-conversation-title">
           <div className="chat-conversation-name">
             <h2 ref={heading} tabIndex={-1}>{direct ? <PersonLink id={direct.id}><bdi>{name}</bdi></PersonLink> : name}</h2>

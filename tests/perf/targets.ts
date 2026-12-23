@@ -86,6 +86,7 @@ export function targets(ids: Ids): Target[] {
       body: () => JSON.stringify({ entries: [{ kind: 'announcement', id: ids.announcement }] }) },
     { name: 'PUT /chat/rooms/[id]/favorite', kind: 'write', role: 'participant', method: 'PUT', path: `/chat/rooms/${ids.room}/favorite` },
     { name: 'DELETE /chat/rooms/[id]/favorite', kind: 'write', role: 'participant', method: 'DELETE', path: `/chat/rooms/${ids.room}/favorite` },
+    { name: 'POST /account/online-status', kind: 'write', role: 'participant', method: 'POST', path: '/account/online-status', body: (run) => new URLSearchParams({ status: run % 2 ? 'off' : 'on' }) },
     { name: 'POST /account/sound', kind: 'write', role: 'participant', method: 'POST', path: '/account/sound', body: (run) => new URLSearchParams({ sound: run % 2 ? 'on' : 'off' }) },
     { name: 'POST /language', kind: 'write', role: 'participant', method: 'POST', path: '/language', body: (run) => new URLSearchParams({ language: run % 2 ? 'en' : 'de' }) },
     { name: 'POST /schedule/items', kind: 'write', role: 'admin', method: 'POST', path: '/schedule/items', expect: [201],

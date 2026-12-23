@@ -675,6 +675,7 @@ textarea.form-input {
 
 /* Avatars: neutral without an account, otherwise one of four stable colours. */
 .avatar {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -687,6 +688,19 @@ textarea.form-input {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   line-height: 1;
+}
+
+/* The green dot of an online account sits on the lower right edge of the avatar. */
+.online-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 30%;
+  min-width: var(--space-2);
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--success);
+  box-shadow: 0 0 0 var(--border-width) var(--avatar-ring, var(--surface-content));
 }
 
 .avatar-small {
@@ -1766,3 +1780,14 @@ body:has(.toast-session) .app-content {
   outline: var(--focus-ring-width) solid var(--focus);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* The ring of the online dot takes the colour of what the avatar sits on. */
+.card {
+  --avatar-ring: var(--surface-raised);
+}
+
+.chat-entry[aria-current='page'],
+.list-row[aria-current='true'] {
+  --avatar-ring: var(--state-selected);
+}
+

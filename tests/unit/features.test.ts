@@ -7,7 +7,7 @@ const lost = (feature: Parameters<typeof partsLostBy>[0], ...off: string[]) => p
 
 test('Everything is on unless it was switched off; keys that no longer exist are ignored.', () => {
   assert.deepEqual([...enabledFeatures([])], features.map(({ key }) => key));
-  assert.deepEqual([...enabledFeatures(['schedule', 'teamspeak'])], ['chat', 'files', 'announcements', 'tournaments', 'pages']);
+  assert.deepEqual([...enabledFeatures(['schedule', 'teamspeak'])], ['chat', 'files', 'announcements', 'tournaments', 'pages', 'presence']);
   assert.equal(isFeatureKey('schedule'), true);
   assert.equal(isFeatureKey('profiles'), false);
   assert.equal(isFeatureKey(undefined), false);

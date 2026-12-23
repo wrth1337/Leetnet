@@ -7,7 +7,7 @@ import { Avatar } from '@/ui/components/avatar';
 import { Badge } from '@/ui/components/badge';
 import { Chips } from '@/ui/components/chip';
 import { GroupChip } from '@/ui/components/group-chip';
-import { AppearanceCard, NotificationCard, ProfileCard, SecurityCard } from '@/ui/account-settings';
+import { AppearanceCard, NotificationCard, OnlineStatusCard, ProfileCard, SecurityCard } from '@/ui/account-settings';
 import { CopyButton } from '@/ui/components/copy-button';
 import { Button, ButtonLink } from '@/ui/components/button';
 import { Notice } from '@/ui/components/notice';
@@ -15,7 +15,7 @@ import { Card } from '@/ui/components/card';
 import { ViewHeader } from '@/ui/components/view-header';
 import { useTexts } from '@/ui/i18n/language-provider';
 
-export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, notificationSound, firstName, lastName, groups, isAdmin, logoutFailed, notifies }: {
+export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, notificationSound, firstName, lastName, groups, isAdmin, logoutFailed, notifies, showOnlineStatus }: {
   accountId: string;
   nickname: string;
   nicknameLocked: boolean;
@@ -29,6 +29,8 @@ export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, n
   logoutFailed: boolean;
   // Without anything that notifies there is nothing to set.
   notifies: boolean;
+  // Null while the area is switched off: nothing to set then.
+  showOnlineStatus: boolean | null;
 }) {
   const texts = useTexts().account;
   return (
@@ -61,6 +63,7 @@ export function AccountPage({ accountId, nickname, nicknameLocked, seat, skin, n
           <ProfileCard nickname={nickname} nicknameLocked={nicknameLocked} seat={seat} />
           <AppearanceCard skin={skin} />
           {notifies && <NotificationCard sound={notificationSound} />}
+          {showOnlineStatus !== null && <OnlineStatusCard show={showOnlineStatus} />}
         </div>
         <div className="account-column">
           <SecurityCard />

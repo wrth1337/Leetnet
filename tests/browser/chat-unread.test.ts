@@ -71,7 +71,7 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   const list = (page: Page) => page.getByRole('region', { name: 'Chats' });
   // The entry of a chat with this many unread messages.
   const entry = (page: Page, name: string, unread: number) => list(page).getByRole('link', {
-    name: unread ? new RegExp(`^${name}.*(?<!\\d)${unread} ungelesen$`) : new RegExp(`^${name}(?!.*ungelesen)`),
+    name: unread ? new RegExp(`^(Gerade online )?${name}.*(?<!\\d)${unread} ungelesen$`) : new RegExp(`^(Gerade online )?${name}(?!.*ungelesen)`),
   });
   const bell = (page: Page) => page.getByRole('button', { name: /^Benachrichtigungen/ });
   const conversation = (page: Page) => page.getByRole('region', { name: 'Gespräch' });

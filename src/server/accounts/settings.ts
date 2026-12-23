@@ -9,6 +9,7 @@ import { hashPassword } from './password';
 import { checkPassword } from './password-check';
 import { endOtherSessions } from './connections';
 import { lockNicknames } from './nicknames';
+import { presence } from '../realtime/presence';
 import { readTokenHash } from './sessions';
 
 // The account created at installation keeps the nickname "Admin", its admin status and its active state for good.
@@ -91,6 +92,20 @@ export async function changeNotificationSound(accountId: string, soundInput: unk
     [accountId, sound],
   );
   return rowCount === 1 ? { sound } : 'invalid';
+}
+
+// Whether others may see the account as online. Open connections follow at once; the other devices of the account
+// learn it when they load the page.
+export async function changeShowOnlineStatus(accountId: string, statusInput: unknown): Promise<'invalid' | { show: boolean }> {
+  if (statusInput !== 'on' && statusInput !== 'off') return 'invalid';
+  const show = statusInput === 'on';
+  const { rowCount } = await getDatabasePool().query(
+    "UPDATE accounts SET show_online_status = $2 WHERE id = $1 AND status = 'active'",
+    [accountId, show],
+  );
+  if (rowCount !== 1) return 'invalid';
+  presence().setVisible(accountId, show);
+  return { show };
 }
 
 export async function changePassword(

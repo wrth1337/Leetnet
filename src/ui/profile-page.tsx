@@ -28,7 +28,7 @@ export function ProfilePage({ profile, own, canMessage, tournaments }: {
     <main className="view" id="start" tabIndex={-1}>
       <ViewHeader title={texts.title} />
       <section className="card profile-card" aria-labelledby="profile-card-title">
-        <Avatar id={profile.id} size="lg">{profile.initials}</Avatar>
+        <Avatar id={profile.id} size="lg" presence>{profile.initials}</Avatar>
         <div className="profile-card-body">
           <div className="profile-title">
             <h2 id="profile-card-title" className="profile-name">{profile.nickname}</h2>
