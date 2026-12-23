@@ -15,6 +15,7 @@ import { login as loginEn } from './texts/login.en';
 import { navigation as navigationEn } from './texts/navigation.en';
 import { notifications as notificationsEn } from './texts/notifications.en';
 import { schedule as scheduleEn } from './texts/schedule.en';
+import { screen as screenEn } from './texts/screen.en';
 import { status as statusEn } from './texts/status.en';
 import { tournamentsBracket as tournamentsBracketEn } from './texts/tournamentsBracket.en';
 import { tournamentsPlay as tournamentsPlayEn } from './texts/tournamentsPlay.en';
@@ -28,6 +29,6 @@ export const en: Texts = {
   account: accountEn, admin: adminEn, adminContent: adminContentEn, chat: chatEn, common: commonEn,
   content: contentEn, features: featuresEn, files: filesEn, gallery: galleryEn, home: homeEn,
   language: languageEn, login: loginEn, navigation: navigationEn, notifications: notificationsEn, schedule: scheduleEn,
-  status: statusEn, time: timeEn, tournaments: tournamentsEn, tournamentsBracket: tournamentsBracketEn, tournamentsPlay: tournamentsPlayEn,
+  screen: screenEn, status: statusEn, time: timeEn, tournaments: tournamentsEn, tournamentsBracket: tournamentsBracketEn, tournamentsPlay: tournamentsPlayEn,
   tournamentsServer: tournamentsServerEn, tournamentsTeams: tournamentsTeamsEn, tournamentsView: tournamentsViewEn,
 };

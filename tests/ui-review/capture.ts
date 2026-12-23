@@ -82,6 +82,27 @@ const featureViews: Record<string, string> = {
   '/?features-off': 'chat,files,tournaments',
   '/?features-off-more': 'chat,files,tournaments,announcements,pages',
   '/?features-on': '',
+  // Without the programme the projector view shows the announcements for everyone.
+  '/screen?announcement': 'schedule',
+  // And without both, the slide with the totals.
+  '/screen?figures': 'schedule,announcements,tournaments',
+  // The slide of an open poll with the most and longest answers; it is waited for.
+  '/screen?poll': 'schedule',
+  // The slide of one running tournament, without the slides before it, see `tournamentSlides`.
+  '/screen?tree': 'schedule,announcements',
+  '/screen?league': 'schedule,announcements',
+  '/screen?groups': 'schedule,announcements',
+  '/screen?ranking': 'schedule,announcements',
+  // The latest results, without the slides before it, see `tournamentSlides`.
+  '/screen?results': 'schedule,announcements',
+  // The chosen page as the only slide, with more text than fits.
+  '/screen?page': 'schedule,announcements,tournaments',
+  // A tree of 32 entries in its first round, the largest that fits one picture.
+  '/screen?large-tree': 'schedule,announcements',
+};
+const tournamentSlides: Record<string, string> = {
+  '/screen?tree': 'Trackmania', '/screen?league': 'FIFA-Liga', '/screen?groups': 'Beachvolleyball',
+  '/screen?ranking': 'Riesen-Jenga', '/screen?large-tree': 'Großes Turnier',
 };
 const languageViews: Record<string, string> = { '/?english': 'en', '/?german': 'de' };
 // The viewports of the final review (0.9-19). `LEETNET_UI_SIZES=laptop,2k` picks some by name, `LEETNET_UI_SKINS=cs16`
@@ -460,6 +481,37 @@ test('screenshots for the UI review', async (t) => {
     if (path === '/?no-schedule') await installation.sql('DELETE FROM schedule_items');
     const switchedOff = featureViews[path];
     if (switchedOff !== undefined) await installation.sql(`UPDATE installation SET disabled_features = '{${switchedOff}}'`);
+    if (path === '/screen?poll') {
+      await installation.sql(`UPDATE announcement_polls SET ends_at = CURRENT_TIMESTAMP + interval '1 day',
+          question = 'Welche Pizza bestellen wir heute Abend für alle, die noch bis zur Siegerehrung durchhalten und vorher etwas Warmes essen wollen, bevor die letzte Runde im Foyer beginnt und der Lieferdienst schließt?'
+        WHERE announcement_id = 4;
+        DELETE FROM announcement_poll_options WHERE announcement_id = 4;
+        INSERT INTO announcement_poll_options (announcement_id, position, label)
+        SELECT 4, n, 'Antwort ' || (n + 1) || ': Margherita mit extra Käse, Basilikum und Knoblauchöl vom Lieferdienst am Markt'
+        FROM generate_series(0, 7) AS n`);
+    }
+    if (path === '/screen?page') {
+      await installation.sql(`
+        INSERT INTO pages (author_id, title, body) VALUES (1, 'WLAN und Netzwerk',
+          E'## Zugang\nNetz: **ColdOak**, Passwort: \\u0060zockerei2026\\u0060, siehe [Hallenplan](/schedule).\n\n- Kabel haben Vorrang\n- Keine eigenen Router\n\n\u0060\u0060\u0060\nip: automatisch (DHCP)\n\u0060\u0060\u0060\n\n' || repeat(E'Fragen beantwortet die Orga am Eingang der Halle.\n\n', 12));
+        INSERT INTO screen_pages (page_id) SELECT max(id) FROM pages;
+        UPDATE installation SET screen_hidden_parts = '{figures,results,polls}';`);
+    }
+    if (path === '/screen?large-tree') {
+      await installation.sql(`
+        INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+          SELECT 'Spieler mit langem Namen ' || n, 'S', 'Turniergast', (SELECT password_hash FROM accounts WHERE id = 1)
+          FROM generate_series(1, 32) AS n;
+        INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, drawn_entries, started_at, created_by)
+          VALUES ('Großes Turnier', 'knockout', 32, CURRENT_TIMESTAMP - interval '3 hours', CURRENT_TIMESTAMP - interval '4 hours', 32, CURRENT_TIMESTAMP, 1);
+        INSERT INTO tournament_entries (tournament_id, entry_kind, account_id, seed)
+          SELECT t.id, 'solo', a.id, row_number() OVER (ORDER BY a.id) FROM tournaments t, accounts a
+          WHERE t.title = 'Großes Turnier' AND a.last_name = 'Turniergast';
+        INSERT INTO tournament_matches (tournament_id, round, position, home_entry_id, away_entry_id)
+          SELECT t.id, 1, n, h.id, a.id FROM tournaments t, generate_series(0, 15) AS n, tournament_entries h, tournament_entries a
+          WHERE t.title = 'Großes Turnier' AND h.tournament_id = t.id AND a.tournament_id = t.id
+            AND h.seed = 2 * n + 1 AND a.seed = 2 * n + 2;`);
+    }
     if (path === '/tournaments/9/groups?played') {
       await installation.sql(`
         UPDATE tournament_matches SET home_score = 21, away_score = 19, decided_by = 1, decided_at = CURRENT_TIMESTAMP
@@ -475,6 +527,11 @@ test('screenshots for the UI review', async (t) => {
         UPDATE tournament_matches SET away_entry_id =
             (SELECT id FROM tournament_entries WHERE tournament_id = 7 AND seed = CASE WHEN third_place THEN 3 ELSE 2 END)
           WHERE tournament_id = 7 AND round = 3;`);
+    }
+    // Every other running tournament steps aside, so the wanted one is the first slide.
+    if (tournamentSlides[path]) {
+      await installation.sql(`UPDATE tournaments SET cancelled_at =
+        CASE WHEN title = '${tournamentSlides[path]}' THEN NULL ELSE CURRENT_TIMESTAMP END WHERE started_at IS NOT NULL`);
     }
     let taken = 0;
     for (const size of widths) {
@@ -495,6 +552,14 @@ test('screenshots for the UI review', async (t) => {
         }));
         const response = await page.goto(origin + path);
         await page.waitForLoadState('networkidle');
+        if (path === '/screen?poll') await page.locator('.screen-options').waitFor({ timeout: 90_000 });
+        // It follows the running tournaments, so it takes a while.
+        if (path === '/screen?page') await page.locator('.screen-document').waitFor({ timeout: 90_000 });
+        if (path === '/screen?results') await page.locator('.screen-results').waitFor({ timeout: 150_000 });
+        const tournament = tournamentSlides[path];
+        if (tournament) {
+          await page.locator('.screen-slide-heading', { hasText: tournament }).waitFor({ timeout: 90_000 });
+        }
         // Setting the attribute covers signed-out visitors too, whose skin cannot be saved.
         await page.evaluate((id) => { document.documentElement.dataset.skin = id; }, skin);
         const cells = [view.replaceAll('|', '\\|'), role, skin, size.width, response!.status()];

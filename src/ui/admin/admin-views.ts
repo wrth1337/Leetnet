@@ -1,7 +1,7 @@
 import type { Language } from '@/domain/i18n/languages';
 import { textsFor } from '@/domain/i18n/texts';
 import type { Crumb } from '@/ui/components/view-header';
-import { AnnouncementsIcon, ChatRoomsIcon, ComponentsIcon, FilesIcon, PagesIcon, ParticipantsIcon, PermissionsIcon, SettingsIcon } from '@/ui/icons';
+import { AnnouncementsIcon, ChatRoomsIcon, ComponentsIcon, FilesIcon, PagesIcon, ParticipantsIcon, PermissionsIcon, ScreenIcon, SettingsIcon } from '@/ui/icons';
 
 // The single list of admin views: sidebar entries, headings and routes derive from it. A view with a `feature`
 // manages that area and says so while the area is switched off.
@@ -13,6 +13,7 @@ export const adminViews = [
   { key: 'files', href: '/admin/files', Icon: FilesIcon, feature: 'files' },
   { key: 'pages', href: '/admin/pages', Icon: PagesIcon, feature: 'pages' },
   { key: 'announcements', href: '/admin/announcements', Icon: AnnouncementsIcon, feature: 'announcements' },
+  { key: 'screen', href: '/admin/screen', Icon: ScreenIcon, feature: 'screen' },
 ] as const;
 
 // Only in development and tests; see app/admin/component-gallery.ts.

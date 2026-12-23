@@ -29,6 +29,7 @@ export const features: typeof source = {
     mentions: { name: 'Mentions', description: 'Mention people in the chat with @.' },
     reactions: { name: 'Reactions', description: 'React to chat messages with emojis.' },
     polls: { name: 'Polls', description: 'Polls on announcements.' },
+    screen: { name: 'Projector view', description: 'Rotating slides for the big screen.' },
   },
   parts: {
     'tournament-times': 'Tournament times in the schedule',

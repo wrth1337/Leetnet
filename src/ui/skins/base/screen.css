@@ -1,0 +1,552 @@
+/* Projector view (/screen): one window without sidebar, read from the back of the hall (docs/design-system.md,
+   "Projector view"). Sizes come from the --screen-* and --font-size-screen-* tokens. */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--screen-space);
+  padding: var(--screen-space);
+  overflow: hidden;
+  background: var(--surface-ground);
+  color: var(--text-primary);
+}
+
+.screen:focus { outline: none; }
+
+.screen-idle { cursor: none; }
+
+.screen-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--screen-space);
+  font-size: var(--font-size-screen-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.screen-party {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--screen-space) / 4);
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  color: var(--heading-color);
+  text-shadow: var(--heading-shadow);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.screen-logo {
+  width: 1.5em;
+  height: 1.5em;
+  object-fit: contain;
+}
+
+.screen-clock { font-variant-numeric: tabular-nums; }
+
+.screen-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.screen-slide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--screen-space);
+  min-height: 0;
+  padding: var(--screen-space);
+  overflow: hidden;
+  border: var(--border-width) solid;
+  border-color: var(--edge-raised);
+  border-radius: var(--radius-xl);
+  background: var(--surface-content);
+  box-shadow: var(--shadow-raised);
+  animation: screen-slide-in var(--duration-normal) ease-out;
+}
+
+@keyframes screen-slide-in {
+  from { opacity: 0; }
+}
+
+.screen-slide-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-screen-meta);
+  font-weight: var(--weight-heading);
+}
+
+.screen-overline {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--font-size-screen-meta);
+  font-weight: var(--weight-semibold);
+}
+
+.screen-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--screen-space);
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .screen-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+.screen-titles {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--screen-space) / 4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.screen-titles .screen-title { font-size: var(--font-size-screen-heading); }
+
+.screen-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--screen-space) / 4) var(--screen-space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-screen-text);
+  line-height: var(--leading-tight);
+}
+
+/* A question with its answers has to fit as a whole, up to eight long ones: less air, a smaller question and, from the
+   fifth answer on, smaller answers. */
+.screen-slide:has(.screen-options) {
+  gap: calc(var(--screen-space) / 2);
+  padding-block: calc(var(--screen-space) / 2);
+}
+
+.screen-entry:has(.screen-options) .screen-title { font-size: var(--font-size-screen-heading); }
+
+.screen-entry:has(.screen-options li:nth-child(5)) .screen-title { font-size: var(--font-size-screen-text); }
+.screen-entry:has(.screen-options li:nth-child(5)) .screen-meta { font-size: var(--font-size-screen-meta); }
+
+.screen-options:has(li:nth-child(5)) {
+  row-gap: calc(var(--screen-space) / 8);
+  font-size: var(--font-size-screen-meta);
+}
+
+.screen-options li {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+@media (max-width: 800px) {
+  .screen-options { grid-template-columns: minmax(0, 1fr); }
+}
+
+.screen-entry {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--screen-space) / 4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.screen-title {
+  margin: 0;
+  color: var(--heading-color);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-screen-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-tight);
+  text-shadow: var(--heading-shadow);
+}
+
+.screen-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-screen-text);
+}
+
+.screen-text {
+  margin: 0;
+  font-size: var(--font-size-screen-text);
+  line-height: var(--leading-normal);
+}
+
+/* What is too long ends with "…" instead of leaving the picture unnoticed. */
+.screen-title,
+.screen-meta,
+.screen-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.screen-meta[hidden] { display: none; }
+
+.screen-title { text-wrap: balance; }
+
+.screen-text { -webkit-line-clamp: 4; }
+
+.screen-titles .screen-title { -webkit-line-clamp: 1; }
+
+.screen-tiles {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--screen-space);
+  align-content: center;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.screen-tile {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--screen-space) / 4);
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A figure is not a heading: the body font in every skin. */
+.screen-tile-value {
+  font-size: var(--font-size-screen-title);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.screen-tile-label { font-size: var(--font-size-screen-text); }
+
+@media (max-width: 800px) {
+  .screen-tiles {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A tournament needs the whole slide: less air, and the title in one line at the size of a heading. */
+.screen-slide:has(.screen-board) {
+  gap: calc(var(--screen-space) / 4);
+  padding-block: calc(var(--screen-space) / 2);
+}
+
+.screen-title.screen-slide-heading {
+  flex: none;
+  -webkit-line-clamp: 1;
+  font-size: var(--font-size-screen-heading);
+}
+
+.screen-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  font-size: var(--font-size-screen-meta);
+  line-height: var(--leading-tight);
+}
+
+.screen-board-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-screen-meta);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+
+.screen-tree {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--screen-space);
+}
+
+.screen-tree section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.screen-tree ol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.screen-tree li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Below the final; the final stays between the semi-finals, so the space above it is matched below. */
+.screen-third { margin-top: auto; }
+
+.screen-tree section:has(.screen-third) { position: relative; }
+
+.screen-third {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.screen-match {
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.screen-match p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.screen-match p[data-won] {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.screen-match p[data-open] { color: var(--text-muted); }
+
+.screen-match svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.screen-match-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.screen-matches {
+  display: block;
+  column-count: 4;
+  column-gap: var(--screen-space);
+}
+
+.screen-matches li {
+  margin-bottom: calc(var(--screen-space) / 4);
+  break-inside: avoid;
+}
+
+/* Thirty-two matches: eight below each other still have to fit. */
+.screen-matches[data-dense] {
+  column-gap: calc(var(--screen-space) / 2);
+  line-height: 1;
+}
+
+.screen-matches[data-dense] li { margin-bottom: calc(var(--screen-space) / 8); }
+
+.screen-results { gap: calc(var(--screen-space) / 4); }
+
+.screen-results li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.screen-results p { margin: 0; }
+
+/* The score in the middle, both names towards it, so the scores of all rows line up. */
+.screen-result-pairing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--screen-space);
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: var(--font-size-screen-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-result-side {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.screen-result-side:first-child { justify-content: flex-end; }
+
+.screen-result-side .screen-match-name { flex: 0 1 auto; }
+
+.screen-result-side svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.screen-result-side[data-won] {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* A fixed room, so the winner marks line up whatever the score is. */
+.screen-result-score {
+  min-width: 5ch;
+  text-align: center;
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.screen-result-meta {
+  display: flex;
+  gap: 0.5ch;
+  justify-content: center;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* A long tournament name gives way, the age stays. */
+.screen-result-meta span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--screen-space) / 2) var(--screen-space);
+  align-items: start;
+}
+
+.screen-tables[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
+.screen-tables[data-count='4'],
+.screen-tables[data-count='8'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.screen-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-table th,
+.screen-table td {
+  width: 3.2em;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-regular);
+}
+
+.screen-table th:first-child,
+.screen-table td:first-child { width: 2em; }
+
+/* The name takes what the numbers leave. */
+.screen-table th:nth-child(2) {
+  width: auto;
+  text-align: left;
+}
+
+.screen-table thead th { color: var(--text-muted); }
+
+/* The only column of a ranking holds a time or a large number. */
+.screen-table th:nth-child(3):last-child,
+.screen-table td:nth-child(3):last-child { width: 6.5em; }
+
+.screen-table tbody tr:nth-child(odd) { background: var(--surface-sunken); }
+
+@media (max-width: 800px) {
+  .screen-tree { grid-auto-flow: row; align-content: start; overflow: auto; }
+  .screen-tree ol,
+  .screen-tree li { flex: none; }
+  .screen-tree li:not([aria-hidden]) { margin-bottom: var(--space-2); }
+  .screen-tree li[aria-hidden] { display: none; }
+  .screen-matches { column-count: 1; overflow: auto; }
+  .screen-results { overflow: auto; }
+  .screen-results li { flex: none; }
+  .screen-result-side .screen-match-name { white-space: normal; overflow-wrap: anywhere; }
+  .screen-board .screen-tables { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+  .screen-third { position: static; }
+}
+
+/* Left-aligned, so the controls at the lower right stay clear of it. */
+.screen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--screen-space) / 4) var(--screen-space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--font-size-screen-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-bar strong { color: var(--text-primary); }
+
+.screen-empty {
+  margin: auto;
+  text-align: center;
+  font-size: var(--font-size-screen-heading);
+  color: var(--text-secondary);
+}
+
+/* Over the lower edge; gone while nobody touches anything, back for pointer and keyboard. */
+.screen-controls {
+  position: absolute;
+  right: calc(var(--screen-space) * 1.5);
+  bottom: calc(var(--screen-space) * 1.5);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  transition: opacity var(--duration-normal);
+}
+
+/* A phone has no corner beside the bar: the controls take a line of their own below it. */
+@media (max-width: 800px) {
+  .screen-controls { position: static; }
+}
+
+.screen-idle .screen-controls:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The chosen page: as much of it as fits, in the size of the other texts. */
+.screen-document {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: var(--font-size-screen-text);
+  overflow-wrap: anywhere;
+}
+
+.screen-document .markdown,
+.screen-document .markdown :is(h2, h3, h4, h5, h6) { font-size: inherit; }
+
+.screen-document pre { white-space: pre-wrap; }

@@ -190,6 +190,12 @@ const patterns = [
     owners: ['src/ui/components/result-bars.tsx'],
     message: 'result bars only through ResultBars',
   },
+  {
+    rule: 'screen-slide-component',
+    match: /className=(?:"[^"]*|'[^']*|\{`[^`]*)\bscreen-(?:slide|entry|title|overline|tiles?|bar|board|tree|match|matches|tables?)\b/g,
+    owners: ['src/ui/components/screen-slide.tsx', 'src/ui/components/screen-board.tsx'],
+    message: 'projector slides only through the components of screen-slide.tsx and screen-board.tsx',
+  },
 ];
 
 export function checkPatterns(root, files) {

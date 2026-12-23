@@ -5,6 +5,29 @@ export const admin = {
   participantsLoadFailed: 'Die Teilnehmerkonten konnten nicht geladen werden. Lade die Seite erneut.',
   forbidden: 'Du hast keinen Zugriff auf die Verwaltung.',
 
+  screen: {
+    heading: 'Beamer-Ansicht',
+    parts: 'Folien und Leiste',
+    part: {
+      programme: 'Folie „Programm“',
+      announcements: 'Folien mit Ankündigungen',
+      polls: 'Folien mit offenen Umfragen',
+      tournaments: 'Folien mit laufenden Turnieren',
+      results: 'Folie „Letzte Ergebnisse“',
+      figures: 'Folie „LAN in Zahlen“',
+      bar: 'Leiste mit Zahlen unter den Folien',
+    },
+    seconds: 'Anzeigedauer je Folie in Sekunden',
+    pages: 'Seiten als eigene Folien',
+    pagesHelp: 'Jede gewählte Seite bekommt eine Folie, nach Titel sortiert. Zur Wahl stehen Seiten, die alle lesen dürfen, etwa mit den WLAN-Daten.',
+    noPages: 'Es gibt noch keine Seite, die alle lesen dürfen.',
+    save: 'Speichern',
+    saved: 'Die Einstellungen der Beamer-Ansicht wurden gespeichert.',
+    invalid: 'Nicht gespeichert. Wähle eine Dauer von 5 bis 300 Sekunden und Seiten, die alle lesen dürfen.',
+    loadFailed: 'Die Einstellungen der Beamer-Ansicht konnten nicht geladen werden. Lade die Seite erneut.',
+    saveFailed: 'Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut.',
+  },
+
   settings: {
     partyName: 'Name der LAN-Party',
     partyNameLabel: 'LAN-Name',
@@ -123,6 +146,7 @@ export const admin = {
     actions: {
       'pages.publish': { label: 'Seiten veröffentlichen', description: 'Seiten verfassen und die eigenen Seiten bearbeiten.' },
       'announcements.publish': { label: 'Ankündigungen veröffentlichen', description: 'Ankündigungen anlegen, bearbeiten und von der Startseite nehmen.' },
+      'screen.view': { label: 'Beamer-Ansicht', description: 'Die Folien für die Leinwand öffnen.' },
       'schedule.manage': { label: 'Programm pflegen', description: 'Programmpunkte anlegen, bearbeiten und löschen.' },
       'tournaments.manage': {
         label: 'Turniere leiten',

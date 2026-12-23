@@ -70,6 +70,14 @@ test('The gallery is reachable through the administration, shows all skins with 
     await assertSameLook(browser, page.getByRole('region', { name: label }), `gallery-${skin}`);
   }
 
+  // A projected page that was cut off for a moment shows its text again once it fits, although the note takes room.
+  const body = page.locator('.gallery-screen .screen-document').first();
+  const cut = body.locator('xpath=following-sibling::p');
+  await body.evaluate((element) => { element.style.flex = 'none'; element.style.height = '4px'; });
+  await cut.waitFor();
+  await body.evaluate((element) => { element.removeAttribute('style'); });
+  await cut.waitFor({ state: 'hidden' });
+
   for (const { label } of sections) await operateWithKeyboard(page, page.getByRole('region', { name: label }));
 });
 

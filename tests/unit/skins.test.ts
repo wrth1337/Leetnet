@@ -7,7 +7,7 @@ import { defaultSkin, isSkinId, resolveSkin, skins } from '../../src/domain/skin
 const folder = new URL('../../src/ui/skins/', import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
 // Same order as the imports in src/app/layout.tsx.
-const baseFiles = ['tokens', 'shell', 'forms', 'components', 'content', 'home', 'admin', 'chat', 'files', 'notifications'];
+const baseFiles = ['tokens', 'shell', 'forms', 'components', 'content', 'home', 'admin', 'chat', 'files', 'notifications', 'screen'];
 const base = baseFiles.map((name) => read(`base/${name}.css`)).join('\n');
 const used = [...new Set([...base.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((match) => match[1]!))];
 const declarations = (css: string) => Object.fromEntries(

@@ -28,6 +28,9 @@ const useIsOnline = (accountId: string | number | undefined) => {
   return accountId !== undefined && Boolean(online?.has(String(accountId)));
 };
 
+// How many accounts are online, or null before the list has arrived.
+export const useOnlineCount = () => useContext(Online)?.size ?? null;
+
 // The green dot on an avatar, named for screen readers; nothing while the account is not online.
 export function OnlineDot({ accountId }: { accountId: string | number }) {
   const label = useTexts().account.presence.online;

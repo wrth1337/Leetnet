@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { screenPath } from '@/domain/screen';
+import { useFeatures } from '@/ui/features';
 import { useAfterLanguageSwitch } from '@/ui/i18n/switch-language';
 import { AppLink } from './app-link';
 import { Avatar } from './avatar';
@@ -17,12 +19,16 @@ export type HeaderUser = {
   initials: string;
   isAdmin: boolean;
   componentGallery: boolean;
+  // Holds the right for the projector view.
+  screen: boolean;
 };
 
 // Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
 // `reveal` makes the menu visible again where it sits behind the sidebar's menu button.
 export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?: boolean; reveal?: () => void }) {
   const texts = useTexts().navigation;
+  const screenTitle = useTexts().screen.title;
+  const features = useFeatures();
   // Only one of the two choices is open at a time.
   const [shown, setShown] = useState<'skin' | 'language' | null>(null);
   const toggle = (choice: 'skin' | 'language') => setShown(shown === choice ? null : choice);
@@ -55,6 +61,7 @@ export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?
         )}
       >
         <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>{texts.myAccount}</AppLink></li>
+        {user.screen && features.has('screen') && <li><AppLink href={screenPath}>{screenTitle}</AppLink></li>}
         <SkinMenuEntry open={shown === 'skin'} onToggle={() => toggle('skin')} />
         <LanguageMenuEntry open={shown === 'language'} onToggle={() => toggle('language')} />
         <li>

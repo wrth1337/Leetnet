@@ -16,7 +16,7 @@ export const budgets = {
   // Targets with their own limit (docs/performance.md): those that gather several sources in one request, and the
   // team tournament, whose teams are read with plain queries.
   queriesOf: { '/': 15, 'GET /notifications': 9, 'GET /tournaments/[id]/data (Team)': 7,
-    'POST /announcements/[id]/poll/vote': 11, } as Readonly<Record<string, number>>,
+    'POST /announcements/[id]/poll/vote': 11, 'GET /screen/data': 11, '/screen': 13 } as Readonly<Record<string, number>>,
   // A single query, in milliseconds.
   query: { meanMs: 10, maxMs: 50 },
   // A sequential scan that looks at this many rows or more in one of the most expensive queries is a finding.
@@ -36,6 +36,10 @@ export const budgets = {
 
 // Sequential scans that read the whole table on purpose; `query` is the beginning of the normalized statement.
 export const knownScans: { query: string; tables: string[]; reason: string }[] = [
+  {
+    query: 'SELECT (SELECT count(*) FROM chat_messages', tables: ['chat_messages', 'files', 'accounts'],
+    reason: 'The totals of the projector view count whole tables, at most once a minute.',
+  },
   {
     query: 'SELECT t.id::text AS "tournamentId"', tables: ['tournament_entries', 'accounts', 'tournament_team_members'],
     reason: 'The brackets of all tournaments of the home page; the row counts come from the loops over the accounts.',

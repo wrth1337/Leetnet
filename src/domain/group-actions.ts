@@ -17,6 +17,10 @@ export const grantableActions = [
     key: 'tournaments.manage',
     feature: 'tournaments',
   },
+  {
+    key: 'screen.view',
+    feature: 'screen',
+  },
 ] as const;
 
 export const featureOfAction = (key: (typeof grantableActions)[number]['key']) =>

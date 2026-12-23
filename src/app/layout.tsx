@@ -29,6 +29,7 @@ import '@/ui/skins/base/admin.css';
 import '@/ui/skins/base/chat.css';
 import '@/ui/skins/base/files.css';
 import '@/ui/skins/base/notifications.css';
+import '@/ui/skins/base/screen.css';
 import '@/ui/skins/cs16.css';
 import '@/ui/skins/catppuccin-mocha.css';
 import '@/ui/skins/mmo.css';

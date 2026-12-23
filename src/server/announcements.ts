@@ -8,7 +8,7 @@ import { normalizeContentInput } from '@/domain/content-input';
 import { isEntityId } from '@/domain/entity-id';
 import { toBerlinLocalInput } from '@/domain/schedule';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
-import { announcementAudienceSql, notifyingAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
+import { announcementAudienceSql, notifyingAnnouncementSql, publicAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
@@ -18,6 +18,8 @@ import { applyPollChange, PollRejected, readPollChange, type PollForm, type Poll
 import { isFeatureEnabled } from './features';
 import { newAnnouncementSql } from './unread';
 import { initialsOf } from '@/domain/initials';
+import { excerptOf } from '@/domain/excerpt';
+import { screenExcerptLength, type ScreenAnnouncement } from '@/domain/screen';
 import type { Language } from '@/domain/i18n/languages';
 
 type Actor = Parameters<typeof canEditAnnouncement>[0] & GroupViewer;
@@ -187,6 +189,21 @@ export async function listActiveAnnouncements(
     })),
     nextCursor: rows.length > limit && last ? formatAnnouncementCursor(last) : null,
   };
+}
+
+// The newest published announcements that are addressed to everyone, for the projector.
+export async function listScreenAnnouncements(language: Language, limit: number): Promise<ScreenAnnouncement[]> {
+  const { rows } = await getDatabasePool().query<{ id: string; title: string; body: string; authorName: string; createdAt: Date }>(
+    `SELECT n.id::text AS id, n.title, n.body, a.nickname AS "authorName", n.created_at AS "createdAt"
+     FROM announcements n JOIN accounts a ON a.id = n.author_id
+     WHERE n.withdrawn_at IS NULL AND ${publicAnnouncementSql('n')}
+     ORDER BY n.created_at DESC, n.id DESC LIMIT $1`, [limit],
+  );
+  const now = Date.now();
+  return rows.map(({ id, title, body, authorName, createdAt }) => ({
+    id, title, authorName, excerpt: excerptOf(body, screenExcerptLength),
+    publishedAge: formatRelativeTime(language, createdAt.getTime(), now) ?? formatDay(language, createdAt),
+  }));
 }
 
 export type WithdrawnAnnouncement = {

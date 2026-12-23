@@ -34,8 +34,8 @@ test('An admin switches the programme off and on again with the keyboard; a seco
   const second = await context.newPage();
   await second.goto(`${origin}/admin/settings`);
 
-  const programme = page.getByRole('switch', { name: 'Programm' });
-  const elsewhere = second.getByRole('switch', { name: 'Programm' });
+  const programme = page.getByRole('switch', { name: 'Programm', exact: true });
+  const elsewhere = second.getByRole('switch', { name: 'Programm', exact: true });
   const state = (checked: boolean) => `[role="switch"][aria-checked="${checked}"][aria-describedby="feature-schedule-description"]`;
   assert.equal(await programme.getAttribute('aria-checked'), 'true');
 
@@ -119,7 +119,7 @@ test('Switching chat and tournaments off removes them for a participant at once;
   const oldAddress = `${origin}/chat/direct/${await installation.sql("SELECT id FROM accounts WHERE nickname = 'Admin'")}`;
 
   const switchOff = async (name: string) => {
-    await admin.getByRole('switch', { name }).click();
+    await admin.getByRole('switch', { name, exact: true }).click();
     const dialog = admin.getByRole('dialog', { name: `${name} ausschalten?` });
     await dialog.getByRole('button', { name: 'Ausschalten' }).click();
     await dialog.waitFor({ state: 'hidden' });

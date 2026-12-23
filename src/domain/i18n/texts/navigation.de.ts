@@ -25,6 +25,7 @@ export const navigation = {
     files: 'Dateiablage',
     pages: 'Seiten',
     announcements: 'Ankündigungen',
+    screen: 'Beamer-Ansicht',
     components: 'Komponenten',
   },
 };

@@ -8,6 +8,8 @@ import { Badge } from '@/ui/components/badge';
 import { Mention } from '@/ui/components/mention';
 import { ReactionBar, ReactionChips } from '@/ui/components/reactions';
 import { ResultBars } from '@/ui/components/result-bars';
+import { ScreenResults, ScreenTables, ScreenTree } from '@/ui/components/screen-board';
+import { ScreenBar, ScreenDocument, ScreenEntry, ScreenSlide, ScreenTiles } from '@/ui/components/screen-slide';
 import { RepeatableFields } from '@/ui/components/repeatable-fields';
 import { SuggestionList } from '@/ui/components/suggestion-list';
 import { Button, IconButton } from '@/ui/components/button';
@@ -161,6 +163,55 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           { id: '1', label: texts.chips.repeatableSample[0] ?? '', votes: 3, own: true },
           { id: '2', label: texts.chips.repeatableSample[1] ?? '', votes: 1, own: false },
         ]} />
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenLabel}>
+            <ScreenEntry overline={texts.chips.screenOverline} title={texts.chips.screenTitle} meta={texts.chips.screenMeta} />
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenPoll}>
+            <ScreenEntry title={texts.chips.screenQuestion} options={[texts.chips.screenFirstOption, texts.chips.screenSecondOption]} />
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenPage} heading={texts.chips.screenTitle}>
+            <ScreenDocument cut={texts.chips.screenPageCut}><p>{texts.chips.screenPageText}</p></ScreenDocument>
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenFigures}>
+            <ScreenTiles figures={[
+              { key: 'online', value: '42', label: texts.chips.screenFigureLabel },
+              { key: 'files', value: '17', label: texts.chips.screenFileLabel, detail: texts.chips.screenFigureDetail },
+            ]} />
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenTournament} heading={texts.chips.screenTitle}>
+            <ScreenTree words={{ open: texts.chips.screenOpen, winner: texts.chips.screenWinner }} rounds={[{
+              label: texts.chips.screenRound, thirdPlace: null, matches: [{
+                id: '1', home: { name: texts.samples.tina, score: 2, won: true },
+                away: { name: null, score: null, won: false },
+              }],
+            }]} />
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenTournament}>
+            <ScreenTables label={texts.chips.screenRound} more={null}
+              columns={[{ short: '#', long: '#' }, { short: texts.chips.screenFigureLabel, long: texts.chips.screenFigureLabel }]}
+              tables={[{ label: texts.chips.screenRound, rows: [{ place: 1, name: texts.samples.tina, values: [] }] }]} />
+          </ScreenSlide>
+        </div>
+        <div className="gallery-screen">
+          <ScreenSlide label={texts.chips.screenResults}>
+            <ScreenResults label={texts.chips.screenResults} winner={texts.chips.screenWinner} results={[{
+              id: '1', home: texts.samples.tina, away: texts.chips.screenOpen, homeScore: 3, awayScore: 1,
+              tournament: texts.chips.screenTitle, age: texts.chips.screenResultAge,
+            }]} />
+          </ScreenSlide>
+        </div>
+        <ScreenBar label={texts.chips.screenFigures} figures={[{ key: 'online', value: '42', label: texts.chips.screenFigureLabel }]} />
         <div className="gallery-suggestions">
           <SuggestionList id="gallery-suggestions" label={texts.chips.suggestions} active={0} onPick={() => undefined} people={[
             { id: '1', nickname: texts.samples.tina, firstName: texts.samples.tina, lastName: '', initials: texts.samples.tinaInitials, isAdmin: false },

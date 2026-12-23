@@ -10,7 +10,7 @@ import { Notice } from '@/ui/components/notice';
 import { postForm } from '@/ui/components/post-form';
 import { Switch } from '@/ui/components/switch';
 import { useTexts } from '@/ui/i18n/language-provider';
-import { AnnouncementsIcon, ChatIcon, FilesIcon, PagesIcon, ParticipantsIcon, ScheduleIcon, TrophyIcon } from '@/ui/icons';
+import { AnnouncementsIcon, ChatIcon, FilesIcon, PagesIcon, ParticipantsIcon, ScheduleIcon, ScreenIcon, TrophyIcon } from '@/ui/icons';
 
 const icons: Record<FeatureKey, typeof ChatIcon> = {
   chat: ChatIcon,
@@ -23,6 +23,7 @@ const icons: Record<FeatureKey, typeof ChatIcon> = {
   mentions: ChatIcon,
   reactions: ChatIcon,
   polls: AnnouncementsIcon,
+  screen: ScreenIcon,
 };
 
 const address = '/admin/api/features';

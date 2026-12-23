@@ -1,6 +1,7 @@
 import { componentGalleryEnabled } from '@/app/admin/component-gallery';
 import { initialsOf } from '@/domain/initials';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
+import { canViewScreen } from '@/domain/screen';
 import type { readSession } from '@/server/accounts/sessions';
 import type { HeaderUser } from '@/ui/components/user-menu';
 
@@ -16,5 +17,6 @@ export function headerUserOf(account: SessionAccount | undefined): HeaderUser | 
     initials: initialsOf(account.firstName, account.lastName, account.nickname),
     isAdmin,
     componentGallery: isAdmin && componentGalleryEnabled(),
+    screen: canViewScreen(account),
   };
 }

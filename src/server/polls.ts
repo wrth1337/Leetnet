@@ -7,7 +7,10 @@ import {
   type PollFields, type PollForEditor, type PollProblem, type PollView,
 } from '@/domain/polls';
 import { toBerlinLocalInput } from '@/domain/schedule';
-import { visibleAnnouncementSql } from './announcement-access';
+import type { Language } from '@/domain/i18n/languages';
+import type { ScreenPoll } from '@/domain/screen';
+import { formatExactTime } from '@/domain/time-format';
+import { publicAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { getDatabasePool, inTransaction } from './database';
 import { isFeatureEnabled } from './features';
 import { publishToAll } from './realtime/hub';
@@ -131,6 +134,20 @@ export async function readPollView(viewer: Voter, announcementId: string, now = 
     options: rows.map((row) => ({ id: row.id, label: row.label, votes: visible ? row.votes : null, own: row.own })),
     voters: visible ? poll.voters : null,
   };
+}
+
+// The open polls of the newest announcements that are addressed to everyone, for the projector. No votes per
+// answer are read, so no interim result can get there.
+export async function listScreenPolls(language: Language, limit: number): Promise<ScreenPoll[]> {
+  const { rows } = await getDatabasePool().query<Omit<ScreenPoll, 'endsLabel'> & { endsAt: Date | null }>(
+    `SELECT n.id::text AS id, p.question, p.ends_at AS "endsAt",
+            ARRAY(SELECT label FROM announcement_poll_options o WHERE o.announcement_id = p.announcement_id ORDER BY o.position) AS options,
+            (SELECT count(DISTINCT v.account_id)::int FROM announcement_poll_votes v WHERE v.announcement_id = p.announcement_id) AS voters
+     FROM announcement_polls p JOIN announcements n ON n.id = p.announcement_id
+     WHERE n.withdrawn_at IS NULL AND (p.ends_at IS NULL OR p.ends_at > CURRENT_TIMESTAMP) AND ${publicAnnouncementSql('n')}
+     ORDER BY n.created_at DESC, n.id DESC LIMIT $1`, [limit],
+  );
+  return rows.map(({ endsAt, ...poll }) => ({ ...poll, endsLabel: endsAt && formatExactTime(language, endsAt) }));
 }
 
 export type VoteResult = PollView | 'not-found' | 'ended' | 'invalid';

@@ -38,6 +38,15 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
+  /* Projector view (/screen): sizes grow with the window, so 1080p and 4K read the same from the back of the hall.
+     One unit is a hundredth of the width of a 16:9 picture; the floors keep it usable in a small window. */
+  --screen-unit: min(1vw, 1.778vh);
+  --screen-space: max(var(--space-4), calc(var(--screen-unit) * 3));
+  --font-size-screen-meta: max(var(--text-md), calc(var(--screen-unit) * 1.8));
+  --font-size-screen-text: max(var(--text-lg), calc(var(--screen-unit) * 2.4));
+  --font-size-screen-heading: max(var(--text-xl), calc(var(--screen-unit) * 3.4));
+  --font-size-screen-title: max(var(--text-2xl), calc(var(--screen-unit) * 5));
+
   /* Print: black on white in every skin. */
   --print-ink: #000;
   --print-paper: #fff;

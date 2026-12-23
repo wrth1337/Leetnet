@@ -6,6 +6,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { arrivedEntries, entryKey, mentionTitle, notificationAddress, pageOf, playsSound, resultTitle, showsToast, stackToasts,
   type NotificationEntry, type SeenEntries, invitationTitle,
 } from '@/domain/notifications';
+import { screenPath } from '@/domain/screen';
 import { unreadLabel } from '@/domain/unread';
 import { formatExactTime } from '@/domain/time-format';
 import { Button, IconButton } from '@/ui/components/button';
@@ -120,6 +121,8 @@ export function NotificationToasts({ accountId }: { accountId: string }) {
   const askTabs = useTabs(accountId);
   useSoundUnlock();
   const pathname = usePathname();
+  // The projector shows only what everyone may see: nothing of this account pops up or sounds there.
+  const quiet = pathname === screenPath;
   const seen = useRef<SeenEntries>(null);
   const [keys, setKeys] = useState<string[]>([]);
   const held = useRef<string | null>(null);
@@ -132,7 +135,7 @@ export function NotificationToasts({ accountId }: { accountId: string }) {
     if (!notifications) return;
     const result = arrivedEntries(seen.current, notifications);
     seen.current = result.seen;
-    if (result.arrived.length === 0) return;
+    if (quiet || result.arrived.length === 0) return;
     void askTabs().then((tabs) => {
       if (!tabs) return;
       // One sound, for the newest of what arrived together.
@@ -143,7 +146,7 @@ export function NotificationToasts({ accountId }: { accountId: string }) {
       const stillNew = new Set(notifications.fresh.map(entryKey));
       setKeys((current) => stackToasts(current.filter((key) => stillNew.has(key)), arrived.map(entryKey), held.current));
     });
-  }, [notifications, askTabs]);
+  }, [notifications, askTabs, quiet]);
 
   // What has been read meanwhile, or is open now, has no toast any more.
   const entries = keys.flatMap((key) => notifications?.fresh.find((entry) =>
@@ -163,7 +166,7 @@ export function NotificationToasts({ accountId }: { accountId: string }) {
     setKeys((current) => current.filter((candidate) => candidate !== key));
   }
 
-  if (entries.length === 0) return null;
+  if (quiet || entries.length === 0) return null;
   return (
     <div
       ref={stack}

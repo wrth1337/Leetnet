@@ -28,6 +28,10 @@ export function notifyingAnnouncementSql(viewer: GroupViewer, announcement: stri
     AND ${addressedSql(announcement, groups)})`;
 }
 
+// Addressed to nobody in particular, so it may be shown where no viewer is known, such as on the projector.
+export const publicAnnouncementSql = (announcement: string) =>
+  `NOT EXISTS (SELECT 1 FROM announcement_audience x WHERE x.announcement_id = ${announcement}.id)`;
+
 // The groups an announcement is addressed to, for showing them; empty for one addressed to everyone.
 export const announcementAudienceSql = (announcementId: string) => `COALESCE((
   SELECT json_agg(json_build_object('id', g.id::text, 'name', g.name, 'color', g.color, 'defaultName', ${defaultNameSql('g.id', 'g.default_name')}) ORDER BY lower(g.name), g.id)

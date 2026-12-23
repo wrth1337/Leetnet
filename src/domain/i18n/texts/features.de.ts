@@ -30,6 +30,7 @@ export const features = {
     mentions: { name: 'Erwähnungen', description: 'Personen im Chat mit @ erwähnen.' },
     reactions: { name: 'Reaktionen', description: 'Auf Chatnachrichten mit Emojis reagieren.' },
     polls: { name: 'Umfragen', description: 'Umfragen an Ankündigungen.' },
+    screen: { name: 'Beamer-Ansicht', description: 'Wechselnde Folien für die Leinwand.' },
   } satisfies Record<FeatureKey, { name: string; description: string }>,
   parts: {
     'tournament-times': 'Turnierzeiten im Programm',

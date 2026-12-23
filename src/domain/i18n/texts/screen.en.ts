@@ -1,0 +1,53 @@
+import type { screen as german } from './screen.de';
+
+export const screen: typeof german = {
+  title: 'Projector view',
+  programme: 'Schedule',
+  now: 'Now',
+  next: 'Up next',
+  more: (count) => `and ${count} more`,
+  announcement: 'Announcement',
+  poll: {
+    label: 'Open poll',
+    voters: (count) => (count === 0 ? 'No votes yet' : count === 1 ? '1 person has voted' : `${count} people have voted`),
+    ends: (time) => `Ends ${time}`,
+    hint: 'Vote in Leetnet under Announcements',
+  },
+  tournament: {
+    label: 'Tournament',
+    open: 'Open',
+    winner: 'Winner',
+    noAttempts: 'No valid attempt yet',
+  },
+  results: 'Latest results',
+  stages: { table: 'Table', groups: 'Group stage', ranking: 'Leaderboard' },
+  columns: {
+    place: { short: '#', long: 'Place' },
+    name: { short: 'Participant', long: 'Participant' },
+    played: { short: 'P', long: 'Played' },
+    difference: { short: '+/−', long: 'Difference' },
+    points: { short: 'Pts', long: 'Points' },
+    best: { short: 'Best', long: 'Best' },
+  },
+  page: 'Info',
+  pageCut: '… The whole page is in Leetnet.',
+  figures: 'The LAN in numbers',
+  totals: 'LAN totals',
+  tiles: {
+    online: 'online right now',
+    messages: (count) => (count === 1 ? 'chat message' : 'chat messages'),
+    participants: 'participants',
+    files: (count) => (count === 1 ? 'shared file' : 'shared files'),
+  },
+  bar: {
+    online: 'online',
+    messages: (count) => (count === 1 ? 'message' : 'messages'),
+    participants: 'participants',
+  },
+  loadFailed: 'The content could not be loaded. Trying again.',
+  forbidden: 'You do not have access to the projector view.',
+  enterFullscreen: 'Full screen',
+  leaveFullscreen: 'Leave full screen',
+  back: 'Back to Leetnet',
+  controls: 'Projector view controls',
+};

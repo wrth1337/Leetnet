@@ -766,3 +766,22 @@
 .feature-off-cell {
   color: var(--text-secondary);
 }
+
+/* The checkboxes of the slides of the projector view, one below the other; each row is a whole touch target. */
+.screen-parts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.screen-parts legend { margin-bottom: var(--space-2); padding: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+
+.screen-parts label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-11);
+}

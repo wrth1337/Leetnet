@@ -5,6 +5,29 @@ export const admin: typeof german = {
   participantsLoadFailed: 'The participant accounts could not be loaded. Reload the page.',
   forbidden: 'You do not have access to the admin area.',
 
+  screen: {
+    heading: 'Projector view',
+    parts: 'Slides and bar',
+    part: {
+      programme: 'Slide “Schedule”',
+      announcements: 'Slides with announcements',
+      polls: 'Slides with open polls',
+      tournaments: 'Slides with running tournaments',
+      results: 'Slide “Latest results”',
+      figures: 'Slide “The LAN in numbers”',
+      bar: 'Bar with totals below the slides',
+    },
+    seconds: 'Seconds per slide',
+    pages: 'Pages as slides of their own',
+    pagesHelp: 'Each chosen page gets a slide, sorted by title. You can choose pages that everyone may read, such as one with the Wi-Fi details.',
+    noPages: 'There is no page yet that everyone may read.',
+    save: 'Save',
+    saved: 'The settings of the projector view were saved.',
+    invalid: 'Not saved. Choose a duration of 5 to 300 seconds and pages that everyone may read.',
+    loadFailed: 'The settings of the projector view could not be loaded. Reload the page.',
+    saveFailed: 'The settings could not be saved. Try again.',
+  },
+
   settings: {
     partyName: 'Name of the LAN party',
     partyNameLabel: 'LAN name',
@@ -120,6 +143,7 @@ export const admin: typeof german = {
     actions: {
       'pages.publish': { label: 'Publish pages', description: 'Write pages and edit your own pages.' },
       'announcements.publish': { label: 'Publish announcements', description: 'Create and edit announcements and take them off the home page.' },
+      'screen.view': { label: 'Projector view', description: 'Open the slides for the big screen.' },
       'schedule.manage': { label: 'Maintain the schedule', description: 'Create, edit and delete schedule items.' },
       'tournaments.manage': {
         label: 'Run tournaments',

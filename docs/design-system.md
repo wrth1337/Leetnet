@@ -87,6 +87,19 @@ Headings additionally set `--font-heading`, `--weight-heading`, `--heading-color
 | `--hover-brightness` | `1.25` | Lighting up of the primary button on hover |
 | `--skeleton-delay` | `300ms` | Delay before a loading placeholder appears, so quick loads show none |
 
+### Projector view
+
+Sizes of `/screen`, which grow with the window. The floors keep the view usable in a small window.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--screen-unit` | `min(1vw, 1.778vh)` | A hundredth of the width of a 16:9 picture that fits the window |
+| `--screen-space` | `max(var(--space-4), calc(var(--screen-unit) * 3))` | Margins and gaps |
+| `--font-size-screen-meta` | `max(var(--text-md), calc(var(--screen-unit) * 1.8))` | Kind of a slide, overline of an entry |
+| `--font-size-screen-text` | `max(var(--text-lg), calc(var(--screen-unit) * 2.4))` | Text of an announcement, details of an entry |
+| `--font-size-screen-heading` | `max(var(--text-xl), calc(var(--screen-unit) * 3.4))` | LAN name, clock, titles of a list |
+| `--font-size-screen-title` | `max(var(--text-2xl), calc(var(--screen-unit) * 5))` | Heading of an entry |
+
 Media queries cannot read custom properties. They therefore use the numbers of the `--breakpoint-*` tokens directly: `max-width: 800px` or `min-width: 801px`. The stylesheet rule allows only these values in `@media`.
 
 ## Skin tokens
@@ -462,6 +475,14 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Reporting (“Report attempt” in “Your match”, primary) and entering (“Enter attempt” above the list) happen in a dialog.
 - The tournament officials finish with “Close leaderboard” in the head and open again with “Reopen”, neither primary. Open attempts count in the `Notice` “… are waiting for you”.
 - Whoever has not registered yet sees the way “Go to registration” in “Your match”.
+
+### Projector view
+
+`/screen` has no sidebar and no header of an app view. A slim head line carries the logo, the LAN name and the clock, and below it one `ScreenSlide` fills the window on `--surface-content`. A slide has a quiet kind label (“Schedule”, “Announcement”) and one or two `ScreenEntry` blocks, side by side when there are two (below `--breakpoint-narrow` one above the other). Several running items are listed one below the other in `--font-size-screen-heading`, at most three and the rest as a count. A block holds an overline in `--accent` (“Now”, “Up next · in 20 min”), a heading in `--font-size-screen-title`, a line of details and, for announcements, plain text of at most 400 characters. All sizes follow the window through `--screen-unit`, so 1080p and 4K look alike and read from about 8 m. A longer text (the chosen page) sits in a `ScreenDocument` in `--font-size-screen-text` without links or copy buttons; what does not fit is cut and a line says so. Slides change every 15 s (adjustable) with a fade of `--duration-normal`. “Back to Leetnet” and “Full screen” sit at the lower right and disappear together with the pointer after 3 s without input. Toasts and sounds of the signed-in account are off here.
+
+The slide “The LAN in numbers” uses `ScreenTiles`: one column per total (two columns below `--breakpoint-narrow`), centred, the number in `--font-size-screen-title`, body font, semibold, with tabular figures (a figure is not a heading), the word below and, for files, the total size as a detail line. A `ScreenBar` under the slides repeats online, messages and participants in `--font-size-screen-meta`, left-aligned. Below `--breakpoint-narrow` the controls take their own line under it. A switched-off area has neither tile nor bar entry, a zero is shown.
+
+The slide of a running tournament has the label “Tournament · stage”, the title of the tournament in one line in `--font-size-screen-heading` and a board in `--font-size-screen-meta` with half the padding. `ScreenTree` has one column per round, each match on `--surface-sunken` between the two that lead to it, the match for third place below the final. A round of more than four matches is shown alone with `ScreenMatches` in four columns. `ScreenTables` puts the tables side by side (two, or four with four and more groups) with tabular figures and every other row on `--surface-sunken`. Below `--breakpoint-narrow` rounds, matches and tables stack in one column that scrolls.
 
 ## Tokens in code
 

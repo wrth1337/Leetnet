@@ -37,7 +37,7 @@ test('Sidebar: navigation, administration, user menu and mobile view work by key
   const admin = page.getByRole('navigation', { name: 'Verwaltung' });
   assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), mainNavigation);
   assert.deepEqual(await admin.getByRole('link').allInnerTexts(),
-    ['Einstellungen', 'Teilnehmer', 'Rechte', 'Chaträume', 'Dateiablage', 'Seiten', 'Ankündigungen']);
+    ['Einstellungen', 'Teilnehmer', 'Rechte', 'Chaträume', 'Dateiablage', 'Seiten', 'Ankündigungen', 'Beamer-Ansicht']);
   assert.equal(await page.getByRole('button', { name: 'Menü', exact: true }).count(), 0); // narrow screens only
   assert.equal(await page.getByRole('banner').count(), 0);
   assert.equal(await sidebar.locator('footer').innerText(), `Leetnet ${version}`);

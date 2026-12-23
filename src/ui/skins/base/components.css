@@ -1870,6 +1870,12 @@ body:has(.toast-session) .app-content {
   color: var(--text-primary);
 }
 
+/* The suggestion list is shown in place in the gallery instead of above a field. */
+.gallery-screen {
+  display: flex;
+  height: var(--width-list);
+}
+
 .gallery-suggestions .suggestion-list {
   position: static;
 }
