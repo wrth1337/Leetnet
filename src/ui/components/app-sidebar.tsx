@@ -12,6 +12,8 @@ import { AppLink } from './app-link';
 import { UnreadCount } from './unread-count';
 import { useFeatures, usePart } from '@/ui/features';
 import { UserMenu, type HeaderUser } from './user-menu';
+import { logoAddress } from '@/domain/party-logo';
+import { usePartyLogoVersion } from '@/ui/party-logo';
 import { useSearchShortcut } from './shortcuts';
 
 export type NavigationEntry = {
@@ -23,9 +25,12 @@ export type NavigationEntry = {
 function SiteBrand({ name, fullLoad }: { name: string; fullLoad?: boolean }) {
   const Anchor = fullLoad ? 'a' : AppLink;
   const texts = useTexts().navigation;
+  const logo = usePartyLogoVersion();
   return (
     <Anchor className="site-brand" href="/" aria-label={texts.homeLink(name)}>
-      <span className="brand-mark" aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase()}</span>
+      <span className="brand-mark" aria-hidden="true" data-logo={logo === null ? undefined : ''}>
+        {logo === null ? Array.from(name.trim())[0]?.toUpperCase() : <img className="brand-logo" src={logoAddress(logo)} alt="" />}
+      </span>
       <span className="brand-text">
         <span className="brand-name">{name}</span>
         <span className="brand-caption">{texts.caption}</span>

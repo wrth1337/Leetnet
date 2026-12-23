@@ -6,7 +6,8 @@ import { scoped } from './request-scope';
 // A setting that was read, or the reason it was not.
 type Setting<Value> = { value: Value } | { failure: unknown };
 
-type Installation = { partyName: Setting<string>; disabledFeatures: Setting<string[]> };
+// logoVersion is null without a logo.
+type Installation = { partyName: Setting<string>; disabledFeatures: Setting<string[]>; logoVersion: Setting<number | null> };
 
 const key = Symbol('installation');
 
@@ -28,18 +29,25 @@ const readColumn = async <Value>(column: string): Promise<Value> => {
 
 async function loadInstallation(): Promise<Installation> {
   try {
-    const { rows: [installation] } = await getDatabasePool().query<{ partyName: string; disabledFeatures: string[] }>(
-      'SELECT party_name AS "partyName", disabled_features AS "disabledFeatures" FROM installation WHERE singleton = true',
+    const { rows: [installation] } = await getDatabasePool().query<{ partyName: string; disabledFeatures: string[]; logoVersion: number | null }>(
+      `SELECT party_name AS "partyName", disabled_features AS "disabledFeatures",
+         CASE WHEN logo IS NOT NULL THEN logo_version END AS "logoVersion"
+       FROM installation WHERE singleton = true`,
     );
     if (!installation) throw new Error('Installation has not been initialized.');
-    return { partyName: { value: installation.partyName }, disabledFeatures: { value: installation.disabledFeatures } };
+    return {
+      partyName: { value: installation.partyName },
+      disabledFeatures: { value: installation.disabledFeatures },
+      logoVersion: { value: installation.logoVersion },
+    };
   } catch {
     // One setting can be unreadable while the other is fine, and each caller decides what that means for it:
     // an unknown name only costs the name, unknown switches close the areas.
-    const [partyName, disabledFeatures] = await Promise.all([
+    const [partyName, disabledFeatures, logoVersion] = await Promise.all([
       settled(() => readColumn<string>('party_name')), settled(() => readColumn<string[]>('disabled_features')),
+      settled(() => readColumn<number | null>('CASE WHEN logo IS NOT NULL THEN logo_version END')),
     ]);
-    return { partyName, disabledFeatures };
+    return { partyName, disabledFeatures, logoVersion };
   }
 }
 

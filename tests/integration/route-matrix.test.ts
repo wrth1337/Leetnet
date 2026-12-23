@@ -19,8 +19,8 @@ const routes = globSync('src/app/**/route.ts').sort().map((file) => {
   return { path, methods };
 });
 
-// Entries that are meant to work without a session.
-const withoutSession = new Set(['POST /login', 'POST /logout', 'POST /language']);
+// Entries that are meant to work without a session. The logo is the tab icon of the sign-in page too.
+const withoutSession = new Set(['POST /login', 'POST /logout', 'POST /language', 'GET /logo']);
 const changing = (method: string) => method !== 'GET' && method !== 'HEAD';
 const withId = (path: string, id: string) => path.replace(/\[[^\]]+\]/g, id);
 

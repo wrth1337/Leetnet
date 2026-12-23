@@ -314,6 +314,19 @@ input {
   line-height: 1;
 }
 
+/* The logo fills the mark, cropped to the square. */
+.brand-mark[data-logo] {
+  overflow: hidden;
+  background: none;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .brand-text {
   min-width: 0;
 }

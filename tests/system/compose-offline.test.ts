@@ -43,7 +43,7 @@ test('The prepared Compose image delivers sign-in and skin without external brow
   assert.match(await firstPage.locator('main').innerText(), /Teilnehmer/);
   await Promise.all([firstPage.waitForURL('**/admin/settings'), openAdminArea(firstPage)]);
   await firstPage.getByLabel('LAN-Name').fill('ColdOak LAN');
-  await firstPage.getByRole('button', { name: 'Speichern', exact: true }).press('Enter');
+  await firstPage.locator('#party-settings').getByRole('button', { name: 'Speichern', exact: true }).press('Enter');
   await firstPage.getByRole('status').waitFor();
 
   await firstBrowser.close();

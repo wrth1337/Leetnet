@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { readPartyName } from '@/server/party-name';
+import { readLogoVersion } from '@/server/party-logo';
 import { readEnabledFeatures } from '@/server/features';
 import { currentAccount } from '@/app/auth-http';
 import { currentLanguage, currentTexts, storedLanguage } from '@/app/language-http';
 import { enabledFeatures, isPartActive } from '@/domain/features';
 import { defaultSkin } from '@/domain/skins';
+import { logoAddress } from '@/domain/party-logo';
+import { PartyLogoProvider } from '@/ui/party-logo';
 import { UnreadChatsProvider } from '@/ui/chat/unread-chats';
 import { ToastProvider } from '@/ui/components/toast';
 import { FeaturesProvider } from '@/ui/features';
@@ -35,13 +38,15 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const name = await readPartyName() ?? (await currentTexts()).common.unavailablePartyName;
   // The start page shows the name alone; every other page adds its own title in front.
-  return { title: { default: name, template: `%s – ${name}` } };
+  // The tab shows the logo; without one the default mark, from the same address.
+  const logo = await readLogoVersion();
+  return { title: { default: name, template: `%s – ${name}` }, icons: { icon: logoAddress(logo ?? 0) } };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Signed-out visitors and an unavailable session get the default skin.
   const account = await currentAccount();
-  const partyName = await readPartyName();
+  const [partyName, logoVersion] = await Promise.all([readPartyName(), readLogoVersion()]);
   const language = await currentLanguage();
   // Only decides what is offered. Pages and routes check for themselves and fail when this cannot be read.
   const enabled = account ? await readEnabledFeatures().catch((error: unknown) => {
@@ -53,6 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {/* One live connection per tab that stays while navigating; signing in and out load the page anew.
           Signed out there is nothing to receive. */}
       <body>
+        <PartyLogoProvider version={logoVersion}>
         <LanguageProvider language={language} stored={await storedLanguage()}>
           {account ? (
             <RealtimeProvider>
@@ -72,6 +78,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </RealtimeProvider>
           ) : <ToastProvider>{children}</ToastProvider>}
         </LanguageProvider>
+        </PartyLogoProvider>
       </body>
     </html>
   );

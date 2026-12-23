@@ -6,11 +6,15 @@ export const smallBodyBytes = 64 * 1024;
 // Every other form and JSON body; the CSV import with its 200 000 characters stays well below.
 export const defaultBodyBytes = 1024 * 1024;
 
+// The logo itself may be 1 MiB; the form around it needs a little more.
+const logoBodyBytes = defaultBodyBytes + 64 * 1024;
+
 const smallBodyPaths = new Set(['/login', '/language']);
 const uploadChunkPath = /^\/files\/uploads\/[^/]+$/;
 
 export function requestBodyLimit({ method, url }: { method: string; url: string }, chunkBytes: number) {
   const [pathname = ''] = url.split('?', 1);
   if (method === 'PATCH' && uploadChunkPath.test(pathname)) return chunkBytes;
+  if (pathname === '/admin/api/party-logo') return logoBodyBytes;
   return smallBodyPaths.has(pathname) ? smallBodyBytes : defaultBodyBytes;
 }

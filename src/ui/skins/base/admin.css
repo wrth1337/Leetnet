@@ -73,6 +73,20 @@
   margin: 0;
 }
 
+.logo-choose {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.logo-preview {
+  display: block;
+  width: calc(var(--space-7) * 2);
+  height: calc(var(--space-7) * 2);
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
 .admin-form-actions {
   display: flex;
   justify-content: flex-end;

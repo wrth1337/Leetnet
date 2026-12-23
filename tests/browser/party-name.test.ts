@@ -33,7 +33,7 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('   ');
   await page.keyboard.press('Tab');
-  assert.equal(await page.getByRole('button', { name: 'Speichern', exact: true }).evaluate((element) => element === document.activeElement), true);
+  assert.equal(await page.locator('#party-settings').getByRole('button', { name: 'Speichern', exact: true }).evaluate((element) => element === document.activeElement), true);
   await page.keyboard.press('Enter');
   // Next.js adds an empty route announcer with the same role once the page is hydrated.
   const alert = page.getByRole('alert').and(page.locator(':not(#__next-route-announcer__)'));
