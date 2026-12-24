@@ -4,6 +4,16 @@
 
 export const maximumPageImageBytes = 10 * 1024 * 1024;
 
+export const pageImageSizes = ['full', 'medium', 'small'] as const;
+export type PageImageSize = (typeof pageImageSizes)[number];
+
+// Brackets, backslashes and line breaks would end or break the reference, so the alternative text holds none.
+export const imageAlternative = (input: string) =>
+  input.replaceAll('\\', '').replaceAll('[', '(').replaceAll(']', ')').replace(/\s+/g, ' ').trim();
+
+export const imageReference = (id: string, alternative: string, size: PageImageSize) =>
+  `![${imageAlternative(alternative)}](image:${id})${size === 'full' ? '' : `{${size}}`}`;
+
 // The alternative text holds no brackets and no line break, which also keeps the search linear.
 const reference = /!\[[^[\]\n]*\]\(image:([1-9]\d{0,17})(?=[ )])/g;
 

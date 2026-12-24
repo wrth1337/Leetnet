@@ -35,3 +35,13 @@ export function applyFormat(text: string, start: number, end: number, kind: Form
     selectionEnd: lineStart + changed.length,
   };
 }
+
+// The line breaks that set a block apart from the text around the selection it replaces, as Markdown needs them.
+export function blockPadding(text: string, start: number, end: number): { before: string; after: string } {
+  const head = text.slice(0, start);
+  const tail = text.slice(end);
+  return {
+    before: head === '' || head.endsWith('\n\n') ? '' : head.endsWith('\n') ? '\n' : '\n\n',
+    after: tail === '' || tail.startsWith('\n\n') ? '' : tail.startsWith('\n') ? '\n' : '\n\n',
+  };
+}

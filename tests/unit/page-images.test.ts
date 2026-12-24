@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inlineDisposition } from '../../src/domain/content-disposition';
-import { maximumPageImageBytes, referencedImageIds } from '../../src/domain/page-images';
+import { imageReference, maximumPageImageBytes, referencedImageIds } from '../../src/domain/page-images';
 import { requestBodyLimit } from '../../src/domain/request-size';
 
 test('A text names the images of its image references, each once', () => {
@@ -20,4 +20,10 @@ test('Only the image upload may carry 10 MiB', () => {
 
 test('An image is shown under its name', () => {
   assert.equal(inlineDisposition('Halle.png'), `inline; filename="Halle.png"; filename*=UTF-8''Halle.png`);
+});
+
+test('A written image reference is found again, whatever the alternative text holds', () => {
+  assert.equal(imageReference('42', 'Hallenplan', 'full'), '![Hallenplan](image:42)');
+  assert.equal(imageReference('7', ' Plan [Halle 2]\nvon oben \\', 'small'), '![Plan (Halle 2) von oben](image:7){small}');
+  assert.deepEqual(referencedImageIds(imageReference('7', 'a](image:9) \\', 'medium')), ['7']);
 });

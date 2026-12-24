@@ -8,7 +8,7 @@ import { rejectFolder, startUploads } from './uploads';
 
 // "Files" is the browser's name for the type of dragged files, not text.
 // eslint-disable-next-line leetnet/no-untranslated-text -- DataTransfer type name
-const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+export const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
 export function useDropTarget(category: VisibleCategory | undefined) {
   const [dropping, setDropping] = useState(false);

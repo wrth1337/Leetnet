@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { localeOf } from '@/domain/i18n/languages';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { GroupAudienceField } from '@/ui/group-audience-field';
+import { usePageImages } from '@/ui/page-image-upload';
 import { draftOfPoll, PollEditor, pollKey, type PollDraft } from '@/ui/announcements/poll-editor';
 import { parseBerlinLocalTime } from '@/domain/schedule';
 import { isPollEnded, type PollForEditor } from '@/domain/polls';
@@ -187,6 +188,8 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
 
   const changeText = (text: string) => edit(() => setBody(text));
 
+  const images = usePageImages({ textarea, pageId: contentId ?? null, onText: changeText });
+
   function format(formatKind: FormatKind) {
     const field = textarea.current;
     if (!field) return;
@@ -232,11 +235,14 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
             {formatKinds.map((formatKind) => (
               <Button key={formatKind} type="button" size="sm" onClick={() => format(formatKind)}>{texts.editor.format[formatKind]}</Button>
             ))}
+            {kind === 'page' && images.button}
           </div>
+          {images.failure && <Notice kind="error">{images.failure}</Notice>}
           <div className="form-field">
             <label htmlFor="content-body">{texts.editor.body}</label>
             <textarea ref={textarea} className="form-input" id="content-body" name="body" rows={16} value={body}
-              onChange={(event) => edit(() => setBody(event.target.value))} maxLength={maximumBodyLength} aria-describedby="content-body-count" />
+              onChange={(event) => edit(() => setBody(event.target.value))} maxLength={maximumBodyLength} aria-describedby="content-body-count"
+              {...(kind === 'page' ? images.field : {})} />
             <p id="content-body-count" className="editor-count">
               {texts.editor.count(bodyLength.toLocaleString(localeOf(language)), maximumBodyLength.toLocaleString(localeOf(language)))}
             </p>
@@ -268,14 +274,16 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
             failure={pollFailure} />
         )}
         <div className="editor-status">
-          {dirty && !message && <Notice kind="info">{texts.editor.unsaved}</Notice>}
+          {images.pending && <Notice kind="info">{texts.editor.image.uploading}</Notice>}
+          {dirty && !message && !images.pending && <Notice kind="info">{texts.editor.unsaved}</Notice>}
           {message && <Notice kind={message.kind === 'error' ? 'error' : 'success'}>{message.text}</Notice>}
         </div>
         <div className="editor-actions">
           <Button type="button" variant="ghost" onClick={cancel}>{texts.editor.cancel}</Button>
-          <Button type="submit" variant="primary" disabled={busy}>{texts.editor.save}</Button>
+          <Button type="submit" variant="primary" disabled={busy || images.pending}>{texts.editor.save}</Button>
         </div>
       </form>
+      {images.dialog}
       <Dialog open={leaving !== null} title={texts.editor.discardTitle} size="sm" onClose={() => setLeaving(null)}>
         <p>{texts.editor.discardBody}</p>
         <div className="dialog-actions">

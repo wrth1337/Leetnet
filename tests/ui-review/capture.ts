@@ -61,6 +61,7 @@ import type { BrowserContext } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { io, type Socket } from 'socket.io-client';
 import { skins } from '../../src/domain/skins';
+import { solidPng } from '../fixtures/images';
 import { roundRobinSchedule } from '../../src/domain/tournament-groups';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -547,9 +548,11 @@ test('screenshots for the UI review', async (t) => {
         const page = await context.newPage();
         await page.setViewportSize(size);
         // A click that opens the file selection uploads a small file, so the upload panel can be seen.
-        page.on('filechooser', (chooser) => void chooser.setFiles({
-          name: 'screenshot.png', mimeType: 'image/png', buffer: Buffer.alloc(48_000),
-        }));
+        // The image button of the page editor gets a real picture, so that its dialog can be seen.
+        page.on('filechooser', (chooser) => void (async () => chooser.setFiles({
+          name: 'screenshot.png', mimeType: 'image/png',
+          buffer: (await chooser.element().getAttribute('accept'))?.startsWith('image/') ? solidPng(40, 90, 200) : Buffer.alloc(48_000),
+        }))());
         const response = await page.goto(origin + path);
         await page.waitForLoadState('networkidle');
         if (path === '/screen?poll') await page.locator('.screen-options').waitFor({ timeout: 90_000 });

@@ -434,6 +434,11 @@
   margin-bottom: var(--space-3);
 }
 
+.editor-image-name {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
 .editor-preview {
   min-height: 12em;
   margin-bottom: var(--space-4);
