@@ -501,4 +501,28 @@ if [[ "$(app_sql 'SELECT party_name FROM installation')" != 'LANtern' || "$party
   exit 1
 fi
 
+# Page images: none after the upgrade. A row needs one of the four types and a plausible size, and goes with its page.
+if [[ "$(app_sql 'SELECT count(*) FROM page_images')" != '0' ]]; then
+  echo 'The page image upgrade must start without images.' >&2
+  exit 1
+fi
+app_sql "INSERT INTO pages (author_id, title, body) SELECT initial_admin_id, 'Bilderseite', 'Text' FROM installation"
+page_image() {
+  app_sql "INSERT INTO page_images (page_id, uploader_id, name, storage_key, mime_type, size_bytes, width, height)
+    SELECT p.id, p.author_id, 'bild.png', gen_random_uuid(), $1, $2, $3, 20 FROM pages p WHERE p.title = 'Bilderseite'"
+}
+for invalid in "'image/svg+xml' 100 40" "'image/png' 0 40" "'image/png' 10485761 40" "'image/png' 100 0"; do
+  read -r type size width <<< "$invalid"
+  if page_image "$type" "$size" "$width" >/dev/null 2>&1; then
+    echo "The database accepted the page image: $invalid" >&2
+    exit 1
+  fi
+done
+page_image "'image/png'" 10485760 40
+app_sql "DELETE FROM pages WHERE title = 'Bilderseite'"
+if [[ "$(app_sql 'SELECT count(*) FROM page_images')" != '0' ]]; then
+  echo 'Deleting a page must delete its images.' >&2
+  exit 1
+fi
+
 echo 'All migration checks passed.'

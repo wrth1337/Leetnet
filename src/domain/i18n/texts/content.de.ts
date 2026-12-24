@@ -214,6 +214,13 @@ export const content = {
       noGroups: 'Wähle mindestens eine Gruppe, die die Seite lesen darf.',
       failed: 'Die Seite konnte nicht gespeichert werden. Versuche es erneut.',
     },
+    image: {
+      tooLarge: 'Das Bild ist zu groß. Höchstens 10 MB sind möglich.',
+      unsupported: 'Nur PNG-, JPEG-, GIF- und WebP-Bilder sind möglich.',
+      invalid: 'Wähle ein Bild aus.',
+      storageFull: 'Der Speicher ist voll. Das Bild konnte nicht gespeichert werden.',
+      failed: 'Das Bild konnte nicht gespeichert werden. Versuche es erneut.',
+    },
     announcement: {
       createForbidden: 'Du darfst keine Ankündigungen veröffentlichen.',
       updateForbidden: 'Du darfst diese Ankündigung nicht bearbeiten.',

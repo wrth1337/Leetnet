@@ -214,6 +214,13 @@ export const content: typeof source = {
       noGroups: 'Choose at least one group that may read the page.',
       failed: "The page couldn't be saved. Try again.",
     },
+    image: {
+      tooLarge: 'The image is too large. The limit is 10 MB.',
+      unsupported: 'Only PNG, JPEG, GIF and WebP images are possible.',
+      invalid: 'Choose an image.',
+      storageFull: "The storage is full. The image couldn't be saved.",
+      failed: "The image couldn't be saved. Try again.",
+    },
     announcement: {
       createForbidden: "You aren't allowed to publish announcements.",
       updateForbidden: "You aren't allowed to edit this announcement.",

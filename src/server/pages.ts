@@ -7,6 +7,7 @@ import { isEntityId } from '@/domain/entity-id';
 import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/domain/page-permissions';
 import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { isFeatureEnabled } from './features';
+import { attachPageImages, removeImageContents } from './page-images';
 import { getDatabasePool, inTransaction } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import type { Language } from '@/domain/i18n/languages';
@@ -84,6 +85,7 @@ Promise<PageSaveResult> {
         [account.id, input.title, input.body, parent.parentId],
       );
       if (readerIds) await writeReaders(client, page!.id, readerIds);
+      await attachPageImages(client, page!.id, String(account.id), input.body);
       return { id: page!.id };
     });
   } catch (error) {
@@ -119,6 +121,7 @@ export async function updatePage(
       );
       if (result.rowCount !== 1) return 'forbidden';
       if (readerIds) await writeReaders(client, pageId, readerIds);
+      await attachPageImages(client, pageId, String(account.id), input.body);
       return { id: pageId };
     });
   } catch (error) {
@@ -235,12 +238,24 @@ export async function listRestrictedPages(language: Language): Promise<{ id: str
   return rows.map((row) => ({ ...row, readers: labelGroupTags(language, row.readers) }));
 }
 
-// The menu entry is a column of the page, so it disappears with it. Subpages become pages of their own (foreign key).
+// The menu entry is a column of the page, so it disappears with it, as do its images. Subpages become pages of their own
+// (foreign key).
 export async function deletePage(account: Actor, pageId: string): Promise<'forbidden' | 'not-found' | 'deleted'> {
   if (!canManageAllPages(account)) return 'forbidden';
   if (!isEntityId(pageId)) return 'not-found';
-  const result = await getDatabasePool().query('DELETE FROM pages WHERE id = $1', [pageId]);
-  return result.rowCount === 1 ? 'deleted' : 'not-found';
+  const images = await inTransaction(async (client) => {
+    // The lock waits for an image upload into this page, so its content is known here.
+    const { rowCount } = await client.query('SELECT 1 FROM pages WHERE id = $1 FOR UPDATE', [pageId]);
+    if (rowCount !== 1) return null;
+    const { rows } = await client.query<{ storageKey: string }>(
+      'SELECT storage_key AS "storageKey" FROM page_images WHERE page_id = $1', [pageId],
+    );
+    await client.query('DELETE FROM pages WHERE id = $1', [pageId]);
+    return rows.map((image) => image.storageKey);
+  });
+  if (!images) return 'not-found';
+  await removeImageContents(images);
+  return 'deleted';
 }
 
 export async function setPageNavigation(account: Actor, pageId: string, inNavigation: boolean):

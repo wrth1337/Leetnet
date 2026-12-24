@@ -80,7 +80,7 @@ docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 
 ## File storage directory
 
-`LEETNET_FILES_DIR` names the directory of file storage. Contents are stored under `content/<storage ID>`, incomplete uploads under `partial/<storage ID>` ([storage](../src/server/files/storage.ts)). The storage ID is a random UUID. Display names appear in no path. Both subdirectories must be on the same file system, so that an upload is completed with an atomic rename. At startup the server creates them, writes a probe file and renames it. If the directory is missing, is not writable or the rename fails, the server does not start and reports `File storage is not usable (LEETNET_FILES_DIR): …`. It does not create the directory itself, so that a missing mount does not silently fill the disk underneath.
+`LEETNET_FILES_DIR` names the directory of file storage. Contents are stored under `content/<storage ID>`, incomplete uploads under `partial/<storage ID>` ([storage](../src/server/files/storage.ts)). Images of pages lie under `content/` too, so the file backup covers them. The storage ID is a random UUID. Display names appear in no path. Both subdirectories must be on the same file system, so that an upload is completed with an atomic rename. At startup the server creates them, writes a probe file and renames it. If the directory is missing, is not writable or the rename fails, the server does not start and reports `File storage is not usable (LEETNET_FILES_DIR): …`. It does not create the directory itself, so that a missing mount does not silently fill the disk underneath.
 
 Compose mounts the volume `files_data` at `/var/lib/leetnet/files`. For a NAS or a separate disk, `LEETNET_FILES_SOURCE` sets a path on the server instead (bind mount):
 

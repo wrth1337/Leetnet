@@ -3,6 +3,7 @@ import type { TargetKind } from './budgets';
 
 export type Ids = {
   room: string; busyRoom: string; conversationPartner: string; announcement: string; pollOption: string; page: string; subpage: string;
+  pageImage: string;
   category: string; file: string; scheduleItem: string; knockout: string; groups: string; league: string;
   leaderboard: string; team: string; open: string; account: string; participants: string[];
 };
@@ -79,6 +80,7 @@ export function targets(ids: Ids): Target[] {
     read('GET /tournaments/list', '/tournaments/list'),
     read('GET /tournaments/[id]/data (K.-o.)', tournament(ids.knockout, '/data')),
     read('GET /tournaments/[id]/data (Team)', tournament(ids.team, '/data')),
+    read('GET /pages/images/[id] (1 KB)', `/pages/images/${ids.pageImage}`),
     { name: 'GET /logo', kind: 'read', role: 'anonymous', path: '/logo?v=0' },
     read('GET /admin/api/downloads', '/admin/api/downloads', 'admin'),
     { name: 'GET /files/[id]/download-slot', kind: 'read', role: 'participant', path: `/files/${ids.file}/download-slot` },
@@ -102,7 +104,7 @@ export function targets(ids: Ids): Target[] {
 
 // Entries that change something only once or need several steps; the report lists them as not measured.
 export const notMeasured = [
-  'POST /announcements/create, /pages (the editor forms), /tournaments/items and /tournaments/[id]/actions',
+  'POST /announcements/create, /pages (the editor forms), /pages/images (writes a content), /tournaments/items and /tournaments/[id]/actions',
   'DELETE of comments, messages and groups, PATCH of uploads, POST /files/uploads (one-off or streaming)',
   'POST /logout, /account/password, /account/nickname, /account/seat, /account/skin and all /admin/api/* writes',
   'Socket.IO events other than chat:send in "Allgemein" (rooms, notifications): the chat burst measures send and delivery only',

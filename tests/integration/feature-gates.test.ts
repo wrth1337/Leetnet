@@ -96,8 +96,8 @@ test('A switched-off area refuses its entries and leaves no trace; switched on a
       link: 'href="/tournaments"', home: 'Kickercup',
     },
     {
-      feature: 'pages', pages: [`/pages/${pageId}`, '/pages/all', '/pages/new'], reads: [],
-      writes: [['/pages', { title: 'A', body: 'B' }], [`/admin/api/pages/${pageId}`, { intent: 'delete' }]],
+      feature: 'pages', pages: [`/pages/${pageId}`, '/pages/all', '/pages/new'], reads: ['/pages/images/1'],
+      writes: [['/pages', { title: 'A', body: 'B' }], ['/pages/images', {}], [`/admin/api/pages/${pageId}`, { intent: 'delete' }]],
       link: `href="/pages/${pageId}"`, home: 'Hausregeln', adminView: '/admin/pages',
     },
   ];

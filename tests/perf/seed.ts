@@ -95,6 +95,9 @@ SELECT a.id, 'Unterseite ' || n, E'## Unterseite ' || n || E'\\n\\n' || repeat('
 FROM accounts a, generate_series(1, ${size.subpages}) n WHERE a.nickname = 'Admin';
 INSERT INTO page_readers (page_id, group_id) SELECT p.id, g.id FROM pages p, groups g WHERE p.title IN ('Seite 5', 'Seite 15', 'Unterseite 5') AND g.name = 'Team 1';
 INSERT INTO page_readers (page_id, group_id) SELECT p.id, g.id FROM pages p, groups g WHERE p.title IN ('Seite 6', 'Unterseite 6') AND g.name = 'Team 5';
+-- One image per page, with the 1 KB content the files have.
+INSERT INTO page_images (page_id, uploader_id, name, storage_key, mime_type, size_bytes, width, height)
+SELECT p.id, p.author_id, 'bild.png', gen_random_uuid(), 'image/png', 1024, 800, 600 FROM pages p ORDER BY p.id;
 
 INSERT INTO announcements (author_id, title, body, created_at, withdrawn_at)
 SELECT a.id, 'Ankündigung ' || n, E'Hinweis ' || n || E': **Bitte beachten**, die Details stehen auf der Seite.\\n\\n' || repeat('Weiterer Text. ', 30),

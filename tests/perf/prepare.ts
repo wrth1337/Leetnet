@@ -21,7 +21,7 @@ export async function prepare(t: TestContext) {
   const seedStart = performance.now();
   for (const statement of seedStatements) await sql(statement);
   await sql('ANALYZE');
-  await writeFileContents(app.filesDir, (await sql('SELECT storage_key FROM files')).split('\n'));
+  await writeFileContents(app.filesDir, (await sql('SELECT storage_key FROM files UNION ALL SELECT storage_key FROM page_images')).split('\n'));
   assert.equal(await one('SELECT count(*) FROM files'), String(size.files));
   assert.ok(Number(await one('SELECT count(*) FROM chat_messages')) >= size.roomMessages + size.conversationMessages);
   console.log(`Seeded in ${Math.round((performance.now() - seedStart) / 1000)} s.`);
@@ -36,6 +36,7 @@ export async function prepare(t: TestContext) {
     pollOption: await one("SELECT o.id FROM announcement_poll_options o JOIN announcements n ON n.id = o.announcement_id WHERE n.title = 'Ankündigung 101' AND o.position = 0"),
     page: await one("SELECT id FROM pages WHERE title = 'Seite 3'"),
     subpage: await one("SELECT id FROM pages WHERE title = 'Unterseite 7'"),
+    pageImage: await one('SELECT min(id) FROM page_images'),
     category: await one("SELECT id FROM file_categories WHERE name = 'Kategorie 1'"),
     file: await one("SELECT id FROM files WHERE category_id = (SELECT id FROM file_categories WHERE name = 'Kategorie 1') ORDER BY id LIMIT 1"),
     scheduleItem: await one("SELECT id FROM schedule_items ORDER BY id LIMIT 1"),

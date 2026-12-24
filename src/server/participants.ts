@@ -164,7 +164,7 @@ export async function enableParticipant(
 }
 
 // Only accounts without own content can be deleted. Foreign keys (pages, announcements, comments, chat messages,
-// direct conversations and uploaded files) decide this inside the transaction, so a concurrent publish cannot slip
+// direct conversations, uploaded files and page images) decide this inside the transaction, so a concurrent publish cannot slip
 // through. Chat favorites, read states, read announcement marks, mentions and reactions of the account and open upload sessions go with the account.
 export async function deleteParticipant(
   account: Admin & { id: string },
