@@ -3,19 +3,22 @@ import 'server-only';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { parseScreenSettings, type ScreenPart, type ScreenSettings, type ScreenSettingsInput } from '@/domain/screen';
 import { getDatabasePool, inTransaction } from './database';
+import { pageImagesSql } from './page-images';
 import { readablePageSql } from './page-read-access';
+import type { PageImageInfo } from '@/domain/page-images';
 
 // The projector shows only what everyone may read, so its pages are those open to an account without groups.
 const everyone = { id: '0', groups: [] };
 
-type ScreenPage = { id: string; title: string; body: string };
+type ScreenPage = { id: string; title: string; body: string; images: PageImageInfo[] };
 
 // The settings and, in the same query, the chosen pages as long as everyone may read them, ordered by title.
 export async function readScreenSetup(): Promise<ScreenSettings & { pages: ScreenPage[] }> {
   const params: unknown[] = [];
   const { rows: [row] } = await getDatabasePool().query<{ hidden: ScreenPart[]; seconds: number; pages: ScreenPage[] }>(
     `SELECT i.screen_hidden_parts AS hidden, i.screen_slide_seconds AS seconds, COALESCE((
-       SELECT json_agg(json_build_object('id', p.id::text, 'title', p.title, 'body', p.body) ORDER BY lower(p.title), p.id)
+       SELECT json_agg(json_build_object('id', p.id::text, 'title', p.title, 'body', p.body,
+         'images', ${pageImagesSql('p.id')}) ORDER BY lower(p.title), p.id)
        FROM screen_pages s JOIN pages p ON p.id = s.page_id WHERE ${readablePageSql(everyone, 'p', params)}), '[]') AS pages
      FROM installation i WHERE i.singleton = true`, params,
   );

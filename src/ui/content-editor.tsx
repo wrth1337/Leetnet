@@ -18,6 +18,7 @@ import { localeOf } from '@/domain/i18n/languages';
 import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { GroupAudienceField } from '@/ui/group-audience-field';
 import { usePageImages } from '@/ui/page-image-upload';
+import type { PageImageInfo } from '@/domain/page-images';
 import { draftOfPoll, PollEditor, pollKey, type PollDraft } from '@/ui/announcements/poll-editor';
 import { parseBerlinLocalTime } from '@/domain/schedule';
 import { isPollEnded, type PollForEditor } from '@/domain/polls';
@@ -43,7 +44,7 @@ type Readers = { groups: { id: string; name: string; color: GroupColor }[]; sele
 const readersKey = (restricted: boolean, selected: readonly string[]) => (restricted ? `groups:${[...selected].sort().join()}` : 'all');
 
 export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers, poll }: {
-  content?: { id: string; title: string; body: string };
+  content?: { id: string; title: string; body: string; images?: PageImageInfo[] };
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
   crumbs?: Crumb[];
@@ -265,7 +266,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         {preview && (
           <div className="editor-preview" aria-label={texts.editor.preview} role="region">
             <h3>{title || texts.editor.untitled}</h3>
-            {body.trim() ? <Markdown source={body} /> : <p>{texts.editor.noBody}</p>}
+            {body.trim() ? <Markdown source={body} images={[...content?.images ?? [], ...images.added]} /> : <p>{texts.editor.noBody}</p>}
           </div>
         )}
         {poll && (

@@ -41,7 +41,7 @@ test('The programme comes first, one slide per announcement and open poll, then 
 
 test('A hidden totals slide is left out, and the chosen pages come last.', () => {
   const rest = { programme: null, announcements: [], polls: [], tournaments: [], results: [], figures };
-  const pages = [{ id: '8', title: 'Regeln', body: 'Fair' }, { id: '7', title: 'WLAN', body: 'Passwort' }];
+  const pages = [{ id: '8', title: 'Regeln', body: 'Fair', images: [] }, { id: '7', title: 'WLAN', body: 'Passwort', images: [] }];
   assert.deepEqual(screenSlides({ ...rest, figuresSlide: false, pages }).map(({ key }) => key), ['page-8', 'page-7']);
   assert.deepEqual(screenSlides({ ...rest, figuresSlide: true, pages }).map(({ key }) => key), ['figures', 'page-8', 'page-7']);
   assert.deepEqual(screenSlides({ ...rest, figures: null, figuresSlide: false, pages: [] }), []);

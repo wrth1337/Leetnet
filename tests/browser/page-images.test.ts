@@ -97,6 +97,55 @@ test('Images are added to a page with the button, by dropping and by pasting, ea
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await sql("SELECT page_id IS NOT NULL FROM page_images WHERE name = 'spaeter.png'"), 't');
 
+  // The preview shows the images of this page, those uploaded just now too.
+  await page.getByRole('button', { name: 'Vorschau' }).press('Enter');
+  const preview = page.getByRole('region', { name: 'Vorschau' });
+  assert.equal(await preview.locator('img').count(), 4);
+  await page.getByRole('button', { name: 'Schreiben' }).press('Enter');
+
+  // The page: a foreign address and a missing image stay without picture, captions and sizes show.
+  await text.fill(`${await text.inputValue()}\n\n![Fremd](https://example.com/a.png)\n\n![Weg](image:999999)\n\n`
+    + `![Klein](image:${first} "Die Halle"){small}`);
+  await save.press('Enter');
+  await page.getByText('Die Seite ist gespeichert.').waitFor();
+  await Promise.all([page.waitForURL(/\/pages\/\d+$/), page.getByRole('button', { name: 'Abbrechen' }).press('Enter')]);
+  const article = page.getByRole('article');
+  const images = article.locator('img');
+  assert.equal(await images.count(), 5);
+  assert.deepEqual(await images.first().evaluate((img) => [img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('loading')]),
+    ['40', '20', 'lazy']);
+  await article.getByText('Bild nicht verfügbar').waitFor();
+  await article.getByText('Die Halle', { exact: true }).waitFor();
+  assert.equal(await article.locator('.page-image-medium').count(), 1);
+  assert.equal(await article.locator('.page-image-small').count(), 1);
+
+  // The large view: opened by keyboard, turned by arrow keys, buttons and swipe, closed with Escape.
+  const opener = article.getByRole('button', { name: 'Bild vergrößern: Halle (von oben)' });
+  await opener.press('Enter');
+  const view = page.getByRole('dialog', { name: 'Bild 1 von 5' });
+  await view.waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('dialog', { name: 'Bild 2 von 5' }).waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('dialog', { name: 'Bild 5 von 5' }).getByText('Die Halle').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nächstes Bild' }).press('Enter');
+  await view.waitFor();
+  await page.locator('.image-view').evaluate((element) => {
+    const options = { bubbles: true, pointerType: 'touch', clientY: 100 };
+    element.dispatchEvent(new PointerEvent('pointerdown', { ...options, clientX: 300 }));
+    element.dispatchEvent(new PointerEvent('pointerup', { ...options, clientX: 100 }));
+  });
+  await page.getByRole('dialog', { name: 'Bild 2 von 5' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  assert.equal(await opener.evaluate((element) => element === document.activeElement), true);
+
+  // An image whose content is gone says so.
+  await page.route('**/pages/images/*', (route) => route.fulfill({ status: 404 }));
+  await page.reload();
+  await article.getByText('Bild nicht verfügbar').nth(5).waitFor();
+
   // Announcements have no images.
   await page.goto(`${origin}/announcements/new`);
   await page.getByRole('toolbar', { name: 'Formatierung' }).waitFor();

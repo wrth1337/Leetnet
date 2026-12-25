@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import { isEntityId } from '@/domain/entity-id';
 import { isFileName } from '@/domain/file-names';
 import { inspectImage, type ImageType } from '@/domain/image-file';
-import { maximumPageImageBytes, referencedImageIds } from '@/domain/page-images';
+import { maximumPageImageBytes, referencedImageIds, type PageImageInfo } from '@/domain/page-images';
 import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
 import type { PageViewer } from '@/domain/page-permissions';
 import { getDatabasePool, inTransaction } from './database';
@@ -16,7 +16,11 @@ import { readablePageSql } from './page-read-access';
 type Actor = Parameters<typeof canEditPage>[0] & PageViewer;
 
 export type PageImageRejection = 'forbidden' | 'not-found' | 'invalid' | 'too-large' | 'unsupported' | 'storage-full';
-export type SavedPageImage = { id: string; width: number; height: number };
+export type SavedPageImage = PageImageInfo;
+
+// The images of a page as one JSON column. The caller has checked that the viewer reads the page.
+export const pageImagesSql = (pageId: string) => `COALESCE((SELECT json_agg(json_build_object(
+  'id', i.id::text, 'width', i.width, 'height', i.height)) FROM page_images i WHERE i.page_id = ${pageId}), '[]')`;
 
 // `pageId` null: an image for a page that is still being written. A page the account may not read is as missing.
 async function mayAddImage(actor: Actor, pageId: string | null): Promise<'allowed' | 'forbidden' | 'not-found'> {

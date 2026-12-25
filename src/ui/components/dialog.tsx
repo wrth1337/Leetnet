@@ -19,8 +19,8 @@ export function useDialogBusy(busy: boolean) {
 export function Dialog({ open, title, size = 'md', onClose, children }: {
   open: boolean;
   title: string;
-  // 'sm' for confirmations, 'md' for forms, 'wide' for a table.
-  size?: 'sm' | 'md' | 'wide';
+  // 'sm' for confirmations, 'md' for forms, 'wide' for a table, 'image' for the large view of a picture.
+  size?: 'sm' | 'md' | 'wide' | 'image';
   onClose: () => void;
   children: ReactNode;
 }) {

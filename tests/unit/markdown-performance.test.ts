@@ -17,6 +17,8 @@ const inputs: [string, string][] = [
   ['unfinished link labels', fill('[a](')],
   ['unfinished link targets', fill('x', '[a](')],
   ['brackets before one long target', fill('x', `${'['.repeat(10_000)}](`, ')')],
+  ['unfinished image captions', fill('![a](image:1 "')],
+  ['unfinished images', fill('![')],
   ['stars', fill('*')],
   ['open emphasis', fill('*a ')],
   ['open strong', fill('** a ')],

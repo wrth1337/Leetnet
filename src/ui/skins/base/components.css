@@ -1373,6 +1373,10 @@ a.list-row.list-row-muted {
   width: min(50rem, calc(100% - var(--space-6)));
 }
 
+.dialog-image {
+  width: min(var(--width-wide), calc(100% - var(--space-6)));
+}
+
 .dialog::backdrop {
   background: var(--backdrop);
 }
@@ -1399,7 +1403,8 @@ a.list-row.list-row-muted {
 @media (max-width: 520px) {
   .dialog,
   .dialog-sm,
-  .dialog-wide {
+  .dialog-wide,
+  .dialog-image {
     width: calc(100% - 2 * var(--space-2));
     max-width: none;
   }

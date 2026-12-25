@@ -491,12 +491,38 @@ test('screenshots for the UI review', async (t) => {
         SELECT 4, n, 'Antwort ' || (n + 1) || ': Margherita mit extra Käse, Basilikum und Knoblauchöl vom Lieferdienst am Markt'
         FROM generate_series(0, 7) AS n`);
     }
+    if (path.startsWith('/pages/7?images') && await installation.sql("SELECT count(*) FROM pages WHERE title = 'Hallenplan'") === '0') {
+      const { request } = await contextFor('admin');
+      const ids: string[] = [];
+      for (const [name, width, height] of [['halle.png', 1400, 700], ['regal.png', 600, 800]] as const) {
+        const response = await request.post(`${origin}/pages/images`, {
+          headers: { Origin: origin }, multipart: { image: { name, mimeType: 'image/png', buffer: solidPng(40, 90, 200, width, height) } },
+        });
+        assert.equal(response.status(), 201, 'Uploading failed.');
+        ids.push((await response.json() as { id: string }).id);
+      }
+      const created = await request.post(`${origin}/pages`, {
+        headers: { Origin: origin },
+        form: {
+          title: 'Hallenplan', body: `So ist die Halle aufgebaut.\n\n![Halle](image:${ids[0]} "Die Halle von oben")\n\n`
+            + `![Regal](image:${ids[1]} "Das Kabelregal"){small}\n\n![Parkplatz](image:999)`,
+        },
+      });
+      assert.equal(created.ok(), true, 'Creating the page failed.');
+    }
     if (path === '/screen?page') {
       await installation.sql(`
         INSERT INTO pages (author_id, title, body) VALUES (1, 'WLAN und Netzwerk',
           E'## Zugang\nNetz: **ColdOak**, Passwort: \\u0060zockerei2026\\u0060, siehe [Hallenplan](/schedule).\n\n- Kabel haben Vorrang\n- Keine eigenen Router\n\n\u0060\u0060\u0060\nip: automatisch (DHCP)\n\u0060\u0060\u0060\n\n' || repeat(E'Fragen beantwortet die Orga am Eingang der Halle.\n\n', 12));
         INSERT INTO screen_pages (page_id) SELECT max(id) FROM pages;
         UPDATE installation SET screen_hidden_parts = '{figures,results,polls}';`);
+      // A picture at the top of the text, as a floor plan would stand there.
+      const upload = await (await contextFor('admin')).request.post(`${origin}/pages/images?page=${await installation.sql('SELECT max(id) FROM pages')}`, {
+        headers: { Origin: origin }, multipart: { image: { name: 'netz.png', mimeType: 'image/png', buffer: solidPng(40, 90, 200, 900, 500) } },
+      });
+      assert.equal(upload.status(), 201, 'Uploading failed.');
+      await installation.sql(`UPDATE pages SET body = E'![Netzplan](image:${(await upload.json() as { id: string }).id}){medium}\\n\\n' || body
+        WHERE id = (SELECT max(id) FROM pages)`);
     }
     if (path === '/screen?large-tree') {
       await installation.sql(`

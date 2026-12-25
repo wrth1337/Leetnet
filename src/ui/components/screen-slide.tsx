@@ -63,10 +63,15 @@ export function ScreenDocument({ cut, children }: { cut: string; children: React
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    // An image that arrives changes the height of the text, not of the box. Its load event does not bubble.
+    element.addEventListener('load', measure, true);
     measure();
     // A font that arrives late changes the height of the text without resizing a box that is already squeezed.
     void document.fonts.ready.then(measure);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('load', measure, true);
+    };
   }, [children]);
   return (
     <>

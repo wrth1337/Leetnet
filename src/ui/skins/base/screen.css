@@ -550,3 +550,13 @@
 .screen-document .markdown :is(h2, h3, h4, h5, h6) { font-size: inherit; }
 
 .screen-document pre { white-space: pre-wrap; }
+
+/* An image never takes more than half of the picture, so that text stays beside it. */
+.screen .screen-document { container-type: size; }
+
+.screen-document .page-image img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 50cqh;
+}

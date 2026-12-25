@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!page) notFound();
   return (
     <AdminFrame current="pages">
-      <ContentEditor kind="page" content={{ id: page.id, title: page.title, body: page.body }} crumbs={adminCrumbs(await currentLanguage(), 'pages')} cancelHref="/admin/pages"
+      <ContentEditor kind="page" content={{ id: page.id, title: page.title, body: page.body, images: page.images }} crumbs={adminCrumbs(await currentLanguage(), 'pages')} cancelHref="/admin/pages"
         readers={{ groups: await listGroupTags(await currentLanguage()), selected: page.readerGroupIds }}
         hierarchy={{ options: await listParentOptions(page.id), parentId: page.parentId, hasSubpages: page.hasSubpages, inNavigation: page.inNavigation }} />
     </AdminFrame>

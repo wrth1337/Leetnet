@@ -295,6 +295,83 @@
   text-decoration-thickness: var(--space-0-5);
 }
 
+/* Images of pages (page-image.tsx). The width and height of the file reserve the room before it is loaded. */
+.page-image {
+  display: block;
+  margin: var(--space-2) 0;
+}
+
+.page-image-medium {
+  max-width: 66.666%;
+}
+
+.page-image-small {
+  max-width: 33.333%;
+}
+
+.page-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+.page-image-open {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  cursor: zoom-in;
+}
+
+.page-image-caption {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.page-image-missing {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+
+.page-image-missing > * {
+  display: block;
+}
+
+/* A sideways swipe turns the image; scrolling and zooming stay with the browser. */
+.image-view {
+  display: flex;
+  justify-content: center;
+  touch-action: pan-y pinch-zoom;
+}
+
+.image-view img {
+  width: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.image-view-caption {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.image-view-turn {
+  display: flex;
+  gap: var(--space-2);
+  margin-right: auto;
+}
+
 /* Code in pages, announcements and comments, each with its copy button (copyable-code.tsx). */
 .markdown code,
 .comment-body code {

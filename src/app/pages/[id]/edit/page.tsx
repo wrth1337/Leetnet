@@ -38,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
-        <ContentEditor kind="page" content={{ id: page.id, title: page.title, body: page.body }}
+        <ContentEditor kind="page" content={{ id: page.id, title: page.title, body: page.body, images: page.images }}
           readers={{ groups: await listGroupTags(await currentLanguage()), selected: page.readerGroupIds }} />
       </main>
     </SiteShell>

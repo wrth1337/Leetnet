@@ -44,6 +44,7 @@ export const gallery: typeof source = {
     screenWinner: 'Winner',
     screenFigureDetail: '3.2 GB',
     screenResults: 'Latest results',
+    imageAlternative: 'Floor plan', imageCaption: 'The hall from above',
     screenResultAge: '5 min ago',
     screenMeta: '18:00 · Hall',
     screenPoll: 'Open poll',

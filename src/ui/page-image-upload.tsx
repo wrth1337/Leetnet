@@ -5,7 +5,7 @@
 // size and puts the reference in its place.
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type RefObject } from 'react';
 import { blockPadding } from '@/domain/markdown-format';
-import { imageAlternative, imageReference, maximumPageImageBytes, pageImageSizes, type PageImageSize } from '@/domain/page-images';
+import { imageAlternative, imageReference, maximumPageImageBytes, pageImageSizes, type PageImageInfo, type PageImageSize } from '@/domain/page-images';
 import { Button } from '@/ui/components/button';
 import { Dialog } from '@/ui/components/dialog';
 import { FormField } from '@/ui/components/form';
@@ -35,6 +35,8 @@ export function usePageImages({ textarea, pageId, onText }: {
   const [pending, setPending] = useState(0);
   const [uploaded, setUploaded] = useState<Uploaded[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
+  // The images uploaded here, so that the preview can show them before the page is loaded again.
+  const [added, setAdded] = useState<PageImageInfo[]>([]);
 
   useEffect(() => {
     const running = uploads.current;
@@ -92,13 +94,17 @@ export function usePageImages({ textarea, pageId, onText }: {
       }
     };
     request.onload = () => {
-      let data: { id?: string; error?: string } = {};
+      let data: { id?: string; width?: number; height?: number; error?: string } = {};
       try {
         data = JSON.parse(request.responseText) as typeof data;
       } catch { /* not an answer of the app */ }
-      const { id } = data;
-      if (request.status !== 201 || !id) fail(upload, data.error ?? serverTexts.failed);
-      else if (replace(upload, texts.waiting(upload.number))) setUploaded((current) => [...current, { upload, id }]);
+      const { id, width, height } = data;
+      if (request.status !== 201 || !id || !width || !height) {
+        fail(upload, data.error ?? serverTexts.failed);
+        return;
+      }
+      setAdded((current) => [...current, { id, width, height }]);
+      if (replace(upload, texts.waiting(upload.number))) setUploaded((current) => [...current, { upload, id }]);
       else finish(upload);
     };
     request.onerror = () => fail(upload, unreachable);
@@ -179,7 +185,7 @@ export function usePageImages({ textarea, pageId, onText }: {
     </Dialog>
   );
 
-  return { button, field, dialog, failure, pending: pending > 0 };
+  return { button, field, dialog, failure, added, pending: pending > 0 };
 }
 
 function ImageDetails({ name, onInsert, onCancel }: {

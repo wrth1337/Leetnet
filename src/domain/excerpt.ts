@@ -14,6 +14,7 @@ function inlineText(nodes: Inline[]): string {
       case 'text':
       case 'code': return node.text;
       case 'lineBreak': return ' ';
+      case 'image': return node.alternative;
       default: return inlineText(node.children);
     }
   }).join('');

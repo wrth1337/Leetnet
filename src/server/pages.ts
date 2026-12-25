@@ -1,3 +1,4 @@
+import type { PageImageInfo } from '@/domain/page-images';
 import 'server-only';
 import type { PoolClient } from 'pg';
 import { normalizeContentInput } from '@/domain/content-input';
@@ -7,7 +8,7 @@ import { isEntityId } from '@/domain/entity-id';
 import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/domain/page-permissions';
 import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
 import { isFeatureEnabled } from './features';
-import { attachPageImages, removeImageContents } from './page-images';
+import { attachPageImages, pageImagesSql, removeImageContents } from './page-images';
 import { getDatabasePool, inTransaction } from './database';
 import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import type { Language } from '@/domain/i18n/languages';
@@ -131,6 +132,7 @@ export async function updatePage(
 
 export type PageForEditor = ContentForEditor & {
   authorId: string; parentId: string | null; hasSubpages: boolean; inNavigation: boolean; readerGroupIds: string[];
+  images: PageImageInfo[];
 };
 
 // Null for a page the viewer may not read, as for one that does not exist.
@@ -141,7 +143,8 @@ export async function readPageForEditor(viewer: PageViewer, pageId: string): Pro
     `SELECT p.id::text AS id, p.author_id::text AS "authorId", p.title, p.body, p.parent_id::text AS "parentId",
             EXISTS (SELECT 1 FROM pages c WHERE c.parent_id = p.id) AS "hasSubpages",
             p.navigation_added_at IS NOT NULL AS "inNavigation",
-            ARRAY(SELECT group_id::text FROM page_readers WHERE page_id = p.id) AS "readerGroupIds"
+            ARRAY(SELECT group_id::text FROM page_readers WHERE page_id = p.id) AS "readerGroupIds",
+            ${pageImagesSql('p.id')} AS images
      FROM pages p WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
   return page ?? null;
@@ -158,6 +161,7 @@ export async function listParentOptions(pageId?: string): Promise<{ id: string; 
 
 export type PageDetail = ContentDetail & {
   authorId: string; updatedAt: Date; parent: { id: string; title: string } | null; readers: GroupTagData[];
+  images: PageImageInfo[];
 };
 
 export type PageListRow = { id: string; title: string; authorName: string; updatedAt: Date; own: boolean };
@@ -182,7 +186,7 @@ export async function readPage(language: Language, viewer: PageViewer, pageId: s
     `SELECT p.id::text AS id, p.title, p.body, p.author_id::text AS "authorId",
             a.nickname AS "authorName", p.created_at AS "createdAt", p.updated_at AS "updatedAt",
             CASE WHEN parent.id IS NOT NULL THEN json_build_object('id', parent.id::text, 'title', parent.title) END AS parent,
-            ${pageReadersSql('p.id')} AS readers
+            ${pageReadersSql('p.id')} AS readers, ${pageImagesSql('p.id')} AS images
      FROM pages p JOIN accounts a ON a.id = p.author_id
      LEFT JOIN pages parent ON parent.id = p.parent_id AND ${readablePageSql(viewer, 'parent', params)}
      WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,

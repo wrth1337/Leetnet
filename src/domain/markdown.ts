@@ -2,13 +2,16 @@
 // The parser produces a plain tree; it never emits HTML, so text from users cannot inject markup.
 // Constructs that are incomplete or unsafe (an unclosed `**`, a `javascript:` link) stay literal text.
 // Bare http(s) addresses in text become links, by the same rule as in chat messages and comments.
+// `![alternative](image:42 "caption"){medium}` is an image of a page. No other address makes an image.
 import { splitLinks } from './links';
+import type { PageImageSize } from './page-images';
 
 export type Inline =
   | { type: 'text'; text: string }
   | { type: 'lineBreak' }
   | { type: 'strong' | 'emphasis'; children: Inline[] }
   | { type: 'code'; text: string }
+  | { type: 'image'; id: string; alternative: string; caption: string | null; size: PageImageSize }
   | { type: 'link'; href: string; children: Inline[] };
 
 export type Block =
@@ -22,6 +25,9 @@ const safeLink = /^(?:https?:\/\/[^\s]+|mailto:[^\s]+|\/(?!\/)[^\s]*)$/i;
 function isSafeLink(href: string): boolean {
   return safeLink.test(href);
 }
+
+// No two neighbouring parts may match the same characters, as for the patterns below.
+const image = /!\[([^[\]\n]*)\]\(image:([1-9]\d{0,17})(?: +"([^"\n]*)")?\)(?:\{(small|medium)\})?/y;
 
 const fence = /^```/;
 // Every pattern here and below must stay linear: bodies are long and parsed on each read.
@@ -155,6 +161,18 @@ function parseInline(text: string, autolink = true): Inline[] {
         flush();
         result.push({ type: strong ? 'strong' : 'emphasis', children: parseInline(content, autolink) });
         index = end + marker.length;
+        continue;
+      }
+    }
+
+    if (character === '!') {
+      image.lastIndex = index;
+      const match = image.exec(text);
+      if (match) {
+        flush();
+        const [whole, alternative, id, caption, size] = match;
+        result.push({ type: 'image', id: id!, alternative: alternative!, caption: caption || null, size: (size as PageImageSize | undefined) ?? 'full' });
+        index += whole.length;
         continue;
       }
     }

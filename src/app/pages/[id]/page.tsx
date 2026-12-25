@@ -54,7 +54,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </p>
             <PageReaders readers={page.readers} />
           </ViewHeader>
-          <div className="content-body"><Markdown source={page.body} /></div>
+          <div className="content-body"><Markdown source={page.body} images={page.images} /></div>
         </article>
       </main>
     </SiteShell>

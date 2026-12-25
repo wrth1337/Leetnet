@@ -49,6 +49,7 @@ export const gallery = {
     screenFigureDetail: '3,2 GB',
     screenResults: 'Letzte Ergebnisse',
     screenResultAge: 'vor 5 Min.',
+    imageAlternative: 'Hallenplan', imageCaption: 'Die Halle von oben',
   },
   tables: {
     title: 'Tabelle, Liste und Detailpanel',

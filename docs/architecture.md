@@ -131,7 +131,7 @@ An image belongs to a page and follows its rights: who reads the page reads it, 
 
 The type and size come from the first bytes, never from name or claimed type ([check](../src/domain/image-file.ts)). A JPEG is stored without personal metadata: EXIF, XMP, IPTC, comments and appended pictures are removed, only the orientation is written back ([rebuild](../src/domain/jpeg-metadata.ts)). PNG, GIF and WebP are stored unchanged.
 
-In the text of a page an image is written as `![alternative text](image:42 "caption"){medium}`, with optional caption and the sizes `{small}` and `{medium}` (full width without either).
+In the text of a page an image is written as `![alternative text](image:42 "caption"){medium}`, with optional caption and the sizes `{small}` and `{medium}` (full width without either). The [parser](../src/domain/markdown.ts) knows only this form, and a view renders it as a picture only for an image of the page it shows: page, editor and projector load `id`, `width` and `height` of those images together with the text.
 
 ## PostgreSQL
 

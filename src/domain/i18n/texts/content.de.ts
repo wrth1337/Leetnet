@@ -199,6 +199,15 @@ export const content = {
     },
   },
   // The answers of the routes that save a page or an announcement.
+  imageView: {
+    title: 'Bild',
+    position: (n: number, total: number) => `Bild ${n} von ${total}`,
+    enlarge: (alternative: string) => `Bild vergrößern: ${alternative}`,
+    previous: 'Vorheriges Bild',
+    next: 'Nächstes Bild',
+    close: 'Schließen',
+    unavailable: 'Bild nicht verfügbar',
+  },
   server: {
     invalid: 'Gib einen Titel und einen Text ein.',
     invalidAudience: 'Ungültige Anfrage.',

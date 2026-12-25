@@ -62,3 +62,15 @@ test('No additional link arises in code and link texts.', () => {
   assert.equal(labelled.match(/<a /g)?.length, 1);
   assert.match(labelled, /<a href="http:\/\/lan\/ziel"/);
 });
+
+test('Only a reference to an image of the page makes an image, with its size and caption.', () => {
+  const images = [{ id: '7', width: 800, height: 400 }];
+  const render = (source: string, plain = false) => renderToStaticMarkup(<Markdown source={source} images={images} plain={plain} />);
+  assert.deepEqual(parseMarkdown('![Plan](image:7 "Von oben"){small}'), [{
+    type: 'paragraph', children: [{ type: 'image', id: '7', alternative: 'Plan', caption: 'Von oben', size: 'small' }],
+  }]);
+  // On the projector an image does not open, so this needs no language provider around the large view.
+  for (const foreign of ['![x](https://example.com/a.png)', '![x](/pages/images/7)', '![x](//example.com/a.png)', '![x](image:7x)']) {
+    assert.doesNotMatch(render(foreign, true), /<img/, foreign);
+  }
+});

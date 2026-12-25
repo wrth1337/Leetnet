@@ -1,5 +1,6 @@
 // The projector view (/screen): who may open it and which slides it turns through. It only ever shows what
 // everyone may see; the server picks the content, these rules only arrange it.
+import type { PageImageInfo } from './page-images';
 import { isEntityId } from './entity-id';
 import type { FeatureKey } from './features';
 import type { ScreenTournament } from './screen-tournaments';
@@ -89,7 +90,7 @@ export type ScreenData = {
   figuresSlide: boolean;
   bar: boolean;
   // The pages chosen for slides of their own, as far as everyone may read them.
-  pages: { id: string; title: string; body: string }[];
+  pages: { id: string; title: string; body: string; images: PageImageInfo[] }[];
 };
 
 export type ScreenSlide =

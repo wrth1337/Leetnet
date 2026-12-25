@@ -38,6 +38,11 @@ import { ViewHeader } from '@/ui/components/view-header';
 import { AnnouncementList } from '@/ui/announcements/announcement-list';
 import { NowNext } from '@/ui/home/now-next';
 import { EditIcon, TrashIcon } from '@/ui/icons';
+import { ImageViewer, PageImage, type ViewerImage } from '@/ui/components/page-image';
+
+// A drawn sample, so the gallery needs no file.
+// eslint-disable-next-line leetnet/no-untranslated-text -- SVG markup, not text for people
+const sampleImage = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160"><rect width="480" height="160" fill="#5a6b8c"/><circle cx="120" cy="80" r="48" fill="#d8c47a"/></svg>')}`;
 
 // Every building block with its variants and states, once per skin. The sample data is fixed, so the
 // screenshot comparison (tests/browser/component-gallery.test.ts) sees the same page every time.
@@ -58,6 +63,7 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
     { value: 'read', label: texts.fields.roles.read },
     { value: 'write', label: texts.fields.roles.write },
   ] as const;
+  const picture: ViewerImage = { src: sampleImage, width: 480, height: 160, alternative: texts.chips.imageAlternative, caption: texts.chips.imageCaption };
   const people = [
     { id: '1', initials: texts.samples.bennoInitials, name: texts.samples.benno, meta: texts.tables.admin },
     { id: '2', initials: texts.samples.tinaInitials, name: texts.samples.tina, meta: texts.tables.member },
@@ -163,6 +169,10 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           { id: '1', label: texts.chips.repeatableSample[0] ?? '', votes: 3, own: true },
           { id: '2', label: texts.chips.repeatableSample[1] ?? '', votes: 1, own: false },
         ]} />
+        <ImageViewer images={[picture]}>
+          <PageImage image={picture} alternative={picture.alternative} size="small" position={0} />
+        </ImageViewer>
+        <PageImage image={null} alternative={texts.chips.imageAlternative} size="small" position={null} />
         <div className="gallery-screen">
           <ScreenSlide label={texts.chips.screenLabel}>
             <ScreenEntry overline={texts.chips.screenOverline} title={texts.chips.screenTitle} meta={texts.chips.screenMeta} />

@@ -199,6 +199,15 @@ export const content: typeof source = {
       },
     },
   },
+  imageView: {
+    title: 'Image',
+    position: (n: number, total: number) => `Image ${n} of ${total}`,
+    enlarge: (alternative: string) => `Enlarge image: ${alternative}`,
+    previous: 'Previous image',
+    next: 'Next image',
+    close: 'Close',
+    unavailable: 'Image not available',
+  },
   server: {
     invalid: 'Enter a title and a text.',
     invalidAudience: 'Invalid request.',

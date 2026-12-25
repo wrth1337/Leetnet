@@ -161,7 +161,7 @@ function SlideContent({ slide }: { slide: Slide }) {
   if (slide.kind === 'page') {
     return (
       <ScreenSlide label={texts.page} heading={slide.page.title}>
-        <ScreenDocument cut={texts.pageCut}><Markdown source={slide.page.body} plain /></ScreenDocument>
+        <ScreenDocument cut={texts.pageCut}><Markdown source={slide.page.body} images={slide.page.images} plain /></ScreenDocument>
       </ScreenSlide>
     );
   }

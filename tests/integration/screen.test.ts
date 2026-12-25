@@ -213,6 +213,12 @@ test('The projector view needs its right and hands out only what everyone may se
   // Ordered by title, not by the order of the choice.
   assert.deepEqual(set.pages.map(({ title }) => title), ['Regeln', 'WLAN']);
   assert.equal(set.pages[1]!.body, 'Netz: LAN, Passwort: 1234');
+  // The images of a chosen page come with it, and no others.
+  assert.deepEqual(set.pages.map(({ images }) => images), [[], []]);
+  await installation.sql(`INSERT INTO page_images (page_id, uploader_id, name, storage_key, mime_type, size_bytes, width, height)
+    SELECT p.id, p.author_id, 'plan.png', gen_random_uuid(), 'image/png', 10, 40, 20 FROM pages p WHERE p.id = ${wlan}`);
+  const [image] = (await data(admin)).pages[1]!.images;
+  assert.deepEqual([image!.width, image!.height], [40, 20]);
 
   // A page that is restricted later disappears, and so does a deleted one.
   await installation.sql(`INSERT INTO page_readers (page_id, group_id) SELECT ${wlan}, id FROM groups WHERE name = 'Küche'`);

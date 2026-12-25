@@ -8,6 +8,9 @@ export const pageImageSizes = ['full', 'medium', 'small'] as const;
 export type PageImageSize = (typeof pageImageSizes)[number];
 
 // Brackets, backslashes and line breaks would end or break the reference, so the alternative text holds none.
+// What a view needs of an image of the page it shows.
+export type PageImageInfo = { id: string; width: number; height: number };
+
 export const imageAlternative = (input: string) =>
   input.replaceAll('\\', '').replaceAll('[', '(').replaceAll(']', ')').replace(/\s+/g, ' ').trim();
 
