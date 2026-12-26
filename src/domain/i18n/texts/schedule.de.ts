@@ -38,6 +38,8 @@ export const schedule = {
     loadFailed: 'Das Programm konnte nicht geladen werden.',
     forbidden: 'Du darfst das Programm nicht ändern.',
     notFound: 'Diesen Programmpunkt gibt es nicht mehr.',
+    versionMissing: 'Diese Ansicht ist veraltet. Kopiere deine Eingabe und lade die Seite neu.',
+    versionConflict: 'Der Programmpunkt wurde inzwischen geändert. Es wurde nichts überschrieben.',
     problems: {
       title: 'Gib einen Titel mit höchstens 120 Zeichen ein.',
       start: 'Gib an, wann der Programmpunkt beginnt.',

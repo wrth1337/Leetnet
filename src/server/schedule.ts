@@ -1,10 +1,11 @@
 // The programme of the event. Every signed-in account reads it; changing it needs the right "Maintain the schedule".
 // After a change every open programme loads again.
 import 'server-only';
+import { parseVersion, type VersionConflict } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
 import {
   canManageSchedule, formatScheduleEnd, formatScheduleTimeFrom, homeProgramme, inScheduleOrder, normalizeScheduleInput,
-  type Schedule, type ScheduleInputProblem,
+  type Schedule, type ScheduleInput, type ScheduleInputProblem,
 } from '@/domain/schedule';
 import { getDatabasePool } from './database';
 import { isPartEnabled } from './features';
@@ -18,6 +19,8 @@ type Actor = Parameters<typeof canManageSchedule>[0];
 type Fields = Parameters<typeof normalizeScheduleInput>[0];
 
 export type ScheduleRejection = 'forbidden' | 'not-found' | { problem: ScheduleInputProblem };
+// `outdated` carries what is stored for someone who saved an older version of it.
+export type ScheduleConflict = { outdated: VersionConflict<ScheduleStored> };
 
 // No content in the event: every client reloads the programme.
 const scheduleChanged = () => publishToAll('schedule:changed', {});
@@ -25,8 +28,9 @@ const scheduleChanged = () => publishToAll('schedule:changed', {});
 async function listScheduleItems(): Promise<Schedule['items']> {
   const { rows } = await getDatabasePool().query<{
     id: string; title: string; startsAt: Date; endsAt: Date | null; location: string | null; description: string;
+    version: number;
   }>(
-    `SELECT id::text AS id, title, starts_at AS "startsAt", ends_at AS "endsAt", location, description
+    `SELECT id::text AS id, title, starts_at AS "startsAt", ends_at AS "endsAt", location, description, version
      FROM schedule_items ORDER BY starts_at, id`,
   );
   return rows.map((row) => ({
@@ -127,21 +131,51 @@ export async function createScheduleItem(
 }
 
 export async function updateScheduleItem(
-  account: Actor, id: string, fields: Fields,
-): Promise<ScheduleRejection | 'saved'> {
+  account: Actor & { id: string }, id: string, loadedVersion: unknown, fields: Fields,
+): Promise<ScheduleRejection | ScheduleConflict | 'version-missing' | 'saved'> {
   if (!canManageSchedule(account)) return 'forbidden';
   if (!isEntityId(id)) return 'not-found';
   const input = normalizeScheduleInput(fields);
   if ('problem' in input) return input;
+  // Without the version there is nothing to compare with, and saving would overwrite blindly.
+  const version = parseVersion(loadedVersion);
+  if (version === null) return 'version-missing';
   const { rowCount } = await getDatabasePool().query(
     `UPDATE schedule_items
-     SET title = $2, starts_at = $3, ends_at = $4, location = $5, description = $6, updated_at = CURRENT_TIMESTAMP
-     WHERE id = $1`,
-    [id, input.title, input.startsAt, input.endsAt, input.location, input.description],
+     SET title = $2, starts_at = $3, ends_at = $4, location = $5, description = $6, updated_at = CURRENT_TIMESTAMP,
+       version = version + 1, updated_by = $8
+     WHERE id = $1 AND version = $7`,
+    [id, input.title, input.startsAt, input.endsAt, input.location, input.description, version, account.id],
   );
-  if (!rowCount) return 'not-found';
-  scheduleChanged();
-  return 'saved';
+  if (rowCount) {
+    scheduleChanged();
+    return 'saved';
+  }
+  return outdatedScheduleItem(id, input);
+}
+
+type ScheduleStored = {
+  title: string; startsAt: string; endsAt: string | null; location: string | null; description: string;
+};
+
+// Why nothing was changed. An item that already says what was sent, e.g. because the answer to an earlier save got
+// lost, counts as saved.
+async function outdatedScheduleItem(id: string, input: ScheduleInput): Promise<ScheduleConflict | 'not-found' | 'saved'> {
+  const { rows: [row] } = await getDatabasePool().query<{
+    title: string; startsAt: Date; endsAt: Date | null; location: string | null; description: string;
+    version: number; updatedAt: Date; changedBy: string | null;
+  }>(
+    `SELECT s.title, s.starts_at AS "startsAt", s.ends_at AS "endsAt", s.location, s.description, s.version,
+            s.updated_at AS "updatedAt", u.nickname AS "changedBy"
+     FROM schedule_items s LEFT JOIN accounts u ON u.id = s.updated_by WHERE s.id = $1`, [id],
+  );
+  if (!row) return 'not-found';
+  const { version, updatedAt, changedBy, ...stored } = row;
+  const current = { ...stored, startsAt: stored.startsAt.toISOString(), endsAt: stored.endsAt?.toISOString() ?? null };
+  const same = current.title === input.title && current.startsAt === input.startsAt.toISOString()
+    && current.endsAt === (input.endsAt?.toISOString() ?? null) && current.location === input.location
+    && current.description === input.description;
+  return same ? 'saved' : { outdated: { version, changedBy, changedAt: updatedAt.toISOString(), current } };
 }
 
 export async function deleteScheduleItem(account: Actor, id: string): Promise<'forbidden' | 'not-found' | 'deleted'> {

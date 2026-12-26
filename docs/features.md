@@ -87,7 +87,7 @@ An image removed from the text stays for at least 24 hours after saving, so that
 
 ![Page “Getting here” with text and the floor plan of the hall below it](screenshots/en/page.webp)
 
-Saving never overwrites a newer version unnoticed. If someone else saved the page since it was opened, the editor shows a dialog with the name, the time and both versions. “Load newer version” takes the newer one into the form and keeps the own input above it for copying. “Save my version anyway” stores the own version, and a further save in between is asked about again. Announcements do not check this yet.
+Saving never overwrites a newer version unnoticed. If someone else saved the page since it was opened, the editor shows a dialog with the name, the time and both versions. “Load newer version” takes the newer one into the form and keeps the own input above it for copying. “Save my version anyway” stores the own version, and a further save in between is asked about again. Announcements and their polls work the same way, and so do programme items in their dialog, which asks without showing both versions. What was not changed in the own form, such as the location when only the time was moved, stays as the other person saved it.
 
 ## Announcements and home page
 

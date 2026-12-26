@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!announcement) notFound();
   return (
     <AdminFrame current="announcements">
-      <ContentEditor kind="announcement" content={{ id: announcement.id, title: announcement.title, body: announcement.body }}
+      <ContentEditor kind="announcement" content={{ id: announcement.id, title: announcement.title, body: announcement.body, version: announcement.version }}
         crumbs={adminCrumbs(await currentLanguage(), 'announcements')} cancelHref="/admin/announcements"
         readers={{ groups: await listGroupTags(await currentLanguage()), selected: announcement.audienceGroupIds }} poll={await pollSectionForEditor(announcement.id)} />
     </AdminFrame>

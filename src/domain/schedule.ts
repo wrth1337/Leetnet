@@ -23,6 +23,8 @@ export type ScheduleItem = {
   endsAt: string | null;
   location: string | null;
   description: string;
+  // Of a stored item, see domain/edit-version.
+  version?: number;
   // Set for the items formed from a tournament, see domain/tournament-programme. They are not stored and cannot be
   // edited in the programme.
   // `title` is that of the tournament, `round` the name of the round, null for its start.

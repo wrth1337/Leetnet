@@ -2,8 +2,11 @@ import type { NextRequest } from 'next/server';
 import { requestLanguage } from '@/app/language-http';
 import { answer, failure, readForm, versionConflict, withSignedInAccount, type SessionAccount } from '@/app/route-http';
 import type { Texts } from '@/domain/i18n/texts';
+import type { ContentEditorState } from '@/domain/content-conflict';
 import type { ContentKind } from '@/domain/content-input';
-import { createAnnouncement, updateAnnouncement, type AnnouncementSaveResult } from '@/server/announcements';
+import type { VersionConflict } from '@/domain/edit-version';
+import type { Language } from '@/domain/i18n/languages';
+import { announcementEditorState, createAnnouncement, updateAnnouncement, type AnnouncementSaveResult } from '@/server/announcements';
 import { createPage, pageEditorState, updatePage, type PageSaveResult, type ParentProblem } from '@/server/pages';
 import type { PageReadersProblem } from '@/domain/page-permissions';
 import type { PollProblem } from '@/domain/polls';
@@ -41,19 +44,32 @@ const pollOf = (form: FormData | null): PollForm | undefined => {
   };
 };
 
+type Saved = Exclude<PageSaveResult | AnnouncementSaveResult, { outdated: unknown }>;
+type SaveResult = Saved | { conflict: VersionConflict<ContentEditorState> };
+
+// An outdated save is answered with the stored entry as the editor holds it.
+const conflictOf = (stored: { version: number; changedBy: string | null; updatedAt: Date }, current: ContentEditorState) =>
+  ({ conflict: { version: stored.version, changedBy: stored.changedBy, changedAt: stored.updatedAt.toISOString(), current } });
+
 // Pages and announcements are saved through the same editor, so their entries share one flow and differ in the use case.
 const kinds = {
   page: {
     create: (account: SessionAccount, form: FormData | null) =>
       createPage(account, form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form)),
-    update: (account: SessionAccount, id: string, form: FormData | null) =>
-      updatePage(account, id, form?.get('version'), form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form)),
+    update: async (account: SessionAccount, id: string, form: FormData | null, language: Language): Promise<SaveResult> => {
+      const result = await updatePage(account, id, form?.get('version'), form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form));
+      if (typeof result !== 'object' || !('outdated' in result)) return result;
+      return conflictOf(result.outdated, await pageEditorState(language, account, result.outdated));
+    },
   },
   announcement: {
     create: (account: SessionAccount, form: FormData | null) =>
       createAnnouncement(account, form?.get('title'), form?.get('body'), readersOf(form), pollOf(form)),
-    update: (account: SessionAccount, id: string, form: FormData | null) =>
-      updateAnnouncement(account, id, form?.get('title'), form?.get('body'), readersOf(form), pollOf(form)),
+    update: async (account: SessionAccount, id: string, form: FormData | null, language: Language): Promise<SaveResult> => {
+      const result = await updateAnnouncement(account, id, form?.get('version'), form?.get('title'), form?.get('body'), readersOf(form), pollOf(form));
+      if (typeof result !== 'object' || !('outdated' in result)) return result;
+      return conflictOf(result.outdated, await announcementEditorState(language, result.outdated));
+    },
   },
 } as const;
 
@@ -62,24 +78,19 @@ export async function createContentFromRequest(request: NextRequest, kind: Conte
 }
 
 export async function updateContentFromRequest(request: NextRequest, kind: ContentKind, id: string) {
-  return saveFromRequest(request, kind, 'updateForbidden', (account, form) => kinds[kind].update(account, id, form));
+  return saveFromRequest(request, kind, 'updateForbidden', (account, form) =>
+    kinds[kind].update(account, id, form, requestLanguage(request, account)));
 }
 
 async function saveFromRequest(
   request: NextRequest, kind: ContentKind, forbidden: 'createForbidden' | 'updateForbidden',
-  save: (account: SessionAccount, form: FormData | null) => Promise<PageSaveResult | AnnouncementSaveResult>,
+  save: (account: SessionAccount, form: FormData | null) => Promise<SaveResult>,
 ) {
   const failed = (texts: Texts) => texts.content.server[kind].failed;
   return withSignedInAccount(request, { log: `Could not save the ${kind}:`, failed, feature: `${kind}s` }, async (account, allTexts) => {
     const texts = allTexts.content.server;
     const result = await save(account, await readForm(request));
-    if (typeof result === 'object' && 'outdated' in result) {
-      const { outdated } = result;
-      const current = await pageEditorState(requestLanguage(request, account), account, outdated);
-      return versionConflict(texts.versionConflict, {
-        version: outdated.version, changedBy: outdated.changedBy, changedAt: outdated.updatedAt.toISOString(), current,
-      });
-    }
+    if (typeof result === 'object' && 'conflict' in result) return versionConflict(texts[kind].versionConflict, result.conflict);
     if (typeof result === 'object') return answer(result);
     if (result === 'not-found') return failure(404, texts[kind].notFound);
     if (result === 'forbidden') return failure(403, texts[kind][forbidden]);

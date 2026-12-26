@@ -145,8 +145,10 @@ test('"Visible to" is checked and saved; without a value "All" applies, or the s
   const orga = await groupId('Orga');
   const id = await publish('Pizza', []);
   const audience = () => installation.sql(`SELECT string_agg(group_id::text, ',') FROM announcement_audience WHERE announcement_id = ${id}`);
-  const update = (fields: Record<string, string>, ids: string[] = []) =>
-    save(`/announcements/${id}/update`, cookies.kim, { title: 'Pizza', body: 'Text', ...fields }, ids);
+  const update = async (fields: Record<string, string>, ids: string[] = []) => {
+    const version = await installation.sql(`SELECT version FROM announcements WHERE id = ${id}`);
+    return save(`/announcements/${id}/update`, cookies.kim, { version, title: 'Pizza', body: 'Text', ...fields }, ids);
+  };
   assert.equal(await audience(), '');
   assert.deepEqual(await bell(cookies.paul), ['Pizza']);
   // Without a restriction there is no chip.
@@ -206,7 +208,7 @@ test('Saving while a chosen group is being deleted waits instead of deadlocking 
   while (await installation.sql("SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'") === '0') {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  const saved = save(`/announcements/${id}/update`, cookies.kim, { title: 'Neu', body: 'Text', readers: 'groups' }, [technik]);
+  const saved = save(`/announcements/${id}/update`, cookies.kim, { version: '1', title: 'Neu', body: 'Text', readers: 'groups' }, [technik]);
   await deletion;
   assert.equal((await saved).status, 200);
 });

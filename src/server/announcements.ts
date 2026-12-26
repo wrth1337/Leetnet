@@ -5,16 +5,18 @@ import {
 } from '@/domain/announcements';
 import { audienceInput, type AudienceProblem, type GroupViewer } from '@/domain/audience';
 import { normalizeContentInput } from '@/domain/content-input';
+import type { ContentEditorState } from '@/domain/content-conflict';
+import { parseVersion } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
 import { toBerlinLocalInput } from '@/domain/schedule';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
 import { announcementAudienceSql, notifyingAnnouncementSql, publicAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
-import { withExcerpts, type ContentDetail, type ContentForEditor, type ContentResult } from './content';
+import { withExcerpts, type ContentDetail, type ContentForEditor } from './content';
 import { getDatabasePool, inTransaction, utcTimestamp } from './database';
-import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
+import { labelGroupTags, listGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { decodePageMark, encodePageMark } from './page-marks';
 import { publishToAll } from './realtime/hub';
-import { applyPollChange, PollRejected, readPollChange, type PollForm, type PollSaveProblem } from './polls';
+import { applyPollChange, pollSectionForEditor, PollRejected, readPollChange, type PollForm, type PollSaveProblem } from './polls';
 import { isFeatureEnabled } from './features';
 import { newAnnouncementSql } from './unread';
 import { initialsOf } from '@/domain/initials';
@@ -26,7 +28,9 @@ type Actor = Parameters<typeof canEditAnnouncement>[0] & GroupViewer;
 
 // The "visible to" choice as the form sends it; see `audienceInput`.
 export type AudienceForm = { mode: unknown; groupIds: readonly unknown[] };
-export type AnnouncementSaveResult = ContentResult | AudienceProblem | PollSaveProblem;
+// `outdated` carries the stored announcement for someone who saved an older version of it.
+export type AnnouncementSaveResult = 'forbidden' | 'invalid' | 'not-found' | 'version-missing' | AudienceProblem | PollSaveProblem
+  | { id: string; version: number } | { outdated: AnnouncementForEditor };
 
 // Open bells load their entries again. The signal says nothing about the announcement, so everyone may get it.
 const announcementsChanged = () => publishToAll('notifications:changed', {});
@@ -51,7 +55,7 @@ function saveProblem(error: unknown): 'unknown-group' | PollSaveProblem {
 
 export async function createAnnouncement(
   account: Actor, title: unknown, body: unknown, audience?: AudienceForm, pollForm?: PollForm,
-): Promise<AnnouncementSaveResult> {
+): Promise<Exclude<AnnouncementSaveResult, { outdated: AnnouncementForEditor }>> {
   if (!canCreateAnnouncement(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
@@ -75,51 +79,74 @@ export async function createAnnouncement(
     return saveProblem(error);
   }
   announcementsChanged();
-  return { id };
+  return { id, version: 1 };
 }
 
 export async function updateAnnouncement(
-  account: Actor, announcementId: string, title: unknown, body: unknown, audience?: AudienceForm, pollForm?: PollForm,
+  account: Actor, announcementId: string, loadedVersion: unknown, title: unknown, body: unknown, audience?: AudienceForm,
+  pollForm?: PollForm,
 ): Promise<AnnouncementSaveResult> {
-  if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
+  const announcement = await readAnnouncementForEditor(account, announcementId);
+  if (!announcement) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
   const groupIds = audienceInput(audience?.mode, audience?.groupIds ?? []);
   if (typeof groupIds === 'string') return groupIds;
+  // Without the version there is nothing to compare with, and saving would overwrite blindly.
+  const version = parseVersion(loadedVersion);
+  if (version === null) return 'version-missing';
+  // Answered before the poll is checked, which would judge choices made on the outdated announcement. The UPDATE below
+  // decides for saves at the same moment.
+  if (announcement.version !== version) return { outdated: announcement };
   const poll = await readPollChange(pollForm);
   if (typeof poll === 'string') return poll;
   try {
-    const found = await inTransaction(async (client) => {
+    const saved = await inTransaction(async (client) => {
       if (groupIds) await lockChosenGroups(client, groupIds);
-      const params: unknown[] = [input.title, input.body, announcementId];
+      const params: unknown[] = [input.title, input.body, announcementId, version, String(account.id)];
       const result = await client.query(
-        `UPDATE announcements n SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP
-         WHERE n.id = $3 AND ${visibleAnnouncementSql(account, 'n', params)}`, params,
+        `UPDATE announcements n SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP, version = version + 1, updated_by = $5
+         WHERE n.id = $3 AND n.version = $4 AND ${visibleAnnouncementSql(account, 'n', params)}`, params,
       );
+      // Nothing else is written then: the version or the right to see it changed since it was read.
       if (result.rowCount !== 1) return false;
       if (groupIds) await writeAudience(client, announcementId, groupIds);
       if (poll) await applyPollChange(client, announcementId, poll);
       return true;
     });
-    if (!found) return 'not-found';
+    if (!saved) {
+      const stored = await readAnnouncementForEditor(account, announcementId);
+      return stored ? { outdated: stored } : 'not-found';
+    }
   } catch (error) {
     return saveProblem(error);
   }
   announcementsChanged();
-  return { id: announcementId };
+  return { id: announcementId, version: version + 1 };
 }
 
-export type AnnouncementForEditor = ContentForEditor & { audienceGroupIds: string[] };
+export type AnnouncementForEditor = ContentForEditor & {
+  audienceGroupIds: string[]; version: number; updatedAt: Date; changedBy: string | null;
+};
+
+// The announcement as the editor holds it, with the choices it offers.
+export async function announcementEditorState(language: Language, announcement: AnnouncementForEditor): Promise<ContentEditorState> {
+  return {
+    title: announcement.title, body: announcement.body, images: [], hierarchy: null,
+    readers: { groups: await listGroupTags(language), selected: announcement.audienceGroupIds },
+    poll: (await pollSectionForEditor(announcement.id))?.current,
+  };
+}
 
 // Null for an announcement the viewer may not see, as for one that does not exist.
 export async function readAnnouncementForEditor(viewer: GroupViewer, announcementId: string): Promise<AnnouncementForEditor | null> {
   if (!isEntityId(announcementId)) return null;
   const params: unknown[] = [announcementId];
   const { rows: [announcement] } = await getDatabasePool().query<AnnouncementForEditor>(
-    `SELECT n.id::text AS id, n.title, n.body,
+    `SELECT n.id::text AS id, n.title, n.body, n.version, n.updated_at AS "updatedAt", u.nickname AS "changedBy",
             ARRAY(SELECT group_id::text FROM announcement_audience WHERE announcement_id = n.id) AS "audienceGroupIds"
-     FROM announcements n WHERE n.id = $1 AND ${visibleAnnouncementSql(viewer, 'n', params)}`, params,
+     FROM announcements n LEFT JOIN accounts u ON u.id = n.updated_by WHERE n.id = $1 AND ${visibleAnnouncementSql(viewer, 'n', params)}`, params,
   );
   return announcement ?? null;
 }
@@ -310,17 +337,28 @@ export async function setAnnouncementWithdrawn(
   return 'saved';
 }
 
-// Ends the poll of an announcement now. An ended poll stays as it is, so repeating this is harmless.
-export async function closePoll(account: Actor, announcementId: string): Promise<'forbidden' | 'not-found' | { endsAt: string }> {
+// Ends the poll of an announcement now. An ended poll stays as it is, so repeating this is harmless. Ending it changes
+// what the editor holds, so it counts as a new version; `version` is set only when this call did that.
+export async function closePoll(
+  account: Actor, announcementId: string,
+): Promise<'forbidden' | 'not-found' | { endsAt: string; version?: number }> {
   if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
-  await getDatabasePool().query(
-    `UPDATE announcement_polls SET ends_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-     WHERE announcement_id = $1 AND (ends_at IS NULL OR ends_at > CURRENT_TIMESTAMP)`, [announcementId],
-  );
-  const { rows: [poll] } = await getDatabasePool().query<{ endsAt: Date }>(
-    'SELECT ends_at AS "endsAt" FROM announcement_polls WHERE announcement_id = $1', [announcementId],
-  );
-  // The end as the editor shows it, to the minute.
-  return poll ? { endsAt: toBerlinLocalInput(poll.endsAt) } : 'not-found';
+  return inTransaction(async (client) => {
+    // The announcement is locked before its poll, in the order a save takes them.
+    await client.query('SELECT 1 FROM announcements WHERE id = $1 FOR NO KEY UPDATE', [announcementId]);
+    const ended = await client.query(
+      `UPDATE announcement_polls SET ends_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE announcement_id = $1 AND (ends_at IS NULL OR ends_at > CURRENT_TIMESTAMP)`, [announcementId],
+    );
+    const { rows: [changed] } = ended.rowCount ? await client.query<{ version: number }>(
+      `UPDATE announcements SET version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = $2
+       WHERE id = $1 RETURNING version`, [announcementId, String(account.id)],
+    ) : { rows: [] };
+    const { rows: [poll] } = await client.query<{ endsAt: Date }>(
+      'SELECT ends_at AS "endsAt" FROM announcement_polls WHERE announcement_id = $1', [announcementId],
+    );
+    // The end as the editor shows it, to the minute.
+    return poll ? { endsAt: toBerlinLocalInput(poll.endsAt), version: changed?.version } : 'not-found';
+  });
 }

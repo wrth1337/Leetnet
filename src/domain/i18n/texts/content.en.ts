@@ -153,6 +153,7 @@ export const content: typeof source = {
     hasSubpages: "This page has subpages, so it can't be placed below another page.",
     poll: {
       legend: 'Poll',
+      none: 'No poll',
       add: 'Add poll',
       remove: 'Remove poll',
       question: 'Question',
@@ -211,7 +212,6 @@ export const content: typeof source = {
   },
   server: {
     versionMissing: 'This view is outdated. Copy your text and reload the page.',
-    versionConflict: 'The page has been changed in the meantime. Nothing was overwritten.',
     invalid: 'Enter a title and a text.',
     invalidAudience: 'Invalid request.',
     unknownGroup: 'A chosen group no longer exists. Reload the page.',
@@ -234,6 +234,7 @@ export const content: typeof source = {
       closeFailed: "The poll couldn't be closed. Try again.",
     },
     page: {
+      versionConflict: 'The page has been changed in the meantime. Nothing was overwritten.',
       createForbidden: "You aren't allowed to publish pages.",
       updateForbidden: "You aren't allowed to edit this page.",
       notFound: "The page doesn't exist.",
@@ -248,6 +249,7 @@ export const content: typeof source = {
       failed: "The image couldn't be saved. Try again.",
     },
     announcement: {
+      versionConflict: 'The announcement has been changed in the meantime. Nothing was overwritten.',
       createForbidden: "You aren't allowed to publish announcements.",
       updateForbidden: "You aren't allowed to edit this announcement.",
       notFound: "The announcement doesn't exist.",

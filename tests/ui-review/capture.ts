@@ -39,7 +39,8 @@
 // entries, byes and a match for third place: match 1 is decided, 4 (final) and 5 (third place) wait. Match 2 (Admin
 // against the long nickname) is disputed, so the admin is told above the tournament. In match 3 Max reported and Tina
 // has to confirm: "Your match" above the tree and a new entry in her bell.
-// `>>!saved-elsewhere` in the page editor saves the page as someone else, so that the next save shows the conflict.
+// `>>!saved-elsewhere` in the editor of a page or announcement, or on `/schedule` with a dialog open, saves as someone
+// else, so that the next save shows the conflict.
 // `>>#<id>=<value>` fills the field with that id, e.g. `/tournaments/7/bracket?match=1>>#correct-home=1>>#correct-away=3>>Ergebnis
 // korrigieren` for the dialog naming the dependent matches. From the first view of "/tournaments/7/participants?dropped-out"
 // on, Max has dropped out of 7 and Tina won match 3 by walkover.
@@ -617,9 +618,12 @@ test('screenshots for the UI review', async (t) => {
             continue;
           }
           if (name === '!saved-elsewhere') {
-            // Someone else saves the page that is open in the editor, so the next save conflicts.
-            await installation.sql(`UPDATE pages SET version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = 2,
-              body = E'Samstag ab 14 Uhr.\\nDie Finalrunden beginnen um 20 Uhr auf der Bühne.' WHERE id = ${/pages\/(\d+)\/edit/.exec(page.url())![1]}`);
+            // Someone else saves what is open in the editor, so the next save conflicts.
+            const saved = 'version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = 2';
+            const [, kind, id] = /(pages|announcements)\/(\d+)\/edit/.exec(page.url()) ?? [];
+            await installation.sql(kind
+              ? `UPDATE ${kind} SET ${saved}, body = E'Samstag ab 14 Uhr.\\nDie Finalrunden beginnen um 20 Uhr auf der Bühne.' WHERE id = ${id}`
+              : `UPDATE schedule_items SET ${saved}, location = 'Bühne'`);
             continue;
           }
           if (name === '!no-answer') {

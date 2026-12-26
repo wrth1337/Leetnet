@@ -152,6 +152,7 @@ export const content = {
     hasSubpages: 'Diese Seite hat Unterseiten und kann deshalb keiner anderen Seite untergeordnet werden.',
     poll: {
       legend: 'Umfrage',
+      none: 'Keine Umfrage',
       add: 'Umfrage hinzufügen',
       remove: 'Umfrage entfernen',
       question: 'Frage',
@@ -211,7 +212,6 @@ export const content = {
   },
   server: {
     versionMissing: 'Diese Ansicht ist veraltet. Kopiere deinen Text und lade die Seite neu.',
-    versionConflict: 'Die Seite wurde inzwischen geändert. Es wurde nichts überschrieben.',
     invalid: 'Gib einen Titel und einen Text ein.',
     invalidAudience: 'Ungültige Anfrage.',
     unknownGroup: 'Eine gewählte Gruppe existiert nicht mehr. Lade die Seite neu.',
@@ -234,6 +234,7 @@ export const content = {
       closeFailed: 'Die Umfrage konnte nicht geschlossen werden. Versuche es noch einmal.',
     },
     page: {
+      versionConflict: 'Die Seite wurde inzwischen geändert. Es wurde nichts überschrieben.',
       createForbidden: 'Du darfst keine Seiten veröffentlichen.',
       updateForbidden: 'Du darfst diese Seite nicht bearbeiten.',
       notFound: 'Die Seite existiert nicht.',
@@ -248,6 +249,7 @@ export const content = {
       failed: 'Das Bild konnte nicht gespeichert werden. Versuche es erneut.',
     },
     announcement: {
+      versionConflict: 'Die Ankündigung wurde inzwischen geändert. Es wurde nichts überschrieben.',
       createForbidden: 'Du darfst keine Ankündigungen veröffentlichen.',
       updateForbidden: 'Du darfst diese Ankündigung nicht bearbeiten.',
       notFound: 'Die Ankündigung existiert nicht.',

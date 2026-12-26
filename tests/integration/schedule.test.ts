@@ -83,22 +83,37 @@ test('Only those with the permission maintain the programme; changes reach every
   assert.ok(!Number.isNaN(Date.parse(seen.now)));
   assert.deepEqual(seen.items, [{
     id, title: 'Pizza', startsAt: '2026-12-11T17:00:00.000Z', endsAt: '2026-12-11T18:00:00.000Z',
-    location: 'Foyer', description: '',
+    location: 'Foyer', description: '', version: 1,
   }]);
   assert.equal((await otto.schedule()).canManage, true);
 
   // Changing and deleting need the same right.
   assert.equal((await tina.post(`/schedule/items/${id}`, { intent: 'update', ...pizza, title: 'Nudeln' })).status, 403);
   assert.equal((await tina.post(`/schedule/items/${id}`, { intent: 'delete' })).status, 403);
-  assert.equal((await otto.post(`/schedule/items/${id}`, { intent: 'update', ...pizza, endsAt: '2026-12-11T17:00' })).status, 422);
+  assert.equal((await otto.post(`/schedule/items/${id}`, { intent: 'update', version: '1', ...pizza, endsAt: '2026-12-11T17:00' })).status, 422);
   assert.equal(await sql('SELECT title FROM schedule_items'), 'Pizza');
 
   const moved = nextChange();
-  const update = { intent: 'update', ...pizza, title: 'Pizza (später)', startsAt: '2026-12-11T20:00', endsAt: '', location: '' };
+  const update = { intent: 'update', version: '1', ...pizza, title: 'Pizza (später)', startsAt: '2026-12-11T20:00', endsAt: '', location: '' };
   assert.equal((await otto.post(`/schedule/items/${id}`, update)).status, 200);
   assert.equal(await moved, 'Pizza (später)');
   assert.equal((await tina.schedule()).items[0]!.endsAt, null);
   assert.equal((await tina.schedule()).items[0]!.location, null);
+
+  // Both loaded the item before: a time change on top of the old version must not take the new location away again.
+  const loaded = { intent: 'update', version: '2', ...pizza, location: '' };
+  assert.equal((await otto.post(`/schedule/items/${id}`, { ...loaded, location: 'Bühne' })).status, 200);
+  const late = await otto.post(`/schedule/items/${id}`, { ...loaded, startsAt: '2026-12-11T21:00', endsAt: '' });
+  assert.equal(late.status, 409);
+  const conflict = await late.json() as { reason: string; version: number; changedBy: string; current: { location: string } };
+  assert.deepEqual([conflict.reason, conflict.version, conflict.changedBy, conflict.current.location], ['version-conflict', 3, 'Otto', 'Bühne']);
+  assert.equal(await sql(`SELECT location || '|' || version FROM schedule_items`), 'Bühne|3');
+  assert.equal((await otto.post(`/schedule/items/${id}`, { intent: 'update', ...pizza })).status, 422);
+  // Sending what is stored already, e.g. again after a lost answer, is no conflict.
+  assert.equal((await otto.post(`/schedule/items/${id}`, { ...loaded, location: 'Bühne' })).status, 200);
+  assert.equal(await sql('SELECT version FROM schedule_items'), '3');
+  const both = await Promise.all(['A', 'B'].map((title) => otto.post(`/schedule/items/${id}`, { ...loaded, version: '3', title })));
+  assert.deepEqual(both.map((response) => response.status).sort(), [200, 409]);
 
   // The right is read on every request, so taking it away applies at once, and open programmes are told to load again.
   const Cookie = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;

@@ -79,7 +79,7 @@ test('The announcement administration is reserved for admins: publish again, del
   assert.match(await (await page(`/announcements/${id}/edit`, koch)).text(), /Ankündigung bearbeiten/);
 
   // An admin edits through the shared save entry; the announcement group may still do so, participants may not.
-  assert.equal((await post(`/announcements/${id}/update`, admin, { title: 'Pizza bis 20 Uhr', body: 'Neu.' })).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, admin, { version: '1', title: 'Pizza bis 20 Uhr', body: 'Neu.' })).status, 200);
   assert.equal((await post(`/announcements/${id}/update`, gast, { title: 'x', body: 'x' })).status, 403);
 
   // Deleting removes the row; a second attempt reports it as gone.

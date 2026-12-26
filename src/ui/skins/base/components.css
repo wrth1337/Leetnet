@@ -1439,6 +1439,11 @@ a.list-row.list-row-muted {
   margin: 0;
 }
 
+/* In a dialog nothing else sets the space between the kept input and the form. */
+.dialog .kept-input {
+  margin-bottom: var(--space-4);
+}
+
 .kept-input textarea {
   resize: vertical;
 }

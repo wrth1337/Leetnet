@@ -44,11 +44,12 @@ test('A poll is saved with its announcement, fixed by the first vote, and closed
   assert.equal(await installation.sql(`SELECT question || multiple_choice FROM announcement_polls WHERE announcement_id = ${id}`), 'Was essen wir?true');
   assert.equal(await installation.sql(`SELECT string_agg(label, ',' ORDER BY position) FROM announcement_poll_options WHERE announcement_id = ${id}`), 'Pizza,Nudeln');
 
+  const loaded = async () => ({ version: await installation.sql(`SELECT version FROM announcements WHERE id = ${id}`) });
   // Without a poll field the poll stays; before the first vote everything can be replaced.
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ title: 'Abendessen 2', body: 'x' }))).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), title: 'Abendessen 2', body: 'x' }))).status, 200);
   assert.equal(await count('announcement_polls'), '1');
   const replaced = { ...poll, pollQuestion: 'Und jetzt?', pollOptions: ['Burger', 'Salat', 'Suppe'], pollMultiple: 'off', pollEndsAt: '2099-01-01T20:00' };
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...base, ...replaced }))).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), ...base, ...replaced }))).status, 200);
   assert.equal(await installation.sql(`SELECT string_agg(label, ',' ORDER BY position) FROM announcement_poll_options WHERE announcement_id = ${id}`), 'Burger,Salat,Suppe');
   assert.equal(await installation.sql(`SELECT multiple_choice FROM announcement_polls WHERE announcement_id = ${id}`), 'f');
   assert.equal((await post(`/announcements/${id}/update`, gast, form({ ...base, ...replaced }))).status, 403);
@@ -57,14 +58,14 @@ test('A poll is saved with its announcement, fixed by the first vote, and closed
   await installation.sql(`
     INSERT INTO announcement_poll_votes (announcement_id, option_id, account_id)
     SELECT ${id}, o.id, a.id FROM announcement_poll_options o, accounts a WHERE o.announcement_id = ${id} AND o.position = 0 AND a.nickname = 'Gast'`);
-  const refused = await post(`/announcements/${id}/update`, koch, form({ title: 'Anders', body: 'y', ...replaced, pollQuestion: 'Geändert?' }));
+  const refused = await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), title: 'Anders', body: 'y', ...replaced, pollQuestion: 'Geändert?' }));
   assert.equal(refused.status, 409);
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ title: 'Anders', body: 'y', poll: 'remove' }))).status, 409);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), title: 'Anders', body: 'y', poll: 'remove' }))).status, 409);
   assert.equal(await installation.sql(`SELECT title FROM announcements WHERE id = ${id}`), 'Abendessen');
   assert.equal(await count('announcement_polls'), '1');
   // The end may still move, and an unchanged poll saves.
   const later = { ...replaced, pollEndsAt: '2099-02-02T21:15' };
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...base, ...later }))).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), ...base, ...later }))).status, 200);
   assert.equal(await installation.sql(`SELECT to_char(ends_at AT TIME ZONE 'Europe/Berlin', 'YYYY-MM-DD"T"HH24:MI') FROM announcement_polls WHERE announcement_id = ${id}`), '2099-02-02T21:15');
   assert.equal(await count('announcement_poll_votes'), '1');
 
@@ -72,15 +73,23 @@ test('A poll is saved with its announcement, fixed by the first vote, and closed
   assert.equal((await post(`/announcements/${id}/poll/close`, gast)).status, 403);
   assert.equal((await post(`/announcements/${id}/poll/close`, null)).status, 401);
   assert.equal((await post('/announcements/99999/poll/close', koch)).status, 404);
-  assert.equal((await post(`/announcements/${id}/poll/close`, koch)).status, 200);
+  // Ending the poll is a new version of the announcement: an editor still open on the old one cannot undo it unnoticed.
+  const before = Number((await loaded()).version);
+  const closing = await post(`/announcements/${id}/poll/close`, koch);
+  assert.equal(closing.status, 200);
+  assert.equal((await closing.json() as { version?: number }).version, before + 1);
+  const outdated = await post(`/announcements/${id}/update`, koch, form({ ...base, ...later, version: String(before) }));
+  assert.equal(outdated.status, 409);
+  const { reason, current } = await outdated.json() as { reason: string; current: { poll: { ended: boolean } } };
+  assert.deepEqual([reason, current.poll.ended], ['version-conflict', true]);
   assert.equal(await installation.sql(`SELECT ends_at <= CURRENT_TIMESTAMP FROM announcement_polls WHERE announcement_id = ${id}`), 't');
   const closedAt = await installation.sql(`SELECT ends_at FROM announcement_polls WHERE announcement_id = ${id}`);
   assert.equal((await post(`/announcements/${id}/poll/close`, koch)).status, 200);
   assert.equal(await installation.sql(`SELECT ends_at FROM announcement_polls WHERE announcement_id = ${id}`), closedAt);
   // The editor shows the closing time to the minute; sending that back is no new end in the past, a really changed one is.
   const shown = await installation.sql(`SELECT to_char(ends_at AT TIME ZONE 'Europe/Berlin', 'YYYY-MM-DD"T"HH24:MI') FROM announcement_polls WHERE announcement_id = ${id}`);
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ title: 'Abendessen', body: 'z', ...replaced, pollEndsAt: shown }))).status, 200);
-  assert.equal((await post(`/announcements/${id}/update`, koch, form({ title: 'Abendessen', body: 'z', ...replaced, pollEndsAt: '2020-01-01T10:00' }))).status, 422);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), title: 'Abendessen', body: 'z', ...replaced, pollEndsAt: shown }))).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, koch, form({ ...await loaded(), title: 'Abendessen', body: 'z', ...replaced, pollEndsAt: '2020-01-01T10:00' }))).status, 422);
 
   // Poll and votes go with the announcement; a vote does not keep its account from being deleted.
   await installation.sql("DELETE FROM group_memberships WHERE account_id IN (SELECT id FROM accounts WHERE nickname = 'Gast'); DELETE FROM accounts WHERE nickname = 'Gast'");
@@ -102,7 +111,7 @@ test('Switching polls off leaves existing polls alone and ignores poll fields.',
   const fields = { title: 'Mit Umfrage', body: 'x', poll: 'save', pollQuestion: 'Q?', pollOptions: ['a', 'b'], pollMultiple: 'off', pollEndsAt: '' };
   const { id } = await (await post('/announcements/create', form(fields))).json() as { id: string };
   await installation.sql("UPDATE installation SET disabled_features = ARRAY['polls']");
-  assert.equal((await post(`/announcements/${id}/update`, form({ ...fields, pollQuestion: 'Anders?' }))).status, 200);
+  assert.equal((await post(`/announcements/${id}/update`, form({ ...fields, pollQuestion: 'Anders?', version: '1' }))).status, 200);
   assert.equal(await installation.sql(`SELECT question FROM announcement_polls WHERE announcement_id = ${id}`), 'Q?');
   const other = await post('/announcements/create', form(fields));
   assert.equal(other.status, 200);
@@ -127,7 +136,7 @@ test('A vote that is being written while the editor saves is kept, and the edito
   const voter = await databaseClient(t, database);
   await voter.query('BEGIN');
   await voter.query('SELECT 1 FROM announcement_polls WHERE announcement_id = $1 FOR SHARE', [id]);
-  const saving = post(`/announcements/${id}/update`, { title: 'T', body: 'y', ...poll, pollOptions: ['c', 'd'] });
+  const saving = post(`/announcements/${id}/update`, { version: '1', title: 'T', body: 'y', ...poll, pollOptions: ['c', 'd'] });
   await new Promise((resolve) => setTimeout(resolve, 500));
   await voter.query(
     `INSERT INTO announcement_poll_votes (announcement_id, option_id, account_id)

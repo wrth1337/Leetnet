@@ -535,4 +535,12 @@ if app_sql "UPDATE pages SET version = 0" >/dev/null 2>&1; then
   exit 1
 fi
 
+# Programme and announcement versions (V048): existing entries start at version 1 without a known editor.
+for table in announcements schedule_items; do
+  if [[ "$(app_sql "SELECT count(*) FROM $table WHERE version <> 1 OR updated_by IS NOT NULL")" != '0' ]]; then
+    echo "Existing rows of $table must start at version 1 without an editor." >&2
+    exit 1
+  fi
+done
+
 echo 'All migration checks passed.'

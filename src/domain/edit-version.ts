@@ -15,3 +15,9 @@ export type VersionConflict<Current> = {
   // The stored state in the form the editor holds it.
   current: Current;
 };
+
+// "Save my version anyway": fields the own input did not touch follow the newer version, so that saving never undoes
+// what someone else changed.
+export function rebaseFields<Fields extends Record<string, string>>(mine: Fields, base: Fields, theirs: Fields): Fields {
+  return Object.fromEntries(Object.keys(theirs).map((key) => [key, mine[key] !== base[key] ? mine[key] : theirs[key]])) as Fields;
+}

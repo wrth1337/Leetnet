@@ -5,8 +5,9 @@ import { applyFormat, type FormatKind } from '@/domain/markdown-format';
 import { characterCount, normalizeLineBreaks } from '@/domain/text';
 import { maximumBodyLength, maximumTitleLength, type ContentKind } from '@/domain/content-input';
 import { versionConflictReason, type VersionConflict } from '@/domain/edit-version';
-import type { PageEditorState } from '@/domain/pages';
-import { inputOf, readersKey, rebase, sameAsTyped, savedOf, type PageInput, type SavedInput } from '@/domain/page-conflict';
+import {
+  inputOf, readersKey, rebase, sameAsTyped, savedOf, type ContentEditorState, type ContentInput, type SavedInput,
+} from '@/domain/content-conflict';
 import { KeptInput, VersionConflictDialog, type ComparedField, type KeptField } from '@/ui/components/version-conflict';
 import { Dialog } from '@/ui/components/dialog';
 import { Button } from '@/ui/components/button';
@@ -45,7 +46,7 @@ type Hierarchy = { options: { id: string; title: string }[]; parentId: string | 
 type Readers = { groups: { id: string; name: string; color: GroupColor }[]; selected: string[] };
 
 export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers, poll }: {
-  // `version` is set for the kinds that refuse to overwrite a newer one (pages).
+  // `version` is the one a save changes; a newer one is never overwritten (domain/edit-version).
   content?: { id: string; title: string; body: string; images?: PageImageInfo[]; version?: number };
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
@@ -101,9 +102,9 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   // What the editor offers and shows besides the fields; loading a newer version replaces it.
   const [stored, setStored] = useState({
     images: content?.images ?? [], groups: readers?.groups ?? [], options: hierarchy?.options ?? [],
-    hasSubpages: hierarchy?.hasSubpages ?? false,
+    hasSubpages: hierarchy?.hasSubpages ?? false, pollLocked: poll?.current?.locked ?? false,
   });
-  const [conflict, setConflict] = useState<VersionConflict<PageEditorState> | null>(null);
+  const [conflict, setConflict] = useState<VersionConflict<ContentEditorState> | null>(null);
   // Own inputs replaced by a newer version; each stays until it is hidden.
   const [kept, setKept] = useState<{ id: number; fields: KeptField[] }[]>([]);
   const keptCount = useRef(0);
@@ -121,7 +122,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
     || currentPoll !== saved.poll;
   // Kept input would be lost with the view, like unsaved fields.
   const unsaved = dirty || kept.length > 0;
-  const input: PageInput = { title, body, parentId, restricted, readerIds };
+  const input: ContentInput = { title, body, parentId, restricted, readerIds };
   const heading = contentId ? kindTexts.edit : kindTexts.create;
   const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
 
@@ -135,13 +136,13 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save(input, saved, version);
+    void save(input, pollDraft, saved, version);
   }
 
   // Sends `values` as a change of `base`, the version of the server they were typed on.
-  async function save(values: PageInput, base: SavedInput, baseVersion: number | null) {
+  async function save(values: ContentInput, draft: PollDraft | null, base: SavedInput, baseVersion: number | null) {
     const choice = readersKey(values.restricted, values.readerIds);
-    const sent: SavedInput = { title: values.title, body: values.body, parentId: values.parentId, readerChoice: choice, poll: currentPoll };
+    const sent: SavedInput = { title: values.title, body: values.body, parentId: values.parentId, readerChoice: choice, poll: pollKey(draft) };
     setBusy(true);
     setMessage(null);
     try {
@@ -157,31 +158,34 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
       }
       // An untouched poll is not sent either. Without a poll section nothing is said about it.
       if (poll && sent.poll !== base.poll) {
-        form.set('poll', pollDraft ? 'save' : 'remove');
-        if (pollDraft) {
-          form.set('pollQuestion', pollDraft.question);
-          for (const option of pollDraft.options) form.append('pollOptions', option);
-          form.set('pollMultiple', pollDraft.multiple ? 'on' : 'off');
-          form.set('pollEndsAt', pollDraft.endsAt);
+        form.set('poll', draft ? 'save' : 'remove');
+        if (draft) {
+          form.set('pollQuestion', draft.question);
+          for (const option of draft.options) form.append('pollOptions', option);
+          form.set('pollMultiple', draft.multiple ? 'on' : 'off');
+          form.set('pollEndsAt', draft.endsAt);
         }
       }
       const response = await fetch(contentId ? `${collection}/${contentId}/update` : createAt, { method: 'POST', body: form });
-      const data = await response.json() as { id?: string; error?: string; reason?: string } & Partial<VersionConflict<PageEditorState>>;
+      const data = await response.json() as { id?: string; error?: string; reason?: string } & Partial<VersionConflict<ContentEditorState>>;
       if (response.ok && data.id) {
         setContentId(data.id);
         if (!contentId) showSavedAddress(data.id);
         setVersion(data.version ?? null);
         setSaved(sent);
-        setPollEnded(isPollEnded(parseBerlinLocalTime(pollDraft?.endsAt), new Date()));
+        setPollEnded(isPollEnded(parseBerlinLocalTime(draft?.endsAt), new Date()));
         if (sent.parentId !== '') setInNavigation(false);
         setMessage({ kind: 'ok', text: kindTexts.saved });
       } else if (data.reason === versionConflictReason && data.current) {
-        const newer = data as VersionConflict<PageEditorState>;
-        if (sameAsTyped(values, base, newer.current)) {
+        const newer = data as VersionConflict<ContentEditorState>;
+        const theirDraft = draftOfPoll(newer.current.poll ?? null);
+        const samePoll = sent.poll === base.poll || sent.poll === pollKey(theirDraft);
+        if (samePoll && sameAsTyped(values, base, newer.current)) {
           takeOver(newer);
+          setPollDraft(theirDraft);
           setSettings(rebase(values, base, newer.current));
           // Title and text as they stand in the fields, which may differ from the stored ones in space only.
-          setSaved({ ...savedOf(inputOf(newer.current), sent.poll), title: sent.title, body: sent.body });
+          setSaved({ ...savedOf(inputOf(newer.current), pollKey(theirDraft)), title: sent.title, body: sent.body });
           setMessage({ kind: 'ok', text: kindTexts.saved });
         } else {
           setConflict(newer);
@@ -196,33 +200,48 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
     setBusy(false);
   }
 
-  function takeOver({ version: newer, current }: VersionConflict<PageEditorState>) {
+  function takeOver({ version: newer, current }: VersionConflict<ContentEditorState>) {
     setVersion(newer);
     setStored({
       images: current.images, groups: current.readers.groups, options: current.hierarchy?.options ?? [],
-      hasSubpages: current.hierarchy?.hasSubpages ?? false,
+      hasSubpages: current.hierarchy?.hasSubpages ?? false, pollLocked: current.poll?.locked ?? false,
     });
+    setPollEnded(current.poll?.ended ?? false);
     setInNavigation(current.hierarchy?.inNavigation ?? false);
   }
 
-  function setSettings(values: PageInput) {
+  function setSettings(values: ContentInput) {
     setParentId(values.parentId);
     setRestricted(values.restricted);
     setReaderIds(values.readerIds);
   }
 
+  // An untouched poll follows the newer version, like the other settings.
+  const pollOver = (theirs: ContentEditorState) => (currentPoll !== saved.poll ? pollDraft : draftOfPoll(theirs.poll ?? null));
+
+  function pollSummary(draft: PollDraft | null) {
+    if (!draft) return texts.editor.poll.none;
+    return [
+      draft.question,
+      ...draft.options.filter(Boolean).map((option) => `- ${option}`),
+      ...draft.multiple ? [texts.editor.poll.multiple] : [],
+      ...draft.endsAt ? [`${texts.editor.poll.endsAt}: ${draft.endsAt.replace('T', ' ')}`] : [],
+    ].join('\n');
+  }
+
   // Title, text and the settings that differ from the newer version, as they would be saved over it.
-  function comparedFields(theirs: PageEditorState): ComparedField[] {
+  function comparedFields(theirs: ContentEditorState): ComparedField[] {
     const newer = inputOf(theirs);
     const next = rebase(input, saved, theirs);
     const parentName = (id: string) => theirs.hierarchy?.options.find((option) => option.id === id)?.title ?? texts.editor.parentNone;
-    const audienceName = (values: PageInput) => values.restricted
+    const audienceName = (values: ContentInput) => values.restricted
       ? theirs.readers.groups.filter((group) => values.readerIds.includes(group.id)).map((group) => group.name).join(', ')
         || texts.editor.noGroup
       : kindTexts.audience.everyone;
     const settings = [
       { label: texts.editor.parent, theirs: parentName(newer.parentId), mine: parentName(next.parentId) },
       { label: kindTexts.audience.legend, theirs: audienceName(newer), mine: audienceName(next) },
+      ...poll ? [{ label: texts.editor.poll.legend, theirs: pollSummary(draftOfPoll(theirs.poll ?? null)), mine: pollSummary(pollOver(theirs)) }] : [],
     ].filter((field) => field.theirs !== field.mine);
     return [
       { label: texts.editor.titleLabel, theirs: newer.title, mine: title },
@@ -231,16 +250,18 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
     ];
   }
 
-  function loadNewer(newer: VersionConflict<PageEditorState>) {
+  function loadNewer(newer: VersionConflict<ContentEditorState>) {
     const theirs = inputOf(newer.current);
     const fields = comparedFields(newer.current).map(({ label, mine }) => ({ label, value: mine }));
     keptCount.current += 1;
     setKept((current) => [...current, { id: keptCount.current, fields }]);
+    const theirDraft = draftOfPoll(newer.current.poll ?? null);
     takeOver(newer);
     setTitle(theirs.title);
     setBody(theirs.body);
     setSettings(theirs);
-    setSaved(savedOf(theirs, saved.poll));
+    setPollDraft(theirDraft);
+    setSaved(savedOf(theirs, pollKey(theirDraft)));
     setMessage(null);
     setConflict(null);
   }
@@ -249,14 +270,16 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   const focusSaveButton = () => requestAnimationFrame(() => saveButton.current?.focus());
 
   // Saves on top of the version the dialog showed; a third save in between is asked about again.
-  async function overwrite(newer: VersionConflict<PageEditorState>) {
+  async function overwrite(newer: VersionConflict<ContentEditorState>) {
     const next = rebase(input, saved, newer.current);
-    const baseline = savedOf(inputOf(newer.current), saved.poll);
+    const draft = pollOver(newer.current);
+    const baseline = savedOf(inputOf(newer.current), pollKey(draftOfPoll(newer.current.poll ?? null)));
     takeOver(newer);
     setSettings(next);
+    setPollDraft(draft);
     setSaved(baseline);
     setConflict(null);
-    await save(next, baseline, newer.version);
+    await save(next, draft, baseline, newer.version);
     focusSaveButton();
   }
 
@@ -267,12 +290,14 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
     setPollFailure(null);
     try {
       const response = await fetch(`${collection}/${contentId}/poll/close`, { method: 'POST' });
-      const data = await response.json().catch(() => ({})) as { error?: string; endsAt?: string };
+      const data = await response.json().catch(() => ({})) as { error?: string; endsAt?: string; version?: number };
       if (response.ok && data.endsAt) {
         const next = { ...pollDraft, endsAt: data.endsAt };
         setPollDraft(next);
         setSaved((current) => ({ ...current, poll: pollKey(next) }));
         setPollEnded(true);
+        // Only the step right after the own version is taken over: anything saved in between is still asked about.
+        setVersion((current) => (current !== null && data.version === current + 1 ? data.version : current));
       } else {
         setPollFailure(data.error ?? texts.editor.poll.closeFailed);
       }
@@ -378,7 +403,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
           </div>
         )}
         {poll && (
-          <PollEditor draft={pollDraft} onChange={(next) => edit(() => setPollDraft(next))} locked={poll.current?.locked ?? false}
+          <PollEditor draft={pollDraft} onChange={(next) => edit(() => setPollDraft(next))} locked={stored.pollLocked}
             ended={pollEnded} canClose={Boolean(contentId) && currentPoll === saved.poll} closing={closingPoll} onClose={() => void closePoll()}
             failure={pollFailure} />
         )}

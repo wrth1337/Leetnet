@@ -21,9 +21,11 @@ export function useAction<T>(url: string, onChanged: () => void, { reload = onCh
   const [state, setState] = useState<State<T>>({ kind: 'form' });
   const texts = useTexts().common;
   useDialogBusy(state.kind === 'saving');
-  async function run(form: FormData) {
+  // Resolves with the answer, for a caller that reads more of it than the message.
+  async function run(form: FormData): Promise<PostResult> {
     setState({ kind: 'saving' });
-    const { ok, unreachable, data }: PostResult = await postForm(url, form);
+    const result = await postForm(url, form);
+    const { ok, unreachable, data } = result;
     if (ok) {
       setState({ kind: 'done', data: data as T });
       onChanged();
@@ -34,6 +36,7 @@ export function useAction<T>(url: string, onChanged: () => void, { reload = onCh
     } else {
       setState({ kind: 'error', message: data.error ?? texts.changeFailed, reason: data.reason });
     }
+    return result;
   }
   return { state, run, reset: () => setState({ kind: 'form' }) };
 }

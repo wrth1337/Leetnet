@@ -40,6 +40,8 @@ export const schedule: typeof source = {
     loadFailed: "The schedule couldn't be loaded.",
     forbidden: "You aren't allowed to change the schedule.",
     notFound: 'This schedule item no longer exists.',
+    versionMissing: 'This view is outdated. Copy your input and reload the page.',
+    versionConflict: 'The schedule item has been changed in the meantime. Nothing was overwritten.',
     problems: {
       title: 'Enter a title of at most 120 characters.',
       start: 'Enter when the schedule item starts.',

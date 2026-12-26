@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inputOf, rebase, sameAsTyped, savedOf } from '../../src/domain/page-conflict';
+import { inputOf, rebase, sameAsTyped, savedOf } from '../../src/domain/content-conflict';
 import type { PageEditorState } from '../../src/domain/pages';
 
 const state = (changes: Partial<{ title: string; body: string; selected: string[]; groups: string[]; parentId: string | null; options: string[]; hasSubpages: boolean }> = {}): PageEditorState => ({
