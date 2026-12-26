@@ -64,6 +64,8 @@ services:
       LEETNET_DB_NAME: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
       LEETNET_DB_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
       LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:-}}
+      # Addresses or networks of reverse proxies whose X-Forwarded-* headers count (docs/operations.md).
+      LEETNET_TRUSTED_PROXIES: ${LEETNET_TRUSTED_PROXIES:-}
       LEETNET_FILES_DIR: /var/lib/leetnet/files
       LEETNET_FILES_RESERVE_MB: ${LEETNET_FILES_RESERVE_MB:-${LANTERN_FILES_RESERVE_MB:-1024}}
       LEETNET_UPLOAD_CHUNK_MB: ${LEETNET_UPLOAD_CHUNK_MB:-${LANTERN_UPLOAD_CHUNK_MB:-16}}

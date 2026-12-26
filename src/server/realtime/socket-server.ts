@@ -10,6 +10,7 @@ import { readSession, readSessionCookie, readTokenHash } from '../accounts/sessi
 import { chatActor, loadChatTarget, loadReadableRooms } from '../chat/access';
 import { sendMessage } from '../chat/messages';
 import { toggleReaction } from '../chat/reactions';
+import { createClientReader, type ClientReader } from '../client-address';
 import { isFeatureEnabled } from '../features';
 import { accountChannel, roomChannel, sessionChannel } from './channels';
 import { accessVersion, registerRealtime } from './hub';
@@ -44,10 +45,9 @@ function connectionLimit() {
 }
 
 // Browsers always send Origin when they open a WebSocket, so other sites cannot use the session cookie.
-function fromThisApp(request: IncomingMessage) {
-  const forwarded = request.headers['x-forwarded-proto'];
-  const protocol = (typeof forwarded === 'string' ? forwarded.split(',')[0] : undefined) ?? 'http';
-  return isSameOrigin(request.headers.origin, `${protocol}:`, request.headers.host);
+// Upgrades do not pass the request handler of the server entry, so the client is read here again.
+function fromThisApp(request: IncomingMessage, readClient: ClientReader) {
+  return isSameOrigin(request.headers.origin, `${readClient(request).protocol}:`, request.headers.host);
 }
 
 // Repeats `check` until no access changed while it ran, so that its answer still holds when the caller acts on it
@@ -167,7 +167,7 @@ function trackPresence(socket: ChatSocket) {
   );
 }
 
-export function attachRealtime(httpServer: HttpServer) {
+export function attachRealtime(httpServer: HttpServer, readClient: ClientReader = createClientReader(undefined)) {
   const io = new Server<Events, Events, Events, SocketData>(httpServer, {
     // The client is part of the app bundle. WebSocket only: it always carries an Origin header.
     serveClient: false,
@@ -175,7 +175,7 @@ export function attachRealtime(httpServer: HttpServer) {
     // Upgrades on other paths belong to Next.js.
     destroyUpgrade: false,
     maxHttpBufferSize: 64 * 1024,
-    allowRequest: (request, decide) => decide(null, fromThisApp(request)),
+    allowRequest: (request, decide) => decide(null, fromThisApp(request, readClient)),
   });
 
   const takePlace = connectionLimit();

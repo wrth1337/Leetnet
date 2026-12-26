@@ -147,6 +147,7 @@ After the installation, the settings in `.env` count, and these variables no lon
 | "There is already data of a Leetnet installation" | Run the command in the folder of that installation. |
 | Guests cannot open the page | Use the address with the server's LAN IP (not `localhost`) and check the firewall. |
 | Leetnet does not start | `leetnet logs` shows why. `flyway` and `initialize` run once before the web app. |
+| Signing in fails behind your own reverse proxy, or one address locks everyone out | Enter the proxy as `LEETNET_TRUSTED_PROXIES` in `.env` (see [reverse proxy](operations.md#reverse-proxy)), then `leetnet start`. |
 
 ## Remove Leetnet
 

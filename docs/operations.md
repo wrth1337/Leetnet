@@ -103,6 +103,7 @@ Operating variables are named `LEETNET_*`. Installations from before the rename 
 | Setting | Meaning |
 | --- | --- |
 | `LEETNET_WEB_MEMORY_LIMIT` | Compose only: memory limit of the `web` service, `1g` by default. Under load the process stays below 600 MB according to the performance budget ([performance.md](performance.md)). If it exceeds the limit, Docker ends it, and `restart: unless-stopped` starts it again. |
+| `LEETNET_TRUSTED_PROXIES` | Addresses or networks of [reverse proxies](#reverse-proxy), empty by default. |
 | `LEETNET_FILES_DIR` | Storage directory, required. Fixed to `/var/lib/leetnet/files` in Compose. |
 | `LEETNET_FILES_SOURCE` | Compose only: volume name or path for the storage directory, `files_data` by default. |
 | `LEETNET_FILES_RESERVE_MB` | Space that uploads must leave free, in MiB, `1024` by default. |
@@ -117,7 +118,15 @@ Operating variables are named `LEETNET_*`. Installations from before the rename 
 
 ## Reverse proxy
 
-A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` header and set `X-Forwarded-Proto` with TLS. The sign-in lock counts the address of the TCP connection ([abuse protection](architecture.md#abuse-protection-and-security-headers)).
+A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` header, set `X-Forwarded-For` and `X-Forwarded-Proto`, and be entered in `LEETNET_TRUSTED_PROXIES`.
+
+`LEETNET_TRUSTED_PROXIES` lists IP addresses or networks, separated by commas or spaces, for example `172.18.0.1` or `10.0.0.5, fd00::/8`. Leetnet reads the two headers only from a TCP connection that comes from such an address. Then the sign-in lock and the logs count each participant on their own, and the origin check and the `Secure` flag of cookies follow the protocol of the proxy. From any other address the headers are ignored: the client address is that of the TCP connection and the protocol is `http`. An invalid entry stops the start of the server.
+
+**Behind a TLS proxy the entry is required.** Without it, Leetnet takes the requests for `http` and refuses sign-ins, saves and the live connection as coming from a foreign origin.
+
+- Enter only your proxies. Whoever connects from a listed address can claim any client address, so do not list the network of the participants.
+- The address that counts is the one the `web` service sees. A proxy in a container of the same Compose network has its container address. A proxy on the Docker host that connects to the published port appears with the gateway of the Compose network: `docker network inspect leetnet_default --format '{{(index .IPAM.Config 0).Gateway}}'`. Then also set `LEETNET_WEB_BIND_ADDRESS=127.0.0.1`, so that participants reach Leetnet only through the proxy.
+- The proxy has to append the client address to `X-Forwarded-For` (with nginx `proxy_add_x_forwarded_for`) and set `X-Forwarded-Proto` to the protocol the participant used (with nginx `$scheme`).
 
 Leetnet limits the size of requests itself ([abuse protection](architecture.md#abuse-protection-and-security-headers)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
 

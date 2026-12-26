@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import next from 'next';
 import { requestBodyLimit } from '../domain/request-size';
 import { sweepExpiredSessions } from './accounts/sessions';
-import { clientAddressHeader } from './client-address';
+import { createClientReader, stampClient } from './client-address';
 import { serveDownload } from './files/download';
 import { operatingSetting } from './environment';
 import { prepareFileStorage, uploadChunkBytes } from './files/storage';
@@ -25,12 +25,14 @@ const port = Number(values.port);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invalid port: ${values.port}`);
 
 const chunkBytes = uploadChunkBytes();
+// An invalid list stops the start.
+const readClient = createClientReader(operatingSetting('TRUSTED_PROXIES'));
 // Requests arrive only after listen() below, when `handle` is set.
 const server = createServer((request, response) => {
+  stampClient(request, readClient(request));
   // Before anything reads the body.
   const limit = requestBodyLimit({ method: request.method ?? '', url: request.url ?? '' }, chunkBytes);
   if (!limitRequestBody(request, response, limit)) return;
-  request.headers[clientAddressHeader] = request.socket.remoteAddress ?? '';
   serveDownload(request, response).then((served) => served ? undefined : handle(request, response)).catch((error: unknown) => {
     console.error('Request failed:', error);
     response.destroy();
@@ -46,7 +48,7 @@ await prepareFileStorage().catch((error: unknown) => {
 const app = next({ dev: process.env.NODE_ENV === 'development', hostname, port, httpServer: server });
 await app.prepare();
 const handle = app.getRequestHandler();
-const realtime = attachRealtime(server);
+const realtime = attachRealtime(server, readClient);
 
 // How often expired sessions are removed; tests shorten it.
 const sweepSeconds = Number(operatingSetting('SESSION_SWEEP_SECONDS') ?? 60);
