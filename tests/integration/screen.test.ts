@@ -187,11 +187,14 @@ test('The projector view needs its right and hands out only what everyone may se
   const intern = await installation.sql(`SELECT id FROM pages WHERE title = 'Intern'`);
   const settings = (pages: string[], extra: Record<string, string> = {}) =>
     [...Object.entries({ announcements: 'on', seconds: '30', ...extra }), ...pages.map((id) => ['pageId', id])] as [string, string][];
+  // Sends the stored version unless the fields carry one of their own.
   const save = async (fields: [string, string][]) => {
+    const version: [string, string][] = fields.some(([name]) => name === 'version')
+      ? [] : [['version', await installation.sql('SELECT screen_version FROM installation')]];
     const response = await request('/admin/api/screen-settings', {
-      method: 'POST', redirect: 'manual', headers: { Cookie: admin, Origin: origin }, body: new URLSearchParams(fields),
+      method: 'POST', headers: { Cookie: admin, Origin: origin }, body: new URLSearchParams([...fields, ...version]),
     });
-    return response.headers.get('location') ?? `${response.status} ${await response.text()}`;
+    return { status: response.status, body: await response.json() as Record<string, unknown> };
   };
   const denied = await request('/admin/api/screen-settings', {
     method: 'POST', redirect: 'manual', headers: { Cookie: bea, Origin: origin }, body: new URLSearchParams(settings([wlan])),
@@ -201,11 +204,21 @@ test('The projector view needs its right and hands out only what everyone may se
     SELECT id, 'Regeln', 'Fair bleiben' FROM accounts WHERE nickname = 'Admin' RETURNING id`);
   // One unusable page rejects the whole selection.
   for (const fields of [settings([wlan, intern]), settings([wlan], { seconds: '2' }), settings([wlan, '999999'])]) {
-    assert.match(await save(fields), /screen=invalid/);
+    assert.equal((await save(fields)).status, 422);
   }
   assert.equal((await data(bea)).slideSeconds, 15);
 
-  assert.match(await save(settings([wlan, rules.split('\n', 1)[0]!])), /screen=saved/);
+  const chosen = settings([wlan, rules.split('\n', 1)[0]!]);
+  assert.deepEqual((await save(chosen)).body, { result: 'saved', version: 2 });
+  // Without the version nothing is compared, so nothing is saved.
+  assert.equal((await save([...settings([wlan]), ['version', '']])).status, 422);
+  // A form loaded before that save overwrites nothing and learns what is stored, unless it sends exactly that.
+  const stale = await save([...settings([], { seconds: '60' }), ['version', '1']]);
+  assert.equal(stale.status, 409);
+  const { reason, version, changedBy, current } = stale.body;
+  assert.deepEqual([reason, version, changedBy], ['version-conflict', 2, 'Admin']);
+  assert.equal((current as { seconds: number }).seconds, 30);
+  assert.deepEqual((await save([...chosen, ['version', '1']])).body, { result: 'saved', version: 2 });
   const set = await data(admin);
   assert.equal(set.slideSeconds, 30);
   assert.equal(set.announcements.length, 3);

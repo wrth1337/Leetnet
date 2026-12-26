@@ -543,4 +543,11 @@ for table in announcements schedule_items; do
   fi
 done
 
+# Versions of the tournament forms and the projector settings (V049): existing rows start at version 1.
+if [[ "$(app_sql "SELECT count(*) FROM tournaments WHERE version <> 1 OR round_times_version <> 1 OR edited_at IS NOT NULL")" != '0' ]] \
+  || [[ "$(app_sql "SELECT count(*) FROM installation WHERE screen_version <> 1 OR screen_edited_at IS NOT NULL")" != '0' ]]; then
+  echo 'Existing tournaments and the projector settings must start at version 1 without an editor.' >&2
+  exit 1
+fi
+
 echo 'All migration checks passed.'

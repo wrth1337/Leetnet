@@ -65,7 +65,7 @@ const statuses: Record<Rejection, number> = {
   'match-waiting': 409, decided: 409, score: 422, draw: 422, 'round-time': 422, 'dependents-changed': 409,
   'not-decided': 409, walkover: 409, withdrawn: 409, 'not-withdrawn': 409, 'entry-gone': 404, 'not-your-match': 403,
   'reported-by-other': 409, 'no-report': 409, 'own-report': 403, 'report-changed': 409, disputed: 409, unchanged: 409,
-  reason: 422,
+  reason: 422, 'version-missing': 422,
 };
 
 function rejectionMessage(rejection: Rejection, texts: Texts, language: Language) {

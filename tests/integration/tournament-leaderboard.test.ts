@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { toBerlinLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
+import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Rangliste-1';
@@ -34,8 +35,8 @@ test('Leaderboard attempts are reported, decided and limited; only the direction
     return {
       accountId,
       post,
-      act: (id: string, intent: string, fields: Record<string, string> = {}) =>
-        post(`/tournaments/${id}/actions`, { intent, ...fields }),
+      act: async (id: string, intent: string, fields: Record<string, string> = {}) =>
+        post(`/tournaments/${id}/actions`, { intent, ...await currentVersion(sql, id, intent), ...fields }),
       read: async (id: string) =>
         (await (await request(`/tournaments/${id}/data`, { headers: { Cookie } })).json() as TournamentData).tournament,
     };

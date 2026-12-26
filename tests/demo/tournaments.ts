@@ -100,7 +100,7 @@ export async function seedTournaments(context: DemoContext): Promise<void> {
     if (opponent) await report(kart, match, opponent, match.home === opponent ? 2 : 1, match.home === opponent ? 1 : 2);
     else await play(kart, match);
   }
-  saved(await setRoundTimes(admin, kart, (key) => (key === 'final' ? localInput(-35) : '')));
+  saved(await setRoundTimes(admin, kart, '1', (key) => (key === 'final' ? localInput(-35) : '')));
   await setTimes(kart, 40);
 
   const [first, second] = [['Turbo', t('Die Boostkönige', 'Boost kings')], ['Wombat', 'Octane Crew']] as const;

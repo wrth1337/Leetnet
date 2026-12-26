@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { toBerlinLocalInput } from '../../src/domain/schedule';
 import type { TournamentData, TournamentList } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
+import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Turnier-1';
@@ -37,8 +38,8 @@ test('Only those with the permission run tournaments; sign-up is possible until 
     return {
       Cookie,
       post,
-      act: (id: string, intent: string, fields: Record<string, string> = {}) =>
-        post(`/tournaments/${id}/actions`, { intent, ...fields }),
+      act: async (id: string, intent: string, fields: Record<string, string> = {}) =>
+        post(`/tournaments/${id}/actions`, { intent, ...await currentVersion(sql, id, intent), ...fields }),
       list: async () => await (await request('/tournaments/list', { headers: { Cookie } })).json() as TournamentList,
       read: async (id: string) =>
         await (await request(`/tournaments/${id}/data`, { headers: { Cookie } })).json() as TournamentData,
@@ -125,6 +126,22 @@ test('Only those with the permission run tournaments; sign-up is possible until 
   assert.equal((await uwe.act(id, 'register')).status, 200);
 
   // The leader cannot lower the maximum below those registered, nor add beyond it.
+  // Two forms loaded from the same state: the second save is refused with the newer one and changes nothing.
+  const loaded = await sql(`SELECT version FROM tournaments WHERE id = ${id}`);
+  const ottoSaves = { ...kart, location: 'Bühne', version: loaded };
+  assert.equal((await otto.act(id, 'update', ottoSaves)).status, 200);
+  const stale = await otto.act(id, 'update', { ...kart, title: 'Kart-Cup', version: loaded });
+  assert.equal(stale.status, 409);
+  const conflict = await stale.json() as { reason: string; version: number; changedBy: string; current: Record<string, string> };
+  assert.deepEqual(
+    [conflict.reason, conflict.version, conflict.changedBy, conflict.current.location, conflict.current.title],
+    ['version-conflict', Number(loaded) + 1, 'Otto', 'Bühne', 'Mario Kart'],
+  );
+  assert.equal(await sql(`SELECT title || '/' || location FROM tournaments WHERE id = ${id}`), 'Mario Kart/Bühne');
+  // A repeated save, e.g. after a lost answer, is already stored.
+  assert.equal((await otto.act(id, 'update', ottoSaves)).status, 200);
+  assert.equal(await sql(`SELECT version FROM tournaments WHERE id = ${id}`), String(Number(loaded) + 1));
+  assert.equal((await otto.act(id, 'update', { ...kart, version: '' })).status, 422);
   assert.equal((await otto.act(id, 'update', { ...kart, maxParticipants: '4' })).status, 200);
   assert.equal((await vera.act(id, 'register')).status, 200);
   assert.deepEqual(await errorOf(await otto.act(id, 'update', kart)),
@@ -132,7 +149,10 @@ test('Only those with the permission run tournaments; sign-up is possible until 
   assert.equal((await vera.act(id, 'withdraw')).status, 200);
 
   // After the deadline nobody signs up or off, but the leader still adds and removes.
+  const beforeClosing = await sql(`SELECT version FROM tournaments WHERE id = ${id}`);
   assert.equal((await otto.act(id, 'close')).status, 200);
+  // Closing changes the deadline of the form, so an older form does not open the registration again.
+  assert.equal((await otto.act(id, 'update', { ...kart, maxParticipants: '4', version: beforeClosing })).status, 409);
   assert.deepEqual(await errorOf(await vera.act(id, 'register')), [409, 'Die Anmeldung ist geschlossen.']);
   assert.deepEqual(await errorOf(await tina.act(id, 'withdraw')), [409, 'Die Anmeldung ist geschlossen.']);
   assert.equal((await otto.act(id, 'close')).status, 409);

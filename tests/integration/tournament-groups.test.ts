@@ -5,6 +5,7 @@ import { groupTables } from '../../src/domain/tournament-groups';
 import { notificationAddress, type NotificationFeed } from '../../src/domain/notifications';
 import type { TournamentData, TournamentDetail, TournamentMatch } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
+import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Gruppen-1';
@@ -37,8 +38,8 @@ test('Round robin and a group stage are played through into the knockout bracket
       accountId,
       post,
       bell: async () => await (await request('/notifications', { headers: { Cookie } })).json() as NotificationFeed,
-      act: (id: string, intent: string, fields: Record<string, string> = {}) =>
-        post(`/tournaments/${id}/actions`, { intent, ...fields }),
+      act: async (id: string, intent: string, fields: Record<string, string> = {}) =>
+        post(`/tournaments/${id}/actions`, { intent, ...await currentVersion(sql, id, intent), ...fields }),
       read: async (id: string) =>
         (await (await request(`/tournaments/${id}/data`, { headers: { Cookie } })).json() as TournamentData).tournament,
     };

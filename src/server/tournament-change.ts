@@ -22,7 +22,7 @@ export type TournamentRejection =
   | 'not-your-match' | 'reported-by-other' | 'no-report' | 'own-report' | 'report-changed' | 'disputed' | 'unchanged' | 'reason'
   | 'too-few-round-robin' | 'groups-open' | 'knockout-started' | 'group-closed'
   | 'attempt-value' | 'attempt-limit' | 'attempt-gone' | 'attempt-decided' | 'attempts-open' | 'not-closed'
-  | 'has-attempts' | 'start-locked'
+  | 'has-attempts' | 'start-locked' | 'version-missing'
   // Fewer entries than this many groups need.
   | { groupsNeed: number }
   | { roundOrder: RoundKey }
@@ -109,9 +109,9 @@ export type Locked = {
 
 // Locks one tournament, runs `work` against its current state and announces the change after the commit.
 // Whatever `work` returns other than 'saved' means nothing was written.
-export async function changeTournament(
-  id: string, work: (client: PoolClient, tournament: Locked) => Promise<TournamentRejection | 'saved'>,
-): Promise<TournamentRejection | 'saved'> {
+export async function changeTournament<Refusal = never>(
+  id: string, work: (client: PoolClient, tournament: Locked) => Promise<TournamentRejection | 'saved' | Refusal>,
+): Promise<TournamentRejection | 'saved' | Refusal> {
   if (!isEntityId(id)) return 'not-found';
   const notified = new Set<string>();
   const result = await inTransaction(async (client) => {

@@ -38,11 +38,11 @@ test('Tournaments appear in the programme, follow a moved round and are gone aft
     title: 'Kicker', format: 'knockout', maxParticipants: '8', startsAt: start, location: 'Foyer',
   });
   const { id } = await created.json() as { id: string };
-  assert.equal((await admin.post(`/tournaments/${id}/actions`, { intent: 'round-times', semifinal })).status, 200);
+  assert.equal((await admin.post(`/tournaments/${id}/actions`, { intent: 'round-times', version: '1', semifinal })).status, 200);
   assert.deepEqual(await programme(), [['Kicker', start], ['Kicker · Halbfinale', semifinal]]);
 
   const moved = inHours(28);
-  assert.equal((await admin.post(`/tournaments/${id}/actions`, { intent: 'round-times', semifinal: moved })).status, 200);
+  assert.equal((await admin.post(`/tournaments/${id}/actions`, { intent: 'round-times', version: '2', semifinal: moved })).status, 200);
   assert.deepEqual(await programme(), [['Kicker', start], ['Kicker · Halbfinale', moved]]);
   // Nothing of it is stored as an item of the programme.
   assert.equal(await sql('SELECT count(*) FROM schedule_items'), '0');

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { requestLanguage } from '@/app/language-http';
-import { answer, failure, readForm, withSignedInAccount } from '@/app/route-http';
+import { answer, failure, readForm, versionConflict, withSignedInAccount } from '@/app/route-http';
 import { tournamentFailure, tournamentFields } from '@/app/tournaments/tournaments-http';
 import { draw, enterResult, moveInSeeding, setRoundTimes, start, startKnockout } from '@/server/tournament-bracket';
 import { correctResult, dropOut, reinstate } from '@/server/tournament-corrections';
@@ -20,7 +20,8 @@ import {
 type Account = Parameters<typeof register>[0];
 
 const actions = {
-  update: (account: Account, id: string, form: FormData) => updateTournament(account, id, tournamentFields(form)),
+  update: (account: Account, id: string, form: FormData) =>
+    updateTournament(account, id, form.get('version'), tournamentFields(form)),
   close: closeRegistration,
   cancel: cancelTournament,
   delete: deleteTournament,
@@ -31,7 +32,8 @@ const actions = {
     moveInSeeding(account, id, form.get('entryId'), form.get('direction'), form.get('seeding')),
   start: (account: Account, id: string, form: FormData) => start(account, id, form.get('seeding')),
   'start-knockout': (account: Account, id: string) => startKnockout(account, id),
-  'round-times': (account: Account, id: string, form: FormData) => setRoundTimes(account, id, (key) => form.get(key)),
+  'round-times': (account: Account, id: string, form: FormData) =>
+    setRoundTimes(account, id, form.get('version'), (key) => form.get(key)),
   result: (account: Account, id: string, form: FormData) =>
     enterResult(account, id, form.get('matchId'), form.get('homeScore'), form.get('awayScore'), form.get('revision')),
   correct: (account: Account, id: string, form: FormData) => correctResult(
@@ -84,6 +86,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!form || typeof intent !== 'string' || !Object.hasOwn(actions, intent)) return failure(400, texts.common.invalidRequest);
 
     const result = await actions[intent as keyof typeof actions](account, id, form);
-    return result === 'saved' ? answer({ result }) : tournamentFailure(result, texts, requestLanguage(request, account));
+    if (result === 'saved') return answer({ result });
+    if (typeof result === 'object' && 'outdated' in result) {
+      return versionConflict(texts.tournamentsServer.versionConflict, result.outdated);
+    }
+    return tournamentFailure(result, texts, requestLanguage(request, account));
   });
 }

@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { fullName } from '@/domain/chat-targets';
+import { rebaseFields, versionConflictReason, type VersionConflict } from '@/domain/edit-version';
 import { initialsOf } from '@/domain/initials';
 import { matchesName } from '@/domain/participant-search';
-import { toBerlinLocalInput } from '@/domain/schedule';
+import { parseBerlinLocalTime, toBerlinLocalInput } from '@/domain/schedule';
+import { formatTableTime } from '@/domain/time-format';
 import { roundKeyLabel } from '@/domain/tournament-knockout';
 import { isFull, type TournamentDetail, type TournamentPerson } from '@/domain/tournaments';
 import { Avatar } from '@/ui/components/avatar';
@@ -15,7 +17,8 @@ import { EmptyState } from '@/ui/components/empty-state';
 import { FormField } from '@/ui/components/form';
 import { Notice } from '@/ui/components/notice';
 import { SearchField } from '@/ui/components/search-field';
-import { useTexts } from '@/ui/i18n/language-provider';
+import { useKeptInputs, VersionConflictDialog } from '@/ui/components/version-conflict';
+import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 import { timedRounds } from './timed-rounds';
 
 export type Confirmation = {
@@ -83,36 +86,89 @@ export function RoundTimesDialog({ open, tournament, onClose, onChanged }: Callb
 }
 
 function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tournament: TournamentDetail }) {
+  const language = useLanguage();
   const allTexts = useTexts();
   const texts = allTexts.tournamentsView.dialogs;
-  const { state, run } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
+  const { state, run, reset } = useAction<unknown>(`/tournaments/${tournament.id}/actions`, () => {
     onChanged();
     onClose();
   }, { reload: onChanged });
+  const keys = timedRounds(tournament);
+  const draftOf = (times: TournamentDetail['roundTimes']) =>
+    Object.fromEntries(keys.map((key) => [key, localInput(times[key])])) as Record<string, string>;
+  const [values, setValues] = useState(() => draftOf(tournament.roundTimes));
+  // What the fields were filled from: the version the server is asked to change.
+  const [base, setBase] = useState(() => ({ draft: draftOf(tournament.roundTimes), version: tournament.roundTimesVersion }));
+  const [conflict, setConflict] = useState<VersionConflict<TournamentDetail['roundTimes']> | null>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const { keep, keptInputs } = useKeptInputs(() => saveButton.current?.focus());
   const busy = state.kind === 'saving' || state.kind === 'done';
+  const labelOf = (key: (typeof keys)[number]) => texts.optionalRound(roundKeyLabel(key, allTexts.tournaments));
+  // The server sends the newer times as the fields spell them.
+  const newer = (current: TournamentDetail['roundTimes']) =>
+    Object.fromEntries(keys.map((key) => [key, current[key] ?? ''])) as Record<string, string>;
+
+  async function save(sent: Record<string, string>, version: number) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(sent)) form.set(key, value);
+    form.set('intent', 'round-times');
+    form.set('version', String(version));
+    const { data } = await run(form);
+    if (data.reason === versionConflictReason) setConflict(data as unknown as VersionConflict<TournamentDetail['roundTimes']>);
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    form.set('intent', 'round-times');
-    void run(form);
+    void save(values, base.version);
   }
+
+  function loadNewer({ version, current }: VersionConflict<TournamentDetail['roundTimes']>) {
+    // Only what differs from the newer version is worth keeping.
+    keep(keys.filter((key) => values[key] !== newer(current)[key]).map((key) => {
+      const time = parseBerlinLocalTime(values[key]);
+      return { label: labelOf(key), value: time ? formatTableTime(language, time) : values[key]! };
+    }));
+    setValues(newer(current));
+    setBase({ draft: newer(current), version });
+    setConflict(null);
+    reset();
+    onChanged();
+  }
+
+  // Saves on top of the version the dialog showed; a third save in between is asked about again.
+  async function overwrite({ version, current }: VersionConflict<TournamentDetail['roundTimes']>) {
+    const next = rebaseFields(values, base.draft, newer(current));
+    setValues(next);
+    setBase({ draft: newer(current), version });
+    setConflict(null);
+    await save(next, version);
+  }
+
   return (
-    <form className="round-times" onSubmit={submit} noValidate>
-      <p>
-        {tournament.format === 'knockout' ? texts.firstRound : texts.firstMatchday}{texts.beginsWithTournament}
-        {!tournament.startedAt && texts.noRoundsAfterStart}
-      </p>
-      {timedRounds(tournament).map((key) => (
-        <FormField key={key} id={`round-time-${key}`} name={key} label={texts.optionalRound(roundKeyLabel(key, allTexts.tournaments))} type="datetime-local"
-          defaultValue={localInput(tournament.roundTimes[key])}
-          aria-invalid={state.kind === 'error' && state.reason === key ? true : undefined} />
-      ))}
-      {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
-      <Actions>
-        <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
-        <Button type="submit" variant="primary" disabled={busy}>{texts.save}</Button>
-      </Actions>
-    </form>
+    <>
+      {keptInputs}
+      <form className="round-times" onSubmit={submit} noValidate>
+        <p>
+          {tournament.format === 'knockout' ? texts.firstRound : texts.firstMatchday}{texts.beginsWithTournament}
+          {!tournament.startedAt && texts.noRoundsAfterStart}
+        </p>
+        {keys.map((key) => (
+          <FormField key={key} id={`round-time-${key}`} name={key} label={labelOf(key)} type="datetime-local"
+            value={values[key]} onChange={(event) => { const { value } = event.target; setValues((current) => ({ ...current, [key]: value })); }}
+            aria-invalid={state.kind === 'error' && state.reason === key ? true : undefined} />
+        ))}
+        {state.kind === 'error' && <Notice kind="error">{state.message}</Notice>}
+        <Actions>
+          <Button type="button" disabled={busy} onClick={onClose}>{texts.cancel}</Button>
+          <Button ref={saveButton} type="submit" variant="primary" disabled={busy}>{texts.save}</Button>
+        </Actions>
+      </form>
+      {conflict && (
+        <VersionConflictDialog changedBy={conflict.changedBy} changedAt={conflict.changedAt}
+          onLoad={() => loadNewer(conflict)} onOverwrite={() => void overwrite(conflict)}
+          onClose={() => { setConflict(null); reset(); }} />
+      )}
+    </>
   );
 }
 

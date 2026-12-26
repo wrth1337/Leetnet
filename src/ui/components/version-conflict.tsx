@@ -90,3 +90,22 @@ export function KeptInput({ fields, onHide, takeFocus = true }: { fields: KeptFi
     </Card>
   );
 }
+
+// The own inputs a form replaced by newer versions; each stays until it is hidden. `onHidden` moves the focus on.
+export function useKeptInputs(onHidden: () => void) {
+  const [kept, setKept] = useState<{ id: number; fields: KeptField[] }[]>([]);
+  const count = useRef(0);
+  return {
+    keep(fields: KeptField[]) {
+      count.current += 1;
+      const id = count.current;
+      setKept((all) => [...all, { id, fields }]);
+    },
+    keptInputs: kept.map((entry) => (
+      <KeptInput key={entry.id} fields={entry.fields} onHide={() => {
+        setKept((all) => all.filter((other) => other.id !== entry.id));
+        onHidden();
+      }} />
+    )),
+  };
+}

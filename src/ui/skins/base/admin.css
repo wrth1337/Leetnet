@@ -27,7 +27,7 @@
   min-width: 0;
 }
 
-.admin-section h2 {
+.admin-section h2:not(.dialog-title) {
   margin: 0;
   font-family: var(--font-heading);
   color: var(--heading-color);

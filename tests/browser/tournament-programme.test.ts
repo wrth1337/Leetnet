@@ -59,6 +59,7 @@ test('From the programme and from "Your game" you get into the tournament; a new
   const Cookie = (await login('Admin', 'Admin-Test-123')).headers.getSetCookie()[0]!.split(';')[0]!;
   const body = new FormData();
   body.set('intent', 'round-times');
+  body.set('version', '1');
   body.set('final', toBerlinLocalInput(new Date(Date.now() + 72 * 3_600_000)));
   const schach = await installation.sql(`SELECT id FROM tournaments WHERE title = 'Schach'`);
   const saved = await request(`/tournaments/${schach}/actions`, { method: 'POST', headers: { Cookie, Origin: origin }, body });

@@ -25,6 +25,9 @@ export const admin = {
     saved: 'Die Einstellungen der Beamer-Ansicht wurden gespeichert.',
     invalid: 'Nicht gespeichert. Wähle eine Dauer von 5 bis 300 Sekunden und Seiten, die alle lesen dürfen.',
     loadFailed: 'Die Einstellungen der Beamer-Ansicht konnten nicht geladen werden. Lade die Seite erneut.',
+    none: 'Keine',
+    versionConflict: 'Die Einstellungen der Beamer-Ansicht wurden inzwischen geändert. Es wurde nichts überschrieben.',
+    versionMissing: 'Diese Ansicht ist veraltet. Lade die Seite neu.',
     saveFailed: 'Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut.',
   },
 

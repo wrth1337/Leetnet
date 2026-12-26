@@ -39,8 +39,9 @@
 // entries, byes and a match for third place: match 1 is decided, 4 (final) and 5 (third place) wait. Match 2 (Admin
 // against the long nickname) is disputed, so the admin is told above the tournament. In match 3 Max reported and Tina
 // has to confirm: "Your match" above the tree and a new entry in her bell.
-// `>>!saved-elsewhere` in the editor of a page or announcement, or on `/schedule` with a dialog open, saves as someone
-// else, so that the next save shows the conflict.
+// `>>!saved-elsewhere` in the editor of a page, announcement or tournament, on `/admin/screen`, on `/schedule` with a
+// dialog open or in a tournament with the round times open, saves as someone else, so that the next save shows the
+// conflict.
 // `>>#<id>=<value>` fills the field with that id, e.g. `/tournaments/7/bracket?match=1>>#correct-home=1>>#correct-away=3>>Ergebnis
 // korrigieren` for the dialog naming the dependent matches. From the first view of "/tournaments/7/participants?dropped-out"
 // on, Max has dropped out of 7 and Tina won match 3 by walkover.
@@ -621,9 +622,16 @@ test('screenshots for the UI review', async (t) => {
             // Someone else saves what is open in the editor, so the next save conflicts.
             const saved = 'version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = 2';
             const [, kind, id] = /(pages|announcements)\/(\d+)\/edit/.exec(page.url()) ?? [];
-            await installation.sql(kind
+            const tournament = /tournaments\/(\d+)/.exec(page.url())?.[1];
+            const sql = kind
               ? `UPDATE ${kind} SET ${saved}, body = E'Samstag ab 14 Uhr.\\nDie Finalrunden beginnen um 20 Uhr auf der Bühne.' WHERE id = ${id}`
-              : `UPDATE schedule_items SET ${saved}, location = 'Bühne'`);
+              : page.url().endsWith('/admin/screen')
+                ? 'UPDATE installation SET screen_slide_seconds = 60, screen_version = screen_version + 1, screen_edited_at = CURRENT_TIMESTAMP, screen_edited_by = 2'
+                : tournament === undefined ? `UPDATE schedule_items SET ${saved}, location = 'Bühne'`
+                  : page.url().endsWith('/edit')
+                    ? `UPDATE tournaments SET version = version + 1, edited_at = CURRENT_TIMESTAMP, edited_by = 2, location = 'Bühne' WHERE id = ${tournament}`
+                    : `UPDATE tournaments SET round_times_version = round_times_version + 1, round_times_edited_at = CURRENT_TIMESTAMP, round_times_edited_by = 2 WHERE id = ${tournament}`;
+            await installation.sql(sql);
             continue;
           }
           if (name === '!no-answer') {

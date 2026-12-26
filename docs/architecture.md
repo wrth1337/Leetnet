@@ -198,6 +198,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V046__page_images.sql` | `page_images`: images of pages (page or none yet, uploader, name, storage key, one of the types PNG, JPEG, GIF and WebP, size up to 10 MiB, width and height). Rows go with their page. An account that uploaded an image can only be deactivated. |
 | `V047__page_versions.sql` | `pages.version` (starts at 1, one up with every save in the editor, menu entry and order do not count) and `pages.updated_by` (who saved last, empty after that account is deleted). |
 | `V048__schedule_and_announcement_versions.sql` | `version` and `updated_by` for `announcements` and `schedule_items`, as for pages. Closing a poll is a new version of its announcement, withdrawing and restoring are not. |
+| `V049__tournament_and_screen_versions.sql` | `version` and `round_times_version` of `tournaments` and `screen_version` of the installation row, each with who saved last and when (`edited_by`, `edited_at` and their counterparts). Closing the registration is a new version of the tournament. |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 
@@ -209,7 +210,25 @@ Whoever opens a protected page without a session returns there after signing in.
 
 ### Saving edits
 
-An editing form sends the version it loaded ([`edit-version.ts`](../src/domain/edit-version.ts)), and the server changes the row only if it still has that version: `UPDATE … SET version = version + 1 … WHERE id = $1 AND version = $2`. This one comparison decides, so two saves at the same moment store exactly one. A save of an older version is answered with 409, `reason: "version-conflict"`, the current `version`, `changedBy`, `changedAt` and `current`, the stored state as the editor holds it. It goes only to an account that may still read and edit the entry. A save without a version is refused with 422. The interface asks with [`VersionConflictDialog`](../src/ui/components/version-conflict.tsx). Pages ([`pages.ts`](../src/server/pages.ts)), announcements with their polls ([`announcements.ts`](../src/server/announcements.ts)) and programme items ([`schedule.ts`](../src/server/schedule.ts)) work this way. A programme item that already says what was sent counts as saved. When the own version is saved anyway, settings and fields nobody touched follow the newer version. In the editors of pages and announcements the title and text stay as typed.
+An editing form sends the version it loaded ([`edit-version.ts`](../src/domain/edit-version.ts)), and the server changes the row only if it still has that version: `UPDATE … SET version = version + 1 … WHERE id = $1 AND version = $2`. This one comparison decides, so two saves at the same moment store exactly one. A save of an older version is answered with 409, `reason: "version-conflict"`, the current `version`, `changedBy`, `changedAt` and `current`, the stored state as the editor holds it. It goes only to an account that may still read and edit the entry. A save without a version is refused with 422. The interface asks with [`VersionConflictDialog`](../src/ui/components/version-conflict.tsx). Pages ([`pages.ts`](../src/server/pages.ts)), announcements with their polls ([`announcements.ts`](../src/server/announcements.ts)), programme items ([`schedule.ts`](../src/server/schedule.ts)), tournaments and their round times ([`tournaments.ts`](../src/server/tournaments.ts), [`tournament-bracket.ts`](../src/server/tournament-bracket.ts)) and the settings of the projector view ([`screen-settings.ts`](../src/server/screen-settings.ts)) work this way. The tournament and the installation are locked for the save, so there the comparison happens under that lock. A programme item that already says what was sent counts as saved. When the own version is saved anyway, settings and fields nobody touched follow the newer version. In the editors of pages and announcements the title and text stay as typed.
+
+The version is kept where a form saves several values or a long text at once and several people edit it, because an older form would silently undo what it never showed. Every other write lets the last one win:
+
+| Form or action | Compares | Why the last write may win |
+| --- | --- | --- |
+| Pages, announcements and polls, programme items | yes | |
+| Tournament settings (closing the registration counts as a save) | yes | |
+| Round times of a tournament | yes | |
+| Projector settings | yes | |
+| Match results, seeding and start, correcting and dropping out | yes, by their own means | They send the report revision, the shown seeding or the dependent matches. |
+| Cancel, close and reopen a tournament, teams and invitations, attempts | no | Single actions, checked against the stored state under the lock of the tournament. |
+| Name of a room, group, file category or file | no | One field. What is stored is exactly what was typed, and nothing else is undone. |
+| First and last name, seat | no | One name or one seat, typed for one person. Two people rarely edit it at once. |
+| Download limits | no | Three numbers set once by an admin, all visible in the form. |
+| Party name and logo | no | One value each. |
+| Group colour, group and resource rights, feature switches, menu entry and order | no | Switches and single moves, each applied at once. |
+| Members of a group, removing messages, deleting, disabling and enabling | no | Single actions, repeating them changes nothing. |
+| Own account: nickname, password, skin, language, sound, online status | no | Only the account itself changes them. |
 
 ## Abuse protection and security headers
 

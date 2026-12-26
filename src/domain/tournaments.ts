@@ -6,9 +6,9 @@ import {
   groupCounts, groupStageLimits, maximumRoundRobinEntries, minimumRoundRobinEntries,
 } from './tournament-groups';
 import { minimumEntriesForThirdPlace, type MatchResult, type Place, type RoundKey } from './tournament-knockout';
-import { maximumAttemptLimit, scoringOf, type Attempt, type Scoring } from './tournament-leaderboard';
+import { maximumAttemptLimit, scorings, scoringOf, type Attempt, type Scoring } from './tournament-leaderboard';
 import type { MatchReport } from './tournament-results';
-import { parseBerlinLocalTime } from './schedule';
+import { parseBerlinLocalTime, toBerlinLocalInput } from './schedule';
 import { characterCount, cleanText } from './text';
 
 export const manageTournamentsAction = 'tournaments.manage';
@@ -208,6 +208,39 @@ export function stateLabel(state: TournamentState, occupancy: Occupancy, texts: 
     : { text: labels.open, tone: 'success' } as const;
 }
 
+// The fields of the form as it holds them, keyed by their names. The same for a stored tournament and for an input, so
+// that both compare field by field. A field the system does not use holds what the form would offer.
+export function tournamentDraft(tournament: {
+  title: string; format: TournamentFormat; entryKind: EntryKind; maxParticipants: number | null;
+  startsAt: Date | string; registrationClosesAt: Date | string; location: string | null; gameMode: string | null;
+  rules: string; teamSize: number | null; substitutes: number | null; thirdPlace: boolean; groupCount: number | null;
+  advancing: number | null; scoring: string | null; attemptLimit: number | null;
+}) {
+  const start = toBerlinLocalInput(new Date(tournament.startsAt));
+  const deadline = toBerlinLocalInput(new Date(tournament.registrationClosesAt));
+  return {
+    title: tournament.title,
+    format: tournament.format,
+    entryKind: tournament.entryKind,
+    maxParticipants: String(tournament.maxParticipants ?? ''),
+    startsAt: start,
+    // A deadline equal to the start is the default, so it follows a moved start.
+    registrationClosesAt: deadline === start ? '' : deadline,
+    location: tournament.location ?? '',
+    gameMode: tournament.gameMode ?? '',
+    rules: tournament.rules,
+    teamSize: String(tournament.teamSize ?? ''),
+    substitutes: String(tournament.substitutes ?? ''),
+    thirdPlace: tournament.thirdPlace ? 'on' : '',
+    groupCount: String(tournament.groupCount ?? groupCounts[0]),
+    advancing: String(tournament.advancing ?? 2),
+    scoring: tournament.scoring ?? scorings[0].key,
+    attemptLimit: String(tournament.attemptLimit ?? ''),
+  };
+}
+
+export type TournamentDraft = ReturnType<typeof tournamentDraft>;
+
 export type TournamentSummary = {
   id: string;
   title: string;
@@ -276,6 +309,9 @@ export type TournamentMatch = Place & MatchResult & {
 };
 
 export type TournamentDetail = TournamentSummary & {
+  // What the form and the dialog for the round times loaded; saving an older one is refused.
+  version: number;
+  roundTimesVersion: number;
   scoring: Scoring | null;
   attemptLimit: number | null;
   // Only a leaderboard has them, the latest first.

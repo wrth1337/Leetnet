@@ -148,6 +148,7 @@ export async function seedDemoData(options: { password: string; language: Langua
   await seedChats(context);
   await seedFiles(context);
   await seedTournaments(context);
-  saved(await saveScreenSettings(admin, { shown: screenParts, seconds: '15', pageIds: screenPageIds }));
+  const screen = await saveScreenSettings(admin, '1', { shown: screenParts, seconds: '15', pageIds: screenPageIds });
+  if (typeof screen !== 'object' || !('saved' in screen)) throw new Error('Could not set up the projector view.');
   return true;
 }

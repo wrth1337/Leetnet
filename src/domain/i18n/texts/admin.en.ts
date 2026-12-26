@@ -25,6 +25,9 @@ export const admin: typeof german = {
     saved: 'The settings of the projector view were saved.',
     invalid: 'Not saved. Choose a duration of 5 to 300 seconds and pages that everyone may read.',
     loadFailed: 'The settings of the projector view could not be loaded. Reload the page.',
+    none: 'None',
+    versionConflict: 'The settings of the projector view have been changed in the meantime. Nothing was overwritten.',
+    versionMissing: 'This view is outdated. Reload the page.',
     saveFailed: 'The settings could not be saved. Try again.',
   },
 

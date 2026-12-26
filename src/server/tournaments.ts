@@ -2,13 +2,14 @@
 // Changes run through changeTournament, which locks the tournament; teams live in tournament-teams.
 import 'server-only';
 import type { PoolClient } from 'pg';
+import { parseVersion, type VersionConflict } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
 import { timedRoundKeys } from '@/domain/tournament-groups';
 import type { Scoring } from '@/domain/tournament-leaderboard';
 import {
   admissionProblem, canCancel, canCloseRegistration, canDelete, canManageTournaments, canRemoveEntries,
-  maximumIsBelowEntries, normalizeTournamentInput, registrationProblem, withdrawalProblem,
-  type EntryKind, type TournamentData, type TournamentEntry, type TournamentFormat, type TournamentList,
+  maximumIsBelowEntries, normalizeTournamentInput, registrationProblem, tournamentDraft, withdrawalProblem,
+  type EntryKind, type TournamentDraft, type TournamentInput, type TournamentData, type TournamentEntry, type TournamentFormat, type TournamentList,
   type TournamentPerson, type TournamentSummary,
 } from '@/domain/tournaments';
 import { getDatabasePool } from './database';
@@ -37,6 +38,7 @@ export type TournamentRow = {
   entryKind: EntryKind; teamSize: number | null; substitutes: number | null;
   startedAt: Date | null; finished: boolean; thirdPlace: boolean; drawnEntries: number | null;
   groupCount: number | null; advancing: number | null; knockoutStartedAt: Date | null;
+  version: number; roundTimesVersion: number;
 };
 
 // $1 is the reading account.
@@ -48,6 +50,7 @@ export const selectTournaments = `
     t.started_at AS "startedAt", ${finishedSql('t')} AS finished, t.third_place AS "thirdPlace",
     t.drawn_entries AS "drawnEntries", t.group_count AS "groupCount", t.advancing,
     t.knockout_started_at AS "knockoutStartedAt", t.scoring, t.attempt_limit AS "attemptLimit",
+    t.version, t.round_times_version AS "roundTimesVersion",
     (SELECT count(*)::int FROM tournament_entries e WHERE e.tournament_id = t.id) AS "entryCount",
     (EXISTS (SELECT 1 FROM tournament_entries e WHERE e.tournament_id = t.id AND e.account_id = $1)
       OR EXISTS (SELECT 1 FROM tournament_team_members m WHERE m.tournament_id = t.id AND m.account_id = $1)) AS joined
@@ -101,6 +104,7 @@ export async function readTournament(account: Actor, id: string): Promise<Tourna
     canManage,
     tournament: {
       ...summaryOf(row),
+      version: row.version, roundTimesVersion: row.roundTimesVersion,
       scoring: row.scoring, attemptLimit: row.attemptLimit, attempts,
       thirdPlace: row.thirdPlace, ...bracket,
       groupCount: row.groupCount, advancing: row.advancing,
@@ -135,13 +139,45 @@ const insertEntry = (client: PoolClient, tournamentId: string, accountId: string
   [tournamentId, accountId],
 );
 
+type Outdated = { outdated: VersionConflict<TournamentDraft> };
+
+// Why a form loaded at `version` must not be saved. One that already says what was sent, e.g. because the answer to an
+// earlier save got lost, counts as saved. Call it with the tournament locked.
+async function outdatedTournament(
+  client: PoolClient, id: string, version: number, input: TournamentInput,
+): Promise<Outdated | 'saved' | null> {
+  const { rows: [row] } = await client.query<TournamentRow & { editedAt: Date | null; editedBy: string | null }>(
+    `SELECT t.title, t.format, t.entry_kind AS "entryKind", t.max_participants AS "maxParticipants",
+       t.starts_at AS "startsAt", t.registration_closes_at AS "registrationClosesAt", t.location,
+       t.game_mode AS "gameMode", t.rules, t.team_size AS "teamSize", t.substitutes, t.third_place AS "thirdPlace",
+       t.group_count AS "groupCount", t.advancing, t.scoring, t.attempt_limit AS "attemptLimit", t.version,
+       t.edited_at AS "editedAt", a.nickname AS "editedBy"
+     FROM tournaments t LEFT JOIN accounts a ON a.id = t.edited_by WHERE t.id = $1`, [id],
+  );
+  if (row!.version === version) return null;
+  const current = tournamentDraft(row!);
+  const sent = tournamentDraft(input);
+  if (Object.entries(current).every(([key, value]) => sent[key as keyof TournamentDraft] === value)) return 'saved';
+  return {
+    outdated: { version: row!.version, changedBy: row!.editedBy, changedAt: row!.editedAt!.toISOString(), current },
+  };
+}
+
 // Title, times, location, mode and rules stay editable, also after cancelling.
-export async function updateTournament(account: Actor, id: string, fields: Fields): Promise<TournamentRejection | 'saved'> {
+export async function updateTournament(
+  account: Actor, id: string, loadedVersion: unknown, fields: Fields,
+): Promise<TournamentRejection | Outdated | 'saved'> {
   if (!canManageTournaments(account)) return 'forbidden';
   const input = normalizeTournamentInput(fields);
   if ('problem' in input) return input;
+  // Without the version there is nothing to compare with, and saving would overwrite blindly.
+  const version = parseVersion(loadedVersion);
+  if (version === null) return 'version-missing';
   let teams = false;
-  const result = await changeTournament(id, async (client, tournament) => {
+  const result = await changeTournament<Outdated>(id, async (client, tournament) => {
+    // Answered before the rules below, which would judge choices made on the outdated tournament.
+    const outdated = await outdatedTournament(client, id, version, input);
+    if (outdated) return outdated;
     const { entryCount } = tournament;
     const kindChanges = input.entryKind !== tournament.entryKind || input.teamSize !== tournament.teamSize
       || input.substitutes !== tournament.substitutes;
@@ -181,11 +217,11 @@ export async function updateTournament(account: Actor, id: string, fields: Field
       `UPDATE tournaments SET title = $2, format = $3, max_participants = $4, starts_at = $5,
          registration_closes_at = $6, location = $7, game_mode = $8, rules = $9, entry_kind = $10, team_size = $11,
          substitutes = $12, third_place = $13, group_count = $14, advancing = $15, scoring = $16, attempt_limit = $17,
-         updated_at = CURRENT_TIMESTAMP
+         updated_at = CURRENT_TIMESTAMP, version = version + 1, edited_at = CURRENT_TIMESTAMP, edited_by = $18
        WHERE id = $1`,
       [id, input.title, input.format, input.maxParticipants, input.startsAt, input.registrationClosesAt,
         input.location, input.gameMode, input.rules, input.entryKind, input.teamSize, input.substitutes,
-        input.thirdPlace, input.groupCount, input.advancing, input.scoring, input.attemptLimit],
+        input.thirdPlace, input.groupCount, input.advancing, input.scoring, input.attemptLimit, account.id],
     );
     teams = input.entryKind === 'team';
     return 'saved';
@@ -203,8 +239,9 @@ export async function closeRegistration(account: Actor, id: string): Promise<Tou
     if (!canCloseRegistration(state)) return state === 'cancelled' ? 'cancelled' : 'closed';
     // An open registration has its deadline ahead, so "now" is never after the start.
     await client.query(
-      'UPDATE tournaments SET registration_closes_at = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1',
-      [id, now],
+      `UPDATE tournaments SET registration_closes_at = $2, updated_at = CURRENT_TIMESTAMP, version = version + 1,
+         edited_at = CURRENT_TIMESTAMP, edited_by = $3 WHERE id = $1`,
+      [id, now, account.id],
     );
     teams = entryKind === 'team';
     return 'saved';

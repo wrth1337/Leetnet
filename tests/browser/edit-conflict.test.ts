@@ -107,3 +107,72 @@ test('An announcement changed in the meantime is not overwritten, and an untouch
   assert.equal(await admin.locator('#poll-question').inputValue(), 'Was spielen wir?');
   assert.equal(await admin.getByRole('region', { name: 'Deine Eingabe' }).getByLabel('Text').inputValue(), 'Um 23 Uhr.');
 });
+
+test('A tournament, its round times and the projector view changed in the meantime are not overwritten.', async (t) => {
+  const { installation, admin } = await setUp(t);
+  await installation.sql(`INSERT INTO tournaments (title, format, max_participants, starts_at, registration_closes_at, created_by)
+    SELECT 'Kicker', 'knockout', 8, '2030-06-01 18:00+02', '2030-06-01 18:00+02', initial_admin_id FROM installation`);
+  const conflict = admin.getByRole('dialog', { name: /geändert$/ });
+  const load = conflict.getByRole('button', { name: 'Neuere Fassung laden' });
+  const overwrite = conflict.getByRole('button', { name: 'Trotzdem meine Fassung speichern' });
+  const kept = admin.getByRole('region', { name: 'Deine Eingabe' });
+
+  await open(admin, 'Turniere', '**/tournaments');
+  await Promise.all([admin.waitForURL(/\/tournaments\/\d+$/), admin.getByRole('link', { name: 'Kicker' }).press('Enter')]);
+
+  // Round times.
+  await openRowMenu(admin, 'Kicker');
+  await admin.getByRole('button', { name: 'Rundenzeiten' }).press('Enter');
+  const times = admin.getByRole('dialog', { name: 'Rundenzeiten' });
+  const final = times.getByLabel('Finale (optional)', { exact: true });
+  await installation.sql(`INSERT INTO tournament_round_times SELECT id, 'semifinal', '2030-06-01 19:00+02' FROM tournaments;
+    UPDATE tournaments SET round_times_version = 2, round_times_edited_at = CURRENT_TIMESTAMP`);
+  await final.fill('2030-06-01T21:00');
+  await times.getByRole('button', { name: 'Speichern' }).press('Enter');
+  // The untouched semifinal follows the newer version.
+  await overwrite.press('Enter');
+  await times.waitFor({ state: 'hidden' });
+  assert.equal(await installation.sql(`SELECT string_agg(round_key || ' ' || to_char(starts_at AT TIME ZONE 'Europe/Berlin', 'HH24:MI'), ', ' ORDER BY starts_at) FROM tournament_round_times`),
+    'semifinal 19:00, final 21:00');
+
+  // The tournament form.
+  const stored = () => installation.sql(`SELECT concat_ws('|', title, location, version) FROM tournaments`);
+  const elsewhere = (change: string) => installation.sql(`UPDATE tournaments SET ${change}, version = version + 1, edited_at = CURRENT_TIMESTAMP`);
+  await openRowMenu(admin, 'Kicker');
+  await Promise.all([admin.waitForURL('**/edit'), admin.getByRole('link', { name: 'Bearbeiten' }).press('Enter')]);
+  const title = admin.locator('#tournament-title');
+  const location = admin.locator('#tournament-location');
+  const save = admin.getByRole('button', { name: 'Speichern', exact: true });
+  await elsewhere("location = 'Bühne'");
+  await title.fill('Kicker-Cup');
+  await save.press('Enter');
+  await load.press('Enter');
+  await conflict.waitFor({ state: 'hidden' });
+  assert.equal(await title.inputValue(), 'Kicker');
+  assert.equal(await location.inputValue(), 'Bühne');
+  assert.equal(await kept.getByLabel('Titel').inputValue(), 'Kicker-Cup');
+  await kept.getByRole('button', { name: 'Ausblenden' }).press('Enter');
+  assert.equal(await stored(), 'Kicker|Bühne|2');
+
+  await elsewhere("location = 'Halle'");
+  await title.fill('Kicker-Cup');
+  await Promise.all([save.press('Enter'), conflict.waitFor()]);
+  await Promise.all([admin.waitForURL(/\/tournaments\/\d+$/), overwrite.press('Enter')]);
+  assert.equal(await stored(), 'Kicker-Cup|Halle|4');
+
+  // The projector view.
+  await Promise.all([admin.waitForURL('**/admin/settings'), openAdminArea(admin)]);
+  await Promise.all([admin.waitForURL('**/admin/screen'),
+    admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Beamer-Ansicht' }).press('Enter')]);
+  const section = admin.getByRole('region', { name: 'Beamer-Ansicht', exact: true });
+  const seconds = section.getByLabel('Anzeigedauer je Folie in Sekunden');
+  await installation.sql(`UPDATE installation SET screen_slide_seconds = 60, screen_version = screen_version + 1,
+    screen_edited_at = CURRENT_TIMESTAMP`);
+  await section.getByRole('checkbox', { name: 'Leiste mit Zahlen unter den Folien' }).press('Space');
+  await section.getByRole('button', { name: 'Speichern', exact: true }).press('Enter');
+  await overwrite.press('Enter');
+  await section.getByText('wurden gespeichert').waitFor();
+  assert.equal(await seconds.inputValue(), '60');
+  assert.equal(await installation.sql(`SELECT concat_ws('|', screen_slide_seconds, array_to_string(screen_hidden_parts, ','), screen_version) FROM installation`),
+    '60|bar|3');
+});

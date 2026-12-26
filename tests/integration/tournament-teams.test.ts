@@ -6,6 +6,7 @@ import { toBerlinLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
 import { isolatedInstallation, root } from '../fixtures/installation';
+import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Teams-1';
@@ -37,8 +38,8 @@ test("Teams: captain's rights, last place, invitations in the bell and intervent
     return {
       accountId,
       post,
-      act: (id: string, intent: string, fields: Record<string, string> = {}) =>
-        post(`/tournaments/${id}/actions`, { intent, ...fields }),
+      act: async (id: string, intent: string, fields: Record<string, string> = {}) =>
+        post(`/tournaments/${id}/actions`, { intent, ...await currentVersion(sql, id, intent), ...fields }),
       read: async (id: string) =>
         await (await request(`/tournaments/${id}/data`, { headers: { Cookie } })).json() as TournamentData,
       bell: async () => await (await request('/notifications', { headers: { Cookie } })).json() as NotificationFeed,

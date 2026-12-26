@@ -3,9 +3,9 @@
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { PoolClient } from 'pg';
-import { parseVersion } from '@/domain/edit-version';
+import { parseVersion, type VersionConflict } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
-import { parseBerlinLocalTime } from '@/domain/schedule';
+import { parseBerlinLocalTime, toBerlinLocalInput } from '@/domain/schedule';
 import {
   currentSeeding, drawProblem, drawSeeding, isDecided, knockoutPlan, moveSeed, parseScore, resultProblem,
   roundOutOfOrder, startProblem, type RoundKey, type RoundTimes, type Side,
@@ -164,8 +164,11 @@ export async function readBracket(
 }
 
 // A change only leaders make.
-export const lead = (account: Actor, id: string, work: (client: PoolClient, tournament: Locked) => Result): Result =>
-  canManageTournaments(account) ? changeTournament(id, work) : Promise.resolve('forbidden');
+export const lead = <Refusal = never>(
+  account: Actor, id: string,
+  work: (client: PoolClient, tournament: Locked) => Promise<TournamentRejection | 'saved' | Refusal>,
+): Promise<TournamentRejection | 'saved' | Refusal> =>
+  canManageTournaments(account) ? changeTournament<Refusal>(id, work) : Promise.resolve('forbidden' as const);
 
 async function loadEntries(client: PoolClient, tournamentId: string) {
   const { rows } = await client.query<{ id: string; seed: number | null }>(
@@ -283,10 +286,36 @@ export async function roundBeforeStart(
   return roundOutOfOrder(Object.fromEntries(rows.map((row) => [row.key, row.startsAt])), startsAt, keys);
 }
 
+type OutdatedRoundTimes = { outdated: VersionConflict<Partial<Record<RoundKey, string>>> };
+
+// Why round times loaded at `version` must not be saved; times that are stored as sent count as saved.
+async function outdatedRoundTimes(
+  client: PoolClient, id: string, version: number, times: RoundTimes,
+): Promise<OutdatedRoundTimes | 'saved' | null> {
+  const { rows: [row] } = await client.query<{ version: number; editedAt: Date | null; editedBy: string | null }>(
+    `SELECT t.round_times_version AS version, t.round_times_edited_at AS "editedAt", a.nickname AS "editedBy"
+     FROM tournaments t LEFT JOIN accounts a ON a.id = t.round_times_edited_by WHERE t.id = $1`, [id],
+  );
+  if (row!.version === version) return null;
+  const { rows } = await client.query<{ key: RoundKey; startsAt: Date }>(
+    'SELECT round_key AS key, starts_at AS "startsAt" FROM tournament_round_times WHERE tournament_id = $1', [id],
+  );
+  const current = Object.fromEntries(rows.map((time) => [time.key, toBerlinLocalInput(time.startsAt)]));
+  const same = rows.length === Object.keys(times).length
+    && rows.every((time) => times[time.key]?.getTime() === time.startsAt.getTime());
+  if (same) return 'saved';
+  return { outdated: { version: row!.version, changedBy: row!.editedBy, changedAt: row!.editedAt!.toISOString(), current } };
+}
+
 // Replaces the times of all rounds; an empty field means no time. Before the start the rounds that the maximum
 // allows can be set.
-export const setRoundTimes = (account: Actor, id: string, field: (key: RoundKey) => unknown): Result =>
-  lead(account, id, async (client, tournament) => {
+export const setRoundTimes = async (
+  account: Actor, id: string, loadedVersion: unknown, field: (key: RoundKey) => unknown,
+): Promise<TournamentRejection | OutdatedRoundTimes | 'saved'> => {
+  if (!canManageTournaments(account)) return 'forbidden';
+  const version = parseVersion(loadedVersion);
+  if (version === null) return 'version-missing';
+  return lead<OutdatedRoundTimes>(account, id, async (client, tournament) => {
     const { state } = tournament;
     if (state === 'cancelled' || state === 'finished') return state;
     const keys = timedRoundKeys(tournament, hasStarted(state) ? tournament.entryCount : tournament.maxParticipants ?? 0);
@@ -298,6 +327,8 @@ export const setRoundTimes = (account: Actor, id: string, field: (key: RoundKey)
       if (!time) return 'round-time';
       times[key] = time;
     }
+    const outdated = await outdatedRoundTimes(client, id, version, times);
+    if (outdated) return outdated;
     const early = roundOutOfOrder(times, tournament.startsAt, keys);
     if (early) return { roundOrder: early };
     await client.query('DELETE FROM tournament_round_times WHERE tournament_id = $1', [id]);
@@ -306,8 +337,14 @@ export const setRoundTimes = (account: Actor, id: string, field: (key: RoundKey)
         'INSERT INTO tournament_round_times (tournament_id, round_key, starts_at) VALUES ($1, $2, $3)', [id, key, time],
       );
     }
+    await client.query(
+      `UPDATE tournaments SET round_times_version = round_times_version + 1, round_times_edited_at = CURRENT_TIMESTAMP,
+         round_times_edited_by = $2 WHERE id = $1`,
+      [id, account.id],
+    );
     return 'saved';
   });
+};
 
 export type StoredMatch = MatchRow & {
   homeActorId: string | null;

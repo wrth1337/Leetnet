@@ -40,6 +40,21 @@ export function parseScreenSettings({ shown, seconds, pageIds }: ScreenSettingsI
   return { hidden: screenParts.filter((part) => !shown.includes(part)), seconds: duration, pageIds: [...new Set(pageIds)] };
 }
 
+// The settings as the form holds them.
+export type ScreenDraft = { hidden: ScreenPart[]; seconds: string; pageIds: string[] };
+
+// "Save my version anyway": every switch and page the own input did not touch follows the newer version.
+export function rebaseScreenSettings(mine: ScreenDraft, base: ScreenDraft, theirs: ScreenDraft): ScreenDraft {
+  const rebased = <Item>(item: Item, own: readonly Item[], loaded: readonly Item[], newer: readonly Item[]) =>
+    (own.includes(item) !== loaded.includes(item) ? own : newer).includes(item);
+  return {
+    hidden: screenParts.filter((part) => rebased(part, mine.hidden, base.hidden, theirs.hidden)),
+    seconds: mine.seconds !== base.seconds ? mine.seconds : theirs.seconds,
+    pageIds: [...new Set([...theirs.pageIds, ...mine.pageIds])]
+      .filter((id) => rebased(id, mine.pageIds, base.pageIds, theirs.pageIds)),
+  };
+}
+
 type ScreenProgramme = {
   now: { titles: string[]; more: number; detail: string } | null;
   next: { time: string; startsIn: string; title: string; location: string | null } | null;

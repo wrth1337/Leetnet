@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { toBerlinLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
+import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Turnier-1';
@@ -34,8 +35,8 @@ test('The tournament direction draws, starts and enters results; the winner adva
     return {
       Cookie,
       post,
-      act: (id: string, intent: string, fields: Record<string, string> = {}) =>
-        post(`/tournaments/${id}/actions`, { intent, ...fields }),
+      act: async (id: string, intent: string, fields: Record<string, string> = {}) =>
+        post(`/tournaments/${id}/actions`, { intent, ...await currentVersion(sql, id, intent), ...fields }),
       read: async (id: string) =>
         (await (await request(`/tournaments/${id}/data`, { headers: { Cookie } })).json() as TournamentData).tournament,
     };
@@ -96,7 +97,17 @@ test('The tournament direction draws, starts and enters results; the winner adva
   // Round times: before the start, in order.
   assert.deepEqual(await errorOf(await otto.act(id, 'round-times', { semifinal: inHours(60), final: inHours(59) })),
     [422, 'Finale: Eine Runde beginnt nicht vor der vorherigen und nicht vor dem Turnier.']);
-  assert.equal((await otto.act(id, 'round-times', { semifinal: inHours(50), final: inHours(52) })).status, 200);
+  const times = { semifinal: inHours(50), final: inHours(52) };
+  assert.equal((await otto.act(id, 'round-times', times)).status, 200);
+  // A dialog opened before that save overwrites nothing, unless it sends what is stored.
+  const stale = await otto.act(id, 'round-times', { semifinal: inHours(49), version: '1' });
+  assert.equal(stale.status, 409);
+  const conflict = await stale.json() as { version: number; changedBy: string; current: Record<string, string> };
+  assert.deepEqual([conflict.version, conflict.changedBy, conflict.current], [2, 'Otto', times]);
+  assert.equal(await sql(`SELECT count(*) FROM tournament_round_times WHERE tournament_id = ${id}`), '2');
+  assert.equal((await otto.act(id, 'round-times', { ...times, version: '1' })).status, 200);
+  assert.equal(await sql(`SELECT round_times_version FROM tournaments WHERE id = ${id}`), '2');
+  assert.equal((await otto.act(id, 'round-times', { ...times, version: '' })).status, 422);
 
   assert.equal((await otto.act(id, 'draw')).status, 200);
   const seeding = await shown();
