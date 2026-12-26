@@ -18,7 +18,7 @@ The run uses the test environment ([test runner](../scripts/run-tests.mjs), mode
 - **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, without throttling) opens 12 main views three times each as a first visit (new context, empty cache). Transferred JavaScript and CSS is measured per response with gzip (level 6). “Route-specific” is the JavaScript that not every measured route loads. LCP, CLS and INP come from `PerformanceObserver`. INP is the longest of one click and three tab inputs (median of the three runs). Inline scripts in the HTML do not count.
 - **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO clients (`perf01` to `perf60`, each with its own session) are in “Allgemein”. In one burst every client sends one message, spread over one second (60 messages, 3,600 deliveries). Delivery time = sending until arrival at the respective client (same clock in the measuring process). Five bursts one after another, lost and duplicate messages are counted.
 - **Presence** ([`presence-load.ts`](../tests/perf/presence-load.ts)): after the chat load, 150 Socket.IO connections of the 60 accounts open at the same moment (the wave after a restart) and close again, watched by one client that stays. Counted are the events that client receives during each wave, their size, the lists sent, the accounts shown and the RSS before and after. Measured on 2026-12-15: 2 events while connecting and 2 while disconnecting, the largest 309 bytes, 60 accounts shown, 150 connections open within 150 ms, RSS unchanged.
-- **Memory:** RSS of the Node process from `/proc` after every HTTP target (the maximum counts) and after every burst. Growth from burst 2 to the last.
+- **Memory:** RSS of the Node process from `/proc` after every HTTP target (the maximum counts) and after every burst. Growth from burst 2 to the last. The value after the chat load is read after a forced garbage collection ([`memory.ts`](../tests/perf/memory.ts), through the Node inspector on loopback), so it is the memory the server still holds. Read directly after the last burst it was either about 230 or about 340 MB, depending on whether V8 had already released its young generation: measured on 2026-12-26 with the same build (Next.js 16.4.6) 229, 342, 343, 351 and 227 MB. After the collection it was 221 MB, and 187 MB with Next.js 16.5.2. The budget of 300 MB is unchanged.
 - **Output:** `.cache/perf/report.md` (tables with budget comparison) and `.cache/perf/result.json`. The run succeeds even when a budget is exceeded.
 
 ### Check (`npm run check:perf`)
@@ -58,7 +58,7 @@ Conditions: local, production build, seed as above, warm, requests one after ano
 | LCP / INP / CLS of the main views | ≤ 1.0 s / ≤ 100 ms / ≤ 0.05 | 0.8-08a |
 | Chat delivery with 60 clients, burst of 60 messages in 1 s | p95 ≤ 150 ms, max ≤ 500 ms, no lost or duplicate message | 0.8-08a |
 | Presence wave: 150 connections open and close at once | at most 3 events (≤ 2 KB each) while connecting and while disconnecting, every connection gets the list once, all accounts shown, memory growth ≤ 20 MB | 0.10-01 |
-| Memory of the Node process | RSS maximum during the HTTP measurements ≤ 600 MB, after the chat load ≤ 300 MB, growth under repeated load ≤ 20 MB | 0.8-08a, 0.8-11 |
+| Memory of the Node process | RSS maximum during the HTTP measurements ≤ 600 MB, after the chat load and a garbage collection ≤ 300 MB, growth under repeated load ≤ 20 MB | 0.8-08a, 0.8-11 |
 
 **What counts as a failure** (`check:perf`):
 

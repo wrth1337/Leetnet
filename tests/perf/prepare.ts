@@ -9,7 +9,11 @@ import type { Ids } from './targets';
 export const password = 'Admin-Test-123';
 
 export async function prepare(t: TestContext) {
-  const app = await startInstalledWebApp(t, password, { env: { LEETNET_SESSION_SWEEP_SECONDS: '3600' } });
+  const app = await startInstalledWebApp(t, password, { env: {
+    LEETNET_SESSION_SWEEP_SECONDS: '3600',
+    // The inspector (loopback, any free port) lets the measurement collect garbage, see memory.ts.
+    NODE_OPTIONS: '--inspect=127.0.0.1:0',
+  } });
   const sql = app.installation.sql;
   const one = async (statement: string) => {
     const value = await sql(statement);

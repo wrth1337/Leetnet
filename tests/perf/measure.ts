@@ -11,6 +11,7 @@ import pg from 'pg';
 import { budgets, type TargetKind } from './budgets';
 import { measureBrowser, views } from './browser';
 import { measureChat, residentMb } from './chat-load';
+import { retainedMb } from './memory';
 import { measurePresence } from './presence-load';
 import { violations, type Result } from './evaluate';
 import { password, prepare } from './prepare';
@@ -103,9 +104,10 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
   const chatCookies: string[] = [];
   for (let n = 1; n <= size.accounts; n++) chatCookies.push(await cookieOf(`perf${String(n).padStart(2, '0')}`));
   const bursts = await measureChat(app.origin, chatCookies, ids.busyRoom, app.pid(), budgets.chat.bursts);
+  const afterLoadMb = await retainedMb(app.pid(), app.output());
   console.log('\nPresence wave ...');
   const presence = await measurePresence(app.origin, chatCookies, app.pid(), budgets.presence.connections);
-  const memory = { peakRequestsMb, afterLoadMb: bursts.at(-1)!.rssMb, growthMb: bursts.at(-1)!.rssMb - bursts[1]!.rssMb };
+  const memory = { peakRequestsMb, afterLoadMb, growthMb: bursts.at(-1)!.rssMb - bursts[1]!.rssMb };
 
   // The plans of the most expensive and most frequent queries.
   const database = new pg.Client({
@@ -206,7 +208,7 @@ function report(result: Result) {
   });
   lines.push('', '## Memory', '',
     `RSS of the Node process: peak ${result.memory.peakRequestsMb} MB during the HTTP measurements (budget ${budgets.memory.peakRequestsMb} MB), `
-    + `${result.memory.afterLoadMb} MB after the last burst (budget ${budgets.memory.rssMb} MB); growth from burst 2 to the last: `
+    + `${result.memory.afterLoadMb} MB after the last burst and a garbage collection (budget ${budgets.memory.rssMb} MB); growth from burst 2 to the last: `
     + `${result.memory.growthMb} MB (budget ${budgets.memory.growthMb} MB). ${cell('memory')}`, '');
   const p = result.presence;
   lines.push('## Presence under load', '',
