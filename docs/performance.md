@@ -18,6 +18,7 @@ The run uses the test environment ([test runner](../scripts/run-tests.mjs), mode
 - **Browser** ([`browser.ts`](../tests/perf/browser.ts)): Chromium (Playwright, 1280 × 800, without throttling) opens 12 main views three times each as a first visit (new context, empty cache). Transferred JavaScript and CSS is measured per response with gzip (level 6). “Route-specific” is the JavaScript that not every measured route loads. LCP, CLS and INP come from `PerformanceObserver`. INP is the longest of one click and three tab inputs (median of the three runs). Inline scripts in the HTML do not count.
 - **Chat** ([`chat-load.ts`](../tests/perf/chat-load.ts)): 60 Socket.IO clients (`perf01` to `perf60`, each with its own session) are in “Allgemein”. In one burst every client sends one message, spread over one second (60 messages, 3,600 deliveries). Delivery time = sending until arrival at the respective client (same clock in the measuring process). Five bursts one after another, lost and duplicate messages are counted.
 - **Presence** ([`presence-load.ts`](../tests/perf/presence-load.ts)): after the chat load, 150 Socket.IO connections of the 60 accounts open at the same moment (the wave after a restart) and close again, watched by one client that stays. Counted are the events that client receives during each wave, their size, the lists sent, the accounts shown and the RSS before and after. Measured on 2026-12-15: 2 events while connecting and 2 while disconnecting, the largest 309 bytes, 60 accounts shown, 150 connections open within 150 ms, RSS unchanged.
+- **Browser tabs** ([`tab-load.ts`](../tests/perf/tab-load.ts), 0.12-05): 60 and 150 Socket.IO clients of the 60 accounts in “Allgemein” receive 4 messages per second for 20 s. Besides holding the connection they send the HTTP requests of a browser tab, in three situations: only the connection, another area open (unread counters after every message, bell after its signals) and the room visible (in addition the newest message is reported as read, one report at a time). The client rules are copied from the code, so whoever changes when a tab loads changes this file too. Measured are delivery time (p50, p95, max), HTTP requests per second and per tab and message (counted until all tabs are at rest), failed requests, CPU time of the Node process as a share of one core, its highest RSS and the event loop delay of the measuring process. A delay of about 10 ms is the resolution of that measurement and means none. Server, database and measuring process share one machine.
 - **Memory:** RSS of the Node process from `/proc` after every HTTP target (the maximum counts) and after every burst. Growth from burst 2 to the last. The value after the chat load is read after a forced garbage collection ([`memory.ts`](../tests/perf/memory.ts), through the Node inspector on loopback), so it is the memory the server still holds. Read directly after the last burst it was either about 230 or about 340 MB, depending on whether V8 had already released its young generation: measured on 2026-12-26 with the same build (Next.js 16.4.6) 229, 342, 343, 351 and 227 MB. After the collection it was 221 MB, and 187 MB with Next.js 16.5.2. The budget of 300 MB is unchanged.
 - **Output:** `.cache/perf/report.md` (tables with budget comparison) and `.cache/perf/result.json`. The run succeeds even when a budget is exceeded.
 
@@ -58,12 +59,15 @@ Conditions: local, production build, seed as above, warm, requests one after ano
 | LCP / INP / CLS of the main views | ≤ 1.0 s / ≤ 100 ms / ≤ 0.05 | 0.8-08a |
 | Chat delivery with 60 clients, burst of 60 messages in 1 s | p95 ≤ 150 ms, max ≤ 500 ms, no lost or duplicate message | 0.8-08a |
 | Presence wave: 150 connections open and close at once | at most 3 events (≤ 2 KB each) while connecting and while disconnecting, every connection gets the list once, all accounts shown, memory growth ≤ 20 MB | 0.10-01 |
+| 150 browser tabs with the room visible, 4 messages per second (60 tabs and the other situations are measured only) | delivery p95 ≤ 200 ms, at most one HTTP request per tab and message, in all situations no lost or duplicate message and no failed request. **Known deviation** until 0.12-07 | 0.12-05 |
 | Memory of the Node process | RSS maximum during the HTTP measurements ≤ 600 MB, after the chat load and a garbage collection ≤ 300 MB, growth under repeated load ≤ 20 MB | 0.8-08a, 0.8-11 |
 
 **What counts as a failure** (`check:perf`):
 
 - every excess of a query count or of the JavaScript and CSS sizes, every varying query count, every sequential scan above the limit, every lost or duplicate chat message,
 - time, Web Vitals and memory values only when the same value of the same target is above the budget in 2 of 3 measurements (measurement noise). One measurement without excess is enough.
+
+**Known deviations** (`knownDeviations` in [`budgets.ts`](../tests/perf/budgets.ts)) are budgets that are not met yet. The report marks them, `check:perf` names them at the end and does not fail because of them. Listed are delivery p95 and requests per tab and message of the 150 tabs with the room visible. The entry is removed when 0.12-07 meets the budget.
 
 Exempted sequential scans (`knownScans` in [`budgets.ts`](../tests/perf/budgets.ts), recognized by the start of the query and the table): the bracket query (`tournament_entries`, `accounts`, `tournament_team_members`. The home page reads all tournaments, the row count comes from the loops) and the group list of the admin area (`group_memberships`, it shows all memberships). Every other table and every other query remains a finding.
 
@@ -297,3 +301,23 @@ Measured on 2026-12-12 on the same machine, `npm run perf:load` with two runs (m
 | `/tournaments/[id]/participants` (team) | – | – | 9 → 11 (budget ≤ 12) |
 
 **Own budget:** The data request of a team tournament needs 7 queries instead of at most 6 like other GET entry points. `check:perf` measures it as `GET /tournaments/[id]/data (Team)` with the budget 7 (`queriesOf`). Reason: the three queries for teams, members and invitations are more readable and type-safe than one bundled JSON query, and the number of queries is a self-imposed limit and no reason to make code less clean.
+
+## Browser tabs in 0.12-05
+
+Measured on 2026-12-26 with `npm run check:perf` on the same machine as the baseline, before any change to the client or server.
+
+| Tabs | Situation | p50 ms | p95 ms | HTTP requests/s | Requests per tab and message | CPU % of one core | RSS MB (highest) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | only the connection | 8 | 9 | 0 | 0 | 1 | 226 |
+| 60 | other area open | 8 | 9 | 114 | 0.5 | 22 | 411 |
+| 60 | room visible | 508 | 561 | 370 | 1.72 | 118 | 656 |
+| 150 | only the connection | 8 | 10 | 0 | 0 | 1 | 656 |
+| 150 | other area open | 8 | 11 | 286 | 0.5 | 40 | 660 |
+| 150 | room visible | 1221 | **1355** (budget 200) | 385 | 0.81 | 116 | 770 |
+
+No message was lost or duplicated and no request failed.
+
+- **The cause is the read report.** With the room visible, every message makes a tab report it as read, which signals all tabs of the account to load the bell and the unread counters again. The Node process then works at its limit, delivery waits behind the requests.
+- **Requests per tab and message only mean something together with the time.** At 150 tabs the value is below the budget because the server is overloaded: reports and reloads that pile up are merged into one. At 60 tabs it is 1.72.
+- **RSS** is not comparable with the memory budget: it is read without a garbage collection, stays high from the measurements before and includes the queries the test build records.
+

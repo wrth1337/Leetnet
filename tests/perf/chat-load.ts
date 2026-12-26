@@ -9,8 +9,8 @@ import { io, type Socket } from 'socket.io-client';
 export type BurstResult = { sent: number; deliveries: number; expected: number; lost: number; duplicated: number;
   p50Ms: number; p95Ms: number; maxMs: number; ackP95Ms: number; rssMb: number };
 
-const round = (value: number) => Math.round(value * 10) / 10;
-const quantile = (values: number[], share: number) => {
+export const round = (value: number) => Math.round(value * 10) / 10;
+export const quantile = (values: number[], share: number) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(0, Math.ceil(sorted.length * share) - 1)] ?? 0;
 };

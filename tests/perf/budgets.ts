@@ -26,6 +26,9 @@ export const budgets = {
   vitals: { lcpMs: 1000, inpMs: 100, cls: 0.05 },
   // 60 clients, a burst of 60 messages within one second; a lost or duplicated message is always a failure.
   chat: { p95Ms: 150, maxMs: 500, bursts: 5 },
+  // Browser tabs in one room (tab-load.ts): every count in every situation, 4 messages per second for 20 s. A lost or
+  // duplicated message is always a failure. The limits of time and requests hold for 150 tabs that show the room.
+  tabs: { counts: [60, 150], messagesPerSecond: 4, seconds: 20, visibleRoom: { tabs: 150, p95Ms: 200, requestsPerTabMessage: 1 } },
   // Resident memory of the Node process: the highest value while pages render (V8 collects late, about 470 MB),
   // the value after the chat load and its growth from the second to the last burst.
   // 150 connections open at once and close again (restart wave), watched by one client that stays: at most this many
@@ -33,6 +36,14 @@ export const budgets = {
   presence: { connections: 150, eventsPerWave: 3, bytesPerEvent: 2048, growthMb: 20 },
   memory: { peakRequestsMb: 600, rssMb: 300, growthMb: 20 },
 } as const;
+
+// Budgets that are knowingly not met yet: the report shows them, but they do not fail `check:perf`.
+export const knownDeviations: { subject: string; metrics: string[]; reason: string }[] = [
+  {
+    subject: 'tabs 150 room', metrics: ['delivery p95 ms', 'requests per tab and message'],
+    reason: 'Every room message makes a tab load several times; steps 0.12-06 and 0.12-07 change that.',
+  },
+];
 
 // Sequential scans that read the whole table on purpose; `query` is the beginning of the normalized statement.
 export const knownScans: { query: string; tables: string[]; reason: string }[] = [

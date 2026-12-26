@@ -14,7 +14,7 @@ const calm: Result['presence'] = {
 
 const result = (changes: Partial<Result> = {}): Result => ({
   measuredAt: '', machine: { cores: 1, memoryGb: 1 }, node: '', targets: [target('/a', 20, 12)], assets: [], vitals: [],
-  chat: { clients: 60, bursts: [] }, presence: calm, memory: { peakRequestsMb: 200, afterLoadMb: 200, growthMb: 0 }, queries: [], notMeasured: [], ...changes,
+  chat: { clients: 60, bursts: [] }, presence: calm, tabs: [], memory: { peakRequestsMb: 200, afterLoadMb: 200, growthMb: 0 }, queries: [], notMeasured: [], ...changes,
 });
 const metrics = (changes: Partial<Result>) => violations(result(changes)).map((violation) => violation.metric);
 
@@ -63,4 +63,25 @@ test('the presence wave must tell every connection the list, stay within its eve
   assert.deepEqual(metrics({ presence: { ...calm, largestEventBytes: 5_000 } }), ['bytes of the largest event']);
   assert.deepEqual(metrics({ presence: { ...calm, onlineAfterConnect: 55, onlineAfterDisconnect: 40 } }), ['accounts still online after disconnecting', 'accounts missing after connecting']);
   assert.deepEqual(metrics({ presence: { ...calm, rssAfterMb: 230 } }), ['RSS growth MB']);
+});
+
+const tabs = (changes: Partial<Result['tabs'][number]> = {}): Result['tabs'][number] => ({
+  tabs: 150, situation: 'room', messages: 80, lost: 0, duplicated: 0, p50Ms: 10, p95Ms: 200, maxMs: 300,
+  requests: 12_000, requestErrors: 0, requestsPerSecond: 600, requestsPerTabMessage: 1, cpuPercent: 50, rssMb: 200,
+  generatorLagP95Ms: 1, ...changes,
+});
+
+test('time and requests are limited for the tabs that show the room, losses for all tabs', () => {
+  assert.deepEqual(metrics({ tabs: [tabs()] }), []);
+  assert.deepEqual(metrics({ tabs: [tabs({ p95Ms: 201, requestsPerTabMessage: 1.01 })] }), ['delivery p95 ms', 'requests per tab and message']);
+  assert.deepEqual(metrics({ tabs: [tabs({ tabs: 60, p95Ms: 900 }), tabs({ situation: 'elsewhere', p95Ms: 900 })] }), []);
+  assert.deepEqual(metrics({ tabs: [tabs({ tabs: 60, lost: 1 })] }), ['lost messages']);
+});
+
+test('a known deviation neither fails nor asks for another run, the same value elsewhere does', () => {
+  const slowRoom = violations(result({ tabs: [tabs({ p95Ms: 900 })] }));
+  assert.deepEqual(verdict([slowRoom, slowRoom]), { status: 'passed', failures: [] });
+  const lost = violations(result({ tabs: [tabs({ lost: 1 })] }));
+  assert.equal(verdict([lost]).status, 'failed');
+  assert.equal(verdict([[{ ...slow('tabs 60 room'), metric: 'delivery p95 ms' }]]).status, 'again');
 });

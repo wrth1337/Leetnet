@@ -13,9 +13,10 @@ import { measureBrowser, views } from './browser';
 import { measureChat, residentMb } from './chat-load';
 import { retainedMb } from './memory';
 import { measurePresence } from './presence-load';
-import { violations, type Result } from './evaluate';
+import { knownDeviation, violations, type Result } from './evaluate';
 import { password, prepare } from './prepare';
 import { size } from './seed';
+import { measureTabs, situations, type TabsResult } from './tab-load';
 import { notMeasured, targets, type Role } from './targets';
 
 const warmUps = 3;
@@ -107,6 +108,20 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
   const afterLoadMb = await retainedMb(app.pid(), app.output());
   console.log('\nPresence wave ...');
   const presence = await measurePresence(app.origin, chatCookies, app.pid(), budgets.presence.connections);
+  console.log('\nBrowser tabs in one room ...');
+  const accounts = await Promise.all(chatCookies.map(async (cookie, index) => ({
+    cookie,
+    accountId: (await app.installation.sql(`SELECT id FROM accounts WHERE nickname = 'perf${String(index + 1).padStart(2, '0')}'`)).trim(),
+  })));
+  const tabs: TabsResult[] = [];
+  const { counts, messagesPerSecond, seconds } = budgets.tabs;
+  for (const count of counts) {
+    for (const situation of situations) {
+      const measured = await measureTabs(app.origin, accounts, ids.busyRoom, app.pid(), { tabs: count, situation, messagesPerSecond, seconds });
+      tabs.push(measured);
+      console.log(`${count} tabs, ${situation.padEnd(9)} p95 ${measured.p95Ms} ms, ${measured.requestsPerSecond} requests/s, CPU ${measured.cpuPercent} %`);
+    }
+  }
   const memory = { peakRequestsMb, afterLoadMb, growthMb: bursts.at(-1)!.rssMb - bursts[1]!.rssMb };
 
   // The plans of the most expensive and most frequent queries.
@@ -165,7 +180,7 @@ test('measure the application against a large database', { timeout: 30 * 60_000 
       queries: { min: Math.min(...m.queries), median: quantile(m.queries, 0.5), max: Math.max(...m.queries) },
       queryMsMedian: round(quantile(m.queryMs, 0.5)),
     })),
-    assets: browser.assets, vitals: browser.vitals, chat: { clients: size.accounts, bursts }, presence, memory,
+    assets: browser.assets, vitals: browser.vitals, chat: { clients: size.accounts, bursts }, presence, tabs, memory,
     queries: plans, notMeasured,
   };
   await writeFile(`${folder}result.json`, JSON.stringify(result, null, 2));
@@ -177,7 +192,7 @@ function report(result: Result) {
   const found = violations(result);
   const cell = (subject: string) => {
     const over = found.filter((violation) => violation.subject === subject);
-    return over.length ? `over: ${over.map((violation) => violation.text).join(', ')}` : 'ok';
+    return over.length ? `${over.every(knownDeviation) ? 'known deviation' : 'over'}: ${over.map((violation) => violation.text).join(', ')}` : 'ok';
   };
   const lines = [
     '# perf report', '',
@@ -220,6 +235,14 @@ function report(result: Result) {
     `| Largest event | ${p.largestEventBytes} bytes | at most ${budgets.presence.bytesPerEvent} |`,
     `| Accounts online after connecting / after disconnecting | ${p.onlineAfterConnect} / ${p.onlineAfterDisconnect} | all / only the watcher |`,
     `| RSS before / after | ${p.rssBeforeMb} / ${p.rssAfterMb} MB | growth at most ${budgets.presence.growthMb} MB |`, '');
+  lines.push('## Browser tabs in one room', '',
+    `${budgets.tabs.messagesPerSecond} messages per second for ${budgets.tabs.seconds} s. Situations: only the connection, another area open, the room visible. Requests are counted until all tabs are at rest.`, '',
+    '| Tabs | Situation | p50 ms | p95 ms | Max ms | Lost | Duplicated | Requests/s | Requests per tab and message | Failed | CPU % | RSS MB | Generator lag p95 ms | Budget |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const t of result.tabs) {
+    lines.push(`| ${t.tabs} | ${t.situation} | ${t.p50Ms} | ${t.p95Ms} | ${t.maxMs} | ${t.lost} | ${t.duplicated} | ${t.requestsPerSecond} | ${t.requestsPerTabMessage} | ${t.requestErrors} | ${t.cpuPercent} | ${t.rssMb} | ${t.generatorLagP95Ms} | ${cell(`tabs ${t.tabs} ${t.situation}`)} |`);
+  }
+  lines.push('');
   lines.push('## Queries', '', 'The ten queries with the most total time and the five most frequent ones.', '');
   for (const query of result.queries) {
     const flags = found.filter((violation) => violation.subject === query.text).map((violation) => violation.text);

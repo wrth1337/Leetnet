@@ -1,16 +1,17 @@
 // Compares one result of `npm run perf` with the budgets. The report of measure.ts and `npm run check:perf`
 // (check.ts) use this, so both judge a value in the same way.
 import type { AssetResult, VitalsResult } from './browser';
-import { budgets, knownScans, type TargetKind } from './budgets';
+import { budgets, knownDeviations, knownScans, type TargetKind } from './budgets';
 import type { BurstResult } from './chat-load';
 import type { PresenceResult } from './presence-load';
+import type { TabsResult } from './tab-load';
 
 type TargetResult = { name: string; kind: TargetKind; status: number; bytes: number; medianMs: number; p95Ms: number;
   firstByteMedianMs: number; queries: { min: number; median: number; max: number }; queryMsMedian: number };
 type QueryResult = { text: string; count: number; meanMs: number; maxMs: number; plan: string; sequentialScans: string[] };
 export type Result = {
   measuredAt: string; machine: { cpu?: string; cores: number; memoryGb: number }; node: string;
-  targets: TargetResult[]; assets: AssetResult[]; vitals: VitalsResult[]; chat: { clients: number; bursts: BurstResult[] }; presence: PresenceResult;
+  targets: TargetResult[]; assets: AssetResult[]; vitals: VitalsResult[]; chat: { clients: number; bursts: BurstResult[] }; presence: PresenceResult; tabs: TabsResult[];
   memory: { peakRequestsMb: number; afterLoadMb: number; growthMb: number };
   queries: QueryResult[];
   notMeasured: string[];
@@ -74,6 +75,16 @@ export function violations(result: Result): Violation[] {
   check('memory', 'peak RSS MB during the HTTP measurements', result.memory.peakRequestsMb, budgets.memory.peakRequestsMb, true);
   check('memory', 'RSS MB after the chat load', result.memory.afterLoadMb, budgets.memory.rssMb, true);
   check('memory', 'RSS growth MB', result.memory.growthMb, budgets.memory.growthMb, true);
+  const { visibleRoom } = budgets.tabs;
+  for (const entry of result.tabs) {
+    const subject = `tabs ${entry.tabs} ${entry.situation}`;
+    check(subject, 'lost messages', entry.lost, 0, false);
+    check(subject, 'duplicated messages', entry.duplicated, 0, false);
+    check(subject, 'failed requests', entry.requestErrors, 0, true);
+    if (entry.tabs !== visibleRoom.tabs || entry.situation !== 'room') continue;
+    check(subject, 'delivery p95 ms', entry.p95Ms, visibleRoom.p95Ms, true);
+    check(subject, 'requests per tab and message', entry.requestsPerTabMessage, visibleRoom.requestsPerTabMessage, true);
+  }
   for (const query of result.queries) {
     check(query.text, 'mean query ms', query.meanMs, budgets.query.meanMs, true);
     check(query.text, 'max query ms', query.maxMs, budgets.query.maxMs, true);
@@ -84,11 +95,17 @@ export function violations(result: Result): Violation[] {
   return found;
 }
 
+// The reason why a violation is accepted for now, if it is listed in `knownDeviations`.
+export const knownDeviation = ({ subject, metric }: Violation) =>
+  knownDeviations.find((entry) => entry.subject === subject && entry.metrics.includes(metric))?.reason;
+
 const maxRuns = 3;
 
 // The verdict after one to three runs. An exact violation fails at once; a time or memory violation fails when it
 // appears in two runs. "again" asks for another run while a single appearance could still become the second one.
-export function verdict(runs: Violation[][]): { status: 'passed' | 'failed' | 'again'; failures: Violation[] } {
+// Known deviations neither fail nor ask for another run.
+export function verdict(all: Violation[][]): { status: 'passed' | 'failed' | 'again'; failures: Violation[] } {
+  const runs = all.map((run) => run.filter((violation) => !knownDeviation(violation)));
   const exact = runs.flat().filter((violation) => !violation.noisy);
   const seen = new Map<string, { count: number; violation: Violation }>();
   for (const run of runs) {
