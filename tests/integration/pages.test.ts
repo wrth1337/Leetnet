@@ -48,7 +48,7 @@ test('Pages are saved only with permission and edited only by the author.', asyn
   assert.equal((await post(`/pages/${id}/update`, null, update)).status, 401);
   assert.equal((await post('/pages/99999/update', martina, update)).status, 404);
   assert.equal(await installation.sql(`SELECT title FROM pages WHERE id = ${id}`), 'Netzwerk und Strom');
-  assert.equal((await post(`/pages/${id}/update`, martina, update)).status, 200);
+  assert.equal((await post(`/pages/${id}/update`, martina, { ...update, version: '1' })).status, 200);
   assert.equal(await installation.sql(`SELECT title FROM pages WHERE id = ${id}`), 'Netzwerk, Strom');
 
   // Losing the right also ends editing one's own page.
@@ -131,7 +131,7 @@ test("Admins edit and delete others' pages, non-admins do not; deleting removes 
   const count = () => installation.sql('SELECT (SELECT count(*) FROM pages) + (SELECT count(*) FROM announcements)');
 
   // An admin edits a page of someone else through the shared save entry point.
-  assert.equal((await post(`/pages/${id}/update`, admin, { title: 'Netzwerk, Strom', body: 'Vom Admin.' })).status, 200);
+  assert.equal((await post(`/pages/${id}/update`, admin, { title: 'Netzwerk, Strom', body: 'Vom Admin.', version: '1' })).status, 200);
   assert.equal(await installation.sql(`SELECT title || ':' || body FROM pages WHERE id = ${id}`), 'Netzwerk, Strom:Vom Admin.');
   assert.equal((await post(`/pages/${id}/update`, gast, { title: 'x', body: 'x' })).status, 403);
 
@@ -165,4 +165,78 @@ test("Admins edit and delete others' pages, non-admins do not; deleting removes 
   assert.equal((await page(`/admin/pages/${otherId}/edit`, admin)).status, 200);
   assert.equal((await page(`/admin/pages/${otherId}/edit`, gast)).status, 403);
   assert.equal((await page(`/admin/pages/${otherId}/edit`, martina)).status, 403);
+});
+
+test('A save of an outdated version is refused with the stored page and overwrites nothing.', async (t) => {
+  const { installation, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  const hash = await hashPassword('Passwort-Test-1');
+  await installation.sql(`
+    INSERT INTO groups (name) VALUES ('Redaktion');
+    INSERT INTO group_grants (group_id, action_key) SELECT id, 'pages.publish' FROM groups WHERE name = 'Redaktion';
+    INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES
+      ('Martina', 'Martina', 'Beispiel', '${hash}'), ('Oskar', 'Oskar', 'Beispiel', '${hash}'), ('Nova', 'Nova', 'Beispiel', '${hash}');
+    INSERT INTO group_memberships (account_id, group_id)
+    SELECT a.id, g.id FROM accounts a CROSS JOIN groups g
+    WHERE (a.nickname IN ('Martina', 'Oskar') AND g.name IN ('Teilnehmer', 'Redaktion'))
+      OR (a.nickname = 'Nova' AND g.id IN (SELECT admin_group_id FROM installation));
+  `);
+  const cookieFor = async (nickname: string) => (await login(nickname, 'Passwort-Test-1')).headers.get('set-cookie')!.split(';', 1)[0]!;
+  const [martina, oskar, nova] = [await cookieFor('Martina'), await cookieFor('Oskar'), await cookieFor('Nova')];
+  const post = (path: string, cookie: string, fields: Record<string, string>) =>
+    request(path, { method: 'POST', headers: { Cookie: cookie, Origin: origin }, body: new URLSearchParams(fields) });
+
+  const created = await post('/pages', martina, { title: 'Hausordnung', body: 'Alt.' });
+  const { id, version } = await created.json() as { id: string; version: number };
+  assert.equal(version, 1);
+  const update = (cookie: string, fields: Record<string, string>) => post(`/pages/${id}/update`, cookie, fields);
+  const stored = () => installation.sql(`SELECT concat_ws('|', title, body, version,
+      (SELECT nickname FROM accounts WHERE id = updated_by), (SELECT count(*) FROM page_readers WHERE page_id = pages.id))
+    FROM pages WHERE id = ${id}`);
+
+  // Both open version 1; the admin saves first.
+  const first = await update(nova, { version: '1', title: 'Hausordnung', body: 'Von Nova.' });
+  assert.deepEqual(await first.json(), { id, version: 2 });
+  const second = await update(martina, { version: '1', title: 'Meine', body: 'Von Martina.', readers: 'groups',
+    readerGroupIds: await installation.sql("SELECT id FROM groups WHERE name = 'Redaktion'") });
+  assert.equal(second.status, 409);
+  const conflict = await second.json() as {
+    reason: string; version: number; changedBy: string; changedAt: string;
+    current: { title: string; body: string; readers: { selected: string[] }; hierarchy: unknown };
+  };
+  assert.equal(conflict.reason, 'version-conflict');
+  assert.equal(conflict.version, 2);
+  assert.equal(conflict.changedBy, 'Nova');
+  assert.ok(Date.now() - Date.parse(conflict.changedAt) < 60_000);
+  assert.equal(conflict.current.body, 'Von Nova.');
+  assert.deepEqual(conflict.current.readers.selected, []);
+  // The parent choice is only for those who may assign it.
+  assert.equal(conflict.current.hierarchy, null);
+  assert.equal(await stored(), 'Hausordnung|Von Nova.|2|Nova|0');
+
+  // Without a version nothing is written either.
+  assert.equal((await update(martina, { title: 'Blind', body: 'Blind.' })).status, 422);
+  assert.equal(await stored(), 'Hausordnung|Von Nova.|2|Nova|0');
+
+  // Who may not edit learns nothing about the stored page, however old the version.
+  const foreign = await update(oskar, { version: '1', title: 'x', body: 'x' });
+  assert.equal(foreign.status, 403);
+  assert.doesNotMatch(await foreign.text(), /Von Nova/);
+
+  // On top of the shown version the save goes through.
+  assert.equal((await update(martina, { version: '2', title: 'Meine', body: 'Von Martina.' })).status, 200);
+  assert.equal(await stored(), 'Meine|Von Martina.|3|Martina|0');
+
+  // Two saves at the same moment: exactly one is stored.
+  const both = await Promise.all([
+    update(martina, { version: '3', title: 'A', body: 'A.' }), update(nova, { version: '3', title: 'B', body: 'B.' }),
+  ]);
+  assert.deepEqual(both.map((response) => response.status).sort(), [200, 409]);
+  assert.match(await stored(), /^(A\|A\.\|4\|Martina|B\|B\.\|4\|Nova)\|0$/);
+
+  // An account that only saved pages can still be deleted; the page forgets who it was.
+  await installation.sql(`UPDATE pages SET updated_by = (SELECT id FROM accounts WHERE nickname = 'Oskar') WHERE id = ${id};
+    DELETE FROM group_memberships WHERE account_id = (SELECT id FROM accounts WHERE nickname = 'Oskar');
+    DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE nickname = 'Oskar');
+    DELETE FROM accounts WHERE nickname = 'Oskar'`);
+  assert.equal(await installation.sql(`SELECT updated_by IS NULL FROM pages WHERE id = ${id}`), 't');
 });

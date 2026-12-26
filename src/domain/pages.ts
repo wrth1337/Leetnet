@@ -1,4 +1,16 @@
+import type { GroupColor } from './group-colors';
+import type { PageImageInfo } from './page-images';
 import { adminDashboardAction, canPerformGlobalAction } from './permissions';
+
+// What the editor of a page holds of the stored page: loaded with the view and sent again with a version conflict.
+export type PageEditorState = {
+  title: string;
+  body: string;
+  images: PageImageInfo[];
+  readers: { groups: { id: string; name: string; color: GroupColor }[]; selected: string[] };
+  // Only for those who may assign parent pages.
+  hierarchy: { options: { id: string; title: string }[]; parentId: string | null; hasSubpages: boolean; inNavigation: boolean } | null;
+};
 
 const publishPageAction = 'pages.publish';
 

@@ -75,6 +75,10 @@ export const gallery: typeof source = {
     openDialog: 'Open dialog', showToast: 'Show toast',
     dialogTitle: 'Really continue?', dialogText: 'Nothing is changed.',
   },
+  conflict: {
+    title: 'Editing conflict', field: 'Description', theirs: 'Quiet from 10 pm.\nThe hall stays open.', mine: 'Quiet from midnight.',
+    open: 'View conflict',
+  },
   header: {
     title: 'View header and cards',
     admin: 'Administration', pages: 'Pages', editPage: 'Edit page', active: 'Active', edit: 'Edit',

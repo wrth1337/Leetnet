@@ -3,21 +3,24 @@ import 'server-only';
 import type { PoolClient } from 'pg';
 import { normalizeContentInput } from '@/domain/content-input';
 import { arrangePages, checkParent, menuEntries, type MenuEntry, type PageNode, type ParentCheck } from '@/domain/page-hierarchy';
-import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
+import { canCreatePage, canEditPage, canManageAllPages, type PageEditorState } from '@/domain/pages';
+import { parseVersion } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
 import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/domain/page-permissions';
-import { type ContentDetail, type ContentForEditor, type ContentResult } from './content';
+import { type ContentDetail, type ContentForEditor } from './content';
 import { isFeatureEnabled } from './features';
 import { attachPageImages, pageImagesSql, removeImageContents } from './page-images';
 import { getDatabasePool, inTransaction } from './database';
-import { labelGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
+import { labelGroupTags, listGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import type { Language } from '@/domain/i18n/languages';
 import { pageReadersSql, readablePageSql } from './page-read-access';
 
 type Actor = Parameters<typeof canEditPage>[0] & PageViewer;
 
 export type ParentProblem = Exclude<ParentCheck, 'ok'> | 'conflict';
-export type PageSaveResult = ContentResult | ParentProblem | PageReadersProblem;
+// `outdated` carries the stored page for someone who saved an older version of it.
+export type PageSaveResult = 'forbidden' | 'invalid' | 'not-found' | 'version-missing' | ParentProblem | PageReadersProblem
+  | { id: string; version: number } | { outdated: PageForEditor };
 
 // The "readable by" choice as the form sends it; see `pageReadersInput`.
 export type PageReadersForm = { mode: unknown; groupIds: readonly unknown[] };
@@ -70,7 +73,7 @@ function saveProblem(error: unknown): 'conflict' | 'unknown-group' {
 }
 
 export async function createPage(account: Actor, title: unknown, body: unknown, parentId?: unknown, readers?: PageReadersForm):
-Promise<PageSaveResult> {
+Promise<Exclude<PageSaveResult, { outdated: PageForEditor }>> {
   if (!canCreatePage(account)) return 'forbidden';
   const input = normalizeContentInput(title, body);
   if (!input) return 'invalid';
@@ -87,7 +90,7 @@ Promise<PageSaveResult> {
       );
       if (readerIds) await writeReaders(client, page!.id, readerIds);
       await attachPageImages(client, page!.id, String(account.id), input.body);
-      return { id: page!.id };
+      return { id: page!.id, version: 1 };
     });
   } catch (error) {
     return saveProblem(error);
@@ -95,7 +98,8 @@ Promise<PageSaveResult> {
 }
 
 export async function updatePage(
-  account: Actor, pageId: string, title: unknown, body: unknown, parentId?: unknown, readers?: PageReadersForm,
+  account: Actor, pageId: string, loadedVersion: unknown, title: unknown, body: unknown, parentId?: unknown,
+  readers?: PageReadersForm,
 ): Promise<PageSaveResult> {
   const page = await readPageForEditor(account, pageId);
   if (!page) return 'not-found';
@@ -104,35 +108,47 @@ export async function updatePage(
   if (!input) return 'invalid';
   const readerIds = pageReadersInput(readers?.mode, readers?.groupIds ?? []);
   if (typeof readerIds === 'string') return readerIds;
+  // Without the version there is nothing to compare with, and saving would overwrite blindly.
+  const version = parseVersion(loadedVersion);
+  if (version === null) return 'version-missing';
+  // Answered before the parent is checked, which would judge choices made on the outdated page. The UPDATE below
+  // decides for saves at the same moment.
+  if (page.version !== version) return { outdated: page };
   const parent = await resolveParent(account, pageId, parentId);
   if (typeof parent === 'string') return parent;
   try {
-    return await inTransaction(async (client) => {
+    const saved = await inTransaction(async (client) => {
       if (readerIds) await lockChosenGroups(client, readerIds);
       // Authorship (or admin status) is checked in SQL as well, so a concurrent change cannot slip past the decision above.
       // A new parent appends the page to its siblings and drops its own menu entry.
       const result = await client.query(
-        `UPDATE pages SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP,
+        `UPDATE pages SET title = $1, body = $2, updated_at = CURRENT_TIMESTAMP, version = version + 1, updated_by = $4,
            parent_id = CASE WHEN $6::boolean THEN $7::bigint ELSE parent_id END,
            position = CASE WHEN $6::boolean AND $7::bigint IS DISTINCT FROM parent_id AND $7::bigint IS NOT NULL
                       THEN nextval('page_positions') ELSE position END,
            navigation_added_at = CASE WHEN $6::boolean AND $7::bigint IS NOT NULL THEN NULL ELSE navigation_added_at END
-         WHERE id = $3 AND ($5::boolean OR author_id = $4)`,
-        [input.title, input.body, pageId, account.id, canManageAllPages(account), parent.change, parent.parentId],
+         WHERE id = $3 AND version = $8 AND ($5::boolean OR author_id = $4)`,
+        [input.title, input.body, pageId, account.id, canManageAllPages(account), parent.change, parent.parentId, version],
       );
-      if (result.rowCount !== 1) return 'forbidden';
+      // Nothing else is written then: the version or the right changed since the page was read.
+      if (result.rowCount !== 1) return null;
       if (readerIds) await writeReaders(client, pageId, readerIds);
       await attachPageImages(client, pageId, String(account.id), input.body);
-      return { id: pageId };
+      return { id: pageId, version: version + 1 };
     });
+    if (saved) return saved;
   } catch (error) {
     return saveProblem(error);
   }
+  // Read again with the rights of now: the stored page goes only to someone who may still read and edit it.
+  const stored = await readPageForEditor(account, pageId);
+  if (!stored) return 'not-found';
+  return canEditPage(account, stored) ? { outdated: stored } : 'forbidden';
 }
 
 export type PageForEditor = ContentForEditor & {
   authorId: string; parentId: string | null; hasSubpages: boolean; inNavigation: boolean; readerGroupIds: string[];
-  images: PageImageInfo[];
+  images: PageImageInfo[]; version: number; updatedAt: Date; changedBy: string | null;
 };
 
 // Null for a page the viewer may not read, as for one that does not exist.
@@ -144,10 +160,23 @@ export async function readPageForEditor(viewer: PageViewer, pageId: string): Pro
             EXISTS (SELECT 1 FROM pages c WHERE c.parent_id = p.id) AS "hasSubpages",
             p.navigation_added_at IS NOT NULL AS "inNavigation",
             ARRAY(SELECT group_id::text FROM page_readers WHERE page_id = p.id) AS "readerGroupIds",
-            ${pageImagesSql('p.id')} AS images
-     FROM pages p WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
+            ${pageImagesSql('p.id')} AS images, p.version, p.updated_at AS "updatedAt", u.nickname AS "changedBy"
+     FROM pages p LEFT JOIN accounts u ON u.id = p.updated_by WHERE p.id = $1 AND ${readablePageSql(viewer, 'p', params)}`, params,
   );
   return page ?? null;
+}
+
+// The page as the editor holds it, with the choices it offers.
+export async function pageEditorState(language: Language, viewer: PageViewer & Actor, page: PageForEditor):
+Promise<PageEditorState> {
+  return {
+    title: page.title, body: page.body, images: page.images,
+    readers: { groups: await listGroupTags(language), selected: page.readerGroupIds },
+    hierarchy: canManageAllPages(viewer) ? {
+      options: await listParentOptions(page.id), parentId: page.parentId, hasSubpages: page.hasSubpages,
+      inNavigation: page.inNavigation,
+    } : null,
+  };
 }
 
 // The pages another page can be assigned to: top-level pages other than itself. Only for admins, who read every page.

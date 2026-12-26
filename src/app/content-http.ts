@@ -1,14 +1,15 @@
 import type { NextRequest } from 'next/server';
-import { answer, failure, readForm, withSignedInAccount, type SessionAccount } from '@/app/route-http';
+import { requestLanguage } from '@/app/language-http';
+import { answer, failure, readForm, versionConflict, withSignedInAccount, type SessionAccount } from '@/app/route-http';
 import type { Texts } from '@/domain/i18n/texts';
 import type { ContentKind } from '@/domain/content-input';
 import { createAnnouncement, updateAnnouncement, type AnnouncementSaveResult } from '@/server/announcements';
-import { createPage, updatePage, type PageSaveResult, type ParentProblem } from '@/server/pages';
+import { createPage, pageEditorState, updatePage, type PageSaveResult, type ParentProblem } from '@/server/pages';
 import type { PageReadersProblem } from '@/domain/page-permissions';
 import type { PollProblem } from '@/domain/polls';
 import type { PollForm } from '@/server/polls';
 
-type Problem = ParentProblem | PageReadersProblem | PollProblem | 'poll-locked';
+type Problem = ParentProblem | PageReadersProblem | PollProblem | 'poll-locked' | 'version-missing';
 
 // 'no-groups' has one wording per kind and is named there.
 const problems: Record<Exclude<Problem, 'no-groups'>, { message: (texts: Texts['content']['server']) => string; status: number }> = {
@@ -24,6 +25,7 @@ const problems: Record<Exclude<Problem, 'no-groups'>, { message: (texts: Texts['
   'poll-duplicate': { message: (texts) => texts.poll.duplicate, status: 422 },
   'poll-end-past': { message: (texts) => texts.poll.endPast, status: 422 },
   'poll-locked': { message: (texts) => texts.poll.locked, status: 409 },
+  'version-missing': { message: (texts) => texts.versionMissing, status: 422 },
 };
 
 const readersOf = (form: FormData | null) => ({ mode: form?.get('readers'), groupIds: form?.getAll('readerGroupIds') ?? [] });
@@ -45,7 +47,7 @@ const kinds = {
     create: (account: SessionAccount, form: FormData | null) =>
       createPage(account, form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form)),
     update: (account: SessionAccount, id: string, form: FormData | null) =>
-      updatePage(account, id, form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form)),
+      updatePage(account, id, form?.get('version'), form?.get('title'), form?.get('body'), form?.get('parentId'), readersOf(form)),
   },
   announcement: {
     create: (account: SessionAccount, form: FormData | null) =>
@@ -71,6 +73,13 @@ async function saveFromRequest(
   return withSignedInAccount(request, { log: `Could not save the ${kind}:`, failed, feature: `${kind}s` }, async (account, allTexts) => {
     const texts = allTexts.content.server;
     const result = await save(account, await readForm(request));
+    if (typeof result === 'object' && 'outdated' in result) {
+      const { outdated } = result;
+      const current = await pageEditorState(requestLanguage(request, account), account, outdated);
+      return versionConflict(texts.versionConflict, {
+        version: outdated.version, changedBy: outdated.changedBy, changedAt: outdated.updatedAt.toISOString(), current,
+      });
+    }
     if (typeof result === 'object') return answer(result);
     if (result === 'not-found') return failure(404, texts[kind].notFound);
     if (result === 'forbidden') return failure(403, texts[kind][forbidden]);

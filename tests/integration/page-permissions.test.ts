@@ -101,8 +101,10 @@ test('"Readable by" is checked and saved, stays without a value and ends with th
   const created = await save('/pages', cookies.anna, { title: 'Plan', body: 'Text' });
   const { id } = await created.json() as { id: string };
   const readers = () => installation.sql(`SELECT string_agg(group_id::text, ',') FROM page_readers WHERE page_id = ${id}`);
-  const update = (fields: Record<string, string>, ids: string[] = [], cookie = cookies.anna) =>
-    save(`/pages/${id}/update`, cookie, { title: 'Plan', body: 'Text', ...fields }, ids);
+  const update = async (fields: Record<string, string>, ids: string[] = [], cookie = cookies.anna) => {
+    const version = await installation.sql(`SELECT version FROM pages WHERE id = ${id}`);
+    return save(`/pages/${id}/update`, cookie, { version, title: 'Plan', body: 'Text', ...fields }, ids);
+  };
   assert.equal(await readers(), '');
   assert.equal((await open(`/pages/${id}`, cookies.paul)).status, 200);
 
@@ -146,7 +148,7 @@ test('Saving while a chosen group is being deleted waits instead of deadlocking 
   while (await installation.sql("SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'") === '0') {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  const saved = save(`/pages/${id}/update`, cookies.anna, { title: 'Neu', body: 'Text', readers: 'groups' }, [technik]);
+  const saved = save(`/pages/${id}/update`, cookies.anna, { version: '1', title: 'Neu', body: 'Text', readers: 'groups' }, [technik]);
   await deletion;
   assert.equal((await saved).status, 200);
 });

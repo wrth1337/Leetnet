@@ -22,8 +22,11 @@ test('Subpages form exactly one level; admins sort, and deleting turns subpages 
     assert.equal(response.status, 200, title);
     return (await response.json() as { id: string }).id;
   };
+  // Saves on top of the stored version, as an editor opened just now would.
+  const save = async (pageId: string, cookie: string, fields: Record<string, string>) =>
+    post(`/pages/${pageId}/update`, cookie, { version: await installation.sql(`SELECT version FROM pages WHERE id = ${pageId}`) || '1', ...fields });
   const assign = (pageId: string, parentId: string, cookie = admin, title = 'Titel') =>
-    post(`/pages/${pageId}/update`, cookie, { title, body: 'Text', parentId });
+    save(pageId, cookie, { title, body: 'Text', parentId });
   const parentOf = (pageId: string) => installation.sql(`SELECT coalesce(parent_id::text, '-') FROM pages WHERE id = ${pageId}`);
   const act = (pageId: string, fields: Record<string, string>, cookie = admin) => post(`/admin/api/pages/${pageId}`, cookie, fields);
   const order = (where: string) => installation.sql(`SELECT string_agg(title, ',' ORDER BY position, id) FROM pages WHERE ${where}`);
@@ -49,7 +52,7 @@ test('Subpages form exactly one level; admins sort, and deleting turns subpages 
   const own = await create('Eigene', undefined, martina);
   assert.equal((await assign(own, network, martina)).status, 403);
   assert.equal((await assign(own, network)).status, 200);
-  assert.equal((await post(`/pages/${own}/update`, martina, { title: 'Eigene neu', body: 'Text' })).status, 200);
+  assert.equal((await save(own, martina, { title: 'Eigene neu', body: 'Text' })).status, 200);
   assert.equal(await parentOf(own), network);
   assert.equal((await assign(own, '')).status, 200);
   assert.equal(await parentOf(own), '-');

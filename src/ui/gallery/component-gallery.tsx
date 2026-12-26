@@ -35,6 +35,7 @@ import { TabLinks } from '@/ui/components/tab-links';
 import { Tabs } from '@/ui/components/tabs';
 import { Toast, useShowToast } from '@/ui/components/toast';
 import { ViewHeader } from '@/ui/components/view-header';
+import { KeptInput, VersionComparison, VersionConflictDialog } from '@/ui/components/version-conflict';
 import { AnnouncementList } from '@/ui/announcements/announcement-list';
 import { NowNext } from '@/ui/home/now-next';
 import { EditIcon, TrashIcon } from '@/ui/icons';
@@ -77,6 +78,8 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
   const [on, setOn] = useState(true);
   const [tab, setTab] = useState<'overview' | 'groups'>('overview');
   const [dialog, setDialog] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const comparedSample = [{ label: texts.conflict.field, theirs: texts.conflict.theirs, mine: texts.conflict.mine }];
   const show = useShowToast();
 
   return (
@@ -323,6 +326,18 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
             <Button type="button" onClick={() => setDialog(false)}>{texts.messages.cancel}</Button>
           </div>
         </Dialog>
+      </Block>
+
+      <Block title={texts.conflict.title}>
+        <VersionComparison fields={comparedSample} />
+        <KeptInput takeFocus={false} fields={[{ label: texts.conflict.field, value: texts.conflict.mine }]} onHide={() => undefined} />
+        <div className="gallery-row">
+          <Button type="button" onClick={() => setConflict(true)}>{texts.conflict.open}</Button>
+        </div>
+        {conflict && (
+          <VersionConflictDialog changedBy={texts.samples.tina} changedAt="2026-12-11T14:42:00Z" comparison={comparedSample}
+            onLoad={() => setConflict(false)} onOverwrite={() => setConflict(false)} onClose={() => setConflict(false)} />
+        )}
       </Block>
 
       <Block title={texts.header.title}>

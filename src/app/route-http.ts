@@ -5,6 +5,7 @@
 import type { NextRequest } from 'next/server';
 import { currentAccount, isSameOrigin, redirectAfterPost } from '@/app/auth-http';
 import { requestLanguage } from '@/app/language-http';
+import { versionConflictReason, type VersionConflict } from '@/domain/edit-version';
 import type { FeatureKey, FeaturePartKey } from '@/domain/features';
 import { formFailureLocation } from '@/domain/form-failure';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
@@ -20,6 +21,10 @@ export type Failure = { status: number; error: string; reason?: string };
 export const failure = (status: number, error: string, reason?: string): Failure => ({ status, error, reason });
 
 export const answer = (data: object, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+
+// The answer to a save of an outdated version, with what is stored now.
+export const versionConflict = <Current>(error: string, conflict: VersionConflict<Current>) =>
+  answer({ error, reason: versionConflictReason, ...conflict }, 409);
 
 export const readForm = (request: NextRequest) => request.formData().catch(() => null);
 

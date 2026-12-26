@@ -107,9 +107,6 @@ export function answerProblem(
 export const reportChangedSince = (match: Reportable, shownRevision: number | null) =>
   (match.report?.revision ?? null) !== shownRevision;
 
-export const parseRevision = (value: unknown): number | null =>
-  typeof value === 'string' && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null;
-
 // The reason of a dispute is optional; `false` means it is too long.
 export function parseDisputeReason(value: unknown): string | null | false {
   const reason = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';

@@ -9,8 +9,7 @@ import { currentAccount, requireAccount } from '@/app/auth-http';
 import { forbiddenTitle, notFoundTitle } from '@/app/status-titles';
 import { canEditPage } from '@/domain/pages';
 import { readPartyName } from '@/server/party-name';
-import { listGroupTags } from '@/server/groups';
-import { listNavigationPages, readPageForEditor } from '@/server/pages';
+import { listNavigationPages, pageEditorState, readPageForEditor } from '@/server/pages';
 import { SiteShell } from '@/ui/components/site-shell';
 import { ContentEditor } from '@/ui/content-editor';
 
@@ -35,11 +34,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!page) notFound();
   if (!canEditPage(account, page)) forbidden();
   const partyName = await readPartyName();
+  const state = await pageEditorState(await currentLanguage(), account, page);
   return (
     <SiteShell user={headerUserOf(account)} partyName={partyName} navigation={await listNavigationPages(account)}>
       <main className="view" id="start" tabIndex={-1}>
-        <ContentEditor kind="page" content={{ id: page.id, title: page.title, body: page.body, images: page.images }}
-          readers={{ groups: await listGroupTags(await currentLanguage()), selected: page.readerGroupIds }} />
+        <ContentEditor kind="page" content={{ id: page.id, version: page.version, title: state.title, body: state.body, images: state.images }}
+          readers={state.readers} />
       </main>
     </SiteShell>
   );

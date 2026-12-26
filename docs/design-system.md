@@ -422,6 +422,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Dangerous actions name the object (“Delete account “LKoch””) and use the danger variant of the button. Permanent deletion from the administration or the file storage says “Delete for good” on the button.
 - Actions are right-aligned (`.dialog-actions`): “Cancel”, “Close” or the safe action first, the main or danger action to its right. This order applies in the document too, so that focus and keyboard reach the safe action first.
 - Below `--breakpoint-compact` the dialog fills the width except for a margin of `--space-2`.
+- Editing conflicts (someone else saved first) use `VersionConflictDialog`: the title names who and when, “Load newer version” is the safe action with the focus, “Save my version anyway” the danger action. For long texts it is the wide dialog with both versions side by side, stacked below `--breakpoint-narrow`. After loading, the own input stays in `KeptInput` above the form, read-only with copy and hide, as a card. The columns of the dialog lie on `--surface-sunken`, because `--fill-subtle` disappears on the dialog in some skins.
 
 ### Print view
 

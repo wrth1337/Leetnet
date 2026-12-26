@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { applyFormat, type FormatKind } from '@/domain/markdown-format';
 import { characterCount, normalizeLineBreaks } from '@/domain/text';
 import { maximumBodyLength, maximumTitleLength, type ContentKind } from '@/domain/content-input';
+import { versionConflictReason, type VersionConflict } from '@/domain/edit-version';
+import type { PageEditorState } from '@/domain/pages';
+import { inputOf, readersKey, rebase, sameAsTyped, savedOf, type PageInput, type SavedInput } from '@/domain/page-conflict';
+import { KeptInput, VersionConflictDialog, type ComparedField, type KeptField } from '@/ui/components/version-conflict';
 import { Dialog } from '@/ui/components/dialog';
 import { Button } from '@/ui/components/button';
 import { FormField } from '@/ui/components/form';
@@ -40,11 +44,9 @@ type Hierarchy = { options: { id: string; title: string }[]; parentId: string | 
 // The groups to choose from and those the page or announcement is restricted to.
 type Readers = { groups: { id: string; name: string; color: GroupColor }[]; selected: string[] };
 
-// One comparable value for the choice, whatever order the groups were ticked in.
-const readersKey = (restricted: boolean, selected: readonly string[]) => (restricted ? `groups:${[...selected].sort().join()}` : 'all');
-
 export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, readers, poll }: {
-  content?: { id: string; title: string; body: string; images?: PageImageInfo[] };
+  // `version` is set for the kinds that refuse to overwrite a newer one (pages).
+  content?: { id: string; title: string; body: string; images?: PageImageInfo[]; version?: number };
   kind: ContentKind;
   // The way to the editor in the admin area; the editor appends its own title.
   crumbs?: Crumb[];
@@ -95,6 +97,17 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [preview, setPreview] = useState(false);
+  const [version, setVersion] = useState(content?.version ?? null);
+  // What the editor offers and shows besides the fields; loading a newer version replaces it.
+  const [stored, setStored] = useState({
+    images: content?.images ?? [], groups: readers?.groups ?? [], options: hierarchy?.options ?? [],
+    hasSubpages: hierarchy?.hasSubpages ?? false,
+  });
+  const [conflict, setConflict] = useState<VersionConflict<PageEditorState> | null>(null);
+  // Own inputs replaced by a newer version; each stays until it is hidden.
+  const [kept, setKept] = useState<{ id: number; fields: KeptField[] }[]>([]);
+  const keptCount = useRef(0);
+  const saveButton = useRef<HTMLButtonElement>(null);
   // Set while the dialog asks about unsaved changes; it goes where the user wanted to go.
   const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
   const router = useRouter();
@@ -106,32 +119,44 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
   const currentPoll = pollKey(pollDraft);
   const dirty = title !== saved.title || body !== saved.body || parentId !== saved.parentId || readerChoice !== saved.readerChoice
     || currentPoll !== saved.poll;
+  // Kept input would be lost with the view, like unsaved fields.
+  const unsaved = dirty || kept.length > 0;
+  const input: PageInput = { title, body, parentId, restricted, readerIds };
   const heading = contentId ? kindTexts.edit : kindTexts.create;
   const leaveTarget = cancelHref ?? (contentId ? `${collection}/${contentId}` : '/');
 
-  useLeaveGuard(dirty, (go) => setLeaving({ go }));
+  useLeaveGuard(unsaved, (go) => setLeaving({ go }));
   useEffect(() => {
-    if (!dirty) return;
+    if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [unsaved]);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const sent = { title, body, parentId, readerChoice, poll: currentPoll };
+    void save(input, saved, version);
+  }
+
+  // Sends `values` as a change of `base`, the version of the server they were typed on.
+  async function save(values: PageInput, base: SavedInput, baseVersion: number | null) {
+    const choice = readersKey(values.restricted, values.readerIds);
+    const sent: SavedInput = { title: values.title, body: values.body, parentId: values.parentId, readerChoice: choice, poll: currentPoll };
     setBusy(true);
     setMessage(null);
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData();
+      form.set('title', values.title);
+      form.set('body', values.body);
+      if (baseVersion !== null) form.set('version', String(baseVersion));
       // An untouched assignment is not sent, so saving text never undoes a change made elsewhere in the meantime.
-      if (sent.parentId === saved.parentId) form.delete('parentId');
-      if (sent.readerChoice === saved.readerChoice) {
-        form.delete('readers');
-        form.delete('readerGroupIds');
+      if (sent.parentId !== base.parentId) form.set('parentId', values.parentId);
+      if (sent.readerChoice !== base.readerChoice) {
+        form.set('readers', values.restricted ? 'groups' : 'all');
+        if (values.restricted) for (const id of values.readerIds) form.append('readerGroupIds', id);
       }
       // An untouched poll is not sent either. Without a poll section nothing is said about it.
-      if (poll && sent.poll !== saved.poll) {
+      if (poll && sent.poll !== base.poll) {
         form.set('poll', pollDraft ? 'save' : 'remove');
         if (pollDraft) {
           form.set('pollQuestion', pollDraft.question);
@@ -141,14 +166,27 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         }
       }
       const response = await fetch(contentId ? `${collection}/${contentId}/update` : createAt, { method: 'POST', body: form });
-      const data = await response.json() as { id?: string; error?: string };
+      const data = await response.json() as { id?: string; error?: string; reason?: string } & Partial<VersionConflict<PageEditorState>>;
       if (response.ok && data.id) {
         setContentId(data.id);
         if (!contentId) showSavedAddress(data.id);
+        setVersion(data.version ?? null);
         setSaved(sent);
         setPollEnded(isPollEnded(parseBerlinLocalTime(pollDraft?.endsAt), new Date()));
         if (sent.parentId !== '') setInNavigation(false);
         setMessage({ kind: 'ok', text: kindTexts.saved });
+      } else if (data.reason === versionConflictReason && data.current) {
+        const newer = data as VersionConflict<PageEditorState>;
+        if (sameAsTyped(values, base, newer.current)) {
+          takeOver(newer);
+          setSettings(rebase(values, base, newer.current));
+          // Title and text as they stand in the fields, which may differ from the stored ones in space only.
+          setSaved({ ...savedOf(inputOf(newer.current), sent.poll), title: sent.title, body: sent.body });
+          setMessage({ kind: 'ok', text: kindTexts.saved });
+        } else {
+          setConflict(newer);
+          setMessage({ kind: 'error', text: data.error ?? kindTexts.saveFailed });
+        }
       } else {
         setMessage({ kind: 'error', text: data.error ?? kindTexts.saveFailed });
       }
@@ -156,6 +194,70 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
       setMessage({ kind: 'error', text: commonTexts.unreachable });
     }
     setBusy(false);
+  }
+
+  function takeOver({ version: newer, current }: VersionConflict<PageEditorState>) {
+    setVersion(newer);
+    setStored({
+      images: current.images, groups: current.readers.groups, options: current.hierarchy?.options ?? [],
+      hasSubpages: current.hierarchy?.hasSubpages ?? false,
+    });
+    setInNavigation(current.hierarchy?.inNavigation ?? false);
+  }
+
+  function setSettings(values: PageInput) {
+    setParentId(values.parentId);
+    setRestricted(values.restricted);
+    setReaderIds(values.readerIds);
+  }
+
+  // Title, text and the settings that differ from the newer version, as they would be saved over it.
+  function comparedFields(theirs: PageEditorState): ComparedField[] {
+    const newer = inputOf(theirs);
+    const next = rebase(input, saved, theirs);
+    const parentName = (id: string) => theirs.hierarchy?.options.find((option) => option.id === id)?.title ?? texts.editor.parentNone;
+    const audienceName = (values: PageInput) => values.restricted
+      ? theirs.readers.groups.filter((group) => values.readerIds.includes(group.id)).map((group) => group.name).join(', ')
+        || texts.editor.noGroup
+      : kindTexts.audience.everyone;
+    const settings = [
+      { label: texts.editor.parent, theirs: parentName(newer.parentId), mine: parentName(next.parentId) },
+      { label: kindTexts.audience.legend, theirs: audienceName(newer), mine: audienceName(next) },
+    ].filter((field) => field.theirs !== field.mine);
+    return [
+      { label: texts.editor.titleLabel, theirs: newer.title, mine: title },
+      ...settings,
+      { label: texts.editor.body, theirs: newer.body, mine: body },
+    ];
+  }
+
+  function loadNewer(newer: VersionConflict<PageEditorState>) {
+    const theirs = inputOf(newer.current);
+    const fields = comparedFields(newer.current).map(({ label, mine }) => ({ label, value: mine }));
+    keptCount.current += 1;
+    setKept((current) => [...current, { id: keptCount.current, fields }]);
+    takeOver(newer);
+    setTitle(theirs.title);
+    setBody(theirs.body);
+    setSettings(theirs);
+    setSaved(savedOf(theirs, saved.poll));
+    setMessage(null);
+    setConflict(null);
+  }
+
+  // The save button was disabled when the dialog opened, so the dialog cannot give the focus back by itself.
+  const focusSaveButton = () => requestAnimationFrame(() => saveButton.current?.focus());
+
+  // Saves on top of the version the dialog showed; a third save in between is asked about again.
+  async function overwrite(newer: VersionConflict<PageEditorState>) {
+    const next = rebase(input, saved, newer.current);
+    const baseline = savedOf(inputOf(newer.current), saved.poll);
+    takeOver(newer);
+    setSettings(next);
+    setSaved(baseline);
+    setConflict(null);
+    await save(next, baseline, newer.version);
+    focusSaveButton();
   }
 
   // Ends the saved poll at once; the end shown moves to now, as the server stored it.
@@ -204,26 +306,32 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
 
   function cancel() {
     const go = () => router.push(leaveTarget);
-    if (dirty) setLeaving({ go });
+    if (unsaved) setLeaving({ go });
     else go();
   }
 
   return (
     <section className="content-editor" aria-labelledby="editor-title">
       <ViewHeader crumbs={crumbs && [...crumbs, { label: heading }]} title={heading} titleId="editor-title" />
-      <form onSubmit={save}>
+      {kept.map((entry) => (
+        <KeptInput key={entry.id} fields={entry.fields} onHide={() => {
+          setKept((current) => current.filter((other) => other.id !== entry.id));
+          document.getElementById('content-title')?.focus();
+        }} />
+      ))}
+      <form onSubmit={submit}>
         <FormField id="content-title" name="title" label={texts.editor.titleLabel} type="text" value={title} onChange={(event) => edit(() => setTitle(event.target.value))}
           maxLength={maximumTitleLength} required />
-        {hierarchy && (hierarchy.hasSubpages ? (
+        {hierarchy && (stored.hasSubpages ? (
           <p className="form-help editor-locked">{texts.editor.hasSubpages}</p>
         ) : (
           <Select id="content-parent" name="parentId" label={texts.editor.parent} value={parentId}
-            options={[{ value: '', label: texts.editor.parentNone }, ...hierarchy.options.map((option) => ({ value: option.id, label: option.title }))]}
+            options={[{ value: '', label: texts.editor.parentNone }, ...stored.options.map((option) => ({ value: option.id, label: option.title }))]}
             onChange={(value) => edit(() => setParentId(value))}
             help={`${texts.editor.parentHelp}${inNavigation && parentId !== '' ? texts.editor.parentHelpRemoved : ''}`} />
         ))}
         {readers && (
-          <GroupAudienceField texts={kindTexts.audience} groups={readers.groups} restricted={restricted} selected={readerIds}
+          <GroupAudienceField texts={kindTexts.audience} groups={stored.groups} restricted={restricted} selected={readerIds}
             onChange={(nextRestricted, nextIds) => edit(() => { setRestricted(nextRestricted); setReaderIds(nextIds); })} />
         )}
         <div className="editor-modes">
@@ -266,7 +374,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         {preview && (
           <div className="editor-preview" aria-label={texts.editor.preview} role="region">
             <h3>{title || texts.editor.untitled}</h3>
-            {body.trim() ? <Markdown source={body} images={[...content?.images ?? [], ...images.added]} /> : <p>{texts.editor.noBody}</p>}
+            {body.trim() ? <Markdown source={body} images={[...stored.images, ...images.added]} /> : <p>{texts.editor.noBody}</p>}
           </div>
         )}
         {poll && (
@@ -281,15 +389,20 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         </div>
         <div className="editor-actions">
           <Button type="button" variant="ghost" onClick={cancel}>{texts.editor.cancel}</Button>
-          <Button type="submit" variant="primary" disabled={busy || images.pending}>{texts.editor.save}</Button>
+          <Button ref={saveButton} type="submit" variant="primary" disabled={busy || images.pending}>{texts.editor.save}</Button>
         </div>
       </form>
       {images.dialog}
+      {conflict && (
+        <VersionConflictDialog changedBy={conflict.changedBy} changedAt={conflict.changedAt} comparison={comparedFields(conflict.current)}
+          onLoad={() => loadNewer(conflict)} onOverwrite={() => void overwrite(conflict)}
+          onClose={() => { setConflict(null); focusSaveButton(); }} />
+      )}
       <Dialog open={leaving !== null} title={texts.editor.discardTitle} size="sm" onClose={() => setLeaving(null)}>
         <p>{texts.editor.discardBody}</p>
         <div className="dialog-actions">
           <Button type="button" onClick={() => setLeaving(null)}>{texts.editor.keepEditing}</Button>
-          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice, poll: currentPoll }); leaving?.go(); }}>{texts.editor.discard}</Button>
+          <Button type="button" variant="danger" onClick={() => { setLeaving(null); setSaved({ title, body, parentId, readerChoice, poll: currentPoll }); setKept([]); leaving?.go(); }}>{texts.editor.discard}</Button>
         </div>
       </Dialog>
     </section>

@@ -146,7 +146,7 @@ test('Page images follow the rights of their page.', async (t) => {
     assert.equal((await read(other.id, cookies.paul)).status, 404);
 
     // A reference added later is taken over when the page is saved again.
-    const update = await save(`/pages/${page}/update`, cookies.anna, { title: 'Neu', body: `![c](image:${unused.id})` });
+    const update = await save(`/pages/${page}/update`, cookies.anna, { version: await sql(`SELECT version FROM pages WHERE id = ${page}`), title: 'Neu', body: `![c](image:${unused.id})` });
     assert.equal(update.status, 200, await update.clone().text());
     assert.equal(await pageOf(unused.id), page);
     assert.equal(await pageOf(other.id), 'none');
@@ -169,7 +169,7 @@ test('Images unused for a day are removed.', async (t) => {
   const page = await createPage(cookies.anna, { title: 'Halle', body: 'Plan' });
   const add = async (pageId: string | null) => (await added(await upload(cookies.anna, pageId, png))).id;
   const [named, removed, recent, , freshDraft] = [await add(page), await add(page), await add(page), await add(null), await add(null)];
-  assert.equal((await save(`/pages/${page}/update`, cookies.anna, { title: 'Halle', body: `![Plan](image:${named})` })).status, 200);
+  assert.equal((await save(`/pages/${page}/update`, cookies.anna, { version: '1', title: 'Halle', body: `![Plan](image:${named})` })).status, 200);
   const ids = () => sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM page_images");
   const until = async (expected: string[]) => {
     for (let tries = 0; await ids() !== expected.join(',') && tries < 100; tries++) await new Promise((done) => setTimeout(done, 100));

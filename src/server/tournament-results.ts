@@ -3,9 +3,10 @@
 // domain/tournament-results.
 import 'server-only';
 import type { PoolClient } from 'pg';
+import { parseVersion } from '@/domain/edit-version';
 import { parseScore, type Side } from '@/domain/tournament-knockout';
 import {
-  answerProblem, isRepeatedReport, otherSide, parseDisputeReason, parseRevision, reportProblem,
+  answerProblem, isRepeatedReport, otherSide, parseDisputeReason, reportProblem,
 } from '@/domain/tournament-results';
 import { loadMatch, saveTree, settleTree, type StoredMatch } from './tournament-bracket';
 import { changeTournament, type Locked, type TournamentRejection } from './tournament-change';
@@ -50,7 +51,7 @@ export const reportResult = (
 // With the confirmation the reported score is the result.
 export const confirmResult = (account: Actor, id: string, matchId: unknown, revision: unknown): Result =>
   changeMatch(account, id, matchId, async (client, tournament, match, side) => {
-    const problem = answerProblem(tournament.state, match, side, parseRevision(revision));
+    const problem = answerProblem(tournament.state, match, side, parseVersion(revision));
     if (problem) return problem;
     const { homeScore, awayScore } = match.report!;
     const override = { matchId: match.id, homeScore, awayScore, keepsReport: true };
@@ -62,7 +63,7 @@ export const confirmResult = (account: Actor, id: string, matchId: unknown, revi
 export const disputeResult = (
   account: Actor, id: string, matchId: unknown, revision: unknown, reason: unknown,
 ): Result => changeMatch(account, id, matchId, async (client, tournament, match, side) => {
-  const problem = answerProblem(tournament.state, match, side, parseRevision(revision));
+  const problem = answerProblem(tournament.state, match, side, parseVersion(revision));
   if (problem) return problem;
   const text = parseDisputeReason(reason);
   if (text === false) return 'reason';

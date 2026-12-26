@@ -196,6 +196,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V044__screen_view.sql` | The action `screen.view` for the projector view. Nothing else is stored: `GET /screen/data` reads the programme, the announcements without an audience, their open polls (without votes per answer) and the totals, which the web process keeps in memory for 60 s. |
 | `V045__screen_settings.sql` | Settings of the projector view in `installation`: the hidden slide kinds and bar, the seconds per slide (5 to 300) and `screen_pages` with the pages shown as slides (a deleted page leaves it). Whether everyone may read a page is checked on saving and again on every read. |
 | `V046__page_images.sql` | `page_images`: images of pages (page or none yet, uploader, name, storage key, one of the types PNG, JPEG, GIF and WebP, size up to 10 MiB, width and height). Rows go with their page. An account that uploaded an image can only be deactivated. |
+| `V047__page_versions.sql` | `pages.version` (starts at 1, one up with every save in the editor, menu entry and order do not count) and `pages.updated_by` (who saved last, empty after that account is deleted). |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 
@@ -204,6 +205,10 @@ At sign-in the call goes from the [form](../src/ui/login-form.tsx) via the [HTTP
 A session expires 24 hours after its last use. Every page or request, establishing a connection and every action in the chat count as use. The extension is saved at most once per hour. Updating open connections after a permission change does not count. The cookie carries only the token and lasts 400 days, PostgreSQL decides on expiry.
 
 Whoever opens a protected page without a session returns there after signing in. The [proxy](../src/proxy.ts) passes the requested address to `requireAccount` for this. Only paths of the own application count as targets ([rule](../src/domain/return-path.ts)), otherwise sign-in leads to “My account”.
+
+### Saving edits
+
+An editing form sends the version it loaded ([`edit-version.ts`](../src/domain/edit-version.ts)), and the server changes the row only if it still has that version: `UPDATE … SET version = version + 1 … WHERE id = $1 AND version = $2`. This one comparison decides, so two saves at the same moment store exactly one. A save of an older version is answered with 409, `reason: "version-conflict"`, the current `version`, `changedBy`, `changedAt` and `current`, the stored state as the editor holds it. It goes only to an account that may still read and edit the entry. A save without a version is refused with 422. The interface asks with [`VersionConflictDialog`](../src/ui/components/version-conflict.tsx). Pages work this way ([`pages.ts`](../src/server/pages.ts)).
 
 ## Abuse protection and security headers
 

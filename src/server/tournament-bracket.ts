@@ -3,6 +3,7 @@
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { PoolClient } from 'pg';
+import { parseVersion } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
 import { parseBerlinLocalTime } from '@/domain/schedule';
 import {
@@ -13,7 +14,7 @@ import {
   knockoutStartProblem, settleTournament, type Course, type Override, type SettledMatch,
 } from '@/domain/tournament-corrections';
 import { assignGroups, hasGroups, knockoutSize, roundRobinSchedule, timedRoundKeys } from '@/domain/tournament-groups';
-import { parseRevision, reportChangedSince } from '@/domain/tournament-results';
+import { reportChangedSince } from '@/domain/tournament-results';
 import {
   canManageTournaments, hasStarted, type Competitor, type TournamentDetail, type TournamentMatch,
   type TournamentPerson,
@@ -393,7 +394,7 @@ export const enterResult = (
   const [home, away] = [parseScore(homeScore), parseScore(awayScore)];
   const problem = resultProblem(tournament.state, match, home, away);
   if (problem) return problem;
-  if (reportChangedSince(match, parseRevision(shownRevision))) return 'report-changed';
+  if (reportChangedSince(match, parseVersion(shownRevision))) return 'report-changed';
   const override = { matchId: match.id, homeScore: home!, awayScore: away! };
   await saveTree(client, tournament, await settleTree(client, tournament, id, { override }), account.id);
   return 'saved';

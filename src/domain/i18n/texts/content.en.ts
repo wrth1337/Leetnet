@@ -137,6 +137,7 @@ export const content: typeof source = {
       discard: 'Do not insert',
     },
     untitled: 'Untitled',
+    noGroup: 'No group',
     noBody: 'No text yet.',
     unsaved: 'There are unsaved changes.',
     cancel: 'Cancel',
@@ -209,6 +210,8 @@ export const content: typeof source = {
     unavailable: 'Image not available',
   },
   server: {
+    versionMissing: 'This view is outdated. Copy your text and reload the page.',
+    versionConflict: 'The page has been changed in the meantime. Nothing was overwritten.',
     invalid: 'Enter a title and a text.',
     invalidAudience: 'Invalid request.',
     unknownGroup: 'A chosen group no longer exists. Reload the page.',

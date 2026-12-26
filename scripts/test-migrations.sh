@@ -525,4 +525,14 @@ if [[ "$(app_sql 'SELECT count(*) FROM page_images')" != '0' ]]; then
   exit 1
 fi
 
+# Page versions: pages from before start at version 1 without a known editor.
+if [[ "$(app_sql "SELECT count(*) FROM pages WHERE version <> 1 OR updated_by IS NOT NULL")" != '0' ]]; then
+  echo 'Existing pages must start at version 1 without an editor.' >&2
+  exit 1
+fi
+if app_sql "UPDATE pages SET version = 0" >/dev/null 2>&1; then
+  echo 'The database accepted the page version 0.' >&2
+  exit 1
+fi
+
 echo 'All migration checks passed.'

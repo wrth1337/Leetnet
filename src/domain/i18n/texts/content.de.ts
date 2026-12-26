@@ -136,6 +136,7 @@ export const content = {
       discard: 'Nicht einfügen',
     },
     untitled: 'Ohne Titel',
+    noGroup: 'Keine Gruppe',
     noBody: 'Noch kein Text.',
     unsaved: 'Es gibt ungespeicherte Änderungen.',
     cancel: 'Abbrechen',
@@ -209,6 +210,8 @@ export const content = {
     unavailable: 'Bild nicht verfügbar',
   },
   server: {
+    versionMissing: 'Diese Ansicht ist veraltet. Kopiere deinen Text und lade die Seite neu.',
+    versionConflict: 'Die Seite wurde inzwischen geändert. Es wurde nichts überschrieben.',
     invalid: 'Gib einen Titel und einen Text ein.',
     invalidAudience: 'Ungültige Anfrage.',
     unknownGroup: 'Eine gewählte Gruppe existiert nicht mehr. Lade die Seite neu.',

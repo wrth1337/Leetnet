@@ -3,7 +3,7 @@ import test from 'node:test';
 import { matchState, resultProblem } from '../../src/domain/tournament-knockout';
 import {
   actingSide, answerProblem, isRepeatedReport, matchActions, maximumDisputeReasonLength, nextStep, parseDisputeReason,
-  parseRevision, reportChangedSince, reportProblem, waitingForLeaders, type MatchReport,
+  reportChangedSince, reportProblem, waitingForLeaders, type MatchReport,
 } from '../../src/domain/tournament-results';
 import type { Competitor, TournamentMatch } from '../../src/domain/tournaments';
 
@@ -150,8 +150,6 @@ test('Reason and revision are checked.', () => {
   assert.equal(parseDisputeReason(null), null);
   assert.equal(parseDisputeReason('a'.repeat(maximumDisputeReasonLength))?.valueOf(), 'a'.repeat(maximumDisputeReasonLength));
   assert.equal(parseDisputeReason('a'.repeat(maximumDisputeReasonLength + 1)), false);
-  assert.equal(parseRevision('3'), 3);
-  for (const wrong of ['0', '-1', '1.5', '', null, 3]) assert.equal(parseRevision(wrong), null);
 });
 
 test('A draw may be reported in the group.', () => {

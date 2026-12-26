@@ -10,6 +10,20 @@ export const common = {
   closeMessage: 'Meldung schließen',
   messages: 'Hinweise',
   cancel: 'Abbrechen',
+  // Someone else saved while the form was open.
+  conflict: {
+    title: (who: string | null, when: string) => `Inzwischen ${who ? `von ${who} ` : ''}${when} geändert`,
+    at: (time: string) => `um ${time}`,
+    on: (moment: string) => `am ${moment}`,
+    intro: 'Es wurde noch nichts überschrieben. Deine Eingabe bleibt erhalten.',
+    theirs: 'Neuere Fassung',
+    mine: 'Deine Fassung',
+    load: 'Neuere Fassung laden',
+    overwrite: 'Trotzdem meine Fassung speichern',
+    keptTitle: 'Deine Eingabe',
+    keptHelp: 'Dein Stand vor dem Laden der neueren Fassung. Er wird nicht gespeichert.',
+    hide: 'Ausblenden',
+  },
   // The button of a row's menu.
   rowActions: (name: string) => `Aktionen: ${name}`,
   // Answers of the shared frame of the route handlers.

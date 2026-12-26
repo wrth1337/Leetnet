@@ -74,6 +74,10 @@ export const gallery = {
     openDialog: 'Dialog öffnen', showToast: 'Toast zeigen',
     dialogTitle: 'Wirklich fortfahren?', dialogText: 'Nichts wird verändert.',
   },
+  conflict: {
+    title: 'Bearbeitungskonflikt', field: 'Beschreibung', theirs: 'Ruhe ab 22 Uhr.\nDie Halle bleibt offen.', mine: 'Ruhe ab Mitternacht.',
+    open: 'Konflikt ansehen',
+  },
   header: {
     title: 'Ansichtskopf und Karten',
     admin: 'Verwaltung', pages: 'Seiten', editPage: 'Seite bearbeiten', active: 'Aktiv', edit: 'Bearbeiten',
