@@ -5,10 +5,11 @@
 // tabs and devices of the account.
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { compareMessages, type ChatMessage } from '@/domain/chat-messages';
-import type { ChatTargetRef } from '@/domain/chat-targets';
+import { chatAddress, type ChatTargetRef } from '@/domain/chat-targets';
 import { readingChangesBell } from '@/domain/notifications';
-import { postRead, useNotifications } from '@/ui/notifications/use-notifications';
+import { useNotifications } from '@/ui/notifications/use-notifications';
 import { useRealtime } from '@/ui/realtime/connection';
+import { readReporter } from './read-reporter';
 import { useUnreadReading } from './unread-chats';
 
 // The newest received message whose end is in view or above it; null while the log is not shown.
@@ -41,8 +42,9 @@ export function useReadTracking(
   const furthest = useRef<ChatMessage | null>(null);
   // What the counters were last told.
   const counted = useRef('');
+  // What the server has saved, and what was handed to the reporter.
   const reported = useRef<ChatMessage | null>(null);
-  const sending = useRef(false);
+  const queued = useRef<ChatMessage | null>(null);
 
   // Lowers the counter of this chat to what was received after the furthest seen message.
   const count = useCallback((repeat: boolean) => {
@@ -56,37 +58,38 @@ export function useReadTracking(
     latest.current.unread.read(latest.current.target, seen, after);
   }, [ownId]);
 
-  const check = useCallback(function checkAgain() {
+  // The server has answered the report that named `seen`.
+  const settle = useCallback((seen: ChatMessage, saved: boolean) => {
+    // The counter is lowered already, so ask for the real one, and for the bell: the server may have saved and only
+    // the answer got lost. The next scroll or message tries again.
+    if (!saved) {
+      queued.current = reported.current;
+      const { unread: counters, bell: { reload }, target: chat } = latest.current;
+      counters.failed(chat);
+      return void reload();
+    }
+    const before = reported.current;
+    reported.current = seen;
+    // Counters loaded before the read position was saved may have raised it again.
+    count(true);
+    const mentioned = current.current.some((message) => message.mentions.some(({ id }) => id === ownId)
+      && compareMessages(message, seen) <= 0 && (!before || compareMessages(message, before) > 0));
+    // The server does not signal this tab's own reading.
+    const { bell: { notifications, reload }, target: chat } = latest.current;
+    if (readingChangesBell(notifications, chat, mentioned)) void reload();
+  }, [ownId, count]);
+
+  const check = useCallback(() => {
     if (paused.current || !log.current) return;
     const seen = newestSeen(log.current, current.current, ownId);
     if (!seen || (furthest.current && compareMessages(seen, furthest.current) < 0)) return;
     furthest.current = seen;
     count(false);
-    // One request at a time; what is seen meanwhile follows with the next one.
-    const before = reported.current;
-    if (sending.current || (before && compareMessages(seen, before) <= 0)) return;
-    sending.current = true;
-    const { socket: connection } = latest.current;
-    void postRead([{ kind: 'message', messageId: seen.id }], connection?.id).then((saved) => {
-      sending.current = false;
-      // The counter is lowered already, so ask for the real one, and for the bell: the server may have saved and only
-      // the answer got lost. The next scroll or message tries again.
-      if (!saved) {
-        const { unread: counters, bell: { reload }, target: chat } = latest.current;
-        counters.failed(chat);
-        return void reload();
-      }
-      reported.current = seen;
-      // Counters loaded before the read position was saved may have raised it again.
-      count(true);
-      const mentioned = current.current.some((message) => message.mentions.some(({ id }) => id === ownId)
-        && compareMessages(message, seen) <= 0 && (!before || compareMessages(message, before) > 0));
-      // The server does not signal this tab's own reading.
-      const { bell: { notifications, reload }, target: chat } = latest.current;
-      if (readingChangesBell(notifications, chat, mentioned)) void reload();
-      checkAgain();
-    });
-  }, [log, ownId, count]);
+    if (queued.current && compareMessages(seen, queued.current) <= 0) return;
+    queued.current = seen;
+    const { socket: connection, target: chat } = latest.current;
+    readReporter.report(chatAddress(chat), { messageId: seen.id, connection: connection?.id, settled: (saved) => settle(seen, saved) });
+  }, [log, ownId, count, settle]);
 
   useEffect(() => {
     current.current = messages;

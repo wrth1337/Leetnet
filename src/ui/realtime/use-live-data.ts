@@ -74,6 +74,9 @@ export function useLiveData<Data>(address: string | null) {
     if (broken.current || (next === null && (shown.current !== null || !running))) void reload();
   }, [reload, show]);
 
+  // Whether an answer is still to come, which may have been computed before the latest change.
+  const busy = useCallback(() => loading.current !== null, []);
+
   // What changed while there was no connection is not signalled. Without a connection the data is loaded as well.
   // Waiting for the first attempt avoids loading twice.
   const { status } = useRealtime();
@@ -81,5 +84,5 @@ export function useLiveData<Data>(address: string | null) {
     if (status === 'connected' || status === 'disconnected') void reload();
   }, [reload, status]);
 
-  return { data, failed, missing, forbidden, reload, change };
+  return { data, failed, missing, forbidden, reload, change, busy };
 }

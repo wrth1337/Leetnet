@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'limited' | 'signed-out';
@@ -73,4 +73,22 @@ export function useRealtimeEvent(events: readonly string[], handler: (payload: u
     for (const name of list) socket.on(name, listener);
     return () => { for (const name of list) socket.off(name, listener); };
   }, [socket, names]);
+}
+
+// For signals that reach every open tab at once: `handler` runs after a random delay, so the tabs do not all ask in
+// the same moment. Further signals until then are covered by that one run.
+export function useSpreadRealtimeEvent(events: readonly string[], handler: () => void, spreadMs = 1_000) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef(handler);
+  useEffect(() => { latest.current = handler; });
+  useRealtimeEvent(events, () => {
+    timer.current ??= setTimeout(() => {
+      timer.current = undefined;
+      latest.current();
+    }, Math.random() * spreadMs);
+  });
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }, []);
 }

@@ -4,7 +4,7 @@
 // and after a lost connection, so every card follows the reader's current rights.
 import { useEffect, useState } from 'react';
 import { fileCardsPerRequest, linkedFiles, type FileCard } from '@/domain/file-links';
-import { useRealtime, useRealtimeEvent } from '@/ui/realtime/connection';
+import { useRealtime, useSpreadRealtimeEvent } from '@/ui/realtime/connection';
 
 // `failed`: the last request did not succeed; cards that are not known yet stay unknown.
 export type FileCards = { cards: Readonly<Record<string, FileCard>>; failed: boolean };
@@ -29,7 +29,7 @@ export function useFileCards(bodies: readonly (string | null)[]): FileCards {
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((value) => value + 1);
   const { status } = useRealtime();
-  useRealtimeEvent(['files:changed'], reload);
+  useSpreadRealtimeEvent(['files:changed'], reload);
   const [seen, setSeen] = useState(status);
   if (status !== seen) {
     setSeen(status);

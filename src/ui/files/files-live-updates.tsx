@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { adoptOpenUploads, recheckPausedUploads, useUploads, type OpenUpload } from './uploads';
-import { useRealtime, useRealtimeEvent } from '@/ui/realtime/connection';
+import { useRealtime, useSpreadRealtimeEvent } from '@/ui/realtime/connection';
 import { useFiles } from './files-context';
 
 // The event carries no content: the server renders again what this account may see. The same whenever the
@@ -15,7 +15,7 @@ export function FilesLiveUpdates({ openUploads }: { openUploads: readonly OpenUp
   const { status } = useRealtime();
   useEffect(() => adoptOpenUploads(openUploads), [openUploads]);
   // The categories (with their counts) come with the page, the lists are loaded by the tables themselves.
-  useRealtimeEvent(['files:changed'], () => {
+  useSpreadRealtimeEvent(['files:changed'], () => {
     router.refresh();
     reload();
     void recheckPausedUploads();

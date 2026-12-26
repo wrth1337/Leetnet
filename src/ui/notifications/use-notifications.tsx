@@ -3,7 +3,8 @@
 // The notifications of the signed-in account, shared by the bell and the toasts, and reading them.
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { readBatchLimit, type NotificationFeed, type ReadEntryRef } from '@/domain/notifications';
+import type { ChatTargetRef } from '@/domain/chat-targets';
+import { readBatchLimit, readingChangesBell, type NotificationFeed, type ReadEntryRef } from '@/domain/notifications';
 import { usePart } from '@/ui/features';
 import { useRealtimeEvent } from '@/ui/realtime/connection';
 import { useLiveData } from '@/ui/realtime/use-live-data';
@@ -46,8 +47,14 @@ const NotificationsContext = createContext<State>({
 // Loaded from the server again on every signal that they may have changed, and after navigating.
 // Needs the live connection around it.
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { data: notifications, failed, reload } = useLiveData<NotificationFeed>(usePart('notifications') ? '/notifications' : null);
-  useRealtimeEvent(['notifications:changed', 'chat:read', 'chat:rooms', 'features:changed'], () => void reload());
+  const { data: notifications, failed, reload, busy } = useLiveData<NotificationFeed>(usePart('notifications') ? '/notifications' : null);
+  useRealtimeEvent(['notifications:changed', 'chat:rooms', 'features:changed'], () => void reload());
+  // Another tab of the account has read: that only matters if the bell lists something of that chat, or if an
+  // answer on its way may still list it.
+  useRealtimeEvent(['chat:read'], (payload) => {
+    const { chat } = payload as { chat: ChatTargetRef };
+    if (busy() || readingChangesBell(notifications, chat, false)) void reload();
+  });
   // Room messages never show in the bell.
   useRealtimeEvent(['chat:message'], (payload) => {
     if (isDirectMessage(payload)) void reload();

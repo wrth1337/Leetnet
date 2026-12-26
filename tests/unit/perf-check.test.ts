@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { verdict, violations, type Result, type Violation } from '../perf/evaluate';
+import { knownDeviations } from '../perf/budgets';
 
 const target = (name: string, p95Ms: number, max: number, min = max) => ({
   name, kind: 'page' as const, status: 200, bytes: 1, medianMs: 10, p95Ms, firstByteMedianMs: 5,
@@ -78,7 +79,9 @@ test('time and requests are limited for the tabs that show the room, losses for 
   assert.deepEqual(metrics({ tabs: [tabs({ tabs: 60, lost: 1 })] }), ['lost messages']);
 });
 
-test('a known deviation neither fails nor asks for another run, the same value elsewhere does', () => {
+test('a known deviation neither fails nor asks for another run, the same value elsewhere does', (t) => {
+  knownDeviations.push({ subject: 'tabs 150 room', metrics: ['delivery p95 ms'], reason: 'Only for this test.' });
+  t.after(() => void knownDeviations.pop());
   const slowRoom = violations(result({ tabs: [tabs({ p95Ms: 900 })] }));
   assert.deepEqual(verdict([slowRoom, slowRoom]), { status: 'passed', failures: [] });
   const lost = violations(result({ tabs: [tabs({ lost: 1 })] }));

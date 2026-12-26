@@ -124,9 +124,18 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await second.goto(`${origin}/account`);
   await chatLink(second, 30).waitFor();
   let loads = 0;
+  let reports = 0;
   first.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/chat/unread') loads += 1;
+    const { pathname } = new URL(request.url());
+    if (pathname === '/chat/unread') loads += 1;
+    if (pathname === '/notifications/read') reports += 1;
   });
+  // The bell lists nothing of this room, so the other window does not load it when the room is read.
+  let bellLoads = 0;
+  const countBell = (request: { url: () => string }) => {
+    if (new URL(request.url()).pathname === '/notifications') bellLoads += 1;
+  };
+  second.on('request', countBell);
   await first.evaluate((address) => {
     const watched = window as typeof window & { flashed?: boolean };
     new MutationObserver(() => {
@@ -145,6 +154,14 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await chatLink(first, 31).waitFor();
   await chatLink(second, 31).waitFor();
   assert.equal(loads, 0);
+  // Three messages in one go are reported at most twice, the second time only with the newest one.
+  await first.waitForTimeout(2_500);
+  assert.ok(reports >= 1 && reports <= 2, `${reports} read reports`);
+  assert.equal(bellLoads, 0);
+  second.off('request', countBell);
+  assert.equal(await sql(`
+    SELECT m.body FROM chat_read_states s JOIN chat_messages m ON m.id = s.last_read_message_id
+    WHERE s.account_id = ${anna} AND s.room_id = ${turniere}`), 'Runde 3');
 
   // What is sent while a window has no connection is loaded once it is back.
   blocked = true;

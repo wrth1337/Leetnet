@@ -38,12 +38,7 @@ export const budgets = {
 } as const;
 
 // Budgets that are knowingly not met yet: the report shows them, but they do not fail `check:perf`.
-export const knownDeviations: { subject: string; metrics: string[]; reason: string }[] = [
-  {
-    subject: 'tabs 150 room', metrics: ['delivery p95 ms', 'requests per tab and message'],
-    reason: 'Every room message makes a tab load several times; steps 0.12-06 and 0.12-07 change that.',
-  },
-];
+export const knownDeviations: { subject: string; metrics: string[]; reason: string }[] = [];
 
 // Sequential scans that read the whole table on purpose; `query` is the beginning of the normalized statement.
 export const knownScans: { query: string; tables: string[]; reason: string }[] = [

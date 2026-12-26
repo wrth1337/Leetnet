@@ -2,7 +2,7 @@
 // browser tab sends when a message arrives. The rules mirror the client code and have to change with it:
 // - unread counters, counted in the tab and loaded only where it cannot know them: src/ui/chat/unread-chats.tsx
 // - bell: src/ui/notifications/use-notifications.tsx
-// - reading the shown room: src/ui/chat/use-read-tracking.ts
+// - reading the shown room: src/ui/chat/use-read-tracking.ts, paced by src/domain/read-reports.ts
 // - one request at a time per loaded address: src/ui/realtime/use-live-data.ts
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { io, type Socket } from 'socket.io-client';
+import { createReadReporter } from '../../src/domain/read-reports';
 import { comparePositions, type ReadPosition } from '../../src/domain/unread';
 import { quantile, residentMb, round } from './chat-load';
 
@@ -42,7 +43,7 @@ async function cpuSeconds(pid: number) {
   return (Number(fields[11]) + Number(fields[12])) / 100;
 }
 
-function openTab(origin: string, { cookie, accountId }: Account, situation: Situation, counter: Counter) {
+function openTab(origin: string, { cookie, accountId }: Account, roomId: string, situation: Situation, counter: Counter) {
   const socket = io(origin, { transports: ['websocket'], extraHeaders: { Cookie: cookie, Origin: origin }, reconnection: false, forceNew: true });
   const received = new Map<string, { at: number; count: number }>();
   let closed = false;
@@ -75,7 +76,7 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
   const loader = (path: string) => {
     let loading = false;
     let again = false;
-    return async () => {
+    const load = async () => {
       if (loading) {
         again = true;
         return;
@@ -87,6 +88,7 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
       } while (again && !closed);
       loading = false;
     };
+    return Object.assign(load, { busy: () => loading });
   };
   const loadUnread = loader('/chat/unread');
   const loadBell = loader('/notifications');
@@ -103,21 +105,10 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
     }, unreadDelayMs);
   };
 
-  // One report at a time; it names the newest message seen.
-  let newest: string | null = null;
-  let reported: string | null = null;
-  let reporting = false;
-  const read = async () => {
-    if (reporting || closed || newest === reported) return;
-    reporting = true;
-    const seen = newest!;
-    // The tab names its connection, so it is not signalled, and the bell lists nothing of this room.
-    const saved = await request('/notifications/read', { entries: [{ kind: 'message', messageId: seen }], connection: socket.id });
-    reporting = false;
-    if (!saved) return;
-    reported = seen;
-    void read();
-  };
+  // The tab names its connection, so it is not signalled, and the bell lists nothing of this room.
+  const reporter = createReadReporter((reports) => request('/notifications/read', {
+    entries: reports.map(({ messageId }) => ({ kind: 'message', messageId })), connection: reports.at(-1)!.connection,
+  }));
 
   socket.on('chat:message', ({ message }: { message: { id: string; createdAt: string; clientMessageId: string; sender: { id: string } } }) => {
     const seen = received.get(message.clientMessageId);
@@ -128,15 +119,15 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
     arrived = message;
     if (situation === 'room') {
       readTo = message;
-      newest = message.id;
-      void read();
+      reporter.report(roomId, { messageId: message.id, connection: socket.id, settled: () => {} });
     }
   });
   if (situation !== 'socket') {
     socket.on('notifications:changed', () => void loadBell());
-    // Another tab of the account has read. The counters are loaded only if that leaves messages unread.
+    // Another tab of the account has read. The bell is loaded only if it may still list something of the room, the
+    // counters only if that leaves messages unread.
     socket.on('chat:read', ({ upTo }: { upTo: ReadPosition }) => {
-      void loadBell();
+      if (loadBell.busy()) void loadBell();
       if (readTo && comparePositions(upTo, readTo) <= 0) return;
       readTo = upTo;
       if (arrived && comparePositions(upTo, arrived) < 0) unreadChanged();
@@ -152,13 +143,14 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
   });
 
   return {
-    socket: socket as Socket, received, connected,
+    socket: socket as Socket, received, connected, idle: reporter.idle,
     // What a page loads once it is connected.
     start: async () => {
       if (situation !== 'socket') await Promise.all([loadUnread(), loadBell()]);
     },
     close: () => {
       closed = true;
+      reporter.stop();
       clearTimeout(unreadTimer);
       socket.disconnect();
     },
@@ -166,12 +158,12 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
 }
 
 // Until no tab has a request running or waiting, twice in a row.
-async function drain(counter: Counter) {
+async function drain(counter: Counter, tabs: { idle: () => boolean }[]) {
   let quiet = 0;
   for (let waited = 0; quiet < 2; waited += 500) {
     assert.ok(waited < 120_000, `The tabs did not come to rest: ${counter.inFlight} requests are still running.`);
     await sleep(500);
-    quiet = counter.inFlight === 0 && counter.timers === 0 ? quiet + 1 : 0;
+    quiet = counter.inFlight === 0 && counter.timers === 0 && tabs.every((tab) => tab.idle()) ? quiet + 1 : 0;
   }
 }
 
@@ -181,7 +173,7 @@ export async function measureTabs(
 ): Promise<TabsResult> {
   const counter: Counter = { requests: 0, errors: 0, inFlight: 0, timers: 0 };
   // The tabs are spread over the accounts; the first one of each account is the one that writes.
-  const open = Array.from({ length: tabs }, (_, index) => openTab(origin, accounts[index % accounts.length]!, situation, counter));
+  const open = Array.from({ length: tabs }, (_, index) => openTab(origin, accounts[index % accounts.length]!, roomId, situation, counter));
   const senders = open.slice(0, accounts.length);
 
   const send = async (number: number) => {
@@ -199,7 +191,7 @@ export async function measureTabs(
     await Promise.all(open.map((tab) => tab.start()));
     // One message before the measurement, so reading tabs have caught up with what was unread before.
     assert.ok((await send(0)).ok, 'The first message was not accepted.');
-    await drain(counter);
+    await drain(counter, open);
     for (const tab of open) tab.received.clear();
     counter.requests = 0;
     counter.errors = 0;
@@ -221,7 +213,7 @@ export async function measureTabs(
         await sleep(Math.max(0, started + number * (1000 / messagesPerSecond) - performance.now()));
       }
       await Promise.all(sends);
-      await drain(counter);
+      await drain(counter, open);
       elapsed = (performance.now() - started) / 1000;
       cpu = (await cpuSeconds(pid)) - cpuStart;
     } finally {
