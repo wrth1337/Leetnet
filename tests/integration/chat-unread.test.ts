@@ -3,8 +3,9 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { io } from 'socket.io-client';
 import type { ChatMessage } from '../../src/domain/chat-messages';
+import type { ChatTargetRef } from '../../src/domain/chat-targets';
 import type { Notifications } from '../../src/domain/notifications';
-import type { ChatUnread } from '../../src/domain/unread';
+import type { ChatUnread, ReadPosition } from '../../src/domain/unread';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -58,10 +59,11 @@ test('Counter, first unread message and reading per account through the HTTP ent
         .map((chat) => `${chat.kind}:${chat.kind === 'room' ? chat.id : chat.accountId}=${chat.count}`).sort(),
       bell: async () => (await get<Notifications>('/notifications')).fresh,
       history: (address: string) => get<{ messages: ChatMessage[]; complete: boolean; firstUnreadId?: string }>(`${address}/messages`),
-      read: async (messageId: string) => assert.equal((await request('/notifications/read', {
+      // `connection`: the live connection of the reporting tab. Returns the status.
+      read: async (messageId: string, connection?: unknown) => (await request('/notifications/read', {
         method: 'POST', headers: { Cookie, Origin: origin, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entries: [{ kind: 'message', messageId }] }),
-      })).status, 200),
+        body: JSON.stringify({ entries: [{ kind: 'message', messageId }], connection }),
+      })).status,
     };
   };
   const [asAnna, asBen, asCleo] = [await signIn('Anna'), await signIn('Ben'), await signIn('Cleo')];
@@ -86,36 +88,64 @@ test('Counter, first unread message and reading per account through the HTTP ent
   const direct = await asAnna.history(`/chat/direct/${ben}`);
   assert.equal(direct.firstUnreadId, direct.messages[0]!.id);
 
-  const socket = io(origin, { transports: ['websocket'], extraHeaders: { Cookie: asAnna.Cookie, Origin: origin }, reconnection: false, forceNew: true });
-  t.after(() => socket.disconnect());
-  await once(socket as never, 'connect');
-  const signalled = () => new Promise<void>((resolve, reject) => {
+  const connect = async (Cookie: string) => {
+    const socket = io(origin, { transports: ['websocket'], extraHeaders: { Cookie, Origin: origin }, reconnection: false, forceNew: true });
+    t.after(() => socket.disconnect());
+    const reads: { chat: ChatTargetRef; upTo: ReadPosition }[] = [];
+    const signals: string[] = [];
+    socket.on('chat:read', (payload) => reads.push(payload));
+    socket.onAny((event) => signals.push(event));
+    await once(socket as never, 'connect');
+    return { socket, reads, signals };
+  };
+  const [reporting, other, cleos] = [await connect(asAnna.Cookie), await connect(asAnna.Cookie), await connect(asCleo.Cookie)];
+  const told = () => new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('No signal arrived.')), 5_000);
-    socket.once('notifications:changed', () => { clearTimeout(timeout); resolve(); });
+    other.socket.once('chat:read', () => { clearTimeout(timeout); resolve(); });
   });
+  // A signal of an earlier request would arrive before the answer to this one.
+  const settled = ({ socket }: typeof reporting) => socket.timeout(5_000).emitWithAck('chat:join', {});
 
-  // Read up to the tenth new message: the rest stays, and the account's other connections learn of it.
-  let told = signalled();
-  await asAnna.read(opened.messages[14]!.id);
-  await told;
+  // Read up to the tenth new message: the rest stays, and the account's other connections learn how far it is read.
+  let next = told();
+  assert.equal(await asAnna.read(opened.messages[14]!.id, reporting.socket.id), 200);
+  await next;
+  assert.deepEqual(other.reads[0]?.chat, { kind: 'room', id: general });
+  assert.equal(other.reads[0]?.upTo.id, opened.messages[14]!.id);
+  assert.equal(other.reads[0]?.upTo.createdAt, opened.messages[14]!.createdAt);
   assert.ok((await asAnna.unread()).includes(`room:${general}=15`));
   assert.equal((await asAnna.history(room)).firstUnreadId, opened.messages[15]!.id);
 
-  told = signalled();
-  await asAnna.read(opened.messages.at(-1)!.id);
-  await told;
-  assert.deepEqual(await asAnna.unread(), [`direct:${ben}=3`, `room:${internal}=2`].sort());
+  // Without naming a connection every one learns of it, also for a direct conversation by its partner.
+  next = told();
+  assert.equal(await asAnna.read(direct.messages[0]!.id), 200);
+  await next;
+  assert.deepEqual(other.reads[1]?.chat, { kind: 'direct', accountId: ben });
+  await settled(reporting);
+  await settled(cleos);
+  // The reporting tab heard only of the second one, another account of neither, and nothing else was signalled.
+  assert.deepEqual(reporting.reads.map(({ chat }) => chat.kind), ['direct']);
+  assert.deepEqual(cleos.reads, []);
+  assert.ok(!other.signals.includes('notifications:changed'));
+  for (const connection of ['', 'a b', 'x'.repeat(41), 7]) {
+    assert.equal(await asAnna.read(opened.messages.at(-1)!.id, connection), 400);
+  }
+
+  next = told();
+  assert.equal(await asAnna.read(opened.messages.at(-1)!.id), 200);
+  await next;
+  assert.deepEqual(await asAnna.unread(), [`direct:${ben}=2`, `room:${internal}=2`].sort());
   const done = await asAnna.history(room);
   assert.equal(done.firstUnreadId, undefined);
   assert.equal(done.messages.length, 20);
-  // The room did not change the bell, and nobody else's counters moved.
-  assert.deepEqual(await asAnna.bell(), bell);
+  // Only the direct message read above changed the bell, and nobody else's counters moved.
+  assert.deepEqual(await asAnna.bell(), bell.map((entry) => ({ ...entry, count: 2 })));
   assert.deepEqual(await asCleo.unread(), [`room:${general}=26`]);
 
   // A revoked room takes its counter with it.
   await sql(`DELETE FROM group_memberships WHERE account_id = ${anna}
     AND group_id = (SELECT id FROM groups WHERE name = 'Orga')`);
-  assert.deepEqual(await asAnna.unread(), [`direct:${ben}=3`]);
+  assert.deepEqual(await asAnna.unread(), [`direct:${ben}=2`]);
 });
 
 test('A room that becomes readable later counts only messages since the grant as unread.', async (t) => {

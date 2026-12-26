@@ -62,10 +62,10 @@ test('The bell bundles, reads and signals changes per account.', async (t) => {
     await once(socket as never, 'connect');
     return socket;
   };
-  const signal = (socket: Awaited<ReturnType<typeof connect>>) =>
+  const signal = (socket: Awaited<ReturnType<typeof connect>>, event = 'notifications:changed') =>
     new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('No signal arrived.')), 5_000);
-      socket.once('notifications:changed', () => { clearTimeout(timeout); resolve(); });
+      socket.once(event, () => { clearTimeout(timeout); resolve(); });
     });
   const [first, second, other] = [await connect(asAnna.Cookie), await connect(asAnna.Cookie), await connect((await signIn('Ben')).Cookie)];
 
@@ -99,7 +99,7 @@ test('The bell bundles, reads and signals changes per account.', async (t) => {
   assert.equal(await sql(`SELECT count(*) FROM chat_read_states WHERE account_id = ${anna}`), '0');
 
   // Reading the conversation signals all of Anna's connections; after signing in again it is under "Earlier".
-  const readElsewhere = [signal(first), signal(second)];
+  const readElsewhere = [signal(first, 'chat:read'), signal(second, 'chat:read')];
   assert.equal(await asAnna.read([readEntryRefOf(message)]), 200);
   await Promise.all(readElsewhere);
   asAnna = await signIn('Anna');
@@ -118,11 +118,13 @@ test('The bell bundles, reads and signals changes per account.', async (t) => {
   let signals = 0;
   const countSignal = () => { signals += 1; };
   first.on('notifications:changed', countSignal);
+  first.on('chat:read', countSignal);
   assert.equal(await asAnna.read([...done.earlier.map(readEntryRefOf)]), 200);
   // A signal of that request would have arrived before the answer to this one.
   await first.timeout(5_000).emitWithAck('chat:join', {});
   assert.equal(signals, 0);
   first.off('notifications:changed', countSignal);
+  first.off('chat:read', countSignal);
 
   // A withdrawn announcement leaves both sections; published again it stays read.
   const state = async (value: 'withdraw' | 'restore') => {

@@ -3,10 +3,12 @@
 import 'server-only';
 import type { GroupViewer } from '@/domain/audience';
 import { chatAccess } from '@/domain/chat-permissions';
+import type { ChatTargetRef } from '@/domain/chat-targets';
 import { isEntityId } from '@/domain/entity-id';
+import type { ReadPosition } from '@/domain/unread';
 import { visibleAnnouncementSql } from './announcement-access';
 import { loadChatTarget, type ChatRef } from './chat/access';
-import { getDatabasePool, inTransaction } from './database';
+import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { openReportSql, reportRecipientSql } from './tournament-change';
 
 type Actor = NonNullable<Parameters<typeof chatAccess>[0]> & { id: string };
@@ -14,11 +16,12 @@ type Actor = NonNullable<Parameters<typeof chatAccess>[0]> & { id: string };
 // Raised when a referenced row was deleted between the check and the insert.
 const isForeignKeyViolation = (error: unknown) => (error as { code?: string } | null)?.code === '23503';
 
-export type MarkedChat = { chat: ChatRef; moved: boolean };
+// `movedTo`: the new read position, if it moved; `target` names the chat as this account's browser does.
+export type MarkedChat = { target: ChatTargetRef; movedTo: ReadPosition | null };
 
 // Moves the account's read state of the message's chat up to this message. The message names its chat, so a
 // client only sends its id. The read state never moves back: a late update from a second tab with an older
-// message changes nothing (`moved: false`), also when both arrive at once, because the conflict update compares
+// message changes nothing (`movedTo: null`), also when both arrive at once, because the conflict update compares
 // against the locked current row. A removed message still marks a position. Unknown messages and messages of
 // chats the account cannot read look the same, so a guessed id reveals nothing.
 export async function markChatReadUpTo(actor: Actor, messageId: unknown): Promise<'not-found' | MarkedChat> {
@@ -38,17 +41,19 @@ export async function markChatReadUpTo(actor: Actor, messageId: unknown): Promis
 
     const chatColumn = chat.kind === 'room' ? 'room_id' : 'conversation_id';
     // The key is copied in SQL, so created_at keeps its microseconds. A refused update returns no row.
-    const { rowCount } = await client.query(
+    const { rows: [movedTo] } = await client.query<ReadPosition>(
       `INSERT INTO chat_read_states (account_id, ${chatColumn}, last_read_created_at, last_read_message_id)
        SELECT $1, m.${chatColumn}, m.created_at, m.id FROM chat_messages m WHERE m.id = $2
        ON CONFLICT (account_id, ${chatColumn}) DO UPDATE
          SET last_read_created_at = EXCLUDED.last_read_created_at, last_read_message_id = EXCLUDED.last_read_message_id
          WHERE (EXCLUDED.last_read_created_at, EXCLUDED.last_read_message_id)
              > (chat_read_states.last_read_created_at, chat_read_states.last_read_message_id)
-       RETURNING 1`,
+       RETURNING ${utcTimestamp('last_read_created_at')} AS "createdAt", last_read_message_id::text AS id`,
       [actor.id, messageId],
     );
-    return { chat, moved: rowCount === 1 };
+    const named: ChatTargetRef = target.kind === 'room'
+      ? { kind: 'room', id: chat.id } : { kind: 'direct', accountId: String(target.participantIds.find((id) => String(id) !== String(actor.id))) };
+    return { target: named, movedTo: movedTo ?? null };
   });
 }
 

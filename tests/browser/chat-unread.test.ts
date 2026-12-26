@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import type { Page } from 'playwright';
+import type { Page, WebSocketRoute } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
@@ -32,15 +32,16 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
     INSERT INTO groups (name) VALUES ('Spieler');
     INSERT INTO group_memberships (account_id, group_id)
       SELECT a.id, g.id FROM accounts a, groups g WHERE a.nickname IN ('Anna', 'Ben') AND g.name = 'Spieler';
-    INSERT INTO chat_rooms (name) VALUES ('Turniere'), ('Marktplatz');
+    INSERT INTO chat_rooms (name) VALUES ('Turniere'), ('Marktplatz'), ('Küche');
     INSERT INTO chat_room_grants (room_id, group_id, access)
-      SELECT r.id, g.id, 'write' FROM chat_rooms r, groups g WHERE r.name IN ('Turniere', 'Marktplatz') AND g.name = 'Spieler';
+      SELECT r.id, g.id, 'write' FROM chat_rooms r, groups g WHERE r.name IN ('Turniere', 'Marktplatz', 'Küche') AND g.name = 'Spieler';
   `);
   const idOf = (table: string, column: string, value: string) => sql(`SELECT id FROM ${table} WHERE ${column} = '${value}'`);
   const anna = await idOf('accounts', 'nickname', 'Anna');
   const ben = await idOf('accounts', 'nickname', 'Ben');
   const turniere = await idOf('chat_rooms', 'name', 'Turniere');
   const markt = await idOf('chat_rooms', 'name', 'Marktplatz');
+  const kueche = await idOf('chat_rooms', 'name', 'Küche');
   const spieler = await idOf('groups', 'name', 'Spieler');
   // More new messages in "Marktplatz" than fit into the window.
   await sql(`
@@ -63,6 +64,14 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   const first = await context.newPage();
   await signIn(first, origin, 'Anna');
   const second = await context.newPage();
+  // The second window's live connection runs through here, so the test can cut it.
+  let blocked = false;
+  let live: WebSocketRoute | undefined;
+  await second.routeWebSocket(/\/socket\.io\//, (route) => {
+    if (blocked) return void route.close();
+    route.connectToServer();
+    live = route;
+  });
   await second.goto(`${origin}/account`);
 
   const navigation = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -109,6 +118,61 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
     await titleCount(page, 1);
   }
   assert.ok(await divider(first).isVisible());
+
+  // The window that shows the room counts and reads by itself: no counter ever appears there, and nothing is loaded
+  // again. The other one, in another area, follows.
+  await second.goto(`${origin}/account`);
+  await chatLink(second, 30).waitFor();
+  let loads = 0;
+  first.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/chat/unread') loads += 1;
+  });
+  await first.evaluate((address) => {
+    const watched = window as typeof window & { flashed?: boolean };
+    new MutationObserver(() => {
+      if (document.querySelector(`a.chat-entry[href="${address}"] .unread-count`)) watched.flashed = true;
+    }).observe(document.body, { subtree: true, childList: true });
+  }, `/chat/rooms/${turniere}`);
+  for (const round of [1, 2, 3]) await send({ kind: 'room', id: turniere }, `Runde ${round}`);
+  await conversation(first).getByText('Runde 3').waitFor();
+  // Longer than the delay the counters are applied with, and than a read report takes.
+  await first.waitForTimeout(800);
+  await chatLink(first, 30).waitFor();
+  await chatLink(second, 30).waitFor();
+  assert.equal(await first.evaluate(() => (window as typeof window & { flashed?: boolean }).flashed ?? false), false);
+  // A room neither window shows counts in both.
+  await send({ kind: 'room', id: kueche }, 'Pizza ist da');
+  await chatLink(first, 31).waitFor();
+  await chatLink(second, 31).waitFor();
+  assert.equal(loads, 0);
+
+  // What is sent while a window has no connection is loaded once it is back.
+  blocked = true;
+  await live!.close();
+  await send({ kind: 'room', id: kueche }, 'Und Nachtisch');
+  await chatLink(first, 32).waitFor();
+  assert.equal(await chatLink(second, 31).count(), 1);
+  blocked = false;
+  await chatLink(second, 32).waitFor();
+
+  // Reading it in one window lowers the counter in the other.
+  await second.goto(`${origin}/chat`);
+  await entry(second, 'Küche', 2).waitFor();
+  await entry(first, 'Küche', 2).click();
+  await chatLink(second, 30).waitFor();
+  await chatLink(first, 30).waitFor();
+  await entry(first, 'Turniere', 0).click();
+  await first.waitForURL(`${origin}/chat/rooms/${turniere}`);
+
+  // A read report that fails does not leave the counter lowered; the next one that works catches up.
+  await first.route('**/notifications/read', (route) => route.fulfill({ status: 500 }));
+  await send({ kind: 'room', id: turniere }, 'Nicht gespeichert');
+  await conversation(first).getByText('Nicht gespeichert').waitFor();
+  await first.waitForTimeout(800);
+  await entry(first, 'Turniere', 1).waitFor();
+  await first.unroute('**/notifications/read');
+  await send({ kind: 'room', id: turniere }, 'Wieder gespeichert');
+  for (const page of [first, second]) await entry(page, 'Turniere', 0).waitFor();
 
   // A direct message counts in the list, the sum and the bell, in the accent colour.
   await send({ kind: 'direct', accountId: anna }, 'Bist du da?');

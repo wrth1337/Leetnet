@@ -2,7 +2,7 @@
 // is unread is decided by the queries in server/unread. Shared by server and browser.
 import type { MatchTab } from './tournament-groups';
 import { isEntityId } from './entity-id';
-import { chatAddress, type ChatPerson } from './chat-targets';
+import { chatAddress, type ChatPerson, type ChatTargetRef } from './chat-targets';
 import type { Language } from './i18n/languages';
 import { textsFor } from './i18n/texts';
 import { roomLabel } from './room-name';
@@ -229,3 +229,13 @@ export function readEntryRefs(value: unknown): ReadEntryRef[] | null {
   const refs = value.map(readEntryRef);
   return refs.every((ref) => ref !== null) ? refs : null;
 }
+
+// Whether reading a conversation up to a message changes what the bell shows: a direct conversation is listed there,
+// a room only with a mention. `mentioned`: one of the messages just read mentions the account.
+export function readingChangesBell(feed: Notifications | null, target: ChatTargetRef, mentioned: boolean): boolean {
+  if (target.kind === 'direct' || mentioned || !feed) return true;
+  return feed.fresh.some((entry) => entry.kind === 'mention' && entry.room.id === target.id);
+}
+
+// The form of a Socket.IO connection id, as a client names its own connection.
+export const isConnectionId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,40}$/.test(value);

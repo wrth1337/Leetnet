@@ -1,6 +1,6 @@
 // Chat measurement with browser behaviour of `npm run perf`: Socket.IO clients that also send the HTTP requests a
 // browser tab sends when a message arrives. The rules mirror the client code and have to change with it:
-// - unread counters: src/ui/chat/unread-chats.tsx
+// - unread counters, counted in the tab and loaded only where it cannot know them: src/ui/chat/unread-chats.tsx
 // - bell: src/ui/notifications/use-notifications.tsx
 // - reading the shown room: src/ui/chat/use-read-tracking.ts
 // - one request at a time per loaded address: src/ui/realtime/use-live-data.ts
@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { io, type Socket } from 'socket.io-client';
+import { comparePositions, type ReadPosition } from '../../src/domain/unread';
 import { quantile, residentMb, round } from './chat-load';
 
 // What a tab does besides holding the connection: nothing, show another area (unread counters and bell), or show
@@ -45,6 +46,10 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
   const socket = io(origin, { transports: ['websocket'], extraHeaders: { Cookie: cookie, Origin: origin }, reconnection: false, forceNew: true });
   const received = new Map<string, { at: number; count: number }>();
   let closed = false;
+
+  // The newest message received and the one read up to, as the counters know them.
+  let arrived: ReadPosition | null = null;
+  let readTo: ReadPosition | null = null;
 
   const request = async (path: string, body?: unknown) => {
     counter.requests += 1;
@@ -106,27 +111,36 @@ function openTab(origin: string, { cookie, accountId }: Account, situation: Situ
     if (reporting || closed || newest === reported) return;
     reporting = true;
     const seen = newest!;
-    const saved = await request('/notifications/read', { entries: [{ kind: 'message', messageId: seen }] });
+    // The tab names its connection, so it is not signalled, and the bell lists nothing of this room.
+    const saved = await request('/notifications/read', { entries: [{ kind: 'message', messageId: seen }], connection: socket.id });
     reporting = false;
     if (!saved) return;
     reported = seen;
     void read();
   };
 
-  socket.on('chat:message', ({ message }: { message: { id: string; clientMessageId: string; sender: { id: string } } }) => {
+  socket.on('chat:message', ({ message }: { message: { id: string; createdAt: string; clientMessageId: string; sender: { id: string } } }) => {
     const seen = received.get(message.clientMessageId);
     if (seen) seen.count += 1;
     else received.set(message.clientMessageId, { at: performance.now(), count: 1 });
-    if (situation === 'socket') return;
-    unreadChanged();
-    // Own messages are not reported.
-    if (situation === 'room' && message.sender.id !== accountId) {
+    // Own messages are neither counted nor reported.
+    if (situation === 'socket' || message.sender.id === accountId) return;
+    arrived = message;
+    if (situation === 'room') {
+      readTo = message;
       newest = message.id;
       void read();
     }
   });
   if (situation !== 'socket') {
-    socket.on('notifications:changed', () => { void loadBell(); unreadChanged(); });
+    socket.on('notifications:changed', () => void loadBell());
+    // Another tab of the account has read. The counters are loaded only if that leaves messages unread.
+    socket.on('chat:read', ({ upTo }: { upTo: ReadPosition }) => {
+      void loadBell();
+      if (readTo && comparePositions(upTo, readTo) <= 0) return;
+      readTo = upTo;
+      if (arrived && comparePositions(upTo, arrived) < 0) unreadChanged();
+    });
     socket.on('chat:rooms', () => { void loadBell(); unreadChanged(); });
     socket.on('features:changed', () => { void loadBell(); unreadChanged(); });
     socket.on('chat:removed', unreadChanged);

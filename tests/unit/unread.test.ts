@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bellCount, readUpTo, unreadCountOf, unreadLabel, unreadTotal, type ReadPosition, type Unread }
-  from '../../src/domain/unread';
+import { bellCount, countMessage, countRead, readUpTo, unreadCountOf, unreadLabel, unreadTotal,
+  type CountedChat, type ReadPosition, type Unread } from '../../src/domain/unread';
 
 // Which messages and announcements after a position count is part of the queries: tests/integration/unread.test.ts.
 const at = (time: string) => `2026-12-04T${time}Z`;
@@ -51,3 +51,39 @@ test('Chat list counters: per room and conversation partner, together in the sum
 for (const [count, label] of [[1, '1'], [99, '99'], [100, '99+']] as const) {
   test(`unreadLabel: ${count} appears as ${label}.`, () => assert.equal(unreadLabel(count), label));
 }
+
+const position = (second: number, id = String(second)): ReadPosition => ({ createdAt: at(`12:00:0${second}.000000`), id });
+const room = { kind: 'room', id: '7' } as const;
+
+test('countMessage: counts per chat, not what the server has counted, and stops at the cap.', () => {
+  const loaded: CountedChat[] = [{ ...room, count: 2, counted: position(2) }];
+  // Arrived while the counters loaded: already part of the number.
+  assert.equal(countMessage(loaded, room, position(2)), loaded);
+  assert.equal(unreadCountOf(countMessage(loaded, room, position(3)), room), 3);
+  // Committed out of order, both after what the server counted.
+  assert.equal(unreadCountOf(countMessage(countMessage(loaded, room, position(4)), room, position(3)), room), 4);
+  // A conversation with the same id is another chat.
+  const both = countMessage(loaded, { kind: 'direct', accountId: '7' }, position(1));
+  assert.deepEqual([unreadCountOf(both, room), unreadCountOf(both, { kind: 'direct', accountId: '7' })], [2, 1]);
+  assert.equal(unreadCountOf(countMessage([{ ...room, count: 100, counted: position(2) }], room, position(3)), room), 100);
+});
+
+test('countRead: with the messages after the position the number is exact.', () => {
+  const loaded: CountedChat[] = [{ ...room, count: 100, counted: position(2) }];
+  assert.deepEqual(countRead(loaded, room, position(3), []), []);
+  assert.equal(unreadCountOf(countRead(loaded, room, position(1), [position(2), position(3)])!, room), 2);
+  // They also restore a chat that was not listed, and are not counted a second time.
+  const restored = countRead([], room, position(1), [position(2)])!;
+  assert.equal(countMessage(restored, room, position(2)), restored);
+});
+
+test('countRead: without them only reading everything is known.', () => {
+  const chats: CountedChat[] = [{ ...room, count: 2, counted: position(2), newest: position(4) }];
+  assert.deepEqual(countRead(chats, room, position(4)), []);
+  assert.equal(countRead(chats, room, position(3)), null);
+  // The same time, a smaller id: the later message is left.
+  assert.equal(countRead(chats, room, position(4, '3')), null);
+  // Behind a capped number there may be more.
+  assert.equal(countRead([{ ...room, count: 100, counted: position(2) }], room, position(5)), null);
+  assert.deepEqual(countRead([], room, position(1)), []);
+});

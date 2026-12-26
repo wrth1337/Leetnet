@@ -115,7 +115,7 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
     shown.current = { first, last: messages.at(-1), height: element.scrollHeight, pending: pending.length };
   }, [status, messages, pending.length, first, ownId]);
 
-  useReadTracking(log, messages, ownId, gap);
+  useReadTracking(log, messages, ownId, gap, target);
 
   // A first page that does not fill the window cannot be scrolled up, so the older one is loaded right away.
   useEffect(() => {

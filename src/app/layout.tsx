@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <PresenceProvider>
               <FeaturesProvider enabled={[...enabled]}>
                 <NotificationsProvider>
-                  <UnreadChatsProvider>
+                  <UnreadChatsProvider ownId={account.id}>
                     <ToastProvider notices={<>
                       <SignedOutToast />
                       {isPartActive('notifications', enabled) && <NotificationToasts accountId={account.id} />}

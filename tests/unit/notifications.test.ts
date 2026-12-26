@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mayPlaySound } from '../../src/domain/notification-sound';
 import { arrivedEntries, badgeLabel, buildNotifications, entryKey, mentionTitle, notificationAddress, readEntryRefOf, playsSound, readEntryRefs,
-  showsToast,
+  isConnectionId, readingChangesBell, showsToast,
   stackToasts, tabTitleCount, titleWithCount, type NotificationEntry, type TabState } from '../../src/domain/notifications';
 
 const at = (minute: number) => `2026-12-04T10:${String(minute).padStart(2, '0')}:00.000000Z`;
@@ -170,4 +170,20 @@ test('mentionTitle: one mention names the sender, several are counted per room, 
   assert.equal(mentionTitle('en', mention(3)), '3 mentions in Turniere');
   assert.equal(mentionTitle('de', mention(3, true)), '3 Erwähnungen in Allgemein');
   assert.equal(mentionTitle('en', mention(100, true)), '99+ mentions in General');
+});
+
+test('readingChangesBell: a direct conversation and a room with a mention are listed in the bell.', () => {
+  const mention = { kind: 'mention', room: { id: '7', name: 'Turniere', isSystem: false } } as NotificationEntry;
+  const feed = { fresh: [mention], earlier: [] };
+  assert.equal(readingChangesBell(feed, { kind: 'direct', accountId: '7' }, false), true);
+  assert.equal(readingChangesBell(feed, { kind: 'room', id: '7' }, false), true);
+  assert.equal(readingChangesBell(feed, { kind: 'room', id: '8' }, false), false);
+  // A mention that was just read, and a bell that has not loaded yet.
+  assert.equal(readingChangesBell(feed, { kind: 'room', id: '8' }, true), true);
+  assert.equal(readingChangesBell(null, { kind: 'room', id: '8' }, false), true);
+});
+
+test('isConnectionId: the ids of Socket.IO and nothing else.', () => {
+  assert.equal(isConnectionId('Qm3_x-9AbCdEfGh1AAAB'), true);
+  for (const value of ['', 'a b', 'account:1', 'x'.repeat(41), 7, undefined]) assert.equal(isConnectionId(value), false);
 });

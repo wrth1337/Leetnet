@@ -9,13 +9,14 @@ import { useRealtimeEvent } from '@/ui/realtime/connection';
 import { useLiveData } from '@/ui/realtime/use-live-data';
 
 // Marks entries as read; false if that failed. `keepalive` lets the request finish while the page changes.
-export async function postRead(entries: readonly ReadEntryRef[]): Promise<boolean> {
+// `connection`: the live connection of a tab that follows its own reading and is not signalled.
+export async function postRead(entries: readonly ReadEntryRef[], connection?: string): Promise<boolean> {
   try {
     for (let from = 0; from < entries.length; from += readBatchLimit) {
       const response = await fetch('/notifications/read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entries: entries.slice(from, from + readBatchLimit) }),
+        body: JSON.stringify({ entries: entries.slice(from, from + readBatchLimit), connection }),
         keepalive: true,
       });
       if (!response.ok) return false;
@@ -46,7 +47,7 @@ const NotificationsContext = createContext<State>({
 // Needs the live connection around it.
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { data: notifications, failed, reload } = useLiveData<NotificationFeed>(usePart('notifications') ? '/notifications' : null);
-  useRealtimeEvent(['notifications:changed', 'chat:rooms', 'features:changed'], () => void reload());
+  useRealtimeEvent(['notifications:changed', 'chat:read', 'chat:rooms', 'features:changed'], () => void reload());
   // Room messages never show in the bell.
   useRealtimeEvent(['chat:message'], (payload) => {
     if (isDirectMessage(payload)) void reload();

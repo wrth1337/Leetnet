@@ -73,6 +73,12 @@ test('Unread items arise per account from content, current permissions and read 
     };
   };
 
+  // Without the position up to which the number counts; that is checked on its own.
+  const withoutPosition = (chats: Awaited<ReturnType<typeof loadUnreadChats>>) =>
+    chats.map((chat) => Object.fromEntries(Object.entries(chat).filter(([key]) => key !== 'counted')));
+  const counters = async (actor: Parameters<typeof loadUnreadChats>[0]) =>
+    withoutPosition(await loadUnreadChats(actor));
+
   await t.test('Every account sees only its own unread items.', async () => {
     assert.deepEqual(await sorted(member), {
       chats: [`direct:${ben}=2`, `room:${general}=1`, `room:${internal}=2`], announcements: [pizza],
@@ -124,7 +130,7 @@ test('Unread items arise per account from content, current permissions and read 
     }) as unknown as typeof pool.query;
     try {
       const chats = await loadUnreadChats(outsider(cleo));
-      assert.deepEqual(chats, [{ kind: 'room', id: general, count: 100 }]);
+      assert.deepEqual(withoutPosition(chats), [{ kind: 'room', id: general, count: 100 }]);
       assert.equal(unreadLabel(chats[0]!.count), '99+');
     } finally {
       pool.query = query;
@@ -143,7 +149,9 @@ test('Unread items arise per account from content, current permissions and read 
         SELECT CASE WHEN n = 1 THEN ${cleo} ELSE ${ben} END, ${general}, gen_random_uuid(), 'Neu ' || n
         FROM generate_series(1, 101) AS n;
       UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE room_id = ${general} AND body = 'Neu 2'`);
-    assert.deepEqual(await loadUnreadChats(outsider(cleo)), [{ kind: 'room', id: general, count: 99 }]);
+    assert.deepEqual(await counters(outsider(cleo)), [{ kind: 'room', id: general, count: 99 }]);
+    const newest = await sql(`SELECT id FROM chat_messages WHERE room_id = ${general} ORDER BY created_at DESC, id DESC LIMIT 1`);
+    assert.equal((await loadUnreadChats(outsider(cleo)))[0]?.counted?.id, newest);
   });
 
   await t.test('With equal time the read position follows the ID, and a deactivated account counts nothing.', async () => {
@@ -155,7 +163,7 @@ test('Unread items arise per account from content, current permissions and read 
         FROM generate_series(1, 3);
       INSERT INTO chat_read_states (account_id, room_id, last_read_created_at, last_read_message_id)
         SELECT ${cleo}, ${general}, created_at, id FROM chat_messages WHERE room_id = ${general} ORDER BY id LIMIT 1`);
-    assert.deepEqual(await loadUnreadChats(outsider(cleo)), [{ kind: 'room', id: general, count: 2 }]);
+    assert.deepEqual(await counters(outsider(cleo)), [{ kind: 'room', id: general, count: 2 }]);
     assert.deepEqual(await loadUnreadChats({ ...outsider(cleo), active: false }), []);
   });
 

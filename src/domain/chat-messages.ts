@@ -1,9 +1,9 @@
 // Rules for chat messages and for merging history with live delivery. Shared by server and browser.
-import { compareEntityIds } from './entity-id';
 import type { Mention } from './mentions';
 import type { MessageReaction } from './reactions';
 import { characterCount, cleanText } from './text';
 import { calendarDayKey } from './time-format';
+import { comparePositions } from './unread';
 
 export const maximumMessageLength = 2000;
 // From this length on the composer shows how many characters are used.
@@ -63,10 +63,7 @@ export function isClientMessageId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 }
 
-export function compareMessages(a: ChatMessage, b: ChatMessage): number {
-  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
-  return compareEntityIds(a.id, b.id);
-}
+export const compareMessages: (a: ChatMessage, b: ChatMessage) => number = comparePositions;
 
 // History pages, live delivery and send confirmations may overlap; each message appears once, in server order.
 export function mergeMessages(current: readonly ChatMessage[], incoming: readonly ChatMessage[]): ChatMessage[] {

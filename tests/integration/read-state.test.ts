@@ -78,13 +78,18 @@ test('The read state is saved per account, moves only forwards and respects chat
   const position = (account: string, column: 'room_id' | 'conversation_id', chat: string) =>
     sql(`SELECT coalesce((SELECT last_read_message_id::text FROM chat_read_states WHERE account_id = ${account} AND ${column} = ${chat}), '-')`);
 
-  const conversationRef = { kind: 'direct', id: conversation };
-  const moved = (kind: 'room' | 'direct', id: string, didMove = true) => ({ chat: { kind, id }, moved: didMove });
+  // The chat as the reader's browser names it, and where the read position moved to.
+  const read = async (actor: Parameters<typeof markChatReadUpTo>[0], messageId: string) => {
+    const result = await markChatReadUpTo(actor, messageId);
+    if (result === 'not-found') return result;
+    const { target, movedTo } = result;
+    return [target.kind === 'room' ? `room:${target.id}` : `direct:${target.accountId}`, movedTo?.id ?? null];
+  };
 
   await t.test('Two accounts have different read states in the same conversation and room.', async () => {
-    assert.deepEqual(await markChatReadUpTo(member(anna), d2), moved('direct', conversation));
-    assert.deepEqual(await markChatReadUpTo(member(ben), d3), moved('direct', conversation));
-    assert.deepEqual(await markChatReadUpTo(member(anna), r1), moved('room', internal));
+    assert.deepEqual(await read(member(anna), d2), [`direct:${ben}`, d2]);
+    assert.deepEqual(await read(member(ben), d3), [`direct:${anna}`, d3]);
+    assert.deepEqual(await read(member(anna), r1), [`room:${internal}`, r1]);
     assert.equal(await after(anna, 'conversation_id', conversation), `${d3},${d4}`);
     assert.equal(await after(ben, 'conversation_id', conversation), d4);
     assert.equal(await after(anna, 'room_id', internal), r2);
@@ -93,17 +98,17 @@ test('The read state is saved per account, moves only forwards and respects chat
   });
 
   await t.test('A late update with an older message does not set the read state back.', async () => {
-    assert.deepEqual(await markChatReadUpTo(member(anna), d4), moved('direct', conversation));
-    assert.deepEqual(await markChatReadUpTo(member(anna), d1), moved('direct', conversation, false));
+    assert.deepEqual(await read(member(anna), d4), [`direct:${ben}`, d4]);
+    assert.deepEqual(await read(member(anna), d1), [`direct:${ben}`, null]);
     // Reading the same message again moves nothing either.
-    assert.deepEqual(await markChatReadUpTo(member(anna), d4), moved('direct', conversation, false));
+    assert.deepEqual(await read(member(anna), d4), [`direct:${ben}`, null]);
     assert.equal(await position(anna, 'conversation_id', conversation), d4);
     assert.equal(await after(anna, 'conversation_id', conversation), '-');
     // Older means earlier in chat order, not a smaller id: this message was stored last but dates before d4.
     const late = await message(inConversation, anna, 7.5);
     assert.ok(BigInt(late) > BigInt(d4));
-    assert.deepEqual(await markChatReadUpTo(member(ben), d4), moved('direct', conversation));
-    assert.deepEqual(await markChatReadUpTo(member(ben), late), moved('direct', conversation, false));
+    assert.deepEqual(await read(member(ben), d4), [`direct:${anna}`, d4]);
+    assert.deepEqual(await read(member(ben), late), [`direct:${anna}`, null]);
     assert.equal(await position(ben, 'conversation_id', conversation), d4);
   });
 
@@ -112,7 +117,7 @@ test('The read state is saved per account, moves only forwards and respects chat
       await sql(`DELETE FROM chat_read_states WHERE account_id = ${ben} AND conversation_id = ${conversation}`);
       const order = round % 2 === 0 ? [d4, d1, d3, d2] : [d1, d2, d3, d4];
       const results = await Promise.all(order.map((id) => markChatReadUpTo(member(ben), id)));
-      for (const result of results) assert.deepEqual(typeof result === 'object' && result.chat, conversationRef);
+      for (const result of results) assert.deepEqual(typeof result === 'object' && result.target, { kind: 'direct', accountId: anna });
       assert.equal(await position(ben, 'conversation_id', conversation), d4, `round ${round}`);
     }
   });
@@ -127,7 +132,7 @@ test('The read state is saved per account, moves only forwards and respects chat
     for (const id of ['999999999', 'abc', '0', null, 7]) assert.equal(await markChatReadUpTo(member(anna), id), 'not-found');
     assert.equal(await sql(`SELECT count(*) FROM chat_read_states WHERE account_id IN (${cleo}, ${adminId})`), '0');
     // The system room is open to every active account.
-    assert.deepEqual(await markChatReadUpTo(outsider, g1), moved('room', general));
+    assert.deepEqual(await read(outsider, g1), [`room:${general}`, g1]);
     assert.equal(await position(cleo, 'room_id', general), g1);
   });
 

@@ -44,9 +44,13 @@ export function publishToAll(event: string, payload: unknown) {
   signal();
 }
 
-// All connections of one account, for example after its rights or favorites changed.
-export function publishToAccount(accountId: string, event: string, payload: unknown) {
-  deliver((server) => server.to(accountChannel(accountId)).emit(event, payload));
+// All connections of one account, for example after its rights or favorites changed; `except` leaves out the one
+// with this id.
+export function publishToAccount(accountId: string, event: string, payload: unknown, except?: string) {
+  deliver((server) => {
+    const channel = server.to(accountChannel(accountId));
+    (except ? channel.except(except) : channel).emit(event, payload);
+  });
 }
 
 const versionKey = Symbol.for('leetnet.realtime.access');

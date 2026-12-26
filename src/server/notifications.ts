@@ -167,14 +167,17 @@ export async function loadNotifications(actor: Actor): Promise<Notifications & P
 }
 
 // Reading entries moves the read state of their targets. Unknown and unreadable ones are skipped without telling
-// them apart. All of the account's tabs and devices then load their state again, also after a failure part way.
-export async function markNotificationsRead(actor: Actor, entries: readonly ReadEntryRef[]): Promise<void> {
+// them apart. The account's tabs and devices learn how far a chat is read, and load their state again for the rest,
+// also after a failure part way. `connection`: the tab that reports what it has read and follows that itself.
+export async function markNotificationsRead(actor: Actor, entries: readonly ReadEntryRef[], connection?: string): Promise<void> {
   let changed = false;
   try {
     for (const entry of entries) {
       if (entry.kind === 'message') {
         const result = await markChatReadUpTo(actor, entry.messageId);
-        changed ||= result !== 'not-found' && result.moved;
+        if (result !== 'not-found' && result.movedTo) {
+          publishToAccount(actor.id, 'chat:read', { chat: result.target, upTo: result.movedTo }, connection);
+        }
       } else if (entry.kind === 'invitation') {
         const marked = await markInvitationRead(actor.id, entry.teamId);
         changed ||= marked;
