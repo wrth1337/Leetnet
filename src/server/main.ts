@@ -10,6 +10,7 @@ import { serveDownload } from './files/download';
 import { operatingSetting } from './environment';
 import { prepareFileStorage, uploadChunkBytes } from './files/storage';
 import { sweepUploads } from './files/uploads';
+import { sweepPageImages } from './page-images';
 import { attachRealtime } from './realtime/socket-server';
 import { limitRequestBody } from './request-size';
 
@@ -51,11 +52,14 @@ const realtime = attachRealtime(server);
 const sweepSeconds = Number(operatingSetting('SESSION_SWEEP_SECONDS') ?? 60);
 if (!(sweepSeconds > 0)) throw new Error(`Invalid LEETNET_SESSION_SWEEP_SECONDS: ${operatingSetting('SESSION_SWEEP_SECONDS')}`);
 const sweepAbandonedUploads = () => sweepUploads().catch((error: unknown) => console.error('Could not free abandoned uploads:', error));
-// Uploads abandoned before a restart are freed right away.
+const sweepUnusedImages = () => sweepPageImages().catch((error: unknown) => console.error('Could not remove unused page images:', error));
+// Uploads abandoned and images unused before a restart are freed right away.
 await sweepAbandonedUploads();
+await sweepUnusedImages();
 const sweep = setInterval(() => {
   sweepExpiredSessions().catch((error: unknown) => console.error('Could not remove expired sessions:', error));
   void sweepAbandonedUploads();
+  void sweepUnusedImages();
 }, sweepSeconds * 1000);
 
 server.once('error', (error) => {

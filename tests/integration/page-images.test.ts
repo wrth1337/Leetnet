@@ -8,8 +8,8 @@ import { photoJpeg, solidPng } from '../fixtures/images';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 // Anna and Berta write pages, Mia is in "Orga", Paul is in no further group.
-async function setUp(t: Parameters<typeof startInstalledWebApp>[0]) {
-  const app = await startInstalledWebApp(t, 'Admin-Test-123');
+async function setUp(t: Parameters<typeof startInstalledWebApp>[0], options?: { env: Record<string, string> }) {
+  const app = await startInstalledWebApp(t, 'Admin-Test-123', options);
   const hash = await hashPassword('Passwort-Test-1');
   await app.installation.sql(`
     INSERT INTO groups (name) VALUES ('Redaktion'), ('Orga');
@@ -161,4 +161,29 @@ test('Page images follow the rights of their page.', async (t) => {
     assert.equal(Number(await count()), rows - 1);
     assert.equal(await contents(), files - 1);
   });
+});
+
+test('Images unused for a day are removed.', async (t) => {
+  const { sql, cookies, createPage, upload, added, save, contents } = await setUp(t, { env: { LEETNET_SESSION_SWEEP_SECONDS: '1' } });
+  const png = solidPng(10, 20, 30);
+  const page = await createPage(cookies.anna, { title: 'Halle', body: 'Plan' });
+  const add = async (pageId: string | null) => (await added(await upload(cookies.anna, pageId, png))).id;
+  const [named, removed, recent, , freshDraft] = [await add(page), await add(page), await add(page), await add(null), await add(null)];
+  assert.equal((await save(`/pages/${page}/update`, cookies.anna, { title: 'Halle', body: `![Plan](image:${named})` })).status, 200);
+  const ids = () => sql("SELECT string_agg(id::text, ',' ORDER BY id) FROM page_images");
+  const until = async (expected: string[]) => {
+    for (let tries = 0; await ids() !== expected.join(',') && tries < 100; tries++) await new Promise((done) => setTimeout(done, 100));
+    assert.equal(await ids(), expected.join(','));
+  };
+  const longAgo = "CURRENT_TIMESTAMP - interval '25 hours'";
+
+  // An image without a page goes a day after its upload. A page saved just now keeps every image.
+  await sql(`UPDATE page_images SET uploaded_at = ${longAgo} WHERE id <> ALL('{${recent},${freshDraft}}'::bigint[])`);
+  await until([named, removed, recent, freshDraft]);
+  assert.equal(await contents(), 4);
+
+  // A day after the save, what the text no longer names goes, unless it was uploaded since.
+  await sql(`UPDATE pages SET updated_at = ${longAgo} WHERE id = ${page}`);
+  await until([named, recent, freshDraft]);
+  assert.equal(await contents(), 3);
 });

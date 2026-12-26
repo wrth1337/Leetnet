@@ -35,6 +35,8 @@ test('the demo party fills an empty database once', async (t) => {
   const pages = demoPages(t9n).flatMap((page) => [page, ...page.children ?? []]).length;
   assert.equal(filled, [demoPeople.length + 1, 6, pages, demoAnnouncements(t9n).length, comments, demoSchedule(t9n).length].join('|'));
 
+  assert.equal(await installation.sql('SELECT count(*), count(page_id), max(size_bytes) < 10000 FROM page_images'), '2|2|t');
+
   const hash = await installation.sql("SELECT password_hash FROM accounts WHERE nickname = 'Bea'");
   assert.ok(await verifyPassword(password, hash));
   // Running, over and ahead, so the home page has something for "now" and "next".
@@ -44,7 +46,7 @@ test('the demo party fills an empty database once', async (t) => {
 
   const [messages, files, tournaments, polls] = (await installation.sql(further)).split('|').map(Number);
   assert.ok(messages! >= 200, `${messages} messages`);
-  assert.deepEqual([files, tournaments, polls], [(await readdir(filesDir, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).length, 6, 4]);
+  assert.deepEqual([files, tournaments, polls], [(await readdir(filesDir, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).length - 2, 6, 4]);
   // Every format, and every state that the lists tell apart.
   assert.equal(await installation.sql("SELECT string_agg(DISTINCT format, ',' ORDER BY format) FROM tournaments"),
     'groups,knockout,leaderboard,round_robin');

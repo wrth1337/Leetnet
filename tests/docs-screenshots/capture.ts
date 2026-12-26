@@ -48,6 +48,7 @@ const views: View[] = [
   { name: 'chat', role: 'participant', path: '/chat/rooms/1', skins: true, phone: true },
   { name: 'files', role: 'participant', path: '/files/categories/1', skins: true },
   { name: 'notifications', role: 'participant', path: '/', open: (page) => click(page, /^(Benachrichtigungen|Notifications)\b.*/) },
+  { name: 'page', role: 'participant', path: '/pages/1' },
   { name: 'schedule', role: 'participant', path: '/schedule', phone: true },
   { name: 'tournament', role: 'participant', path: '/tournaments/1/bracket', skins: true },
   { name: 'admin-participants', role: 'admin', path: '/admin/participants', open: (page) => click(page, new RegExp(`@${demoParticipant}\\b`)) },

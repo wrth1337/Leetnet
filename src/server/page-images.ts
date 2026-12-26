@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import { isEntityId } from '@/domain/entity-id';
 import { isFileName } from '@/domain/file-names';
 import { inspectImage, type ImageType } from '@/domain/image-file';
-import { maximumPageImageBytes, referencedImageIds, type PageImageInfo } from '@/domain/page-images';
+import { maximumPageImageBytes, referencedImageIds, unusedPageImageHours, type PageImageInfo } from '@/domain/page-images';
 import { canCreatePage, canEditPage, canManageAllPages } from '@/domain/pages';
 import type { PageViewer } from '@/domain/page-permissions';
 import { getDatabasePool, inTransaction } from './database';
@@ -106,6 +106,45 @@ export async function attachPageImages(client: PoolClient, pageId: string, accou
     'UPDATE page_images SET page_id = $1 WHERE id = ANY($2::bigint[]) AND uploader_id = $3 AND page_id IS NULL',
     [pageId, ids, accountId],
   );
+}
+
+// Removes what has been unused for a day: images that never got a page, and images their page's text no longer names,
+// counted from its last save. Runs at startup and then periodically.
+export async function sweepPageImages(): Promise<void> {
+  const { rows: orphans } = await getDatabasePool().query<{ storageKey: string }>(
+    `DELETE FROM page_images WHERE page_id IS NULL AND uploaded_at < CURRENT_TIMESTAMP - make_interval(hours => $1)
+     RETURNING storage_key AS "storageKey"`, [unusedPageImageHours],
+  );
+  await removeImageContents(orphans.map(({ storageKey }) => storageKey));
+
+  const { rows: pages } = await getDatabasePool().query<{ id: string; body: string; imageIds: string[] }>(
+    `SELECT p.id::text AS id, p.body, array_agg(i.id::text) AS "imageIds" FROM pages p JOIN page_images i ON i.page_id = p.id
+     WHERE p.updated_at < CURRENT_TIMESTAMP - make_interval(hours => $1)
+       AND i.uploaded_at < CURRENT_TIMESTAMP - make_interval(hours => $1)
+     GROUP BY p.id`, [unusedPageImageHours],
+  );
+  for (const page of pages) {
+    const named = new Set(referencedImageIds(page.body));
+    if (page.imageIds.some((id) => !named.has(id))) await removeUnnamedImages(page.id);
+  }
+}
+
+async function removeUnnamedImages(pageId: string) {
+  const removed = await inTransaction(async (client) => {
+    // The lock keeps a save from naming an image again while it is removed. A page saved just now is left alone.
+    const { rows: [page] } = await client.query<{ body: string }>(
+      'SELECT body FROM pages WHERE id = $1 AND updated_at < CURRENT_TIMESTAMP - make_interval(hours => $2) FOR SHARE',
+      [pageId, unusedPageImageHours],
+    );
+    if (!page) return [];
+    const { rows } = await client.query<{ storageKey: string }>(
+      `DELETE FROM page_images WHERE page_id = $1 AND uploaded_at < CURRENT_TIMESTAMP - make_interval(hours => $2)
+         AND id <> ALL($3::bigint[]) RETURNING storage_key AS "storageKey"`,
+      [pageId, unusedPageImageHours, referencedImageIds(page.body)],
+    );
+    return rows.map(({ storageKey }) => storageKey);
+  });
+  await removeImageContents(removed);
 }
 
 export type StoredPageImage = { name: string; storageKey: string; type: ImageType; size: number };

@@ -3,6 +3,8 @@
 // names an image of that page; other addresses are never shown as images.
 
 export const maximumPageImageBytes = 10 * 1024 * 1024;
+// How long an image stays that no page holds or names: time to undo removing it, or to finish writing a new page.
+export const unusedPageImageHours = 24;
 
 export const pageImageSizes = ['full', 'medium', 'small'] as const;
 export type PageImageSize = (typeof pageImageSizes)[number];

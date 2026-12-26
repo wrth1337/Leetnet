@@ -122,7 +122,7 @@ A link to the permanent address `/files/<id>` under the host through which the r
 
 ## Page images
 
-An image belongs to a page and follows its rights: who reads the page reads it, who edits the page adds one ([use cases](../src/server/page-images.ts)). Its content lies in the [file storage](operations.md#file-storage-directory) under a random storage key. Deleting the page removes rows and contents.
+An image belongs to a page and follows its rights: who reads the page reads it, who edits the page adds one ([use cases](../src/server/page-images.ts)). Its content lies in the [file storage](operations.md#file-storage-directory) under a random storage key. Deleting the page removes rows and contents. A sweep at startup and then every `LEETNET_SESSION_SWEEP_SECONDS` removes images that have been unused for 24 hours: those still without a page that long after their upload, and those their page's text no longer names that long after its last save (and their upload). Until then, putting the reference back restores the image.
 
 | Entry point | Behaviour |
 | --- | --- |

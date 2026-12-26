@@ -1,6 +1,7 @@
 // The example party "ColdOak LAN" of the development database and of the documentation screenshots. The party and all
 // people are invented, and the surnames are chosen to sound like it. What users write stays as written in the app, so
 // the English screenshots need the same party written in English.
+import { png } from '../fixtures/images';
 import type { Language } from '../../src/domain/i18n/languages';
 
 export const demoPartyName = 'ColdOak LAN';
@@ -60,7 +61,35 @@ export const demoPeople: [nickname: string, firstName: string, lastName: string,
 type Texts = (de: string, en: string) => string;
 export const textsIn = (language: Language): Texts => (de, en) => (language === 'de' ? de : en);
 
-type Page = { title: string; body: string; navigation?: boolean; readers?: DemoGroup[]; children?: Omit<Page, 'navigation' | 'children'>[] };
+// Drawn for the demo, a few KB each; shown below the text of its page.
+type PageImage = { name: string; alternative: string; caption: string; size?: 'medium' | 'small'; content: Buffer };
+
+type Color = readonly [number, number, number];
+// Rectangles as left, top, width, height and colour, drawn in order over a light ground.
+const drawing = (width: number, height: number, shapes: [number, number, number, number, Color][]) =>
+  png(width, height, (x, y) => [...shapes].reverse().find(([left, top, w, h]) => x >= left && x < left + w && y >= top && y < top + h)?.[4]
+    ?? [236, 238, 242]);
+
+const wall: Color = [58, 64, 80];
+const table: Color = [96, 126, 200];
+const accent: Color = [226, 128, 70];
+const cable: Color = [120, 128, 140];
+
+// Walls with an entrance, four rows of tables and the counter.
+const hallPlan = () => drawing(720, 420, [
+  [20, 20, 680, 10, wall], [20, 390, 680, 10, wall], [20, 20, 10, 380, wall], [690, 20, 10, 380, wall],
+  [320, 390, 80, 10, accent], [560, 50, 110, 50, accent],
+  ...[80, 160, 240, 320].map((top): [number, number, number, number, Color] => [70, top, 440, 34, table]),
+]);
+
+// A central switch with a cable to each of four table switches.
+const networkPlan = () => drawing(720, 320, [
+  [356, 80, 8, 90, cable], [90, 166, 540, 8, cable], ...[90, 270, 442, 622].map((left): [number, number, number, number, Color] => [left, 170, 8, 70, cable]),
+  [300, 40, 120, 56, accent],
+  ...[44, 224, 396, 576].map((left): [number, number, number, number, Color] => [left, 236, 100, 44, table]),
+]);
+
+type Page = { title: string; body: string; image?: PageImage; navigation?: boolean; readers?: DemoGroup[]; children?: Omit<Page, 'navigation' | 'children' | 'image'>[] };
 
 export const demoPages = (t: Texts): Page[] => [
   {
@@ -68,11 +97,21 @@ export const demoPages = (t: Texts): Page[] => [
     body: t(
       '## Anfahrt\n\nDie Halle liegt am **Nordring 12**, fünf Minuten vom Bahnhof.\n\n- Parken hinter der Halle\n- Einlass ab Freitag 16 Uhr\n- Bitte bringt eure eigene Mehrfachsteckdose mit',
       '## Directions\n\nThe hall is at **Nordring 12**, five minutes from the station.\n\n- Parking behind the hall\n- Doors open Friday at 4 PM\n- Please bring your own power strip'),
+    image: {
+      name: 'hallenplan.png', content: hallPlan(),
+      alternative: t('Hallenplan mit vier Tischreihen, Theke und Eingang', 'Floor plan with four rows of tables, the counter and the entrance'),
+      caption: t('Die Halle von oben', 'The hall from above'),
+    },
     children: [{ title: t('Schlafplätze', 'Where to sleep'), body: t('Feldbetten stehen im Nebenraum.', 'Camp beds are in the side room.') }],
   },
   {
     title: t('Netzwerk', 'Network'), navigation: true,
     body: t('Jeder Platz hat einen Gigabit-Port. Bitte keine eigenen Router anschließen.', 'Every seat has a gigabit port. Please do not connect your own routers.'),
+    image: {
+      name: 'netzplan.png', content: networkPlan(), size: 'medium',
+      alternative: t('Netzplan: ein zentraler Switch versorgt vier Tisch-Switches', 'Network plan: one central switch feeds four table switches'),
+      caption: t('Vom Hauptswitch zu den Tischreihen', 'From the main switch to the rows'),
+    },
     children: [{
       title: t('Spieleserver', 'Game servers'),
       body: t(

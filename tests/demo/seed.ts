@@ -6,11 +6,13 @@ import { createAnnouncement } from '../../src/server/announcements';
 import { insertParticipant } from '../../src/server/participants';
 import { addComment } from '../../src/server/comments';
 import { getDatabasePool, inTransaction } from '../../src/server/database';
+import { prepareFileStorage } from '../../src/server/files/storage';
 import { addGroupMember, createGroup, setGroupGrant } from '../../src/server/group-management';
 import { createPage, setPageNavigation } from '../../src/server/pages';
 import { castVote } from '../../src/server/polls';
 import { saveScreenSettings } from '../../src/server/screen-settings';
 import { screenParts } from '../../src/domain/screen';
+import { savePageImage } from '../../src/server/page-images';
 import { saveLogo } from '../../src/server/party-logo';
 import { savePartyName } from '../../src/server/party-name';
 import { createScheduleItem } from '../../src/server/schedule';
@@ -85,9 +87,17 @@ export async function seedDemoData(options: { password: string; language: Langua
   const actor = (nickname: string) => actors.get(nickname)!;
   const audience = (groups?: DemoGroup[]) => groups && { mode: 'groups', groupIds: groups.map((group) => groupIds[group]) };
 
+  await prepareFileStorage();
   const screenPageIds: string[] = [];
   for (const page of demoPages(t)) {
-    const { id } = saved(await createPage(admin, page.title, page.body, undefined, audience(page.readers)));
+    let { body } = page;
+    if (page.image) {
+      // Uploaded before the page exists, as when writing a new one: creating the page attaches it.
+      const { name, content, alternative, caption, size } = page.image;
+      const { id } = saved(await savePageImage(admin, null, async () => new File([new Uint8Array(content)], name)));
+      body += `\n\n![${alternative}](image:${id} "${caption}")${size ? `{${size}}` : ''}`;
+    }
+    const { id } = saved(await createPage(admin, page.title, body, undefined, audience(page.readers)));
     if (page.navigation) saved(await setPageNavigation(admin, id, true));
     // The first two can be read by everyone, so they can be shown on the projector.
     if (screenPageIds.length < 2) screenPageIds.push(id);
