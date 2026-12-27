@@ -57,7 +57,7 @@
   "areas": {
     "platform": {
       "sources": ["src/app/login/**", "src/app/logout/**", "src/app/auth-http.ts", "src/app/route-http.ts", "src/app/health/**"],
-      "integration": ["abuse-protection", "initialization", "login", "production-mode", "realtime*", "request-size", "route-*", "trusted-proxy"],
+      "integration": ["abuse-protection", "database-indexes", "initialization", "login", "production-mode", "realtime*", "request-size", "route-*", "trusted-proxy"],
       "browser": ["content-security-policy", "realtime-limit", "session-end"]
     },
     "demo": {

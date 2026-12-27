@@ -124,6 +124,18 @@ test('Reactions need the right to read, one of the six emojis and a message that
   assert.deepEqual(await react(anna, sent.message.id, heart), { ok: false, error: 'not-found' });
 });
 
+test('Whoever reads a room reacts to its whole history, also to messages from before joining.', async (t) => {
+  const { sql, id, crewRoom, cookieOf, connect, send, react, history } = await start(t);
+  const anna = await connect(await cookieOf('Anna'));
+  const earlier = await send(anna, { kind: 'room', id: crewRoom }, 'Vor dem Beitritt', []);
+  assert.ok(earlier.ok);
+  await sql(`INSERT INTO group_memberships (account_id, group_id) SELECT ${await id('Dora')}, g.id FROM groups g WHERE g.name = 'Crew'`);
+
+  const cookie = await cookieOf('Dora');
+  assert.deepEqual((await history(cookie, crewRoom)).map(({ body }) => body), ['Vor dem Beitritt']);
+  assert.ok((await react(await connect(cookie), earlier.message.id, thumbs)).ok);
+});
+
 test('Direct conversations have reactions for their two participants only, and switching the function off stops them.', async (t) => {
   const { sql, id, cookieOf, connect, send, react, collect, settle } = await start(t);
   const [anna, ben, dora] = [await connect(await cookieOf('Anna')), await connect(await cookieOf('Ben')), await connect(await cookieOf('Dora'))];

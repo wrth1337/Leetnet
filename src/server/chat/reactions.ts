@@ -1,11 +1,11 @@
 // Reactions to messages of rooms and direct conversations: toggling one and distributing the result.
 import 'server-only';
 import type pg from 'pg';
-import { canAccessChat, readableSince, type ChatTarget } from '@/domain/chat-permissions';
+import { canAccessChat, type ChatTarget } from '@/domain/chat-permissions';
 import { isEntityId } from '@/domain/entity-id';
 import { chatReactionLimit } from '@/domain/rate-limit';
 import { isReactionEmoji, type MessageReaction } from '@/domain/reactions';
-import { inTransaction, utcTimestamp } from '../database';
+import { inTransaction } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
 import { loadChatTarget, type ChatActor } from './access';
@@ -21,11 +21,11 @@ export const reactionsSql = `COALESCE((
   ) g
 ), '[]')`;
 
-type MessageRow = { roomId: string | null; conversationId: string | null; createdAt: string; removed: boolean };
+type MessageRow = { roomId: string | null; conversationId: string | null; removed: boolean };
 
 // Toggles the reaction of the acting account and returns the message's reactions afterwards. Needs the right to read
-// the chat from the time the message was written on, and no moderation removal. Unknown, unreadable and removed
-// messages look the same.
+// the chat, which covers its whole history, also from before the account joined, and no moderation removal. Unknown,
+// unreadable and removed messages look the same.
 export async function toggleReaction(
   actor: ChatActor & { id: string }, messageId: unknown, emoji: unknown,
 ): Promise<'not-found' | 'invalid' | 'rate-limited' | { messageId: string; reactions: MessageReaction[] }> {
@@ -35,7 +35,7 @@ export async function toggleReaction(
   const outcome = await inTransaction(async (client) => {
     // The shared lock makes a concurrent moderation removal wait until the commit, which deletes the new row afterwards.
     const { rows: [message] } = await client.query<MessageRow>(
-      `SELECT room_id::text AS "roomId", conversation_id::text AS "conversationId", ${utcTimestamp('created_at')} AS "createdAt",
+      `SELECT room_id::text AS "roomId", conversation_id::text AS "conversationId",
               removed_at IS NOT NULL AS removed
        FROM chat_messages WHERE id = $1 FOR SHARE`, [id]);
     if (!message || message.removed) return 'not-found';
@@ -43,8 +43,6 @@ export async function toggleReaction(
       ? { kind: 'room' as const, id: message.roomId } : { kind: 'direct' as const, id: message.conversationId! };
     const target = await loadChatTarget(chat, client);
     if (!target || !canAccessChat(actor, target, 'read')) return 'not-found';
-    const since = readableSince(actor, target);
-    if (since !== null && message.createdAt < since) return 'not-found';
     const { rowCount: removed } = await client.query(
       'DELETE FROM chat_message_reactions WHERE message_id = $1 AND account_id = $2 AND emoji = $3', [id, actor.id, emoji]);
     if (!removed) {
