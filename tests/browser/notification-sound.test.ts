@@ -8,6 +8,7 @@ import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Anna-1';
 
@@ -66,10 +67,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
     await page.waitForLoadState('networkidle');
   };
   const first = await context.newPage();
-  await first.goto(origin);
-  await first.getByLabel('Nickname').fill('Anna');
-  await first.getByLabel('Passwort').fill(password);
-  await Promise.all([first.waitForURL('**/account'), first.getByLabel('Passwort').press('Enter')]);
+  await openSession(first, origin, 'Anna', password);
   await first.goto(origin);
   await openUserMenuEntry(first, 'Mein Konto');
   await first.waitForURL('**/account');

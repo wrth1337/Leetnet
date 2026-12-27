@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Startpasswort-123';
 
@@ -19,10 +20,7 @@ test('The guide to the certificate is reached from the sign-in and from the user
   assert.equal(await download.getAttribute('href'), '/leetnet-root.crt');
   await page.getByRole('heading', { level: 2, name: 'iPhone und iPad' }).waitFor();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', password);
   await openSidebar(page);
   await (await interactive(page.getByRole('button', { name: /^Benutzermenü:/ }))).press('Enter');
   await page.getByRole('link', { name: 'HTTPS-Zertifikat' }).press('Enter');

@@ -6,10 +6,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import type { Browser, Page } from 'playwright';
+import type { Page } from 'playwright';
 import { languages } from '../../src/domain/i18n/languages';
 import { defaultSkin, skins, type SkinId } from '../../src/domain/skins';
-import { launchChromium } from '../fixtures/browser';
+import { launchChromium, type TestBrowser } from '../fixtures/browser';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { demoParticipant } from '../demo/party';
@@ -79,7 +79,7 @@ const variants = (view: View) => [
 ];
 
 // Playwright only writes PNG and JPEG; the browser itself encodes the much smaller WebP.
-async function webpEncoder(browser: Browser) {
+async function webpEncoder(browser: TestBrowser) {
   const page = await browser.newPage();
   return async (png: Buffer) => Buffer.from(await page.evaluate(async (data) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -113,7 +113,7 @@ test('screenshots for the documentation', async (t) => {
       `SELECT announcement_id FROM announcement_polls WHERE ends_at > '${demoNow}' ORDER BY ends_at`)).split('\n');
     await installation.sql(`UPDATE accounts SET language = '${language}'`);
 
-    const contexts = new Map<View['role'], Awaited<ReturnType<Browser['newContext']>>>();
+    const contexts = new Map<View['role'], Awaited<ReturnType<TestBrowser['newContext']>>>();
     const signIn = async (nickname: string) => {
       const context = await browser.newContext({
         reducedMotion: 'reduce', locale: language === 'de' ? 'de-DE' : 'en-US', timezoneId: 'Europe/Berlin',

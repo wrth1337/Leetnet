@@ -4,6 +4,7 @@ import type { Locator } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('"/" focuses the search of the current view and Escape closes dialogs and detail panels.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -12,10 +13,7 @@ test('"/" focuses the search of the current view and Escape closes dialogs and d
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   const main = page.getByRole('navigation', { name: 'Hauptnavigation' });
 
   await main.getByRole('link', { name: 'Chat', exact: true }).click();

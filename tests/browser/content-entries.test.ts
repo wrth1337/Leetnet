@@ -4,6 +4,7 @@ import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 test('Editorial team and kitchen reach writing, older pages and withdrawn announcements from the home page.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -29,10 +30,7 @@ test('Editorial team and kitchen reach writing, older pages and withdrawn announ
   t.after(() => browser.close());
   const signIn = async (nickname: string) => {
     const page = await browser.newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill('Passwort-Test-1');
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, 'Passwort-Test-1');
     return page;
   };
   const goHome = (page: Page) => Promise.all([

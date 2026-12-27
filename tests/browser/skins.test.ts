@@ -5,16 +5,10 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar, openUserMenuEntry, openAdminArea, skinInUserMenu } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const skinOf = (page: Page) => page.evaluate(() => document.documentElement.dataset.skin);
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
 
 test('An account chooses its skin in "My account"; it persists after reload, in the administration, and leaves other accounts untouched.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -31,7 +25,7 @@ test('An account chooses its skin in "My account"; it persists after reload, in 
   assert.equal(await skinOf(page), 'catppuccin-mocha');
   const defaultBackground = await background(page);
 
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   assert.equal(await skinOf(page), 'catppuccin-mocha');
 
   // The choice is reachable through the main navigation and works with the keyboard.
@@ -54,7 +48,7 @@ test('An account chooses its skin in "My account"; it persists after reload, in 
 
   // A second account still sees the default.
   const second = await browser.newPage();
-  await signIn(second, origin, 'Zweiter', 'Passwort-Zwei-1');
+  await openSession(second, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await skinOf(second), 'catppuccin-mocha');
   assert.equal(await background(second), defaultBackground);
 });
@@ -64,7 +58,7 @@ test('The user menu chooses the skin at once and saves it; if saving fails the o
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   const stored = () => installation.sql(`SELECT skin FROM accounts WHERE nickname = 'Admin'`);
 
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
@@ -119,12 +113,12 @@ test('The default skin Catppuccin Mocha is modern: Inter instead of pixel font, 
 
   // A new account without its own choice gets the default as well.
   const second = await browser.newPage();
-  await signIn(second, origin, 'Zweiter', 'Passwort-Zwei-1');
+  await openSession(second, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await skinOf(second), 'catppuccin-mocha');
   assert.equal(await background(second), 'rgb(17, 17, 27)');
   await second.close();
 
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   const views = [['Einstellungen', 'settings'], ['Teilnehmer', 'participants'], ['Rechte', 'permissions'], ['Seiten', 'pages'], ['Ankündigungen', 'announcements']] as const;
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
@@ -169,7 +163,7 @@ test('In the CS 1.6 skin the pixel font is reserved for headings and the brand; 
   const isNormal = (family: string) => assert.ok(/Inter/.test(family) && !/Pixel/i.test(family), `expected normal font, got ${family}`);
 
   // Choose CS 1.6 in "My account"; the sign-in lands there.
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.waitForLoadState('networkidle'); // the form needs its client code before it can save
   await page.getByLabel('CS 1.6').focus();
   await page.keyboard.press('Space');
@@ -216,7 +210,7 @@ test("In the CS 1.6 skin, checkboxes and radios are round buttons with a dot and
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   // The skin is chosen under the user menu → "My account".
   const openAccount = async () => {
@@ -291,7 +285,7 @@ test('The MMO skin is selectable in "My account" with a preview: golden serif he
   page.on('request', (request) => {
     if (new URL(request.url()).origin !== origin) foreign.push(request.url());
   });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
   await page.waitForLoadState('networkidle');
 
@@ -335,7 +329,7 @@ test('The RTS skin is selectable in "My account" with a preview: golden capital 
   page.on('request', (request) => {
     if (new URL(request.url()).origin !== origin) foreign.push(request.url());
   });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
   await page.waitForLoadState('networkidle');
 

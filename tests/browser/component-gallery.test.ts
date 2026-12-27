@@ -5,14 +5,12 @@ import { launchChromium } from '../fixtures/browser';
 import { assertSameLook } from '../fixtures/screenshots';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const sections = [{ label: 'Catppuccin Mocha', skin: 'catppuccin-mocha' }, { label: 'CS 1.6', skin: 'cs16' }, { label: 'MMO', skin: 'mmo' }, { label: 'RTS', skin: 'rts' }];
 
 async function signInAsAdmin(page: Page, origin: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 }
 
@@ -39,10 +37,7 @@ test('The gallery is reachable through the administration, shows all skins with 
     SELECT 'Tina', 'Tina', 'Teilnehmer', password_hash FROM accounts WHERE nickname = 'Admin'`);
   const browser = await launch(t);
   const guest = await browser.newPage();
-  await guest.goto(origin);
-  await guest.getByLabel('Nickname').fill('Tina');
-  await guest.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([guest.waitForURL('**/account'), guest.getByLabel('Passwort').press('Enter')]);
+  await openSession(guest, origin, 'Tina', 'Admin-Test-123');
   assert.equal((await guest.goto(`${origin}/admin/components`))!.status(), 403);
   await guest.close();
 

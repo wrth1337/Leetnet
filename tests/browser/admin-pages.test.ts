@@ -4,6 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin creates a page with a list, checks the preview, adds it to the navigation and deletes it again.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -12,10 +13,7 @@ test('An admin creates a page with a list, checks the preview, adds it to the na
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/pages'),

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { checkServerIdentity, type PeerCertificate } from 'node:tls';
-import type { Browser, Page } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import type { Page } from 'playwright';
+import { launchChromium, type TestBrowser } from '../fixtures/browser';
 import { isolatedInstallation } from '../fixtures/installation';
 import { interactive } from '../fixtures/user-menu';
 
@@ -112,7 +112,7 @@ test('HTTPS with its own certificate: sign-in, chat and upload, the redirect fro
 
   // A name as participants use it. Chromium treats 127.0.0.1 as secure even over HTTP and would send it the
   // Secure cookie, which hides what happens once HTTPS is switched off.
-  const browser: Browser = await launchChromium({ args: ['--host-resolver-rules=MAP leetnet.lan 127.0.0.1'] });
+  const browser: TestBrowser = await launchChromium({ args: ['--host-resolver-rules=MAP leetnet.lan 127.0.0.1'] });
   const site = `https://leetnet.lan:${port}`;
   t.after(() => browser.close());
   // Stands for "Advanced" and "Proceed" on the warning.

@@ -4,6 +4,7 @@ import type { Locator, Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 // An admin whose upload to "Patches" is held after its first chunk until `release` is called.
 async function startUpload(t: Parameters<typeof startInstalledWebApp>[0]) {
@@ -12,10 +13,7 @@ async function startUpload(t: Parameters<typeof startInstalledWebApp>[0]) {
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   let release = () => {};
   const released = new Promise<void>((resolve) => { release = resolve; });

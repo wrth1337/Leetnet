@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 test('All announcements are reachable through the sidebar and the home page, "Load more" loads older ones.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -13,10 +14,7 @@ test('All announcements are reachable through the sidebar and the home page, "Lo
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   const main = page.getByRole('main');
   const entry = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Ankündigungen', exact: true });

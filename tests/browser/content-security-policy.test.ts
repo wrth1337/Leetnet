@@ -8,15 +8,13 @@ import { launchChromium } from '../fixtures/browser';
 import { solidPng } from '../fixtures/images';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Admin-Test-123';
 const cli = fileURLToPath(new URL('../demo/cli.ts', import.meta.url));
 
 async function signIn(page: Page, origin: string, nickname: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, nickname, password);
 }
 
 // Only a full load applies the policy to the markup of the server, so every view is loaded again.

@@ -1,15 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Password').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 test('Home page, announcement with comment and page appear in English.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -25,7 +18,7 @@ test('Home page, announcement with comment and page appear in English.', async (
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   // The home page: greeting, sections and the audience chip of the announcement, shown under the English default name.
   await page.goto(`${origin}/`);

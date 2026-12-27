@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 test('After the first save the post stays open at its edit address.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -22,10 +23,7 @@ test('After the first save the post stays open at its edit address.', async (t) 
   t.after(() => browser.close());
   const signIn = async (nickname: string, password: string) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   };
   const editorWidth = async (page: Page) => (await page.locator('.content-editor').boundingBox())!.width;

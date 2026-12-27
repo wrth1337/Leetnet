@@ -6,6 +6,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('The green dot follows a sign-in and a closed tab after the wait and never shows with the setting off.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -17,10 +18,7 @@ test('The green dot follows a sign-in and a closed tab after the wait and never 
   t.after(() => browser.close());
 
   async function signIn(page: Page, nickname: string, password: string) {
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     await page.waitForLoadState('networkidle');
   }
 

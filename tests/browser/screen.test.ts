@@ -4,6 +4,7 @@ import type { Locator } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 // The duration of a slide in a new installation.
 const slideMs = 15_000;
@@ -22,10 +23,7 @@ test('The projector view from the user menu: slides that follow changes and turn
   t.after(() => browser.close());
   const open = async (nickname: string, password: string) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   };
   const screen = await open('Bea', 'Passwort-Test-1');
@@ -141,10 +139,7 @@ test('Setting up the projector view in the administration: slides switched off, 
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   await page.getByRole('link', { name: 'Verwaltung' }).first().click();
   await page.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Beamer-Ansicht' }).click();

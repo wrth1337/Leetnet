@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
-import type { Route, WebSocketRoute } from 'playwright';
+import type { Route } from 'playwright';
+import { cuttableConnection } from '../fixtures/live-connection';
 import { eventually, launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 // Tina reads the general room, where Ben wrote two messages, over a live connection the test can cut.
 async function openGeneralRoom(t: TestContext) {
@@ -26,18 +28,9 @@ async function openGeneralRoom(t: TestContext) {
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   // Every live connection runs through this proxy, so the test can cut it and keep new attempts out.
-  let blocked = false;
-  let open: WebSocketRoute | undefined;
-  await page.routeWebSocket(/\/socket\.io\//, (route) => {
-    if (blocked) return void route.close();
-    route.connectToServer();
-    open = route;
-  });
+  const connection = await cuttableConnection(page);
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Tina');
-  await page.getByLabel('Passwort').fill('Passwort-Chat-1');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Tina', 'Passwort-Chat-1');
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
   const status = (text: RegExp) => page.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: text }).waitFor();
   await status(/^Verbunden$/);
@@ -53,12 +46,11 @@ async function openGeneralRoom(t: TestContext) {
     assert.equal(reply.ok, true);
   };
   const disconnect = async () => {
-    blocked = true;
-    await open!.close();
+    await connection.cut();
     await status(/^Getrennt/);
   };
   const reconnect = async () => {
-    blocked = false;
+    connection.restore();
     await status(/^Verbunden$/);
   };
   return { installation, origin, request, login, page, log, general, removed, send, disconnect, reconnect };

@@ -1,17 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Page } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Password').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 const picture = Buffer.concat([
   Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64'),
@@ -32,7 +25,7 @@ test('File storage, upload, dialogs and server messages appear in English.', asy
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Olga', 'Password-Olga-1');
+  await openSession(page, origin, 'Olga', 'Password-Olga-1');
 
   // Through the navigation to the file area.
   await Promise.all([

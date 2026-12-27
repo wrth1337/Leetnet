@@ -2,19 +2,18 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import type { Page, WebSocketRoute } from 'playwright';
+import type { Page } from 'playwright';
+import { cuttableConnection } from '../fixtures/live-connection';
 import { launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Neu-1';
 
 async function signIn(page: Page, origin: string, nickname: string, secret = password) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(secret);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, nickname, secret);
 }
 
 // A hidden tab reports so; Playwright keeps every page visible.
@@ -65,13 +64,7 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await signIn(first, origin, 'Anna');
   const second = await context.newPage();
   // The second window's live connection runs through here, so the test can cut it.
-  let blocked = false;
-  let live: WebSocketRoute | undefined;
-  await second.routeWebSocket(/\/socket\.io\//, (route) => {
-    if (blocked) return void route.close();
-    route.connectToServer();
-    live = route;
-  });
+  const connection = await cuttableConnection(second);
   await second.goto(`${origin}/account`);
 
   const navigation = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -164,12 +157,11 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
     WHERE s.account_id = ${anna} AND s.room_id = ${turniere}`), 'Runde 3');
 
   // What is sent while a window has no connection is loaded once it is back.
-  blocked = true;
-  await live!.close();
+  await connection.cut();
   await send({ kind: 'room', id: kueche }, 'Und Nachtisch');
   await chatLink(first, 32).waitFor();
   assert.equal(await chatLink(second, 31).count(), 1);
-  blocked = false;
+  connection.restore();
   await chatLink(second, 32).waitFor();
 
   // Reading it in one window lowers the counter in the other.

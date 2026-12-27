@@ -6,14 +6,12 @@ import { toBerlinLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Spiele-1';
 
 async function signIn(page: Page, origin: string, nickname: string, secret: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(secret);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, nickname, secret);
 }
 
 const follow = async (page: Page, name: string, url: string) => {

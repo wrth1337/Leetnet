@@ -4,16 +4,14 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { solidPng } from '../fixtures/images';
+import { openSession } from '../fixtures/session';
 
 test('An admin uploads, replaces and removes the logo, and it shows in the sidebar and the tab.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 
   const mark = page.locator('.app-sidebar .brand-mark');

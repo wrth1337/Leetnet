@@ -6,6 +6,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openSidebar } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin restricts a page to a group in the editor; only its member still finds it in the menu.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -26,10 +27,7 @@ test('An admin restricts a page to a group in the editor; only its member still 
 
   const signIn = async (nickname: string, password: string): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   };
 

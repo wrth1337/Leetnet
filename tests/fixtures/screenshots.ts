@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import type { Browser, Locator } from 'playwright';
+import type { Locator } from 'playwright';
+import type { TestBrowser } from './browser';
 
 const folder = new URL('../browser/screenshots/', import.meta.url);
 
 // Compares a screenshot of `target` with the reference picture in tests/browser/screenshots/. Both are
 // decoded by the browser, so no image library is needed. A few pixels may differ (anti-aliasing).
 // LEETNET_UPDATE_SCREENSHOTS=1 writes new references; a missing reference is written and fails once.
-export async function assertSameLook(browser: Browser, target: Locator, name: string) {
+export async function assertSameLook(browser: TestBrowser, target: Locator, name: string) {
   const actual = await target.screenshot({ animations: 'disabled', caret: 'hide' });
   const file = new URL(`${name}.png`, folder);
   const update = process.env.LEETNET_UPDATE_SCREENSHOTS === '1';

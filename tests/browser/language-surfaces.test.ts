@@ -5,14 +5,12 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Password-Two-1';
 
 async function signIn(page: Page, origin: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Zweiter');
-  await page.getByLabel('Password').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
+  await openSession(page, origin, 'Zweiter', password);
 }
 
 test('User menu, my account, status pages and feature switches appear in English.', async (t) => {
@@ -75,10 +73,7 @@ test("The administration's feature switches show names, descriptions and the dia
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Password').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   await openSidebar(page);
   await Promise.all([

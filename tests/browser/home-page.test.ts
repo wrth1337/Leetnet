@@ -4,6 +4,7 @@ import type { Locator } from 'playwright';
 import { eventually, launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 const box = async (locator: Locator) => {
   const bounds = await locator.boundingBox();
@@ -33,10 +34,7 @@ test('The home page shows administration, announcements, unread chats and import
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   const section = (name: string) => page.getByRole('main').getByRole('region', { name });
   const [admin, announcements, schedule, chats, pages] = ['Verwaltung', 'Ankündigungen', 'Programm heute', 'Ungelesene Chats', 'Wichtige Seiten']

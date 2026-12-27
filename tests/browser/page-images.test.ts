@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { solidPng } from '../fixtures/images';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const picture = (name: string, buffer: Buffer = solidPng(40, 90, 200)) => ({ name, mimeType: 'image/png', buffer });
 
@@ -12,10 +13,7 @@ test('Images are added to a page with the button, by dropping and by pasting, ea
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(origin);
   await Promise.all([page.waitForURL('**/pages/new'), page.getByRole('link', { name: 'Seite verfassen' }).first().press('Enter')]);
   await page.getByLabel('Titel').fill('Hallenplan');

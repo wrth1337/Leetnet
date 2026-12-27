@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
+import { openSession } from '../fixtures/session';
 
 test('Every icon button in participants, permissions, pages and announcements has a name and shows it as a tooltip on keyboard focus.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -13,10 +14,7 @@ test('Every icon button in participants, permissions, pages and announcements ha
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
 

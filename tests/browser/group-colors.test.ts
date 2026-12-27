@@ -4,6 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin colours "Orga" by keyboard; participant list and profile show the colour.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -17,10 +18,7 @@ test('An admin colours "Orga" by keyboard; participant list and profile show the
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const adminNavigation = page.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([page.waitForURL('**/admin/permissions'), adminNavigation.getByRole('link', { name: 'Rechte' }).press('Enter')]);

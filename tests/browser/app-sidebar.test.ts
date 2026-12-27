@@ -7,18 +7,12 @@ import { mainNavigation } from '../fixtures/navigation';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { version } from '../../package.json';
+import { openSession } from '../fixtures/session';
 
 const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
 const radiusOf = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
 
 test('Sidebar: navigation, administration, user menu and mobile view work by keyboard, in both skins.', async (t) => {
   // /test-navigation exists only in the test build (tests/fixtures/app/).
@@ -30,7 +24,7 @@ test('Sidebar: navigation, administration, user menu and mobile view work by key
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 500 } });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   const sidebar = page.locator('.app-sidebar');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -159,7 +153,7 @@ test('Sidebar: navigation, administration, user menu and mobile view work by key
 
   // CS 1.6 with an ordinary participant: square entries and no "Administration".
   await page.setViewportSize({ width: 1280, height: 800 });
-  await signIn(page, origin, 'Zweiter', 'Passwort-Zwei-1');
+  await openSession(page, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await page.locator('html').getAttribute('data-skin'), 'cs16');
   await Promise.all([page.waitForURL(`${origin}/`), (await interactive(home)).press('Enter')]);
   await page.locator('.home-view').waitFor();

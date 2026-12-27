@@ -5,6 +5,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
 import { openRowMenu } from '../fixtures/row-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin adds "Netzwerk und Strom" to the navigation; the page address stays valid after removing it.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -20,10 +21,7 @@ test('An admin adds "Netzwerk und Strom" to the navigation; the page address sta
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const signIn = async (page: Awaited<ReturnType<typeof browser.newPage>>, nickname: string, password: string) => {
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
   };
   const menuEntry = (page: Awaited<ReturnType<typeof browser.newPage>>) =>
     page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Netzwerk und Strom' });

@@ -6,6 +6,7 @@ import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Neu-1';
 
@@ -32,10 +33,7 @@ test('A mention shows as a highlighted name with a link to the profile, the own 
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 700 } })).newPage();
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Anna');
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Anna', password);
 
   await Promise.all([page.waitForURL(`${origin}/chat`), page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Chat/ }).click()]);
   await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).click();

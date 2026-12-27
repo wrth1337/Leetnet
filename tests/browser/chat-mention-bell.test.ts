@@ -6,6 +6,7 @@ import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Neu-1';
 
@@ -39,10 +40,7 @@ test('Mentions reach the bell bundled per room with a toast, reading the room cl
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 700 } })).newPage();
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Anna');
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Anna', password);
 
   const bell = page.getByRole('button', { name: /^Benachrichtigungen/ });
   const panel = page.getByRole('region', { name: 'Benachrichtigungen' }).and(page.locator('.notification-panel'));

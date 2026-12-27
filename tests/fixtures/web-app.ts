@@ -9,6 +9,7 @@ import type { TestContext } from 'node:test';
 import pg from 'pg';
 import { hashPassword } from '../../src/server/accounts/password';
 import { isolatedInstallation } from './installation';
+import { closeOpenPages } from './open-pages';
 
 type Installation = ReturnType<typeof isolatedInstallation>;
 type Database = Record<string, string>;
@@ -151,7 +152,11 @@ async function startWebApp(
 
   t.after(async () => {
     try {
-      await stop('SIGTERM');
+      // The test usually closes its browser only after this hook, so its pages close first.
+      await closeOpenPages();
+      // Killed at once: a graceful shutdown waits five seconds for connections that are still open, and files and
+      // database are thrown away anyway.
+      await stop('SIGKILL');
     } finally {
       await rm(filesDir, { recursive: true, force: true });
       await dispose?.();

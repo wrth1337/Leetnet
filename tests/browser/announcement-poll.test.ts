@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('A poll is added to an announcement in the editor, fixed by the first vote and closed from there.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -10,10 +11,7 @@ test('A poll is added to an announcement in the editor, fixed by the first vote 
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/announcements'),

@@ -7,6 +7,7 @@ import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 const focused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
 
@@ -25,10 +26,7 @@ test('An admin switches the programme off and on again with the keyboard; a seco
   const context = await browser.newContext();
   const page = await context.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 
   const second = await context.newPage();
@@ -94,10 +92,7 @@ test('Switching chat and tournaments off removes them for a participant at once;
   t.after(() => browser.close());
   const signIn = async (nickname: string, password: string) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   };
   const admin = await signIn('Admin', 'Admin-Test-123');

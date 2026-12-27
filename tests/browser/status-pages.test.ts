@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { version } from '../../package.json';
+import { openSession } from '../fixtures/session';
 
 // Checks a status page and takes its way back to the start page.
 async function expectStatusPage(page: Page, origin: string, heading: string, message: RegExp, title: string) {
@@ -27,10 +28,7 @@ test('Unknown address, missing access and server error show their own pages with
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Gast');
-  await page.getByLabel('Passwort').fill('Passwort-Gast-1');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Gast', 'Passwort-Gast-1');
   await page.waitForFunction(() => document.title === 'Mein Konto – Leetnet');
 
   // Neither address has an entry in the interface of a participant, so they are opened directly.

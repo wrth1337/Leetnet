@@ -4,6 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openUserMenuEntry } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('Participant and admin maintain the seat; the participant list marks duplicates, the person search names it.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -18,10 +19,7 @@ test('Participant and admin maintain the seat; the participant list marks duplic
 
   async function signedIn(nickname: string, password: string) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   }
 

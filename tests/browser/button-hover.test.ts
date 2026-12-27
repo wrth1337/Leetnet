@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { skins } from '../../src/domain/skins';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 // What would show as a frame around the button.
 const frameOf = (button: Locator) => button.evaluate((element) => {
@@ -56,10 +57,7 @@ test('Primary buttons light up on hover in every skin and get no extra border.',
   await context.addInitScript('globalThis.__name = (value) => value;');
   const page = await context.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   await Promise.all([page.waitForURL(`${origin}/`), page.getByRole('link', { name: 'Startseite', exact: true }).click()]);
   await Promise.all([

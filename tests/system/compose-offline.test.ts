@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Browser, Page } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import type { Page } from 'playwright';
+import { launchChromium, type TestBrowser } from '../fixtures/browser';
 import { isolatedInstallation } from '../fixtures/installation';
 import { openAdminArea } from '../fixtures/user-menu';
 
@@ -13,7 +13,7 @@ test('The prepared Compose image delivers sign-in and skin without external brow
   const externalRequests: string[] = [];
   const assets: { url: string; status: number }[] = [];
 
-  async function freshPage(browser: Browser, appOrigin: string): Promise<Page> {
+  async function freshPage(browser: TestBrowser, appOrigin: string): Promise<Page> {
     const context = await browser.newContext();
     await context.route('**/*', async (route) => {
       const url = route.request().url();

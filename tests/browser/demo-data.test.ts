@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Admin-Test-123';
 const cli = fileURLToPath(new URL('../demo/cli.ts', import.meta.url));
@@ -24,10 +25,7 @@ test('the main views open with the demo data', async (t) => {
     page.on('pageerror', (error) => failures.push(`${page.url()}: ${error.message}`));
     page.on('console', (message) => { if (message.type() === 'error') failures.push(`${page.url()}: ${message.text()}`); });
     page.on('response', (response) => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   };
   const navigate = async (page: Page, entry: string) =>

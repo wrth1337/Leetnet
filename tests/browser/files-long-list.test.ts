@@ -1,16 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 test('A long file list shows 100 rows at first, adds more on request and starts over on sorting.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -32,7 +25,7 @@ test('A long file list shows 100 rows at first, adds more on request and starts 
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Olga', 'Passwort-Dateien-1');
+  await openSession(page, origin, 'Olga', 'Passwort-Dateien-1');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
   await Promise.all([page.waitForURL(`${origin}/files`), navigation.getByRole('link', { name: 'Dateien', exact: true }).click()]);
 

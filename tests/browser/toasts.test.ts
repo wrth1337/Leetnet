@@ -8,14 +8,12 @@ import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const password = 'Passwort-Anna-1';
 
 async function signIn(page: Page, origin: string, nickname: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, nickname, password);
 }
 
 // A hidden tab reports so; Playwright keeps every page visible.

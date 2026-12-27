@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('A page saved by someone else in the meantime is never overwritten unnoticed and the own input stays.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -25,10 +26,7 @@ test('A page saved by someone else in the meantime is never overwritten unnotice
   // Both reach the editor through the menu and the button on the page.
   const openEditor = async (nickname: string, password: string): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     await openSidebar(page);
     await Promise.all([page.waitForURL('**/pages/*'), page.getByRole('navigation', { name: 'Hauptnavigation' })
       .getByRole('link', { name: 'Hausordnung' }).press('Enter')]);

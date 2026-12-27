@@ -5,13 +5,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { launchChromium } from '../fixtures/browser';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Password').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 // The admin views are entries of the sidebar's own navigation.
 async function openAdminView(page: Page, name: string, path: string) {
@@ -32,7 +26,7 @@ test('Settings, participants, groups and permissions appear in English; the part
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   // Settings: the first admin view.
   await openAdminView(page, 'Settings', '/admin/settings');

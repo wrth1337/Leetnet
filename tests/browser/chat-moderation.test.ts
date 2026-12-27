@@ -1,16 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 test('Admins delete a room message by keyboard; readers see "Message removed".', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -26,7 +19,7 @@ test('Admins delete a room message by keyboard; readers see "Message removed".',
   t.after(() => browser.close());
   const open = async (nickname: string, password: string) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-    await signIn(page, origin, nickname, password);
+    await openSession(page, origin, nickname, password);
     await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
     await page.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
     await page.getByRole('log').getByText('Unpassender Spruch').waitFor();
@@ -95,7 +88,7 @@ test('On a touch screen a long press on a message opens its actions.', async (t)
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(`${origin}/chat`);
   await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: 'Allgemein' }).click();
   const log = page.getByRole('log');

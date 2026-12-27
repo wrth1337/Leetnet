@@ -4,6 +4,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('The sender of a room message leads to the profile, from where a direct chat starts.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -21,10 +22,7 @@ test('The sender of a room message leads to the profile, from where a direct cha
 
   async function signedIn(nickname: string, password: string) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, password);
     return page;
   }
 

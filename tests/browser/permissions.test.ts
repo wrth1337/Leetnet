@@ -5,6 +5,7 @@ import type { Route } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin creates "Küche" and assigns it a permission and a member by keyboard.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -18,10 +19,7 @@ test('An admin creates "Küche" and assigns it a permission and a member by keyb
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
@@ -105,10 +103,7 @@ test('Switching between groups moves neither page height nor scroll position; me
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
@@ -173,10 +168,7 @@ test('The "Manage members" dialog lists all accounts, sortable and searchable; m
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(`${origin}/admin/permissions/groups`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('list', { name: 'Gruppen' }).getByRole('link', { name: /^Viele/ }).click();
@@ -237,10 +229,7 @@ test('In the narrow view the group opens as its own view with "Back".', async (t
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(`${origin}/admin/permissions/groups`);
   await page.waitForLoadState('networkidle');
 
@@ -272,10 +261,7 @@ test('Through Administration → Permissions the admin sees that "Orga" writes i
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/permissions'),
@@ -299,10 +285,7 @@ test('If two quick clicks on the same permission fail, the checkbox shows the sa
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(`${origin}/admin/permissions`);
 
   // The saves are held back until both clicks happened.

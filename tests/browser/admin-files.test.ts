@@ -3,18 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { open as openFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import type { Locator, Page } from 'playwright';
+import type { Locator } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 // Chooses an option of a design-system select by keyboard.
 async function choose(dialog: Locator, group: string, option: string) {
@@ -43,7 +37,7 @@ test('Categories created in the administration appear live in the catalogue once
   t.after(() => browser.close());
   const open = async (nickname: string, password: string) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-    await signIn(page, origin, nickname, password);
+    await openSession(page, origin, nickname, password);
     return page;
   };
 
@@ -177,7 +171,7 @@ test('Admins cancel an open upload under Administration → Files.', async (t) =
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const admin = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  await signIn(admin, origin, 'Admin', 'Admin-Test-123');
+  await openSession(admin, origin, 'Admin', 'Admin-Test-123');
 
   await openAdminArea(admin);
   await admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Dateiablage' }).press('Enter');
@@ -220,7 +214,7 @@ test('Admins see running downloads under Administration → Files, cancel one an
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const admin = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-  await signIn(admin, origin, 'Admin', 'Admin-Test-123');
+  await openSession(admin, origin, 'Admin', 'Admin-Test-123');
 
   await openAdminArea(admin);
   await admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Dateiablage' }).press('Enter');

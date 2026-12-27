@@ -6,13 +6,7 @@ import { toBerlinLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 const openTournaments = async (page: Page) => {
   await openSidebar(page);
@@ -33,7 +27,7 @@ test('A tournament created through the sidebar accepts a sign-up that appears wi
   t.after(() => browser.close());
   const open = async (nickname: string, password: string, width = 1280) => {
     const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
-    await signIn(page, origin, nickname, password);
+    await openSession(page, origin, nickname, password);
     return page;
   };
 

@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('The kitchen creates an announcement only for "Orga"; only Orga sees it and is notified.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -25,10 +26,7 @@ test('The kitchen creates an announcement only for "Orga"; only Orga sees it and
 
   const signIn = async (nickname: string): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
-    await page.goto(origin);
-    await page.getByLabel('Nickname').fill(nickname);
-    await page.getByLabel('Passwort').fill('Passwort-Test-1');
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await openSession(page, origin, nickname, 'Passwort-Test-1');
     return page;
   };
   const toAnnouncements = async (page: Page) => {

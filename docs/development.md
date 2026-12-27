@@ -107,6 +107,14 @@ Every run of a suite writes the times of the production build, of the template d
 
 The test build skips the type check of Next.js, because `npm run check` has checked the types already (`LEETNET_TEST_BUILD`, set by the test environment). `npm run build`, the Docker images and test builds in CI (`CI` set) still check them, including the route types that only a Next.js build generates.
 
+### Writing browser tests
+
+- Sign in with `openSession(page, origin, nickname, password)` ([`tests/fixtures/session.ts`](../tests/fixtures/session.ts)). Only the tests of signing in fill in the form.
+- `launchChromium()` returns the browser of one test. All tests of a file share one Chromium, `close()` closes the pages of the test. Pages still open when the test server stops are closed first, because a page that loses its server shows errors of its own.
+- A test that cuts the live connection uses `cuttableConnection` ([`tests/fixtures/live-connection.ts`](../tests/fixtures/live-connection.ts)). Closing a connection attempt with Playwright alone makes the client wait 20 seconds before the next one.
+- Wait for what the test needs, such as `interactive(locator)` before a key press. `networkidle` is sometimes never reported under load.
+- Each test starts a server of its own against a database of its own. Starting takes under half a second, so tests do not share servers.
+
 ### Screenshot comparison of the gallery
 
 `tests/browser/component-gallery.test.ts` compares the gallery per skin with the reference images under `tests/browser/screenshots/` (at most 0.1 % differing pixels) and checks the text contrast. If an image differs, the current capture is under `.cache/screenshot-failures/`. After an intended change the references are rewritten and looked at before committing:
@@ -154,7 +162,25 @@ Where the time went (measured with the build from cache, except for the first va
 
 10 files at once were slightly faster (100 s and 141 s) but made a browser test fail. Turbopack, the default of `next build`, builds twice as fast as `--webpack` (8 s against 16 s). The database wrote too little to matter (0–1 % iowait), so it keeps its settings.
 
-On 2026-12-03 `test:system` took 102 s.
+The browser suite was made faster again on the same day and the same machine:
+
+| Suite | Before | After |
+| --- | --- | --- |
+| `test:browser`, build from cache | 156 s (79 files, 1105 s together) | 126–129 s (81 files, 912–934 s together) |
+
+Most of the gain comes from stopping the test server at once. Before, about every second test waited five seconds for the server to shut down while its browser was still connected. Also, tests sign in without the form, a test no longer runs into the 20 second timeout of the live connection, and the two largest files are split so that they run in parallel.
+
+One full run of the parts of `npm run check:full` on 2026-12-27:
+
+| Part | Time |
+| --- | --- |
+| `check` | 26 s |
+| `test:integration` | 130 s |
+| `test:browser` | 126 s |
+| `test:system` (9 files, 2 at once) | 534 s |
+| `check:perf` | 352 s |
+| `build` | 4 s |
+| Together | 1172 s |
 
 ### Checks on GitHub
 

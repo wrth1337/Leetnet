@@ -4,6 +4,7 @@ import type { Locator } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('An admin creates an account through the dialog by keyboard and finds it in the list.', async (t) => {
   const { origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -12,10 +13,7 @@ test('An admin creates an account through the dialog by keyboard and finds it in
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
   await Promise.all([page.waitForURL('**/admin/participants'), navigation.getByRole('link', { name: 'Teilnehmer' }).press('Enter')]);
@@ -72,10 +70,7 @@ test('An admin opens an account in the detail panel, changes its groups there an
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/participants'),
@@ -160,10 +155,7 @@ test('If the response to creating or resetting does not arrive, the dialog says 
   const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await page.goto(`${origin}/admin/participants`);
 
   // The server carries the request out, only its answer gets lost.
@@ -198,10 +190,7 @@ test('The row menu of an account offers the actions of its panel, on touch witho
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
   await Promise.all([
     page.waitForURL('**/admin/participants'),

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('An announcement is commented on from the home page; timestamp and comment count appear.', async (t) => {
   const { origin, installation } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -13,10 +14,7 @@ test('An announcement is commented on from the home page; timestamp and comment 
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   await page.goto(origin);
   const announcements = page.getByRole('region', { name: 'Ankündigungen' });

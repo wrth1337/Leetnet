@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 test('A rejected message states the reason.', async (t) => {
   const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -21,10 +22,7 @@ test('A rejected message states the reason.', async (t) => {
   t.after(() => browser.close());
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Tina');
-  await page.getByLabel('Passwort').fill('Passwort-Chat-1');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Tina', 'Passwort-Chat-1');
   await Promise.all([
     page.waitForURL(`${origin}/chat`),
     page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),

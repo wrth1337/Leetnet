@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar, openUserMenuEntry } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 test('The page frame uses large screens, stays without horizontal scrolling on narrow ones and limits page text.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -16,10 +17,7 @@ test('The page frame uses large screens, stays without horizontal scrolling on n
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   const routes = [
     { path: '/', heading: 'Startseite' },

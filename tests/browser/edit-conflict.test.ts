@@ -5,6 +5,7 @@ import { launchChromium } from '../fixtures/browser';
 import { openRowMenu } from '../fixtures/row-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { interactive, openAdminArea, openSidebar } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 async function setUp(t: Parameters<typeof startInstalledWebApp>[0]) {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -12,10 +13,7 @@ async function setUp(t: Parameters<typeof startInstalledWebApp>[0]) {
   const browser = await launchChromium({ executablePath });
   t.after(() => browser.close());
   const admin = await (await browser.newContext()).newPage();
-  await admin.goto(origin);
-  await admin.getByLabel('Nickname').fill('Admin');
-  await admin.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([admin.waitForURL('**/account'), admin.getByLabel('Passwort').press('Enter')]);
+  await openSession(admin, origin, 'Admin', 'Admin-Test-123');
   return { installation, admin };
 }
 

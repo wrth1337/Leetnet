@@ -5,18 +5,12 @@ import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openUserMenuEntry } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
+import { openSession } from '../fixtures/session';
 
 const isFocused = (locator: Locator) => locator.evaluate((element) => element === document.activeElement);
 const radiusOf = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
 
 test('Bell: the empty notification panel opens by keyboard from the sidebar, wide and narrow, in both skins.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -38,7 +32,7 @@ test('Bell: the empty notification panel opens by keyboard from the sidebar, wid
   assert.equal(await bell.count(), 0);
 
   // The bell follows the LAN name in the tab order.
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await interactive(bell);
   assert.equal(await page.locator('.sidebar-actions').getByRole('button').count(), 1);
   assert.equal(await panel.count(), 0);
@@ -101,7 +95,7 @@ test('Bell: the empty notification panel opens by keyboard from the sidebar, wid
   await openUserMenuEntry(page, 'Abmelden');
   await page.waitForURL(`${origin}/#login`);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await signIn(page, origin, 'Zweiter', 'Passwort-Zwei-1');
+  await openSession(page, origin, 'Zweiter', 'Passwort-Zwei-1');
   assert.equal(await page.locator('html').getAttribute('data-skin'), 'cs16');
   await (await interactive(bell)).press('Enter');
   await panel.waitFor();
@@ -139,7 +133,7 @@ test('Bell: open and read entries by keyboard, live in both windows of one accou
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const first = await context.newPage();
-  await signIn(first, origin, 'Anna', 'Passwort-Anna-1');
+  await openSession(first, origin, 'Anna', 'Passwort-Anna-1');
   const second = await context.newPage();
   await second.goto(`${origin}/account`);
 

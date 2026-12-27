@@ -3,13 +3,7 @@ import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Password').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Password').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 // The admin views are entries of the sidebar's own navigation.
 async function openAdminView(page: Page, name: string, path: string) {
@@ -28,7 +22,7 @@ test("The administration's chat rooms, files, pages and announcements appear in 
   const browser = await launchChromium();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-  await signIn(page, origin, 'Admin', 'Admin-Test-123');
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
 
   // Chat rooms: the system room under its English name, and its fixed state.
   await openAdminView(page, 'Chat rooms', '/admin/chat-rooms');

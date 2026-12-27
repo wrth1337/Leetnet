@@ -7,13 +7,7 @@ import { hashPassword } from '../../src/server/accounts/password';
 import { openRowMenu } from '../fixtures/row-menu';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
-
-async function signIn(page: Page, origin: string, nickname: string, password: string) {
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill(nickname);
-  await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
-}
+import { openSession } from '../fixtures/session';
 
 const openProgramme = async (page: Page) => {
   const link = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Programm', exact: true });
@@ -33,7 +27,7 @@ test('A programme item created through the sidebar appears for others without re
   t.after(() => browser.close());
   const open = async (nickname: string, password: string, width = 1280) => {
     const page = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
-    await signIn(page, origin, nickname, password);
+    await openSession(page, origin, nickname, password);
     return page;
   };
 

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openAdminArea, openSidebar } from '../fixtures/user-menu';
+import { openSession } from '../fixtures/session';
 
 const views = [
   { label: 'Einstellungen', path: '/admin/settings' },
@@ -22,10 +23,7 @@ test('The administration switches between all views by keyboard and keeps the vi
   t.after(() => browser.close());
   const page = await browser.newPage();
 
-  await page.goto(origin);
-  await page.getByLabel('Nickname').fill('Admin');
-  await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await openSession(page, origin, 'Admin', 'Admin-Test-123');
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 
   const navigation = page.getByRole('navigation', { name: 'Verwaltung' });
