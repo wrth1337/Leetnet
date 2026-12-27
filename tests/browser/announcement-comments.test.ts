@@ -62,6 +62,8 @@ test('An announcement is commented on from the home page; timestamp and comment 
 
   // Deleting asks first.
   await page.goBack();
+  // A reload is aborted while the restored page is still taking over its address.
+  await page.waitForLoadState('networkidle');
   await page.reload();
   const remove = await interactive(comments.getByRole('button', { name: 'Kommentar von Admin löschen' }));
   await remove.press('Enter');

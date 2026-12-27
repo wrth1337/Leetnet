@@ -145,8 +145,14 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
   source(dir, 'ui/components/file-type-tile.tsx', 'import { PdfFileIcon } from "@/ui/icons"; export const T = PdfFileIcon;');
   source(dir, 'ui/components/row-menu.tsx', 'import { MoreIcon } from "@/ui/icons"; export const R = () => <i className="row-menu"><MoreIcon /></i>;');
   source(dir, 'ui/components/mention.tsx', 'export const M = () => <span className="mention">@Ben</span>;');
+  source(dir, 'ui/components/tooltip.tsx', 'export const P = ({ at }) => <span style={at} />;');
   const valid = check();
   assert.equal(valid.status, 0, valid.output);
+
+  source(dir, 'ui/bar.tsx', 'export const B = () => <span style={{ width: "50%" }} />;');
+  const styled = check();
+  assert.ok(styled.status > 0 && styled.output.includes('bar.tsx:1  no-style-attribute'), styled.output);
+  rmSync(join(dir, 'src/ui/bar.tsx'));
 
   source(dir, 'ui/chat/body.tsx', 'export const B = () => <span className="chat-mention mention">@Ben</span>;');
   source(dir, 'ui/chat/chips.tsx', 'export const C = () => <button className="reaction-chip" />;');

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
+import { contentSecurityPolicy } from '../../src/app/content-security-policy';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
@@ -224,18 +225,43 @@ test('Comments are limited per account.', async (t) => {
   assert.equal((await admin('Wieder frei')).status, 200);
 });
 
-test('Responses forbid embedding and content type sniffing.', async (t) => {
-  const { request } = await start(t);
-  // A page, a refused API request, a static file and an unknown address.
+test('Responses forbid embedding, content type sniffing and, except for the nonce, every script.', async (t) => {
+  const { origin, request } = await start(t);
+  const nonces = new Set<string>();
+  // A page, an unknown address and a refused API request pass the proxy and get a nonce of their own.
   for (const response of [
     await request('/'),
-    await request('/logout', { method: 'POST', headers: { Origin: 'https://example.test' } }),
-    await request('/fonts/Inter-latin.woff2'),
+    await request('/'),
     await request('/gibt-es-nicht'),
+    await request('/logout', { method: 'POST', headers: { Origin: 'https://example.test' } }),
+    // What a client sends as its own policy is replaced.
+    await request('/', { headers: { 'Content-Security-Policy': "script-src 'nonce-fremd'" } }),
   ]) {
-    assert.equal(response.headers.get('x-frame-options'), 'DENY', response.url);
-    assert.equal(response.headers.get('content-security-policy'), "frame-ancestors 'none'", response.url);
-    assert.equal(response.headers.get('x-content-type-options'), 'nosniff', response.url);
-    assert.equal(response.headers.get('x-powered-by'), null, response.url);
+    const policy = response.headers.get('content-security-policy')!;
+    const nonce = policy.match(/'nonce-([A-Za-z0-9+/]+=*)'/)![1]!;
+    nonces.add(nonce);
+    // Exactly one policy: a second header would be joined to this value.
+    assert.equal(policy, contentSecurityPolicy(nonce, false), response.url);
+    const scripts = (await response.text()).match(/<script\b[^>]*>/g) ?? [];
+    for (const script of scripts) assert.ok(script.includes(`nonce="${nonce}"`), script);
+    assert.equal(scripts.length > 0, response.headers.get('content-type')?.startsWith('text/html') ?? false, response.url);
+    assertFixedHeaders(response);
+  }
+  assert.equal(nonces.size, 5);
+
+  // A static file and a request with a body skip the proxy and may not run or load anything.
+  for (const response of [
+    await request('/fonts/Inter-latin.woff2'),
+    await request('/login', { method: 'POST', headers: { Origin: origin }, body: new URLSearchParams({ nickname: 'x', password: 'y' }) }),
+  ]) {
+    assert.equal(response.headers.get('content-security-policy'),
+      "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", response.url);
+    assertFixedHeaders(response);
   }
 });
+
+function assertFixedHeaders(response: Response) {
+  assert.equal(response.headers.get('x-frame-options'), 'DENY', response.url);
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff', response.url);
+  assert.equal(response.headers.get('x-powered-by'), null, response.url);
+}

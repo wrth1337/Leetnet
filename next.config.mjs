@@ -1,10 +1,12 @@
 import process from 'node:process';
 import packageJson from './package.json' with { type: 'json' };
 
-// No other page may embed Leetnet in a frame, and browsers must not guess content types.
+// No other page may embed Leetnet in a frame, and browsers must not guess content types. Pages get their
+// Content-Security-Policy with a nonce from src/proxy.ts, which replaces this one. Whatever skips the proxy may
+// not run or load anything.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+  { key: 'Content-Security-Policy', value: "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
 ];
 

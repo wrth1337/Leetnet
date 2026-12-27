@@ -196,6 +196,13 @@ const patterns = [
     owners: ['src/ui/components/screen-slide.tsx', 'src/ui/components/screen-board.tsx'],
     message: 'projector slides only through the components of screen-slide.tsx and screen-board.tsx',
   },
+  {
+    // Both set the position of a popup only after it was opened in the browser.
+    rule: 'no-style-attribute',
+    match: /\bstyle=\{/g,
+    owners: ['src/ui/components/select.tsx', 'src/ui/components/tooltip.tsx'],
+    message: 'no style attribute, the Content-Security-Policy drops it in server markup',
+  },
 ];
 
 export function checkPatterns(root, files) {

@@ -64,6 +64,8 @@ test('Files are stored in chunks and downloaded with the current grant.', async 
       assert.equal(response.headers.get('content-type'), 'application/zip');
       assert.equal(response.headers.get('accept-ranges'), 'bytes');
       assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+      // Served before Next.js, so the policy of the proxy does not replace the stricter one of downloads.
+      assert.equal(response.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'; sandbox");
       assert.ok(response.headers.get('last-modified'));
       assert.equal(response.headers.get('content-disposition'),
         `attachment; filename="Gr__e _final_ (1).zip"; filename*=UTF-8''Gr%C3%B6%C3%9Fe%20%22final%22%20%281%29.zip`);

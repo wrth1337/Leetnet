@@ -348,3 +348,14 @@ A tab sends at most one read report in 2 s, loads the bell for a `chat:read` of 
 No message was lost or duplicated and no request failed. The budget of 0.12-05 is met, so there is no known deviation any more.
 
 - **60 tabs have a higher p95** (74 ms instead of 23 ms, maximum 97 ms). The reports of the tabs now arrive together every 2 s instead of spread over the messages. This is one run and far below the budget.
+
+## Content-Security-Policy in 0.12-09
+
+Every request without a body now gets a nonce and a policy from the proxy. Pages were already rendered per request (`force-dynamic`), so the nonce takes no static page away. Measured on 2026-12-27 with `npm run check:perf` on the same machine before and after, all budgets met in both runs.
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| Pages: median of the medians / highest p95 | 11.7 / 27.5 ms | 11.8 / 28.1 ms |
+| HTML of all pages together (nonce attributes) | 3.79 MB | 3.83 MB (+1.1 %) |
+| LCP, highest of the 12 views | 192 ms | 208 ms |
+| Memory: peak while pages render / after the chat load | 461 / 201 MB | 482 / 205 MB |

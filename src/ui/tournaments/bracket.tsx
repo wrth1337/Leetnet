@@ -78,8 +78,7 @@ export function Bracket({ tournament, matches, entryCount, now, selectedId, matc
           return (
             <section key={round.key} className="bracket-round" aria-labelledby={`round-${round.key}`}
               data-third={round.thirdPlace || undefined} data-chosen={round.key === shown || undefined}
-              data-current={round.key === current || undefined}
-              style={{ gridColumn: round.round, gridRow: round.thirdPlace ? 2 : 1 }}>
+              data-current={round.key === current || undefined} data-round={round.round}>
               <div className="bracket-round-head">
                 <h2 id={`round-${round.key}`}>{round.label}</h2>
                 {/* Kept without a time too, so the columns begin at the same height and the lines meet. */}

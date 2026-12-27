@@ -20,7 +20,8 @@ export function ResultBars({ rows, voters }: { rows: readonly ResultBarRow[]; vo
               {row.own && <span className="result-bar-own">{texts.yourVote}</span>}
               <span className="result-bar-value">{`${row.votes} · ${percent} %`}</span>
             </p>
-            <span className="result-bar-track" aria-hidden="true"><span className="result-bar-fill" style={{ width: `${percent}%` }} /></span>
+            {/* The width is an attribute: the Content-Security-Policy drops style attributes of the server's markup. */}
+            <span className="result-bar-track" aria-hidden="true"><svg className="result-bar-fill" width={`${percent}%`} /></span>
           </li>
         );
       })}

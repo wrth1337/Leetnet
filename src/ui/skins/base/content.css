@@ -1129,6 +1129,16 @@
   gap: var(--space-2);
 }
 
+/* The column of a round, at most six for 64 entries. The match for third place stands below the final. */
+.bracket-round { grid-row: 1; }
+.bracket-round[data-third] { grid-row: 2; }
+.bracket-round[data-round='1'] { grid-column: 1; }
+.bracket-round[data-round='2'] { grid-column: 2; }
+.bracket-round[data-round='3'] { grid-column: 3; }
+.bracket-round[data-round='4'] { grid-column: 4; }
+.bracket-round[data-round='5'] { grid-column: 5; }
+.bracket-round[data-round='6'] { grid-column: 6; }
+
 .bracket-round-head h2 {
   margin: 0;
   color: var(--heading-color);

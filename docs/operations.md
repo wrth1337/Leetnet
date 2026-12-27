@@ -130,6 +130,8 @@ A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` 
 
 Leetnet limits the size of requests itself ([abuse protection](architecture.md#abuse-protection-and-security-headers)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
 
+Leetnet sends a `Content-Security-Policy` with every response. The proxy must pass it through unchanged and must not insert scripts or styles into pages, because the browser would block them.
+
 ## Backup and restore
 
 An installation from a release backs up, restores and updates itself with `leetnet backup`, `restore` and `update` ([guide](installation.md#back-up)). The following manual steps apply to a stack started from source (append `-f compose.yaml -f compose.build.yaml` to every command). Before an update, stop the web app so that no further changes arrive after the time of the backup. PostgreSQL stays reachable for `pg_dump`. The archive contains, among other things, password hashes and sessions and belongs in a protected place. It backs up one database, but no files, Compose configuration, images or global PostgreSQL roles. The command under [Back up files](#back-up-files) backs up the files, everything else has to be available separately. The following commands apply to the Compose installation set up above:
