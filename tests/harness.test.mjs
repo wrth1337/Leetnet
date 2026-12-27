@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import process, { execPath } from 'node:process';
 import test from 'node:test';
 import { ESLint } from 'eslint';
+import { mappingProblems } from '../scripts/affected-selection.mjs';
 
 const root = dirname(import.meta.dirname);
 
@@ -285,4 +286,33 @@ test('Only the test build skips the type check of Next.js.', () => {
   };
   assert.equal(ignores(undefined), 'false');
   assert.equal(ignores('1'), 'true');
+});
+
+const affectedConfig = () => JSON.parse(readFileSync(join(root, 'tests/affected.json'), 'utf8'));
+
+test('Every app file and every integration and browser test belongs to an area of tests/affected.json.', () => {
+  const files = globSync('{src,tests,db,scripts,public,release}/**/*', { cwd: root, withFileTypes: true })
+    .filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)));
+  assert.deepEqual(mappingProblems(affectedConfig(), files), []);
+  const gaps = mappingProblems(
+    { areas: { chat: { sources: ['src/app/chat/**', 'src/app/gone/**'], browser: ['chat', 'gone'] } } },
+    ['src/app/chat/page.tsx', 'src/app/files/page.tsx', 'tests/browser/chat.test.ts', 'tests/integration/files.test.ts'],
+  );
+  assert.deepEqual(gaps, [
+    'src/app/files/page.tsx is in no area',
+    'tests/integration/files.test.ts is in no area',
+    'Area chat: no file matches src/app/gone/**',
+    'Area chat: no browser test matches gone',
+  ]);
+});
+
+test('For a change to one view test:affected starts the tests of that view only.', () => {
+  const result = spawnSync(execPath, ['scripts/test-affected.mjs', '--list', 'src/ui/admin/rooms-view.tsx'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.match(/tests\/\S+/g), [
+    'tests/integration/admin-rooms.test.ts',
+    'tests/integration/room-names.test.ts',
+    'tests/browser/admin-rooms.test.ts',
+    'tests/browser/language-admin-content.test.ts',
+  ]);
 });

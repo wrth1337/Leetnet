@@ -1,0 +1,190 @@
+{
+  "about": "Which tests `npm run test:affected` runs for a changed file (docs/development.md). `areas` map routes and views to test files; the harness checks that every file under src/app and every integration and browser test is listed. Unit tests and direct imports follow from the import graph.",
+  "everything": [
+    "db/migrations/**",
+    "package-lock.json",
+    "scripts/test-environment.mjs",
+    "scripts/run-tests.mjs",
+    "scripts/run-test-files.mjs",
+    "scripts/build-server.mjs",
+    "tests/fixtures/**",
+    "next.config.mjs",
+    "tsconfig.json",
+    "src/server/main.ts",
+    "src/server/database.ts",
+    "src/server/request-scope.ts",
+    "src/server/realtime/**",
+    "src/server/accounts/sessions.ts",
+    "src/server/accounts/password*.ts",
+    "src/server/groups.ts",
+    "src/domain/permissions.ts",
+    "src/app/route-http.ts",
+    "src/app/auth-http.ts",
+    "src/app/login/**",
+    "src/app/logout/**"
+  ],
+  "system": [
+    "db/migrations/**",
+    "compose*.yaml",
+    "Dockerfile*",
+    "release/**",
+    "scripts/*.sh"
+  ],
+  "ignore": [
+    "**/*.md",
+    "LICENSE",
+    "docs/**",
+    "planning/**",
+    ".claude/**",
+    ".github/**",
+    ".gitignore",
+    ".dockerignore",
+    "eslint.config.mjs",
+    "eslint-rules/**",
+    "knip.json",
+    ".dependency-cruiser.cjs",
+    "scripts/check-*.mjs",
+    "scripts/test-affected.mjs",
+    "scripts/affected-selection.mjs",
+    "scripts/build-cs16-font.py",
+    "tests/affected.json",
+    "tests/harness.test.mjs",
+    "tests/perf/**",
+    "tests/ui-review/**",
+    "tests/docs-screenshots/**"
+  ],
+  "areas": {
+    "platform": {
+      "sources": ["src/app/login/**", "src/app/logout/**", "src/app/auth-http.ts", "src/app/route-http.ts", "src/app/health/**"],
+      "integration": ["abuse-protection", "initialization", "login", "production-mode", "realtime*", "request-size", "route-*", "trusted-proxy"],
+      "browser": ["content-security-policy", "realtime-limit", "session-end"]
+    },
+    "demo": {
+      "sources": ["tests/demo/**"],
+      "integration": ["dev-seed"],
+      "browser": ["demo-data"]
+    },
+    "shell": {
+      "sources": ["src/app/layout.tsx", "src/app/error.tsx", "src/app/not-found.tsx", "src/app/forbidden.tsx", "src/app/feature-off.tsx", "src/app/status-shell.tsx", "src/app/status-titles.ts", "src/app/header-user.ts", "src/app/return-path-header.ts", "src/app/content-security-policy.ts"],
+      "integration": ["*"],
+      "browser": ["*"]
+    },
+    "styles": {
+      "sources": ["src/ui/skins/*.css", "src/ui/skins/base/tokens.css", "src/ui/skins/base/shell.css", "src/ui/skins/base/forms.css", "src/ui/skins/base/components.css", "src/ui/skins/base/content.css", "public/**"],
+      "browser": ["*"]
+    },
+    "gallery": {
+      "sources": ["src/app/admin/components/**", "src/app/admin/component-gallery.ts", "src/ui/gallery/**", "src/ui/components/**", "tests/browser/screenshots/**"],
+      "browser": ["component-gallery", "button-hover", "icon-buttons"]
+    },
+    "home": {
+      "sources": ["src/app/page.tsx", "src/ui/skins/base/home.css"],
+      "integration": ["home-*"],
+      "browser": ["home-page", "navigation", "app-sidebar", "status-pages"]
+    },
+    "account": {
+      "sources": ["src/app/account/**", "src/server/accounts/**"],
+      "integration": ["abuse-protection", "account-settings", "seat"],
+      "browser": ["account-page", "seat", "notification-sound"]
+    },
+    "people": {
+      "sources": ["src/app/people/**"],
+      "integration": ["profile"],
+      "browser": ["profile", "group-colors"]
+    },
+    "language": {
+      "sources": ["src/app/language/**", "src/app/language-http.ts"],
+      "integration": ["language"],
+      "browser": ["language*"]
+    },
+    "https": {
+      "sources": ["src/app/https/**"],
+      "integration": ["https"],
+      "browser": ["https-help"]
+    },
+    "notifications": {
+      "sources": ["src/app/notifications/**", "src/ui/skins/base/notifications.css"],
+      "integration": ["notifications"],
+      "browser": ["notification*", "toasts", "chat-mention-bell"]
+    },
+    "chat": {
+      "sources": ["src/app/chat/**", "src/server/chat/**", "src/ui/skins/base/chat.css"],
+      "integration": ["chat-*", "presence", "read-state", "room-names", "*unread"],
+      "browser": ["chat*", "language-chat", "presence"]
+    },
+    "files": {
+      "sources": ["src/app/files/**", "src/server/files/**", "src/ui/skins/base/files.css"],
+      "integration": ["files-*"],
+      "browser": ["files*", "language-files", "shortcuts"]
+    },
+    "announcements": {
+      "sources": ["src/app/announcements/**", "src/app/content-http.ts"],
+      "integration": ["*announcement*", "content-lists"],
+      "browser": ["announcement*", "code-copy", "content-entries", "edit-conflict", "editor-*", "language-content"]
+    },
+    "pages": {
+      "sources": ["src/app/pages/**", "src/app/posts/**", "src/app/content-http.ts"],
+      "integration": ["page*", "content-lists", "legacy-post-addresses"],
+      "browser": ["page-*", "code-copy", "content-entries", "edit-conflict", "editor-*"]
+    },
+    "tournaments": {
+      "sources": ["src/app/tournaments/**"],
+      "integration": ["tournament*"],
+      "browser": ["tournament*", "language-tournaments"]
+    },
+    "schedule": {
+      "sources": ["src/app/schedule/**"],
+      "integration": ["*schedule"],
+      "browser": ["schedule"]
+    },
+    "screen": {
+      "sources": ["src/app/screen/**", "src/app/admin/screen/**", "src/app/admin/api/screen-settings/**", "src/ui/skins/base/screen.css"],
+      "integration": ["screen"],
+      "browser": ["screen", "content-security-policy"]
+    },
+    "admin-overview": {
+      "sources": ["src/app/admin/page.tsx", "src/app/admin/admin-frame.tsx", "src/app/admin/require-admin.ts", "src/ui/skins/base/admin.css"],
+      "integration": ["admin-dashboard"],
+      "browser": ["admin-navigation", "admin-narrow"]
+    },
+    "admin-events": {
+      "sources": ["src/server/admin-events.ts", "src/domain/admin-events.ts"],
+      "integration": ["admin-events"]
+    },
+    "admin-rooms": {
+      "sources": ["src/app/admin/chat-rooms/**", "src/app/admin/api/rooms/**", "src/ui/skins/base/admin.css"],
+      "integration": ["admin-rooms", "room-names"],
+      "browser": ["admin-rooms", "language-admin-content"]
+    },
+    "admin-files": {
+      "sources": ["src/app/admin/files/**", "src/app/admin/api/file-categories/**", "src/app/admin/api/downloads/**", "src/app/admin/api/download-settings/**", "src/app/admin/api/uploads/**", "src/ui/skins/base/admin.css"],
+      "integration": ["files-categories", "files-download-control", "files-upload-limits"],
+      "browser": ["admin-files", "language-admin-content"]
+    },
+    "admin-announcements": {
+      "sources": ["src/app/admin/announcements/**", "src/app/admin/api/announcements/**", "src/ui/skins/base/admin.css"],
+      "integration": ["admin-announcements*"],
+      "browser": ["admin-announcements", "language-admin-content"]
+    },
+    "admin-pages": {
+      "sources": ["src/app/admin/pages/**", "src/app/admin/api/pages/**", "src/ui/skins/base/admin.css"],
+      "integration": ["pages", "page-hierarchy", "page-permissions"],
+      "browser": ["admin-pages", "editor-address", "page-navigation", "language-admin-content"]
+    },
+    "participants": {
+      "sources": ["src/app/admin/participants/**", "src/app/admin/api/participants/**", "src/ui/skins/base/admin.css"],
+      "integration": ["participant*"],
+      "browser": ["participant*", "language-admin"]
+    },
+    "permissions": {
+      "sources": ["src/app/admin/permissions/**", "src/app/admin/api/groups/**", "src/ui/skins/base/admin.css"],
+      "integration": ["admin-group", "group-*", "permissions-overview"],
+      "browser": ["permissions", "group-colors", "language-admin"]
+    },
+    "settings": {
+      "sources": ["src/app/admin/settings/**", "src/app/admin/api/party-name/**", "src/app/admin/api/party-logo/**", "src/app/admin/api/features/**", "src/app/logo/**", "src/ui/skins/base/admin.css"],
+      "integration": ["party-name", "party-logo", "features", "feature-gates"],
+      "browser": ["party-name", "party-logo", "features", "language-admin"]
+    }
+  }
+}

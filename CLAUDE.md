@@ -15,7 +15,7 @@ The rules above apply unchanged. AGENTS.md remains the only source. This section
 
 ### Targeted testing
 
-During a change, only the affected test file runs, with short output:
+During a change and at the end of a step, `npm run test:affected` runs the tests the uncommitted changes need. `-- --list` only shows them. While working on one failure, only that file runs:
 
 ```sh
 node --import tsx --test --test-reporter=dot tests/unit/permissions.test.ts
@@ -23,31 +23,17 @@ npm run test:integration -- tests/integration/login.test.ts
 npm run test:browser -- tests/browser/skins.test.ts
 ```
 
-Integration and browser tests need the test runner (shared database and app build, see `docs/development.md`) and Docker Compose. Browser tests also need Chromium (`npx playwright install chromium`). In Claude Code, the `npm run test:*` scripts use the short output through `LEETNET_TEST_REPORTER=dot` (set in `.claude/settings.json`). Errors still appear in full.
+Integration and browser tests need the test runner (shared database and app build, see `docs/development.md`) and Docker Compose. Browser tests also need Chromium (`npx playwright install chromium`). In Claude Code, the `npm run test:*` scripts use the short output through `LEETNET_TEST_REPORTER=dot` (set in `.claude/settings.json`). Errors still appear in full. The test runner also accepts patterns, such as `npm run test:browser -- tests/browser/chat*.test.ts`.
 
-What runs at the end of a step follows from the changed files: the table in step 5 of `.claude/skills/schritt/SKILL.md` is authoritative, also for work without `/schritt`. `npm run check:perf` needs Docker Compose and Chromium and takes about three minutes per measurement. After a failure, only the failed files run again. The whole suite runs again only if the fix changes shared code.
+What runs at the end of a step is written in step 5 of `.claude/skills/schritt/SKILL.md`, also for work without `/schritt`. `npm run check:perf` needs Docker Compose and Chromium and takes about three minutes per measurement.
 
-The test runner accepts files and patterns, such as `npm run test:browser -- tests/browser/chat*.test.ts`. View or area and test files (patterns relative to `tests/browser/` and `tests/integration/`, extension `.test.ts`):
-
-| Area | Browser tests | Integration tests |
-| --- | --- | --- |
-| Chat and rooms | `chat*`, `language-chat`, `admin-rooms` | `chat-*`, `admin-rooms`, `room-names`, `*unread`, `read-state` |
-| Files | `files*`, `admin-files`, `language-files` | `files-*` |
-| Tournaments and schedule | `tournament*`, `schedule`, `language-tournaments` | `tournament*`, `*schedule` |
-| Announcements | `announcement*`, `admin-announcements`, `content-entries`, `language*content` | `*announcement*`, `content-lists` |
-| Pages and editor | `page-*`, `editor-*`, `content-entries` | `page*`, `content-lists`, `legacy-post-addresses` |
-| Administration and groups | `admin-*`, `language-admin*`, `group-colors`, `party-name`, `features`, `permissions` | `admin-*`, `group-*`, `party-name`, `features`, `feature-gates`, `permissions-overview` |
-| Participants, account and seat | `participant*`, `account-page`, `profile`, `seat` | `participant*`, `account-settings`, `profile`, `seat` |
-| Home page and navigation | `home-page`, `navigation`, `app-sidebar`, `status-pages` | `home-*` |
-| Notifications | `notification*`, `toasts` | `notifications` |
-
-If no area fits, `grep -l "<address>" tests/browser/*.ts tests/integration/*.ts` finds the files.
+Which test files belong to a route or view is in `tests/affected.json`. A new page, view or integration or browser test is entered there, and `npm run check:harness` fails if one is missing.
 
 ### Saving quota
 
 - One session per work plan ID. After the handover, do not continue with the next ID in the same session.
 - Read only the files the step touches. `package-lock.json`, `tsconfig.tsbuildinfo`, `node_modules/` and `.next/` are blocked.
-- Full test suites only at the end of the step, not after every change.
+- Full test suites only where `test:affected` selects them, not by hand after every change.
 - Never read large documents (work plan, product plan, `docs/design-system.md`, the documents under `docs/`) in full: find the heading or ID with grep, then read only that range with offset and limit. For design, `docs/design-checklist.md` is usually enough.
 - Give broad searches across many files to the Explore subagent. Only the result comes into your own context.
 - Diffs first with `git diff --stat`, then per file. Logs only with `--tail` (such as `docker compose logs --tail=100 web`). No large unfiltered output into the context.

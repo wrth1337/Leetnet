@@ -23,6 +23,7 @@
     "test:integration": "node scripts/run-tests.mjs integration",
     "test:browser": "node scripts/run-tests.mjs browser",
     "test:system": "node scripts/run-tests.mjs system",
+    "test:affected": "node scripts/test-affected.mjs",
     "perf": "node scripts/run-tests.mjs perf",
     "perf:load": "node scripts/run-tests.mjs perf-load",
     "check:perf": "node scripts/run-tests.mjs check-perf",
