@@ -1,7 +1,8 @@
 import 'server-only';
 import { enabledFeatures, isFeatureKey, isPartActive, type FeatureKey, type FeaturePartKey } from '@/domain/features';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
-import { getDatabasePool } from './database';
+import { recordAdminEvent } from './admin-events';
+import { inTransaction } from './database';
 import { readSetting } from './installation';
 import { publishToAll } from './realtime/hub';
 
@@ -21,7 +22,7 @@ export async function isPartEnabled(part: FeaturePartKey): Promise<boolean> {
 }
 
 export async function saveFeature(
-  account: Parameters<typeof canPerformGlobalAction>[0],
+  account: Parameters<typeof canPerformGlobalAction>[0] & { id: string },
   feature: unknown,
   enabled: unknown,
 ): Promise<'forbidden' | 'unknown' | 'invalid' | 'saved'> {
@@ -29,14 +30,19 @@ export async function saveFeature(
   if (!isFeatureKey(feature)) return 'unknown';
   if (enabled !== 'on' && enabled !== 'off') return 'invalid';
 
-  // One statement, so two admins switching at the same time do not undo each other.
-  const result = await getDatabasePool().query(
-    `UPDATE installation SET disabled_features = ${enabled === 'on'
-      ? 'array_remove(disabled_features, $1)'
-      : 'array_append(array_remove(disabled_features, $1), $1)'} WHERE singleton = true`,
-    [feature],
-  );
-  if (result.rowCount !== 1) throw new Error('Installation has not been initialized.');
+  await inTransaction(async (client) => {
+    // Locked, so two admins switching at the same time do not undo each other.
+    const { rows: [installation] } = await client.query<{ disabled: boolean }>(
+      'SELECT $1 = ANY(disabled_features) AS disabled FROM installation WHERE singleton = true FOR UPDATE', [feature],
+    );
+    if (!installation) throw new Error('Installation has not been initialized.');
+    if (installation.disabled === (enabled === 'off')) return;
+    await client.query(
+      `UPDATE installation SET disabled_features = ${enabled === 'on' ? 'array_remove' : 'array_append'}(disabled_features, $1)
+       WHERE singleton = true`, [feature],
+    );
+    await recordAdminEvent(client, account, { action: 'setting.feature-switched', details: { feature, enabled: enabled === 'on' } });
+  });
   publishToAll('features:changed', {});
   return 'saved';
 }

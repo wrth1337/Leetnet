@@ -16,7 +16,8 @@ dist=${LEETNET_DIST_DIR:-$root/dist}
 web="$prefix/leetnet-web:$version"
 migrate="$prefix/leetnet-migrate:$version"
 proxy="$prefix/leetnet-proxy:$version"
-database=$(sed -n 's/^ *image: *\(postgres:.*\)$/\1/p' "$root/compose.yaml")
+# `db` and `backup` name the same image.
+database=$(sed -n 's/^ *image: *\(postgres:.*\)$/\1/p' "$root/compose.yaml" | sort -u)
 
 docker build --platform linux/amd64 --build-arg "LEETNET_VERSION=$version" -t "$web" -f "$root/Dockerfile" "$root"
 docker build --platform linux/amd64 -t "$migrate" -f "$root/Dockerfile.migrate" "$root"
@@ -31,7 +32,8 @@ chmod 755 "$folder"
 # The release names its images; nothing in the environment can point it elsewhere.
 sed -e "s|image: \${LEETNET_MIGRATE_IMAGE:-.*}\$|image: $migrate|" \
   -e "s|image: \${LEETNET_WEB_IMAGE:-.*}\$|image: $web|" \
-  -e "s|image: \${LEETNET_PROXY_IMAGE:-.*}\$|image: $proxy|" "$root/compose.yaml" > "$folder/compose.yaml"
+  -e "s|image: \${LEETNET_PROXY_IMAGE:-.*}\$|image: $proxy|" \
+  -e "s|LEETNET_BACKUP_VERSION: .*|LEETNET_BACKUP_VERSION: \"$version\"|" "$root/compose.yaml" > "$folder/compose.yaml"
 if grep -q '_IMAGE' "$folder/compose.yaml"; then
   echo 'compose.yaml still refers to an image variable.' >&2
   exit 1

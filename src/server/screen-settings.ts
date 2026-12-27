@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { parseVersion, type VersionConflict } from '@/domain/edit-version';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { parseScreenSettings, type ScreenPart, type ScreenSettings, type ScreenSettingsInput } from '@/domain/screen';
+import { recordAdminEvent } from './admin-events';
 import { getDatabasePool, inTransaction } from './database';
 import { pageImagesSql } from './page-images';
 import { readablePageSql } from './page-read-access';
@@ -49,13 +50,13 @@ async function outdatedScreenSettings(
   client: PoolClient, version: number, sent: ScreenSettings,
 ): Promise<ScreenOutdated | { saved: number } | null> {
   const stored = await readScreenSetup(client);
-  if (stored.version === version) return null;
   const { hidden, seconds, pageIds } = stored;
   const sameSet = (left: readonly string[], right: readonly string[]) =>
     left.length === right.length && left.every((item) => right.includes(item));
   if (seconds === sent.seconds && sameSet(hidden, sent.hidden) && sameSet(pageIds, sent.pageIds)) {
     return { saved: stored.version };
   }
+  if (stored.version === version) return null;
   const { rows: [last] } = await client.query<{ editedAt: Date; editedBy: string | null }>(
     `SELECT i.screen_edited_at AS "editedAt", a.nickname AS "editedBy"
      FROM installation i LEFT JOIN accounts a ON a.id = i.screen_edited_by WHERE i.singleton = true`,
@@ -102,6 +103,9 @@ export async function saveScreenSettings(
       );
       await client.query('DELETE FROM screen_pages');
       await client.query('INSERT INTO screen_pages (page_id) SELECT unnest($1::bigint[])', [pageIds]);
+      await recordAdminEvent(client, account, {
+        action: 'setting.screen-changed', details: { hidden, seconds, pages: pageIds.length },
+      });
       return { saved: version + 1 };
     });
   } catch (error) {

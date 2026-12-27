@@ -1,8 +1,11 @@
 import 'server-only';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { checkLogo, type LogoType } from '@/domain/party-logo';
-import { getDatabasePool } from './database';
+import { recordAdminEvent } from './admin-events';
+import { getDatabasePool, inTransaction } from './database';
 import { readSetting } from './installation';
+
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 
 // The version that goes into the address of the logo, or null without one. A logo that cannot be read
 // counts as none: the letter is a fine stand-in.
@@ -23,7 +26,7 @@ export async function readLogo(): Promise<{ bytes: Buffer; type: LogoType } | nu
 }
 
 export async function saveLogo(
-  account: Parameters<typeof canPerformGlobalAction>[0],
+  account: Admin,
   input: unknown,
 ): Promise<'forbidden' | 'invalid' | 'too-large' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
@@ -32,25 +35,32 @@ export async function saveLogo(
   const checked = checkLogo(bytes);
   if ('error' in checked) return checked.error === 'too-large' ? 'too-large' : 'invalid';
 
-  const result = await getDatabasePool().query(
-    'UPDATE installation SET logo = $1, logo_type = $2, logo_version = logo_version + 1 WHERE singleton = true',
-    [Buffer.from(bytes), checked.type],
-  );
-  if (result.rowCount !== 1) throw new Error('Installation has not been initialized.');
+  await inTransaction(async (client) => {
+    const result = await client.query(
+      'UPDATE installation SET logo = $1, logo_type = $2, logo_version = logo_version + 1 WHERE singleton = true',
+      [Buffer.from(bytes), checked.type],
+    );
+    if (result.rowCount !== 1) throw new Error('Installation has not been initialized.');
+    await recordAdminEvent(client, account, { action: 'setting.logo-changed' });
+  });
   return 'saved';
 }
 
-export async function removeLogo(account: Parameters<typeof canPerformGlobalAction>[0]): Promise<'forbidden' | 'removed'> {
+export async function removeLogo(account: Admin): Promise<'forbidden' | 'removed'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   // Removing nothing leaves the version alone, so that a repeated request changes nothing.
-  const result = await getDatabasePool().query(
-    `UPDATE installation SET logo = NULL, logo_type = NULL, logo_version = logo_version + 1
-     WHERE singleton = true AND logo IS NOT NULL`,
-  );
-  if (result.rowCount === 0) {
-    const { rowCount } = await getDatabasePool().query('SELECT 1 FROM installation WHERE singleton = true');
-    if (rowCount !== 1) throw new Error('Installation has not been initialized.');
-  }
+  await inTransaction(async (client) => {
+    const result = await client.query(
+      `UPDATE installation SET logo = NULL, logo_type = NULL, logo_version = logo_version + 1
+       WHERE singleton = true AND logo IS NOT NULL`,
+    );
+    if (result.rowCount === 0) {
+      const { rowCount } = await client.query('SELECT 1 FROM installation WHERE singleton = true');
+      if (rowCount !== 1) throw new Error('Installation has not been initialized.');
+      return;
+    }
+    await recordAdminEvent(client, account, { action: 'setting.logo-removed' });
+  });
   return 'removed';
 }
 

@@ -7,7 +7,9 @@ import type { GroupColor } from '@/domain/group-colors';
 import { categoryGrantChanges } from '@/domain/category-grants';
 import { isEntityId } from '@/domain/entity-id';
 import { isFileName } from '@/domain/file-names';
+import { isAdmin } from '@/domain/permissions';
 import { canAccessCategory, canChangeFile, canMoveFile } from '@/domain/file-permissions';
+import { recordAdminEvent } from '../admin-events';
 import { getDatabasePool, inTransaction } from '../database';
 import { publishToAll } from '../realtime/hub';
 import { fileActor, selectGrantsOf, type CategoryGrants } from './access';
@@ -23,13 +25,14 @@ export type FileRejection = 'not-found' | 'forbidden' | 'invalid' | 'target-gone
 // No content in the event: every client reloads what it may see.
 const filesChanged = () => publishToAll('files:changed', {});
 
-type LockedFile = { categoryId: string; uploaderId: string; storageKey: string; grants: CategoryGrants };
+type LockedFile = { id: string; name: string; categoryId: string; categoryName: string; uploaderId: string; storageKey: string; grants: CategoryGrants };
 
 // Locks the file, so changes to it run one after the other. null: no such file.
 async function lockFile(client: PoolClient, id: string) {
   if (!isEntityId(id)) return null;
   const { rows: [file] } = await client.query<LockedFile>(
-    `SELECT f.category_id::text AS "categoryId", f.uploader_id::text AS "uploaderId", f.storage_key AS "storageKey",
+    `SELECT f.id::text AS id, f.name, f.category_id::text AS "categoryId",
+            (SELECT c.name FROM file_categories c WHERE c.id = f.category_id) AS "categoryName", f.uploader_id::text AS "uploaderId", f.storage_key AS "storageKey",
             ${selectGrantsOf('f.category_id')} AS grants
      FROM files f WHERE f.id = $1 FOR UPDATE`,
     [id],
@@ -61,11 +64,19 @@ export async function moveFile(actor: Actor, id: string, categoryId: unknown): P
   if (!canMoveFile(fileActor(actor))) return 'forbidden';
   if (typeof categoryId !== 'string' || !isEntityId(categoryId)) return 'invalid';
   const result = await inTransaction(async (client) => {
-    if (!await lockFile(client, id)) return 'not-found' as const;
+    const file = await lockFile(client, id);
+    if (!file) return 'not-found' as const;
     // Deleting the target waits for this move and then finds the file in it.
-    const { rowCount } = await client.query('SELECT 1 FROM file_categories WHERE id = $1 FOR SHARE', [categoryId]);
-    if (rowCount !== 1) return 'target-gone' as const;
+    const { rows: [target] } = await client.query<{ name: string }>(
+      'SELECT name FROM file_categories WHERE id = $1 FOR SHARE', [categoryId],
+    );
+    if (!target) return 'target-gone' as const;
+    if (file.categoryId === categoryId) return 'saved' as const;
     await client.query('UPDATE files SET category_id = $2 WHERE id = $1', [id, categoryId]);
+    await recordAdminEvent(client, actor, {
+      action: 'file.moved', target: file,
+      details: { from: { id: file.categoryId, name: file.categoryName }, to: { id: categoryId, name: target.name } },
+    });
     return 'saved' as const;
   });
   if (result === 'saved') {
@@ -83,6 +94,12 @@ export async function deleteFile(actor: Actor, id: string): Promise<FileRejectio
     if (typeof file === 'string') return file;
     await client.query('DELETE FROM files WHERE id = $1', [id]);
     storageKey = file.storageKey;
+    // Participants deleting their own files is no administration.
+    if (isAdmin(actor)) {
+      await recordAdminEvent(client, actor, {
+        action: 'file.deleted', target: file, details: { category: { id: file.categoryId, name: file.categoryName } },
+      });
+    }
     return 'deleted' as const;
   });
   if (result !== 'deleted') return result;

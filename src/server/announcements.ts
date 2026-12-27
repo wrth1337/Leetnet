@@ -12,6 +12,7 @@ import { toBerlinLocalInput } from '@/domain/schedule';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
 import { announcementAudienceSql, notifyingAnnouncementSql, publicAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor } from './content';
+import { recordAdminEvent } from './admin-events';
 import { getDatabasePool, inTransaction, utcTimestamp } from './database';
 import { labelGroupTags, listGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import { decodePageMark, encodePageMark } from './page-marks';
@@ -316,8 +317,17 @@ async function countAnnouncementsForAdmin(): Promise<Record<AdminAnnouncementSta
 export async function deleteAnnouncement(account: Actor, announcementId: string): Promise<'forbidden' | 'not-found' | 'deleted'> {
   if (!canDeleteAnnouncement(account)) return 'forbidden';
   if (!isEntityId(announcementId)) return 'not-found';
-  const result = await getDatabasePool().query('DELETE FROM announcements WHERE id = $1', [announcementId]);
-  if (result.rowCount !== 1) return 'not-found';
+  const deleted = await inTransaction(async (client) => {
+    const { rows: [announcement] } = await client.query<{ title: string }>(
+      'DELETE FROM announcements WHERE id = $1 RETURNING title', [announcementId],
+    );
+    if (!announcement) return false;
+    await recordAdminEvent(client, account, {
+      action: 'announcement.deleted', target: { id: announcementId, name: announcement.title },
+    });
+    return true;
+  });
+  if (!deleted) return 'not-found';
   announcementsChanged();
   return 'deleted';
 }
@@ -328,11 +338,23 @@ export async function setAnnouncementWithdrawn(
 ): Promise<'forbidden' | 'not-found' | 'saved'> {
   if (!(await readAnnouncementForEditor(account, announcementId))) return 'not-found';
   if (!canEditAnnouncement(account)) return 'forbidden';
-  const result = await getDatabasePool().query(
-    'UPDATE announcements SET withdrawn_at = CASE WHEN $2::boolean THEN COALESCE(withdrawn_at, CURRENT_TIMESTAMP) END WHERE id = $1',
-    [announcementId, withdrawn],
-  );
-  if (result.rowCount !== 1) return 'not-found';
+  const found = await inTransaction(async (client) => {
+    const { rows: [announcement] } = await client.query<{ title: string; withdrawn: boolean }>(
+      'SELECT title, withdrawn_at IS NOT NULL AS withdrawn FROM announcements WHERE id = $1 FOR NO KEY UPDATE', [announcementId],
+    );
+    if (!announcement) return false;
+    if (announcement.withdrawn === withdrawn) return true;
+    await client.query(
+      'UPDATE announcements SET withdrawn_at = CASE WHEN $2::boolean THEN CURRENT_TIMESTAMP END WHERE id = $1',
+      [announcementId, withdrawn],
+    );
+    await recordAdminEvent(client, account, {
+      action: withdrawn ? 'announcement.withdrawn' : 'announcement.restored',
+      target: { id: announcementId, name: announcement.title },
+    });
+    return true;
+  });
+  if (!found) return 'not-found';
   announcementsChanged();
   return 'saved';
 }

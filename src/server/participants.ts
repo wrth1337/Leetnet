@@ -4,6 +4,7 @@ import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissio
 import { generateDefaultNickname } from '@/domain/default-nickname';
 import { normalizePersonName } from '@/domain/participant-name';
 import { isProtectedParticipant } from '@/domain/participant-protection';
+import { keepDeletedAccountName, recordAdminEvent } from './admin-events';
 import { generateDefaultPassword } from './accounts/default-password';
 import { isBuiltInAdmin } from './accounts/settings';
 import { hashPassword } from './accounts/password';
@@ -16,9 +17,24 @@ export type CreatedParticipant = { nickname: string; password: string };
 
 const maximumAttempts = 10;
 
-type Admin = Parameters<typeof canPerformGlobalAction>[0];
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 
-async function isProtectedAccount(account: Admin & { id: string }, id: string): Promise<boolean> {
+// Locks the account, so changes to it run one after the other and its nickname stays until the commit. Only a deletion
+// takes the stronger lock: the other one lets the account act itself meanwhile, so two admins changing each other do
+// not deadlock on the log entries that name them.
+async function lockAccount(client: PoolClient, id: string, lock: 'NO KEY UPDATE' | 'UPDATE' = 'NO KEY UPDATE') {
+  const { rows: [account] } = await client.query<{
+    id: string; nickname: string; firstName: string; lastName: string; status: 'active' | 'disabled';
+  }>(
+    `SELECT id::text AS id, nickname, first_name AS "firstName", last_name AS "lastName", status
+     FROM accounts WHERE id = $1 FOR ${lock}`, [id],
+  );
+  return account ?? null;
+}
+
+const targetOf = ({ id, nickname }: { id: string; nickname: string }) => ({ id, name: nickname });
+
+async function isProtectedAccount(account: Admin, id: string): Promise<boolean> {
   return isProtectedParticipant({ id, isBuiltInAdmin: await isBuiltInAdmin(id) }, String(account.id));
 }
 
@@ -62,7 +78,8 @@ export async function createParticipant(
         await lockNicknames(client);
         const { rows: nicknames } = await client.query<{ nickname: string }>('SELECT nickname FROM accounts');
         const nickname = generateDefaultNickname(firstName, lastName, nicknames.map((row) => row.nickname));
-        await insertParticipant(client, { nickname, firstName, lastName, passwordHash, seat: null });
+        const id = await insertParticipant(client, { nickname, firstName, lastName, passwordHash, seat: null });
+        await recordAdminEvent(client, account, { action: 'account.created', target: { id, name: nickname } });
         return { nickname, password };
       });
     } catch (error) {
@@ -105,15 +122,18 @@ export async function updateParticipantNames(
   const firstName = normalizePersonName(firstNameInput);
   const lastName = normalizePersonName(lastNameInput);
   if (firstName === null || lastName === null) return 'invalid';
-  const { rowCount } = await getDatabasePool().query(
-    `UPDATE accounts SET first_name = $2, last_name = $3 WHERE id = $1`,
-    [id, firstName, lastName],
-  );
-  return rowCount === 1 ? 'saved' : 'not-found';
+  return inTransaction(async (client) => {
+    const participant = await lockAccount(client, id);
+    if (!participant) return 'not-found';
+    if (participant.firstName === firstName && participant.lastName === lastName) return 'saved';
+    await client.query('UPDATE accounts SET first_name = $2, last_name = $3 WHERE id = $1', [id, firstName, lastName]);
+    await recordAdminEvent(client, account, { action: 'account.name-changed', target: targetOf(participant) });
+    return 'saved';
+  });
 }
 
 export async function resetParticipantPassword(
-  account: Admin & { id: string },
+  account: Admin,
   id: string,
 ): Promise<'forbidden' | 'not-found' | 'protected' | { password: string }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
@@ -122,13 +142,12 @@ export async function resetParticipantPassword(
   const password = generateDefaultPassword();
   const passwordHash = await hashPassword(password);
   const result = await inTransaction(async (client) => {
-    const { rowCount } = await client.query(
-      `UPDATE accounts SET password_hash = $2 WHERE id = $1 AND status = 'active'`,
-      [id, passwordHash],
-    );
-    if (rowCount !== 1) return 'not-found' as const;
+    const participant = await lockAccount(client, id);
+    if (participant?.status !== 'active') return 'not-found' as const;
+    await client.query('UPDATE accounts SET password_hash = $2 WHERE id = $1', [id, passwordHash]);
     // The old password may be known to someone else, so existing sessions and their connections end with it.
     await client.query('DELETE FROM sessions WHERE account_id = $1', [id]);
+    await recordAdminEvent(client, account, { action: 'account.password-reset', target: targetOf(participant) });
     return { password };
   });
   if (result !== 'not-found') endAccount(id);
@@ -136,15 +155,18 @@ export async function resetParticipantPassword(
 }
 
 export async function disableParticipant(
-  account: Admin & { id: string },
+  account: Admin,
   id: string,
 ): Promise<'forbidden' | 'not-found' | 'protected' | 'disabled'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   if (await isProtectedAccount(account, id)) return 'protected';
   const result = await inTransaction(async (client) => {
-    const { rowCount } = await client.query(`UPDATE accounts SET status = 'disabled' WHERE id = $1`, [id]);
-    if (rowCount !== 1) return 'not-found' as const;
+    const participant = await lockAccount(client, id);
+    if (!participant) return 'not-found' as const;
+    if (participant.status === 'disabled') return 'disabled' as const;
+    await client.query(`UPDATE accounts SET status = 'disabled' WHERE id = $1`, [id]);
     await client.query('DELETE FROM sessions WHERE account_id = $1', [id]);
+    await recordAdminEvent(client, account, { action: 'account.disabled', target: targetOf(participant) });
     return 'disabled' as const;
   });
   if (result === 'disabled') endAccount(id);
@@ -156,28 +178,34 @@ export async function enableParticipant(
   id: string,
 ): Promise<'forbidden' | 'not-found' | 'enabled'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
-  const { rowCount } = await getDatabasePool().query(
-    `UPDATE accounts SET status = 'active' WHERE id = $1 AND status = 'disabled'`,
-    [id],
-  );
-  return rowCount === 1 ? 'enabled' : 'not-found';
+  return inTransaction(async (client) => {
+    const participant = await lockAccount(client, id);
+    if (participant?.status !== 'disabled') return 'not-found';
+    await client.query(`UPDATE accounts SET status = 'active' WHERE id = $1`, [id]);
+    await recordAdminEvent(client, account, { action: 'account.enabled', target: targetOf(participant) });
+    return 'enabled';
+  });
 }
 
 // Only accounts without own content can be deleted. Foreign keys (pages, announcements, comments, chat messages,
 // direct conversations, uploaded files and page images) decide this inside the transaction, so a concurrent publish cannot slip
 // through. Chat favorites, read states, read announcement marks, mentions and reactions of the account and open upload sessions go with the account.
 export async function deleteParticipant(
-  account: Admin & { id: string },
+  account: Admin,
   id: string,
 ): Promise<'forbidden' | 'not-found' | 'protected' | 'has-content' | 'deleted'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   if (await isProtectedAccount(account, id)) return 'protected';
   try {
     const result = await inTransaction(async (client) => {
+      const participant = await lockAccount(client, id, 'UPDATE');
+      if (!participant) return 'not-found' as const;
+      await keepDeletedAccountName(client, participant);
       await client.query('DELETE FROM sessions WHERE account_id = $1', [id]);
       await client.query('DELETE FROM group_memberships WHERE account_id = $1', [id]);
-      const { rowCount } = await client.query('DELETE FROM accounts WHERE id = $1', [id]);
-      return rowCount === 1 ? 'deleted' as const : 'not-found' as const;
+      await client.query('DELETE FROM accounts WHERE id = $1', [id]);
+      await recordAdminEvent(client, account, { action: 'account.deleted', target: targetOf(participant) });
+      return 'deleted' as const;
     });
     if (result === 'deleted') endAccount(id);
     return result;

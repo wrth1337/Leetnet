@@ -7,8 +7,16 @@
 # Fixed, so that volumes and containers do not depend on the name of the directory.
 name: leetnet
 
+# Without a limit, the log of a long-running container fills the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
+    logging: *logging
     image: postgres:17.11-alpine
     restart: unless-stopped
     environment:
@@ -25,6 +33,7 @@ services:
       start_period: 10s
 
   flyway:
+    logging: *logging
     image: ${LEETNET_MIGRATE_IMAGE:-leetnet-migrate:dev}
     environment:
       FLYWAY_URL: jdbc:postgresql://db:5432/${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
@@ -38,6 +47,7 @@ services:
     restart: "no"
 
   initialize:
+    logging: *logging
     image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:dev}}
     command: ["node", "build/initialize.mjs"]
     environment:
@@ -54,6 +64,7 @@ services:
     restart: "no"
 
   web:
+    logging: *logging
     image: ${LEETNET_WEB_IMAGE:-${LANTERN_WEB_IMAGE:-leetnet-web:dev}}
     restart: unless-stopped
     # An upper bound, so that one process cannot take the memory of the host (docs/operations.md).
@@ -77,6 +88,17 @@ services:
       LEETNET_DOWNLOAD_STALL_SECONDS: ${LEETNET_DOWNLOAD_STALL_SECONDS:-${LANTERN_DOWNLOAD_STALL_SECONDS:-60}}
       LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT: ${LEETNET_UPLOAD_ACCOUNT_SHARE_PERCENT:-${LANTERN_UPLOAD_ACCOUNT_SHARE_PERCENT:-25}}
       LEETNET_PREVIEW_MAX_MB: ${LEETNET_PREVIEW_MAX_MB:-${LANTERN_PREVIEW_MAX_MB:-10}}
+    # Reports a hanging web process or a lost database as unhealthy (docs/operations.md).
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     volumes:
       # A volume name or, for a bind mount such as a NAS share, a host path.
       - ${LEETNET_FILES_SOURCE:-${LANTERN_FILES_SOURCE:-files_data}}:/var/lib/leetnet/files
@@ -88,9 +110,104 @@ services:
       initialize:
         condition: service_completed_successfully
 
+  # Writes one archive of database and files on a schedule, in the format of `leetnet backup` (docs/operations.md).
+  # The database image brings pg_dump and tar; the web app keeps running meanwhile.
+  backup:
+    logging: *logging
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    # Forwards the stop signal to the shell, which waits most of the time.
+    init: true
+    environment:
+      PGHOST: db
+      PGDATABASE: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
+      PGUSER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
+      PGPASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:-}}
+      # "90s", "30m" or "6h" between two backups; "0" switches them off.
+      LEETNET_BACKUP_INTERVAL: ${LEETNET_BACKUP_INTERVAL:-6h}
+      LEETNET_BACKUP_KEEP: ${LEETNET_BACKUP_KEEP:-8}
+      # Space that stays free on the disk of the backups.
+      LEETNET_FILES_RESERVE_MB: ${LEETNET_FILES_RESERVE_MB:-${LANTERN_FILES_RESERVE_MB:-1024}}
+      # `leetnet restore` reads it; the release script puts its version here.
+      LEETNET_BACKUP_VERSION: "0.0.0"
+    volumes:
+      - ${LEETNET_FILES_SOURCE:-${LANTERN_FILES_SOURCE:-files_data}}:/var/lib/leetnet/files:ro
+      - ${LEETNET_BACKUP_DIR:-./backups}:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        umask 077
+        say() { echo "$$(date -Iseconds) $$*"; }
+        interval=$$LEETNET_BACKUP_INTERVAL
+        keep=$$LEETNET_BACKUP_KEEP
+        case $$interval in 0|off) say "Automatic backups are off."; exec sleep infinity ;; esac
+        echo "$$interval" | grep -Eqx '[1-9][0-9]*[smh]' || { say "Invalid LEETNET_BACKUP_INTERVAL: $$interval (for example 6h, 30m or 0)"; exit 1; }
+        echo "$$keep" | grep -Eqx '[1-9][0-9]*' || { say "Invalid LEETNET_BACKUP_KEEP: $$keep"; exit 1; }
+        case $$interval in
+          *s) seconds=$${interval%s} ;;
+          *m) seconds=$$(($${interval%m} * 60)) ;;
+          *h) seconds=$$(($${interval%h} * 3600)) ;;
+        esac
+        retry=$$((seconds < 300 ? seconds : 300))
+        work=/var/lib/leetnet
+        # Newest first. Only these are removed again, never a backup made by hand or before an update.
+        automatic() { ls -t /backups/leetnet-*-auto.tar 2>/dev/null || true; }
+        create() {
+          # Not while a restore is filling the database.
+          psql -Atqc 'SELECT 1 FROM installation' | grep -qx 1 || return 1
+          # The database first: every file it names exists by then.
+          pg_dump --format=custom --no-owner --no-acl --file="$$work/database.dump" || return 1
+          echo "$$LEETNET_BACKUP_VERSION" > "$$work/VERSION"
+          date -Iseconds > "$$work/CREATED"
+          chmod 644 "$$work/database.dump" "$$work/VERSION" "$$work/CREATED"
+          needed=$$(($$(du -sk "$$work/files/content" | cut -f1) + $$(du -k "$$work/database.dump" | cut -f1) + LEETNET_FILES_RESERVE_MB * 1024))
+          free=$$(df -Pk /backups | awk 'NR == 2 { print $$4 }')
+          [ "$$free" -gt "$$needed" ] || { say "Not enough free space for a backup: $$((needed / 1024)) MiB needed, $$((free / 1024)) MiB free."; return 1; }
+          target=/backups/leetnet-$$LEETNET_BACKUP_VERSION-$$(date +%Y%m%d-%H%M%S)-auto.tar
+          # As the user of the web app, who alone may read the files on some network shares.
+          # Without unfinished uploads, which change while tar reads them. The server discards their sessions.
+          gosu 1000:1000 tar -C "$$work" --exclude 'files/partial/*' -cf - VERSION CREATED database.dump files > "$$target.part" || return 1
+          # Readable for whoever owns the folder, as `leetnet restore` runs as that user.
+          chown "$$(stat -c %u:%g /backups)" "$$target.part" && mv "$$target.part" "$$target" && say "Backup: $${target##*/}"
+        }
+        # One line in the log of administrative actions, like `leetnet backup`. Without it the backup is still good.
+        record() {
+          psql -Xq -v ON_ERROR_STOP=1 -v "name=$$1" <<'SQL' || say "Could not write the entry in the log."
+        INSERT INTO admin_events (action, target_kind, target_name, summary, details)
+        VALUES ('backup.created', 'backup', :'name', 'Created the backup ' || to_json(:'name'::text), '{"automatic": true}');
+        SQL
+        }
+        rm -f /backups/leetnet-*-auto.tar.part
+        say "Automatic backups every $$interval, the newest $$keep are kept."
+        # The web app creates this folder at its first start.
+        while [ ! -d "$$work/files/content" ]; do sleep 2; done
+        while :; do
+          latest=$$(automatic | head -n 1)
+          if [ -n "$$latest" ]; then
+            age=$$(($$(date +%s) - $$(stat -c %Y "$$latest")))
+            [ "$$age" -ge 0 ] || age=0
+            [ "$$age" -ge "$$seconds" ] || sleep $$((seconds - age))
+          fi
+          if create; then
+            record "$${target##*/}"
+            automatic | tail -n +$$((keep + 1)) | while read -r old; do rm -f -- "$$old"; done
+          else
+            rm -f /backups/leetnet-*-auto.tar.part
+            say "The backup failed. Next attempt in $$retry seconds."
+            sleep "$$retry"
+          fi
+          rm -f "$$work/database.dump"
+        done
+    depends_on:
+      # After the web app, whose image gives a new files volume its owner.
+      web:
+        condition: service_started
+
   # HTTPS in front of the web app, off unless the profile is active (`leetnet https on`, docs/operations.md).
   # The web app must then not be published to the LAN: LEETNET_WEB_BIND_ADDRESS=127.0.0.1.
   proxy:
+    logging: *logging
     image: ${LEETNET_PROXY_IMAGE:-leetnet-proxy:dev}
     profiles: [https]
     restart: unless-stopped

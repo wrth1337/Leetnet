@@ -59,5 +59,8 @@ next-env.d.ts
 # internal planning documents, not part of the repository
 /planning/
 
+# backups of a stack started from source
+/backups/
+
 # release archives of scripts/release.sh
 /dist/

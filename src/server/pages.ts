@@ -10,6 +10,7 @@ import { pageReadersInput, type PageReadersProblem, type PageViewer } from '@/do
 import { type ContentDetail, type ContentForEditor } from './content';
 import { isFeatureEnabled } from './features';
 import { attachPageImages, pageImagesSql, removeImageContents } from './page-images';
+import { recordAdminEvent } from './admin-events';
 import { getDatabasePool, inTransaction } from './database';
 import { labelGroupTags, listGroupTags, lockChosenGroups, type GroupTagData, type StoredGroupTag } from './groups';
 import type { Language } from '@/domain/i18n/languages';
@@ -278,12 +279,13 @@ export async function deletePage(account: Actor, pageId: string): Promise<'forbi
   if (!isEntityId(pageId)) return 'not-found';
   const images = await inTransaction(async (client) => {
     // The lock waits for an image upload into this page, so its content is known here.
-    const { rowCount } = await client.query('SELECT 1 FROM pages WHERE id = $1 FOR UPDATE', [pageId]);
-    if (rowCount !== 1) return null;
+    const { rows: [page] } = await client.query<{ title: string }>('SELECT title FROM pages WHERE id = $1 FOR UPDATE', [pageId]);
+    if (!page) return null;
     const { rows } = await client.query<{ storageKey: string }>(
       'SELECT storage_key AS "storageKey" FROM page_images WHERE page_id = $1', [pageId],
     );
     await client.query('DELETE FROM pages WHERE id = $1', [pageId]);
+    await recordAdminEvent(client, account, { action: 'page.deleted', target: { id: pageId, name: page.title } });
     return rows.map((image) => image.storageKey);
   });
   if (!images) return 'not-found';

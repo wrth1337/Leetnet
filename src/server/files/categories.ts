@@ -8,6 +8,7 @@ import { isEntityId } from '@/domain/entity-id';
 import type { CategoryAccess } from '@/domain/file-permissions';
 import { hasSwitchableGrants } from '@/domain/group-protection';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
+import { recordAdminEvent } from '../admin-events';
 import { getDatabasePool, inTransaction } from '../database';
 import { isAdminGroupSql } from '../groups';
 import { publishToAll } from '../realtime/hub';
@@ -15,7 +16,7 @@ import { selectGrantsOf } from './access';
 import { recheckDownloads } from './download';
 import { freeBytes, partialPath } from './storage';
 
-type Admin = Parameters<typeof canPerformGlobalAction>[0];
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 
 export type ManagedCategory = {
   id: string;
@@ -62,11 +63,15 @@ export async function createCategory(
   const name = normalizeCategoryName(nameInput);
   if (name === null) return 'invalid';
   try {
-    const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
-      'INSERT INTO file_categories (name) VALUES ($1) RETURNING id::text AS id', [name],
-    );
+    const id = await inTransaction(async (client) => {
+      const { rows: [created] } = await client.query<{ id: string }>(
+        'INSERT INTO file_categories (name) VALUES ($1) RETURNING id::text AS id', [name],
+      );
+      await recordAdminEvent(client, account, { action: 'category.created', target: { id: created!.id, name } });
+      return created!.id;
+    });
     categoriesChanged();
-    return { id: created!.id };
+    return { id };
   } catch (error) {
     if (isDuplicate(error)) return 'duplicate';
     throw error;
@@ -75,8 +80,10 @@ export async function createCategory(
 
 // Locks the category, so changes to it run one after the other and no file is added meanwhile.
 async function lockCategory(client: PoolClient, categoryId: string) {
-  const { rowCount } = await client.query('SELECT 1 FROM file_categories WHERE id = $1 FOR UPDATE', [categoryId]);
-  return rowCount === 1;
+  const { rows: [category] } = await client.query<{ id: string; name: string }>(
+    'SELECT id::text AS id, name FROM file_categories WHERE id = $1 FOR UPDATE', [categoryId],
+  );
+  return category ?? null;
 }
 
 export async function renameCategory(
@@ -87,8 +94,16 @@ export async function renameCategory(
   if (name === null) return 'invalid';
   if (!isEntityId(categoryId)) return 'not-found';
   try {
-    const { rowCount } = await getDatabasePool().query('UPDATE file_categories SET name = $2 WHERE id = $1', [categoryId, name]);
-    if (rowCount !== 1) return 'not-found';
+    const found = await inTransaction(async (client) => {
+      const category = await lockCategory(client, categoryId);
+      if (!category || category.name === name) return category !== null;
+      await client.query('UPDATE file_categories SET name = $2 WHERE id = $1', [categoryId, name]);
+      await recordAdminEvent(client, account, {
+        action: 'category.renamed', target: { id: categoryId, name }, details: { from: category.name, to: name },
+      });
+      return true;
+    });
+    if (!found) return 'not-found';
   } catch (error) {
     if (isDuplicate(error)) return 'duplicate';
     throw error;
@@ -130,21 +145,26 @@ export async function setCategoryGrant(
   if (typeof groupId !== 'string' || !isEntityId(groupId) || !isCategoryAccess(access)) return 'invalid';
   if (!isEntityId(categoryId)) return 'not-found';
   const result = await inTransaction(async (client) => {
-    if (!await lockCategory(client, categoryId)) return 'not-found' as const;
-    const { rows: [group] } = await client.query<{ isAdminGroup: boolean }>(
-      `SELECT ${isAdminGroupSql('g.id')} AS "isAdminGroup" FROM groups g WHERE g.id = $1 FOR SHARE`, [groupId],
+    const category = await lockCategory(client, categoryId);
+    if (!category) return 'not-found' as const;
+    const { rows: [group] } = await client.query<{ name: string; isAdminGroup: boolean }>(
+      `SELECT g.name, ${isAdminGroupSql('g.id')} AS "isAdminGroup" FROM groups g WHERE g.id = $1 FOR SHARE`, [groupId],
     );
     if (!group) return 'not-found' as const;
     // Admins have every right in every category; single grants would suggest otherwise.
     if (!hasSwitchableGrants(group.isAdminGroup ? 'admin' : 'custom')) return 'admin-group' as const;
-    if (access === 'none') {
-      await client.query('DELETE FROM file_category_grants WHERE category_id = $1 AND group_id = $2', [categoryId, groupId]);
-    } else {
-      await client.query(
+    const { rowCount } = access === 'none'
+      ? await client.query('DELETE FROM file_category_grants WHERE category_id = $1 AND group_id = $2', [categoryId, groupId])
+      : await client.query(
         `INSERT INTO file_category_grants (category_id, group_id, access) VALUES ($1, $2, $3)
-         ON CONFLICT (category_id, group_id) DO UPDATE SET access = EXCLUDED.access`,
+         ON CONFLICT (category_id, group_id) DO UPDATE SET access = EXCLUDED.access
+         WHERE file_category_grants.access <> EXCLUDED.access`,
         [categoryId, groupId, access],
       );
+    if (rowCount) {
+      await recordAdminEvent(client, account, {
+        action: 'category.access-changed', target: category, details: { group: { id: groupId, name: group.name }, access },
+      });
     }
     return 'saved' as const;
   });
@@ -167,12 +187,14 @@ export async function deleteCategory(
     const { rows: uploads } = await client.query<{ storageKey: string }>(
       'SELECT storage_key AS "storageKey" FROM upload_sessions WHERE category_id = $1 FOR UPDATE', [categoryId],
     );
-    if (!await lockCategory(client, categoryId)) return 'not-found' as const;
+    const category = await lockCategory(client, categoryId);
+    if (!category) return 'not-found' as const;
     const { rows: [files] } = await client.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM files WHERE category_id = $1', [categoryId],
     );
     if (files!.count > 0) return { fileCount: files!.count };
     await client.query('DELETE FROM file_categories WHERE id = $1', [categoryId]);
+    await recordAdminEvent(client, account, { action: 'category.deleted', target: category });
     partials = uploads.map((upload) => upload.storageKey);
     return 'deleted' as const;
   });

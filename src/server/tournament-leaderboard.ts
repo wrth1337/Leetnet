@@ -10,6 +10,7 @@ import {
 } from '@/domain/tournament-leaderboard';
 import { publishToAll } from './realtime/hub';
 import { getDatabasePool } from './database';
+import { recordAdminEvent } from './admin-events';
 import { lead } from './tournament-bracket';
 import { actorSql, changeTournament, isParticipating, type Locked, type TournamentRejection } from './tournament-change';
 
@@ -127,6 +128,18 @@ const decide = (account: Actor, id: string, attemptId: unknown, decision: 'accep
       'UPDATE tournament_attempts SET status = $2, decided_by = $3, decided_at = $4 WHERE id = $1',
       [attempt.id, decision, account.id, tournament.now],
     );
+    // Deciding open attempts is the course of the tournament; taking back a valid one corrects a result.
+    if (attempt.status === 'accepted') {
+      const { rows: [entry] } = await client.query<{ id: string; name: string }>(
+        `SELECT e.id::text AS id, coalesce(a.nickname, team.name) AS name FROM tournament_entries e
+         LEFT JOIN accounts a ON a.id = e.account_id LEFT JOIN tournament_teams team ON team.id = e.team_id
+         WHERE e.id = $1`, [attempt.entryId],
+      );
+      await recordAdminEvent(client, account, {
+        action: 'tournament.attempt-rejected', target: { id, name: tournament.title },
+        details: { attemptId: attempt.id, entry: entry! },
+      });
+    }
     return 'saved';
   });
 

@@ -80,6 +80,7 @@ export const tournamentsChanged = () => publishToAll('tournaments:changed', {});
 export type Locked = {
   // The moment `state` was decided at; writes use the same one.
   now: Date;
+  title: string;
   state: TournamentState;
   // What registration and teams go by; see `registrationState`.
   registration: TournamentState;
@@ -116,13 +117,13 @@ export async function changeTournament<Refusal = never>(
   const notified = new Set<string>();
   const result = await inTransaction(async (client) => {
     const { rows: [row] } = await client.query<{
-      registrationClosesAt: Date; cancelledAt: Date | null; maxParticipants: number | null;
+      title: string; registrationClosesAt: Date; cancelledAt: Date | null; maxParticipants: number | null;
       scoring: Scoring | null; attemptLimit: number | null;
       entryKind: EntryKind; teamSize: number | null; substitutes: number | null;
       startsAt: Date; startedAt: Date | null; thirdPlace: boolean; drawnEntries: number | null;
       format: TournamentFormat; groupCount: number | null; advancing: number | null; knockoutStartedAt: Date | null;
     }>(
-      `SELECT registration_closes_at AS "registrationClosesAt", cancelled_at AS "cancelledAt",
+      `SELECT title, registration_closes_at AS "registrationClosesAt", cancelled_at AS "cancelledAt",
          max_participants AS "maxParticipants", entry_kind AS "entryKind", team_size AS "teamSize", substitutes,
          starts_at AS "startsAt", started_at AS "startedAt", third_place AS "thirdPlace",
          drawn_entries AS "drawnEntries", format, group_count AS "groupCount", advancing,
@@ -148,7 +149,7 @@ export async function changeTournament<Refusal = never>(
       finished: course!.finished,
     }, now.getTime());
     return work(client, {
-      now, state, registration: registrationState(row.format, state), scoring: row.scoring,
+      now, title: row.title, state, registration: registrationState(row.format, state), scoring: row.scoring,
       attemptLimit: row.attemptLimit, entryCount: count!.entries, maxParticipants: row.maxParticipants,
       entryKind: row.entryKind, teamSize: row.teamSize, substitutes: row.substitutes,
       startsAt: row.startsAt, startedAt: row.startedAt?.toISOString() ?? null, thirdPlace: row.thirdPlace, drawnEntries: row.drawnEntries,

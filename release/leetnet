@@ -270,10 +270,13 @@ wait_ready() {
   done
 }
 
-start_stack() { compose up -d --pull never && wait_ready; }
+# The automatic backups write here. Docker would otherwise create the folder for root.
+prepare_backups() { mkdir -p -- "$dir/backups" && chmod 700 "$dir/backups"; }
+
+start_stack() { prepare_backups && compose up -d --pull never && wait_ready; }
 
 # Not `compose start`: the finished initialization container was removed, and `start` would miss it.
-resume_web() { compose up -d --pull never web; }
+resume_web() { prepare_backups && compose up -d --pull never web backup; }
 
 show_logs() {
   local services=(flyway initialize web)
@@ -611,6 +614,18 @@ backup_name() {
   printf '%s' "$name"
 }
 
+# Writes one line into the log of administrative actions, without an actor: record_event <action> <summary> <file name>
+# <details as JSON>. The server writes all others (src/server/admin-events.ts). The values reach SQL only as psql
+# variables. The backup or restore is done by then, so a failure here is only a warning.
+record_event() {
+  local values='-v "action=$1" -v "summary=$2" -v "name=$3" -v "details=$4"'
+  compose exec -T db sh -c "exec psql -X -q -v ON_ERROR_STOP=1 $values"' -U "$POSTGRES_USER" -d "$POSTGRES_DB"' sh "$@" >/dev/null <<'SQL' ||
+INSERT INTO admin_events (action, target_kind, target_name, summary, details)
+VALUES (:'action', 'backup', :'name', :'summary' || ' ' || to_json(:'name'::text), :'details');
+SQL
+    warn 'Der Eintrag im Protokoll ist fehlgeschlagen.' 'Could not write the entry in the log.'
+}
+
 web_is_running() { [[ -n $(compose ps --status running -q web) ]]; }
 
 cmd_backup() {
@@ -632,6 +647,7 @@ cmd_backup() {
     wait_ready || warn 'Die Webapp antwortet noch nicht; prüfe „leetnet logs“.' 'The web app is not answering yet; check "leetnet logs".'
   fi
   (( status == 0 )) || die 'Die Sicherung ist fehlgeschlagen.' 'The backup failed.'
+  record_event backup.created 'Created the backup' "${target##*/}" '{"automatic": false}'
   say "Sicherung: $target" "Backup: $target"
   say 'Sie enthält Passwort-Hashes und alle Dateien; bewahre sie an einem geschützten Ort auf. Die .env gehört nicht dazu.' \
     'It contains password hashes and all files; keep it in a safe place. It does not include .env.'
@@ -674,7 +690,7 @@ cmd_restore() {
   local safety
   safety=$(backup_name -before-restore)
   compose up -d --wait --pull never db >/dev/null
-  compose stop web >/dev/null
+  compose stop web backup >/dev/null
   say 'Sichere zuerst den aktuellen Stand …' 'Backing up the current state first …'
   create_backup "$safety" || {
     resume_web >/dev/null 2>&1 || true
@@ -685,18 +701,20 @@ cmd_restore() {
     "Cancelled. The state may be incomplete. Previous state: leetnet restore $safety"
   say 'Stelle die Sicherung wieder her …' 'Restoring the backup …'
   if apply_backup "$source"; then
+    # Into the restored database, which the migrations have brought up to date.
+    record_event backup.restored 'Restored the backup' "${source##*/}" '{}'
     say "Wiederhergestellt. Der vorherige Stand liegt in $safety." "Restored. The previous state is in $safety."
     return
   fi
   show_logs
-  compose stop web >/dev/null 2>&1 || true
+  compose stop web backup >/dev/null 2>&1 || true
   warn 'Die Wiederherstellung ist fehlgeschlagen. Spiele den vorherigen Stand zurück …' \
     'The restore failed. Putting the previous state back …'
   if apply_backup "$safety"; then
     die "Die Wiederherstellung ist fehlgeschlagen; der vorherige Stand läuft wieder. Sicherung: $safety" \
       "The restore failed; the previous state is running again. Backup: $safety"
   fi
-  compose stop web >/dev/null 2>&1 || true
+  compose stop web backup >/dev/null 2>&1 || true
   die "Auch der vorherige Stand ließ sich nicht zurückspielen. Die Webapp ist gestoppt; er liegt in $safety." \
     "The previous state could not be put back either. The web app is stopped; it is in $safety."
 }
@@ -773,7 +791,7 @@ cmd_update() {
   local backup
   backup=$(backup_name -before-update)
   compose up -d --wait --pull never db >/dev/null
-  compose stop web >/dev/null
+  compose stop web backup >/dev/null
   say 'Sichere den bisherigen Stand …' 'Backing up the current state …'
   create_backup "$backup" || {
     resume_web >/dev/null 2>&1 || true
@@ -796,7 +814,7 @@ cmd_update() {
   say 'Starte die neue Version …' 'Starting the new version …'
   if ! start_stack; then
     show_logs
-    compose stop web >/dev/null 2>&1 || true
+    compose stop web backup >/dev/null 2>&1 || true
     die "Die neue Version ist nicht gestartet, die Webapp ist gestoppt. Zurück: leetnet, compose.yaml und VERSION aus dem Archiv der Version $current in $dir ersetzen, dann ./leetnet restore $backup" \
       "The new version did not start and the web app is stopped. To go back, replace leetnet, compose.yaml and VERSION in $dir with those from the archive of version $current, then run ./leetnet restore $backup"
   fi

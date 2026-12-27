@@ -8,6 +8,7 @@ Running from source, configuration, storage (including NAS), proxy, update, back
 - [File storage directory](#file-storage-directory)
 - [Reverse proxy](#reverse-proxy)
 - [HTTPS profile](#https-profile)
+- [Health check and logs](#health-check-and-logs)
 - [Backup and restore](#backup-and-restore)
 
 ## Compose in the LAN
@@ -22,7 +23,7 @@ docker compose -f compose.yaml -f compose.build.yaml build web
 docker compose -f compose.yaml -f compose.build.yaml up --pull never -d
 ```
 
-`compose.yaml` is the stack of an installation: `db`, the migrations (`flyway`), the first-time setup (`initialize`) and `web`. The last two use the same web image (`node build/initialize.mjs` and `node build/server.mjs`). `compose.build.yaml` builds the web image from source and mounts `db/migrations/` into the official Flyway image. Compose waits for PostgreSQL, the migrations and the first-time setup before the web app starts. If a step fails, the web app stays stopped, and `docker compose logs flyway initialize` shows the cause. `db` and `web` start again after the computer restarts (`restart: unless-stopped`).
+`compose.yaml` is the stack of an installation: `db`, the migrations (`flyway`), the first-time setup (`initialize`), `web` and the [automatic backups](#automatic-backups) (`backup`). The last two use the same web image (`node build/initialize.mjs` and `node build/server.mjs`). `compose.build.yaml` builds the web image from source and mounts `db/migrations/` into the official Flyway image. Compose waits for PostgreSQL, the migrations and the first-time setup before the web app starts. If a step fails, the web app stays stopped, and `docker compose logs flyway initialize` shows the cause. `db` and `web` start again after the computer restarts (`restart: unless-stopped`).
 
 The web app is reachable at `http://<server LAN IP>:3000`. `LEETNET_WEB_PORT` changes the host port, `LEETNET_WEB_BIND_ADDRESS` can restrict the binding to one host address. The regular Compose start does not publish the database port. The PostgreSQL volume and the file volume `files_data` are kept by `docker compose down`. Where the files are stored is described under [File storage directory](#file-storage-directory).
 
@@ -157,6 +158,12 @@ LEETNET_WEB_PORT=0
 - The root is constrained to private address ranges, the endings `local`, `lan`, `home.arpa`, `internal` and `localhost` and the names of the server. A stolen key cannot pose as a site on the internet.
 - The proxy sets no limit on request sizes and writes neither uploads nor downloads to disk, because Leetnet limits them itself.
 
+## Health check and logs
+
+`web` has a health check: every 15 seconds it asks `GET /health`, which answers `200` if the process responds and reaches the database, and `503` without the database. The route needs no sign-in and returns nothing else. After three failed checks `docker compose ps` and `leetnet status` show the service as `unhealthy`. Docker does not restart it for that: look at the logs, then run `leetnet stop` and `leetnet start`.
+
+Every service limits its log to three files of 10 MB (`json-file` with `max-size` and `max-file`), whatever the default log driver of the host is.
+
 ## Backup and restore
 
 An installation from a release backs up, restores and updates itself with `leetnet backup`, `restore` and `update` ([guide](installation.md#back-up)). The following manual steps apply to a stack started from source (append `-f compose.yaml -f compose.build.yaml` to every command). Before an update, stop the web app so that no further changes arrive after the time of the backup. PostgreSQL stays reachable for `pg_dump`. The archive contains, among other things, password hashes and sessions and belongs in a protected place. It backs up one database, but no files, Compose configuration, images or global PostgreSQL roles. The command under [Back up files](#back-up-files) backs up the files, everything else has to be available separately. The following commands apply to the Compose installation set up above:
@@ -199,3 +206,24 @@ docker compose run --no-deps --rm -T --entrypoint tar web -C /var/lib/leetnet/fi
 ```
 
 With a bind mount, the directory can also be backed up with the tools of the NAS. If database and files are not from the same point in time, this applies: partial files without an upload session and contents without a file entry do not appear in the catalogue. The server frees partial files at the next start. Contents without a file entry stay and can be deleted by hand after a comparison. An entry without content answers a download with 404 (message in the server log). An upload session whose partial file is missing or shorter than recorded is discarded when it is resumed.
+
+### Automatic backups
+
+The service `backup` writes an archive of database and files while Leetnet keeps running. It uses the PostgreSQL image, so there is nothing to download. The archives lie in `backups/` next to `compose.yaml` as `leetnet-<version>-<date>-auto.tar`, in the same format as those of `leetnet backup`, so `leetnet restore` reads them. A stack started from source writes them into the checkout with version `0.0.0`.
+
+| Variable in `.env` | Default | Meaning |
+| --- | --- | --- |
+| `LEETNET_BACKUP_INTERVAL` | `6h` | Time between two backups, as `90s`, `30m` or `6h`. `0` switches them off |
+| `LEETNET_BACKUP_KEEP` | `8` | How many automatic backups are kept |
+
+After a change run `leetnet start` (from source: `docker compose ... up -d`).
+
+- The interval counts from the newest automatic backup, so a restart does not add one. The first follows the first start.
+- Only the oldest `-auto` archives are removed. Backups made by hand and those before an update or restore stay.
+- **Disk space:** every archive contains all files, so 8 backups of 50 GB of files need about 400 GB. A run is skipped, with a message in `docker compose logs backup`, if the free space would drop below `LEETNET_FILES_RESERVE_MB`. `leetnet status` shows the last backup.
+- The database is dumped first, then the files are packed. A file deleted in between is missing in that archive, or the run fails and is repeated after at most 5 minutes. Unfinished uploads are left out.
+- `leetnet restore` and `update` stop the service while they work.
+- Every automatic backup, `leetnet backup` and `leetnet restore` add a line to the [log of administrative actions](architecture.md#log-of-administrative-actions). The backups before a restore or an update do not. An archive does not contain the line about itself, and a restore brings back the log of that time plus the line about the restore.
+
+The service is its own container, not a timer in the web process: it needs no `pg_dump` in the web image and no write access of the web app to the backups, and it keeps running if the web app hangs.
+

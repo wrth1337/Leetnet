@@ -4,6 +4,7 @@ import type { GroupViewer } from '@/domain/audience';
 import { isEntityId } from '@/domain/entity-id';
 import { commentLimit } from '@/domain/rate-limit';
 import { visibleAnnouncementSql } from './announcement-access';
+import { recordAdminEvent } from './admin-events';
 import { getDatabasePool, inTransaction } from './database';
 import { takeSlot } from './rate-limiter';
 
@@ -53,12 +54,23 @@ export async function deleteComment(
 ): Promise<'not-found' | 'forbidden' | 'deleted'> {
   if (!isEntityId(announcementId) || !isEntityId(commentId)) return 'not-found';
   const params: unknown[] = [commentId, announcementId];
-  const { rows: [comment] } = await getDatabasePool().query<{ authorId: string }>(
-    `SELECT c.author_id::text AS "authorId" FROM announcement_comments c JOIN announcements n ON n.id = c.announcement_id
+  const { rows: [comment] } = await getDatabasePool().query<{ authorId: string; author: string; title: string }>(
+    `SELECT c.author_id::text AS "authorId", a.nickname AS author, n.title FROM announcement_comments c
+     JOIN announcements n ON n.id = c.announcement_id JOIN accounts a ON a.id = c.author_id
      WHERE c.id = $1 AND c.announcement_id = $2 AND ${visibleAnnouncementSql(account, 'n', params)}`, params,
   );
   if (!comment) return 'not-found';
   if (!canDeleteComment(account, comment)) return 'forbidden';
-  const result = await getDatabasePool().query('DELETE FROM announcement_comments WHERE id = $1', [commentId]);
-  return result.rowCount === 1 ? 'deleted' : 'not-found';
+  return inTransaction(async (client) => {
+    const { rowCount } = await client.query('DELETE FROM announcement_comments WHERE id = $1', [commentId]);
+    if (rowCount !== 1) return 'not-found';
+    // Taking back one's own comment is no moderation.
+    if (comment.authorId !== String(account.id)) {
+      await recordAdminEvent(client, account, {
+        action: 'comment.deleted', target: { id: commentId },
+        details: { author: { id: comment.authorId, name: comment.author }, announcement: { id: announcementId, name: comment.title } },
+      });
+    }
+    return 'deleted';
+  });
 }

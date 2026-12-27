@@ -7,12 +7,13 @@ import { isRoomAccess, type RoomAccess } from '@/domain/room-grants';
 import type { Language } from '@/domain/i18n/languages';
 import { isReservedRoomName, normalizeRoomName, roomLabel } from '@/domain/room-name';
 import { isEntityId } from '@/domain/entity-id';
+import { recordAdminEvent } from '../admin-events';
 import { getDatabasePool, inTransaction } from '../database';
 import { isAdminGroupSql } from '../groups';
 import { publishToAll } from '../realtime/hub';
 import { refreshRoomChannels } from '../realtime/refresh';
 
-type Admin = Parameters<typeof canPerformGlobalAction>[0];
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 
 export type ManagedRoom = {
   id: string;
@@ -54,11 +55,15 @@ export async function createRoom(
   if (name === null) return 'invalid';
   if (isReservedRoomName(name)) return 'reserved';
   try {
-    const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
-      'INSERT INTO chat_rooms (name) VALUES ($1) RETURNING id::text AS id', [name],
-    );
+    const id = await inTransaction(async (client) => {
+      const { rows: [created] } = await client.query<{ id: string }>(
+        'INSERT INTO chat_rooms (name) VALUES ($1) RETURNING id::text AS id', [name],
+      );
+      await recordAdminEvent(client, account, { action: 'room.created', target: { id: created!.id, name } });
+      return created!.id;
+    });
     await roomsChanged();
-    return { id: created!.id };
+    return { id };
   } catch (error) {
     if (isDuplicate(error)) return 'duplicate';
     throw error;
@@ -66,21 +71,23 @@ export async function createRoom(
 }
 
 // Locks the room, so changes to it run one after the other and wait for messages and favorites being saved.
+type LockedRoom = { id: string; name: string; isSystem: boolean };
+
 async function lockRoom(client: PoolClient, roomId: string) {
   if (!isEntityId(roomId)) return null;
-  const { rows: [room] } = await client.query<{ isSystem: boolean }>(
-    'SELECT is_system AS "isSystem" FROM chat_rooms WHERE id = $1 FOR UPDATE', [roomId],
+  const { rows: [room] } = await client.query<LockedRoom>(
+    'SELECT id::text AS id, name, is_system AS "isSystem" FROM chat_rooms WHERE id = $1 FOR UPDATE', [roomId],
   );
   return room ?? null;
 }
 
 // Runs one change of a room that is not the system room, which is fixed.
-async function changeRoom<Result>(roomId: string, change: (client: PoolClient) => Promise<Result>) {
+async function changeRoom<Result>(roomId: string, change: (client: PoolClient, room: LockedRoom) => Promise<Result>) {
   const result = await inTransaction(async (client) => {
     const room = await lockRoom(client, roomId);
     if (!room) return 'not-found' as const;
     if (room.isSystem) return 'system-room' as const;
-    return change(client);
+    return change(client, room);
   });
   if (result !== 'not-found' && result !== 'system-room' && result !== 'admin-group') await roomsChanged();
   return result;
@@ -94,8 +101,10 @@ export async function renameRoom(
   if (name === null) return 'invalid';
   if (isReservedRoomName(name)) return 'reserved';
   try {
-    return await changeRoom(roomId, async (client) => {
+    return await changeRoom(roomId, async (client, room) => {
+      if (room.name === name) return 'saved' as const;
       await client.query('UPDATE chat_rooms SET name = $2 WHERE id = $1', [roomId, name]);
+      await recordAdminEvent(client, account, { action: 'room.renamed', target: { id: roomId, name }, details: { from: room.name, to: name } });
       return 'saved' as const;
     });
   } catch (error) {
@@ -109,21 +118,25 @@ export async function setRoomGrant(
 ): Promise<'forbidden' | 'invalid' | 'not-found' | 'system-room' | 'admin-group' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   if (typeof groupId !== 'string' || !isEntityId(groupId) || !isRoomAccess(access)) return 'invalid';
-  return changeRoom(roomId, async (client) => {
-    const { rows: [group] } = await client.query<{ isAdminGroup: boolean }>(
-      `SELECT ${isAdminGroupSql('g.id')} AS "isAdminGroup" FROM groups g WHERE g.id = $1 FOR SHARE`, [groupId],
+  return changeRoom(roomId, async (client, room) => {
+    const { rows: [group] } = await client.query<{ name: string; isAdminGroup: boolean }>(
+      `SELECT g.name, ${isAdminGroupSql('g.id')} AS "isAdminGroup" FROM groups g WHERE g.id = $1 FOR SHARE`, [groupId],
     );
     if (!group) return 'not-found' as const;
     // Admins have every right in every room; single grants would suggest otherwise.
     if (!hasSwitchableGrants(group.isAdminGroup ? 'admin' : 'custom')) return 'admin-group' as const;
-    if (access === 'none') {
-      await client.query('DELETE FROM chat_room_grants WHERE room_id = $1 AND group_id = $2', [roomId, groupId]);
-    } else {
-      await client.query(
+    const { rowCount } = access === 'none'
+      ? await client.query('DELETE FROM chat_room_grants WHERE room_id = $1 AND group_id = $2', [roomId, groupId])
+      : await client.query(
         `INSERT INTO chat_room_grants (room_id, group_id, access) VALUES ($1, $2, $3)
-         ON CONFLICT (room_id, group_id) DO UPDATE SET access = EXCLUDED.access`,
+         ON CONFLICT (room_id, group_id) DO UPDATE SET access = EXCLUDED.access
+         WHERE chat_room_grants.access <> EXCLUDED.access`,
         [roomId, groupId, access],
       );
+    if (rowCount) {
+      await recordAdminEvent(client, account, {
+        action: 'room.access-changed', target: room, details: { group: { id: groupId, name: group.name }, access },
+      });
     }
     return 'saved' as const;
   });
@@ -134,11 +147,12 @@ export async function deleteRoom(
   account: Admin, roomId: string,
 ): Promise<'forbidden' | 'not-found' | 'system-room' | { removedMessages: number }> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
-  return changeRoom(roomId, async (client) => {
+  return changeRoom(roomId, async (client, room) => {
     const { rows: [messages] } = await client.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM chat_messages WHERE room_id = $1', [roomId],
     );
     await client.query('DELETE FROM chat_rooms WHERE id = $1', [roomId]);
+    await recordAdminEvent(client, account, { action: 'room.deleted', target: room, details: { messages: messages!.count } });
     return { removedMessages: messages!.count };
   });
 }

@@ -7,6 +7,7 @@ import {
   correctionProblem, dependentsOf, dropOutProblem, reinstateProblem, wereShown,
 } from '@/domain/tournament-corrections';
 import { parseScore } from '@/domain/tournament-knockout';
+import { recordAdminEvent } from './admin-events';
 import { lead, loadMatch, loadMatches, saveTree, settleTree, shownIds } from './tournament-bracket';
 import { withdrawnInGroupsSql, type TournamentRejection } from './tournament-change';
 
@@ -27,15 +28,20 @@ export const correctResult = (
   const settled = await settleTree(client, tournament, id, { override });
   if (!wereShown(dependentsOf(settled, match.id), shownIds(shown))) return 'dependents-changed';
   await saveTree(client, tournament, settled, account.id);
+  await recordAdminEvent(client, account, {
+    action: 'tournament.result-corrected', target: { id, name: tournament.title },
+    details: { matchId: match.id, from: `${match.homeScore}:${match.awayScore}`, to: `${home}:${away}` },
+  });
   return 'saved';
 });
 
 async function loadEntry(client: PoolClient, tournamentId: string, entryId: unknown) {
   if (!isEntityId(entryId)) return null;
-  const { rows: [entry] } = await client.query<{ entryId: string; withdrawn: boolean; withdrawnInGroups: boolean }>(
-    `SELECT e.id::text AS "entryId", e.withdrawn_at IS NOT NULL AS withdrawn,
+  const { rows: [entry] } = await client.query<{ entryId: string; name: string; withdrawn: boolean; withdrawnInGroups: boolean }>(
+    `SELECT e.id::text AS "entryId", coalesce(a.nickname, team.name) AS name, e.withdrawn_at IS NOT NULL AS withdrawn,
        ${withdrawnInGroupsSql('e', 't')} AS "withdrawnInGroups"
      FROM tournament_entries e JOIN tournaments t ON t.id = e.tournament_id
+       LEFT JOIN accounts a ON a.id = e.account_id LEFT JOIN tournament_teams team ON team.id = e.team_id
      WHERE e.tournament_id = $1 AND e.id = $2`,
     [tournamentId, entryId],
   );
@@ -56,6 +62,10 @@ export const dropOut = (account: Actor, id: string, entryId: unknown): Result =>
       [entry.entryId, account.id, tournament.now],
     );
     await saveTree(client, tournament, await settleTree(client, tournament, id), account.id);
+    await recordAdminEvent(client, account, {
+      action: 'tournament.entry-dropped-out', target: { id, name: tournament.title },
+      details: { entry: { id: entry.entryId, name: entry.name } },
+    });
     return 'saved';
   });
 
@@ -70,5 +80,9 @@ export const reinstate = (account: Actor, id: string, entryId: unknown, shown: u
     if (!wereShown(dependentsOf(settled), shownIds(shown))) return 'dependents-changed';
     await client.query('UPDATE tournament_entries SET withdrawn_by = NULL, withdrawn_at = NULL WHERE id = $1', [entry.entryId]);
     await saveTree(client, tournament, settled, account.id);
+    await recordAdminEvent(client, account, {
+      action: 'tournament.entry-reinstated', target: { id, name: tournament.title },
+      details: { entry: { id: entry.entryId, name: entry.name } },
+    });
     return 'saved';
   });

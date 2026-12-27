@@ -67,7 +67,8 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   };
   const page = async () => (await exec(['curl', '-sSf', origin])).stdout;
   const title = async () => (await page()).match(/<title>([^<]*)<\/title>/)?.[1];
-  const backups = async () => (await shell(`ls ${folder}/backups`)).split('\n').sort();
+  // Without those the stack writes by itself on its schedule.
+  const backups = async () => (await shell(`ls ${folder}/backups`)).split('\n').filter((name) => !name.endsWith('-auto.tar')).sort();
 
   const first = await release('9.9.0');
 
@@ -110,11 +111,26 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   assert.equal(await shell(`cat ${folder}/.env`), settings);
   assert.equal(await hash(), originalHash);
 
+  // The first automatic backup follows the start; it belongs to the organizer like one made by hand.
+  const automatic = await shell(`for i in $(seq 60); do ls ${folder}/backups/*-auto.tar 2>/dev/null && break; sleep 1; done`);
+  assert.match(automatic, /leetnet-9\.9\.0-\d{8}-\d{6}-auto\.tar$/);
+  assert.equal(await shell(`stat -c %a ${automatic}`), '600');
+  await sql("UPDATE installation SET party_name = 'Geändert'");
+  await leetnet(['restore', automatic, '--yes']);
+  assert.equal(await title(), 'ColdOak LAN');
+  // The entry is in the restored database.
+  const events = (action: string) => sql(`SELECT summary FROM admin_events WHERE action = '${action}' AND details->>'automatic' IS DISTINCT FROM 'true'`);
+  const nameOf = (path: string) => path.split('/').at(-1)!;
+  assert.equal(await events('backup.restored'), `Restored the backup "${nameOf(automatic)}"`);
+  await shell(`rm ${folder}/backups/*-before-restore.tar`);
+  assert.match(await compose(['ps', '--status', 'running', '--services']), /^backup$/m);
+
   await inWeb('echo original > /var/lib/leetnet/files/marker');
   await leetnet(['backup']);
   const [backup] = await backups();
   assert.match(backup!, /^leetnet-9\.9\.0-\d{8}-\d{6}\.tar$/);
   assert.equal(await shell(`stat -c %a ${folder}/backups/${backup}`), '600');
+  assert.equal(await events('backup.created'), `Created the backup "${backup}"`);
   assert.equal(await title(), 'ColdOak LAN');
 
   await sql("UPDATE installation SET party_name = 'Geändert'");

@@ -14,6 +14,7 @@ import { initialsOf } from '@/domain/initials';
 import { isEntityId } from '@/domain/entity-id';
 import { acceptMentions, type Mention, type MentionCandidate } from '@/domain/mentions';
 import type { MessageReaction } from '@/domain/reactions';
+import { recordAdminEvent } from '../admin-events';
 import { getDatabasePool, inTransaction, utcTimestamp } from '../database';
 import { takeSlot } from '../rate-limiter';
 import { publishToAccount, publishToRoom } from '../realtime/hub';
@@ -281,14 +282,20 @@ export async function removeRoomMessage(
   // The mentions and reactions go with the text they belong to. They are deleted by a second statement, so that a
   // reaction that was committed while the update waited for its lock is found too.
   const removed = await inTransaction(async (client) => {
-    const { rowCount } = await client.query(
-      'UPDATE chat_messages SET body = NULL, removed_at = CURRENT_TIMESTAMP WHERE id = $1 AND room_id = $2 AND removed_at IS NULL',
+    const { rows: [message] } = await client.query<{ senderId: string; sender: string; room: string }>(
+      `UPDATE chat_messages m SET body = NULL, removed_at = CURRENT_TIMESTAMP FROM accounts a, chat_rooms r
+       WHERE m.id = $1 AND m.room_id = $2 AND m.removed_at IS NULL AND a.id = m.sender_id AND r.id = m.room_id
+       RETURNING a.id::text AS "senderId", a.nickname AS sender, r.name AS room`,
       [messageId, roomId]);
-    if (rowCount) {
+    if (message) {
       await client.query('DELETE FROM chat_message_mentions WHERE message_id = $1', [messageId]);
       await client.query('DELETE FROM chat_message_reactions WHERE message_id = $1', [messageId]);
+      await recordAdminEvent(client, actor, {
+        action: 'message.removed', target: { id: messageId },
+        details: { sender: { id: message.senderId, name: message.sender }, room: { id: roomId, name: message.room } },
+      });
     }
-    return rowCount === 1;
+    return message !== undefined;
   });
   if (removed) {
     publishToRoom(roomId, 'chat:removed', { chat, messageId });

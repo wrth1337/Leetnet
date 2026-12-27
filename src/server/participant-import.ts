@@ -6,15 +6,16 @@ import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissio
 import {
   isImportable, planImport, readImportFile, type ImportedAccount, type ImportGroup, type ImportPlanRow, type ImportRow,
 } from '@/domain/participant-import';
+import { recordAdminEvent } from './admin-events';
 import { generateDefaultPassword } from './accounts/default-password';
 import { hashPassword } from './accounts/password';
 import { getDatabasePool, inTransaction } from './database';
-import { defaultNameSql } from './groups';
+import { defaultNameSql, isAdminGroupSql } from './groups';
 import { insertParticipant } from './participants';
 import { readPartyName } from './party-name';
 import { lockNicknames } from './accounts/nicknames';
 
-type Admin = Parameters<typeof canPerformGlobalAction>[0];
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 type Rejected = 'forbidden' | { kind: 'file-error'; message: string };
 
 const maximumAttempts = 10;
@@ -95,6 +96,11 @@ export async function importParticipants(language: Language, actor: Admin, csv: 
           );
           accounts.push({ firstName, lastName, seat, nickname, password });
         }
+        const { rows: adminGroups } = await client.query<{ id: string }>(
+          `SELECT g.id::text AS id FROM groups g WHERE ${isAdminGroupSql('g.id')}`,
+        );
+        const admins = plan.filter(({ groupIds }) => adminGroups.some(({ id }) => groupIds.includes(id))).length;
+        await recordAdminEvent(client, actor, { action: 'account.imported', details: { count: accounts.length, admins } });
         // The last moment at which the accounts can still be taken back.
         signal.throwIfAborted();
         return { kind: 'created' as const, partyName, accounts };

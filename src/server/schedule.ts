@@ -7,7 +7,8 @@ import {
   canManageSchedule, formatScheduleEnd, formatScheduleTimeFrom, homeProgramme, inScheduleOrder, normalizeScheduleInput,
   type Schedule, type ScheduleInput, type ScheduleInputProblem,
 } from '@/domain/schedule';
-import { getDatabasePool } from './database';
+import { recordAdminEvent } from './admin-events';
+import { getDatabasePool, inTransaction } from './database';
 import { isPartEnabled } from './features';
 import { publishToAll } from './realtime/hub';
 import { listTournamentScheduleItems } from './tournament-programme';
@@ -178,11 +179,16 @@ async function outdatedScheduleItem(id: string, input: ScheduleInput): Promise<S
   return same ? 'saved' : { outdated: { version, changedBy, changedAt: updatedAt.toISOString(), current } };
 }
 
-export async function deleteScheduleItem(account: Actor, id: string): Promise<'forbidden' | 'not-found' | 'deleted'> {
+export async function deleteScheduleItem(account: Actor & { id: string }, id: string): Promise<'forbidden' | 'not-found' | 'deleted'> {
   if (!canManageSchedule(account)) return 'forbidden';
   if (!isEntityId(id)) return 'not-found';
-  const { rowCount } = await getDatabasePool().query('DELETE FROM schedule_items WHERE id = $1', [id]);
-  if (!rowCount) return 'not-found';
+  const deleted = await inTransaction(async (client) => {
+    const { rows: [item] } = await client.query<{ title: string }>('DELETE FROM schedule_items WHERE id = $1 RETURNING title', [id]);
+    if (!item) return false;
+    await recordAdminEvent(client, account, { action: 'schedule-item.deleted', target: { id, name: item.title } });
+    return true;
+  });
+  if (!deleted) return 'not-found';
   scheduleChanged();
   return 'deleted';
 }

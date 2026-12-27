@@ -199,6 +199,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V047__page_versions.sql` | `pages.version` (starts at 1, one up with every save in the editor, menu entry and order do not count) and `pages.updated_by` (who saved last, empty after that account is deleted). |
 | `V048__schedule_and_announcement_versions.sql` | `version` and `updated_by` for `announcements` and `schedule_items`, as for pages. Closing a poll is a new version of its announcement, withdrawing and restoring are not. |
 | `V049__tournament_and_screen_versions.sql` | `version` and `round_times_version` of `tournaments` and `screen_version` of the installation row, each with who saved last and when (`edited_by`, `edited_at` and their counterparts). Closing the registration is a new version of the tournament. |
+| `V050__admin_events.sql` | `admin_events`, the [log of administrative actions](#log-of-administrative-actions): time, actor, action, target as kind, ID and name, an English summary and small JSON details. Starts empty. |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 
@@ -207,6 +208,16 @@ At sign-in the call goes from the [form](../src/ui/login-form.tsx) via the [HTTP
 A session expires 24 hours after its last use. Every page or request, establishing a connection and every action in the chat count as use. The extension is saved at most once per hour. Updating open connections after a permission change does not count. The cookie carries only the token and lasts 400 days, PostgreSQL decides on expiry. Over HTTP it is called `leetnet_session`, over HTTPS `__Host-leetnet_session` with `Secure` ([rule](../src/server/accounts/sessions.ts)): browsers do not let HTTP replace a `Secure` cookie, so with one name nobody could sign in again after HTTPS is switched off. A request is read by either name, the one of HTTPS first. Signing out removes both, and signing in over HTTPS removes the HTTP cookie. `leetnet https on` also ends all sessions, because a cookie from before would keep travelling over HTTP. The language cookie never carries `Secure`, for the same reason.
 
 Whoever opens a protected page without a session returns there after signing in. The [proxy](../src/proxy.ts) passes the requested address to `requireAccount` for this. Only paths of the own application count as targets ([rule](../src/domain/return-path.ts)), otherwise sign-in leads to “My account”.
+
+### Log of administrative actions
+
+`admin_events` stores who did what in the administration. It is a technical log in English only. The [list of actions](../src/domain/admin-events.ts) also builds the summary, such as `Reset the password of account "Tobi" (#12)`.
+
+- **New actions:** a use case that changes something administrative calls [`recordAdminEvent`](../src/server/admin-events.ts) with the client of its own transaction, after the change. So the action and its entry are stored together or not at all. A repetition that changes nothing gets no entry.
+- **Who:** also accounts that act through a granted right, such as tournament leaders. What participants do with their own files, comments and seat is not logged, nor are creating and editing content and the normal course of a tournament (registrations, also those a leader adds or removes, results and deciding open attempts).
+- **Never in it:** passwords, message texts, page contents and first or last names.
+- **Deleted accounts:** the actor and an account as the target stay under their last nickname. Summaries keep the nickname of their time, together with the ID. The target has no foreign key, because it can be in any table and often no longer exists.
+- **Backups and restores** run outside the web process. Their scripts write the entry once they succeeded, without an actor ([operation](operations.md#backup-and-restore)).
 
 ### Saving edits
 

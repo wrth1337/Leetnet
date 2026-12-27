@@ -114,6 +114,8 @@ leetnet backup
 
 This pauses the web app for a moment and writes one archive with the database and all files to `backups/leetnet-<version>-<date>.tar`.
 
+Leetnet also backs up **on its own** every 6 hours while it runs, without pausing, and keeps the newest 8 of these (`backups/leetnet-<version>-<date>-auto.tar`). Restore them like any other backup. Each one contains all files, so plan the disk space, or change the schedule with `LEETNET_BACKUP_INTERVAL` and `LEETNET_BACKUP_KEEP` in `.env` ([details](operations.md#automatic-backups)). They lie on the same computer as the installation, so they do not protect against a broken disk.
+
 **Protect the backups.** They contain the password hashes of all accounts and every uploaded file. They do not contain `.env`. Copy important backups to another device.
 
 ## Restore

@@ -12,6 +12,10 @@ export LEETNET_MIGRATIONS_DIR="$project_root/db/migrations"
 export LEETNET_WEB_IMAGE="$project_name-web:test"
 export LEETNET_WEB_BIND_ADDRESS=127.0.0.1
 export LEETNET_WEB_PORT=0
+# No automatic backups here, and no backups/ folder in the checkout. Docker would create a missing one for root.
+export LEETNET_BACKUP_INTERVAL=0
+export LEETNET_BACKUP_DIR="$test_dir/backups"
+mkdir "$LEETNET_BACKUP_DIR"
 compose=(docker compose --env-file /dev/null --project-name "$project_name" --file "$project_root/compose.yaml" --file "$project_root/compose.build.yaml")
 started=0
 web_image_built=0

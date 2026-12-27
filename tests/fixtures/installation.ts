@@ -1,6 +1,9 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { open } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
+import { open, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -16,6 +19,10 @@ export function isolatedInstallation(
     isolatedNetwork = false,
     migrationsDirectory = `${root}db/migrations`,
     webBindAddress = '127.0.0.1',
+    // Automatic backups into this folder.
+    backupDirectory = undefined as string | undefined,
+    backupInterval = '5s',
+    backupKeep = 2,
     // With the TLS proxy on this port of the host; the certificate is made for these names.
     https = undefined as { port: number; names: string } | undefined,
   } = {},
@@ -26,6 +33,9 @@ export function isolatedInstallation(
   const webImage = `${project}-web:test`;
   const proxyImage = `${project}-proxy:test`;
   const builtImages: string[] = [];
+  // Created here, as Docker would create a missing one for root.
+  const backups = backupDirectory ?? join(tmpdir(), `${project}-backups`);
+  if (!backupDirectory) mkdirSync(backups);
   const database = {
     LEETNET_DB_NAME: 'leetnet_init_test',
     LEETNET_DB_USER: 'leetnet_init_test',
@@ -40,6 +50,10 @@ export function isolatedInstallation(
     LEETNET_WEB_IMAGE: webImage,
     LEETNET_WEB_BIND_ADDRESS: webBindAddress,
     LEETNET_WEB_PORT: '0',
+    // Off unless a test asks for them, and never into the checkout.
+    LEETNET_BACKUP_INTERVAL: backupDirectory ? backupInterval : '0',
+    LEETNET_BACKUP_DIR: backups,
+    LEETNET_BACKUP_KEEP: String(backupKeep),
     LEETNET_PROXY_IMAGE: proxyImage,
     ...(https && {
       LEETNET_HTTPS: 'on', LEETNET_HTTPS_PORT: String(https.port), LEETNET_HTTPS_NAMES: https.names,
@@ -85,6 +99,7 @@ export function isolatedInstallation(
   t.after(async () => {
     await compose(['down', '--volumes', '--remove-orphans']);
     if (builtImages.length) await run('docker', ['image', 'rm', ...builtImages]);
+    if (!backupDirectory) await rm(backups, { recursive: true, force: true });
   });
   // One image serves the initialization and the webapp.
   const build = async () => {

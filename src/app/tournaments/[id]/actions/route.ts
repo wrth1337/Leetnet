@@ -88,7 +88,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const result = await actions[intent as keyof typeof actions](account, id, form);
     if (result === 'saved') return answer({ result });
     if (typeof result === 'object' && 'outdated' in result) {
-      return versionConflict(texts.tournamentsServer.versionConflict, result.outdated);
+      return versionConflict<unknown>(texts.tournamentsServer.versionConflict, result.outdated);
     }
     return tournamentFailure(result, texts, requestLanguage(request, account));
   });

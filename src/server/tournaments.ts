@@ -12,6 +12,7 @@ import {
   type EntryKind, type TournamentDraft, type TournamentInput, type TournamentData, type TournamentEntry, type TournamentFormat, type TournamentList,
   type TournamentPerson, type TournamentSummary,
 } from '@/domain/tournaments';
+import { recordAdminEvent } from './admin-events';
 import { getDatabasePool } from './database';
 import { publishToAll } from './realtime/hub';
 import {
@@ -253,7 +254,7 @@ export async function closeRegistration(account: Actor, id: string): Promise<Tou
 export async function cancelTournament(account: Actor, id: string): Promise<TournamentRejection | 'saved'> {
   if (!canManageTournaments(account)) return 'forbidden';
   let teams = false;
-  const result = await changeTournament(id, async (client, { state, entryKind, notify }) => {
+  const result = await changeTournament(id, async (client, { title, state, entryKind, notify }) => {
     if (!canCancel(state)) return state === 'finished' ? 'finished' : 'cancelled';
     // Open reports lapse, so they leave the bell of whoever they were waiting for.
     const { rows } = await client.query<{ accountId: string }>(
@@ -266,6 +267,7 @@ export async function cancelTournament(account: Actor, id: string): Promise<Tour
     await client.query(
       'UPDATE tournaments SET cancelled_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $1', [id],
     );
+    await recordAdminEvent(client, account, { action: 'tournament.cancelled', target: { id, name: title } });
     teams = entryKind === 'team';
     return 'saved';
   });
@@ -277,9 +279,10 @@ export async function cancelTournament(account: Actor, id: string): Promise<Tour
 export async function deleteTournament(account: Actor, id: string): Promise<TournamentRejection | 'saved'> {
   if (!canManageTournaments(account)) return 'forbidden';
   let teams = false;
-  const result = await changeTournament(id, async (client, { startedAt, entryKind }) => {
+  const result = await changeTournament(id, async (client, { title, startedAt, entryKind }) => {
     if (!canDelete(startedAt)) return 'started';
     await client.query('DELETE FROM tournaments WHERE id = $1', [id]);
+    await recordAdminEvent(client, account, { action: 'tournament.deleted', target: { id, name: title } });
     teams = entryKind === 'team';
     return 'saved';
   });

@@ -550,4 +550,28 @@ if [[ "$(app_sql "SELECT count(*) FROM tournaments WHERE version <> 1 OR round_t
   exit 1
 fi
 
+# The log of administrative actions (V050) starts empty. A deleted actor leaves the name behind.
+if [[ "$(app_sql 'SELECT count(*) FROM admin_events')" != '0' ]]; then
+  echo 'The log of administrative actions must start empty.' >&2
+  exit 1
+fi
+admin_event() {
+  app_sql "INSERT INTO admin_events (actor_id, actor_name, action, target_kind, summary, details) VALUES ($1)"
+}
+for invalid in "1, NULL, 'group.created', 'group', 'Text', '{}'" "NULL, NULL, 'Group created', 'group', 'Text', '{}'" \
+  "NULL, NULL, 'group.created', 'group', '', '{}'" "NULL, NULL, 'group.created', 'group', 'Text', '[]'" \
+  "NULL, NULL, 'group.created', 'group', 'Text', jsonb_build_object('text', repeat('a', 2000))"; do
+  if admin_event "$invalid" >/dev/null 2>&1; then
+    echo "The database accepted the log entry: $invalid" >&2
+    exit 1
+  fi
+done
+app_sql "INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Protokollant', 'Pro', 'Tokoll', 'x')"
+admin_event "(SELECT id FROM accounts WHERE nickname = 'Protokollant'), 'Protokollant', 'group.created', 'group', 'Text', '{}'"
+app_sql "DELETE FROM accounts WHERE nickname = 'Protokollant'"
+if [[ "$(app_sql 'SELECT actor_id IS NULL, actor_name FROM admin_events')" != 't|Protokollant' ]]; then
+  echo 'A log entry must outlive its actor under the stored name.' >&2
+  exit 1
+fi
+
 echo 'All migration checks passed.'

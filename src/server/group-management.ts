@@ -8,6 +8,7 @@ import { canDeleteGroup, canLeaveGroup, canRenameGroup, hasSwitchableGrants, typ
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { manageScheduleAction } from '@/domain/schedule';
 import { manageTournamentsAction } from '@/domain/tournaments';
+import { recordAdminEvent } from './admin-events';
 import { isBuiltInAdmin } from './accounts/settings';
 import { isFeatureEnabled } from './features';
 import { getDatabasePool, inTransaction } from './database';
@@ -16,7 +17,7 @@ import { defaultNameSql, isAdminGroupSql } from './groups';
 import { publishToAccount, publishToAll } from './realtime/hub';
 import { refreshRoomChannels } from './realtime/refresh';
 
-type Admin = Parameters<typeof canPerformGlobalAction>[0];
+type Admin = Parameters<typeof canPerformGlobalAction>[0] & { id: string };
 
 // Group memberships decide which rooms an account reads, which file categories it sees and whether it maintains the
 // programme or leads tournaments, including all of that through the admin group. Open connections and downloads follow first; then the
@@ -97,10 +98,13 @@ export async function createGroup(
   if (isReservedGroupName(name)) return 'reserved';
   if (!isGroupColor(colorInput)) return 'invalid-color';
   try {
-    const { rows: [created] } = await getDatabasePool().query<{ id: string }>(
-      'INSERT INTO groups (name, color) VALUES ($1, $2) RETURNING id::text AS id', [name, colorInput],
-    );
-    return { id: created!.id };
+    return await inTransaction(async (client) => {
+      const { rows: [created] } = await client.query<{ id: string }>(
+        'INSERT INTO groups (name, color) VALUES ($1, $2) RETURNING id::text AS id', [name, colorInput],
+      );
+      await recordAdminEvent(client, account, { action: 'group.created', target: { id: created!.id, name } });
+      return { id: created!.id };
+    });
   } catch (error) {
     if ((error as { code?: string }).code === '23505') return 'duplicate';
     throw error;
@@ -109,11 +113,16 @@ export async function createGroup(
 
 // Locks the group row so concurrent changes to one group are applied one after the other.
 async function lockGroup(client: PoolClient, groupId: string) {
-  const { rows: [group] } = await client.query<{ role: GroupRole }>(
-    `SELECT ${selectGroupRole} AS role FROM groups g WHERE g.id = $1 FOR UPDATE`,
+  const { rows: [group] } = await client.query<{ id: string; name: string; color: GroupColor; isDefaultName: boolean; role: GroupRole }>(
+    `SELECT g.id::text AS id, g.name, g.color, g.default_name AS "isDefaultName", ${selectGroupRole} AS role FROM groups g WHERE g.id = $1 FOR UPDATE`,
     [groupId],
   );
   return group ?? null;
+}
+
+async function accountName(client: PoolClient, accountId: string) {
+  const { rows: [account] } = await client.query<{ nickname: string }>('SELECT nickname FROM accounts WHERE id = $1', [accountId]);
+  return account!.nickname;
 }
 
 export async function addGroupMember(
@@ -121,7 +130,8 @@ export async function addGroupMember(
 ): Promise<'forbidden' | 'not-found' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   const result = await inTransaction(async (client) => {
-    if (!(await lockGroup(client, groupId))) return 'not-found' as const;
+    const group = await lockGroup(client, groupId);
+    if (!group) return 'not-found' as const;
     // Disabled accounts get no new groups.
     const { rowCount } = await client.query(
       `INSERT INTO group_memberships (account_id, group_id)
@@ -129,7 +139,12 @@ export async function addGroupMember(
        ON CONFLICT DO NOTHING`,
       [accountId, groupId],
     );
-    if (rowCount === 1) return 'added' as const;
+    if (rowCount === 1) {
+      await recordAdminEvent(client, account, {
+        action: 'group.member-added', target: group, details: { account: { id: accountId, name: await accountName(client, accountId) } },
+      });
+      return 'added' as const;
+    }
     const { rowCount: existing } = await client.query(
       'SELECT 1 FROM group_memberships WHERE account_id = $1 AND group_id = $2', [accountId, groupId],
     );
@@ -153,7 +168,11 @@ export async function removeGroupMember(
     const { rowCount } = await client.query(
       'DELETE FROM group_memberships WHERE account_id = $1 AND group_id = $2', [accountId, groupId],
     );
-    return rowCount === 1 ? 'removed' as const : 'saved' as const;
+    if (rowCount !== 1) return 'saved' as const;
+    await recordAdminEvent(client, account, {
+      action: 'group.member-removed', target: group, details: { account: { id: accountId, name: await accountName(client, accountId) } },
+    });
+    return 'removed' as const;
   });
   if (result === 'removed') await groupRightsChanged([accountId]);
   return result === 'removed' ? 'saved' : result;
@@ -170,12 +189,16 @@ export async function setGroupGrant(
     if (!group) return 'not-found' as const;
     // The admin group holds every right implicitly; single grants would suggest otherwise.
     if (!hasSwitchableGrants(group.role)) return 'admin-group' as const;
-    if (granted) {
-      await client.query(
-        'INSERT INTO group_grants (group_id, action_key) VALUES ($1, $2) ON CONFLICT DO NOTHING', [groupId, action],
-      );
-    } else {
-      await client.query('DELETE FROM group_grants WHERE group_id = $1 AND action_key = $2', [groupId, action]);
+    const { rowCount } = await client.query(
+      granted
+        ? 'INSERT INTO group_grants (group_id, action_key) VALUES ($1, $2) ON CONFLICT DO NOTHING'
+        : 'DELETE FROM group_grants WHERE group_id = $1 AND action_key = $2',
+      [groupId, action],
+    );
+    if (rowCount) {
+      await recordAdminEvent(client, account, {
+        action: granted ? 'group.right-granted' : 'group.right-revoked', target: group, details: { right: action },
+      });
     }
     return 'saved' as const;
   });
@@ -191,8 +214,16 @@ export async function setGroupColor(
 ): Promise<'forbidden' | 'invalid-color' | 'not-found' | 'saved'> {
   if (!canPerformGlobalAction(account, adminDashboardAction)) return 'forbidden';
   if (!isGroupColor(color)) return 'invalid-color';
-  const { rowCount } = await getDatabasePool().query('UPDATE groups SET color = $2 WHERE id = $1', [groupId, color]);
-  return rowCount === 1 ? 'saved' : 'not-found';
+  return inTransaction(async (client) => {
+    const group = await lockGroup(client, groupId);
+    if (!group) return 'not-found';
+    if (group.color === color) return 'saved';
+    await client.query('UPDATE groups SET color = $2 WHERE id = $1', [groupId, color]);
+    await recordAdminEvent(client, account, {
+      action: 'group.color-changed', target: group, details: { from: group.color, to: color },
+    });
+    return 'saved';
+  });
 }
 
 export async function renameGroup(
@@ -207,8 +238,10 @@ export async function renameGroup(
       const group = await lockGroup(client, groupId);
       if (!group) return 'not-found';
       if (!canRenameGroup(group.role)) return 'admin-group';
+      if (group.name === name && !group.isDefaultName) return 'saved';
       // A renamed default group keeps the name its admin gave it, in every language.
       await client.query('UPDATE groups SET name = $2, default_name = false WHERE id = $1', [groupId, name]);
+      await recordAdminEvent(client, account, { action: 'group.renamed', target: { id: groupId, name }, details: { from: group.name, to: name } });
       return 'saved';
     });
   } catch (error) {
@@ -219,8 +252,8 @@ export async function renameGroup(
 }
 
 // Without this group, an announcement addressed to it alone would have no recipients left and so be open to everyone.
-// Those are withdrawn and handed to the admin group. True if there were any.
-async function closeAnnouncementsOf(client: PoolClient, groupId: string): Promise<boolean> {
+// Those are withdrawn and handed to the admin group. Returns how many there were.
+async function closeAnnouncementsOf(client: PoolClient, groupId: string): Promise<number> {
   // Locking them first makes a concurrent deletion of another recipient group wait, so one of the two sees that it
   // removes the last one.
   await client.query(
@@ -233,14 +266,14 @@ async function closeAnnouncementsOf(client: PoolClient, groupId: string): Promis
      WHERE x.announcement_id = n.id AND x.group_id = $1 AND ${soleAudienceSql('n.id', '$1')}
      RETURNING n.id::text AS id`, [groupId],
   );
-  if (rows.length === 0) return false;
+  if (rows.length === 0) return 0;
   await client.query(
     `INSERT INTO announcement_audience (announcement_id, group_id)
      SELECT announcement.id, g.id FROM unnest($1::bigint[]) AS announcement(id) CROSS JOIN groups g
      WHERE ${isAdminGroupSql('g.id')}`,
     [rows.map((row) => row.id)],
   );
-  return true;
+  return rows.length;
 }
 
 // Memberships and grants go with the group in one transaction (chat room grants by cascade); the accounts stay. The next request
@@ -253,16 +286,17 @@ export async function deleteGroup(
     const group = await lockGroup(client, groupId);
     if (!group) return 'not-found' as const;
     if (!canDeleteGroup(group.role)) return 'default-group' as const;
-    const withdrewAnnouncements = await closeAnnouncementsOf(client, groupId);
+    const withdrawnAnnouncements = await closeAnnouncementsOf(client, groupId);
     await client.query('DELETE FROM group_grants WHERE group_id = $1', [groupId]);
     const { rows: members } = await client.query<{ accountId: string }>(
       'DELETE FROM group_memberships WHERE group_id = $1 RETURNING account_id::text AS "accountId"', [groupId],
     );
     await client.query('DELETE FROM groups WHERE id = $1', [groupId]);
-    return { memberIds: members.map(({ accountId }) => accountId), withdrewAnnouncements };
+    await recordAdminEvent(client, account, { action: 'group.deleted', target: group, details: { members: members.length, withdrawnAnnouncements } });
+    return { memberIds: members.map(({ accountId }) => accountId), withdrawnAnnouncements };
   });
   if (typeof result === 'string') return result;
   await groupRightsChanged(result.memberIds);
-  if (result.withdrewAnnouncements) publishToAll('notifications:changed', {});
+  if (result.withdrawnAnnouncements > 0) publishToAll('notifications:changed', {});
   return { removedMembers: result.memberIds.length };
 }

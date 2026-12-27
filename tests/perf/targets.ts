@@ -33,6 +33,7 @@ export function targets(ids: Ids): Target[] {
     page('/', '/'),
     page('/account', '/account'),
     page('/https', '/https'),
+    read('GET /health', '/health', 'anonymous'),
     page('/announcements', '/announcements'),
     page('/announcements/[id]', `/announcements/${ids.announcement}`),
     page('/announcements/withdrawn', '/announcements/withdrawn', 'admin'),
