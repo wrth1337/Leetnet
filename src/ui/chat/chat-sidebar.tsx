@@ -92,7 +92,6 @@ export function ChatSidebar({ ownId }: { ownId: string }) {
           time={entry.lastMessage?.createdAt}
           now={now}
           unread={unreadCountOf(unread, entryTarget(entry))}
-          isDefault={entry.kind === 'room' && entry.isSystem}
           star={(
             <FavoriteButton target={entryTarget(entry)} favorite={entry.favorite} onToggle={() => void toggleFavorite(entry)} />
           )}

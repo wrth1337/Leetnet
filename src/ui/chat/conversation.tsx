@@ -13,6 +13,7 @@ import { RoomIcon } from '@/ui/icons';
 import { ChatBackLink } from './chat-back-link';
 import { ChatConnectionStatus } from './chat-connection-status';
 import { useChats } from './chat-list-context';
+import { rememberLastRoom } from './last-room';
 import { ChatUnavailable } from './chat-unavailable';
 import { FavoriteButton } from './favorite-button';
 import { MessageComposer } from './message-composer';
@@ -41,11 +42,15 @@ export type OpenChat =
   | { kind: 'room'; id: string; name: string; access: Exclude<ChatAccess, 'none'> }
   | { kind: 'direct'; partner: ChatPerson; access: 'read' | 'write' };
 
-export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: ChatMessage['sender']; narrowView?: 'list' }) {
+export function Conversation({ chat, own }: { chat: OpenChat; own: ChatMessage['sender'] }) {
   const texts = useTexts().chat;
   const language = useLanguage();
   const ownId = own.id;
   const direct = chat.kind === 'direct' ? chat.partner : null;
+  const roomId = chat.kind === 'room' ? chat.id : null;
+  useEffect(() => {
+    if (roomId) rememberLastRoom(ownId, roomId);
+  }, [ownId, roomId]);
   const atBottom = useRef(true);
   const isFollowing = useCallback(() => document.visibilityState === 'visible' && atBottom.current, []);
   const { status, messages, firstNewId, gap, complete, older, loadOlder, retryLoading, pending, send, resend, remove, react, trim } =
@@ -145,7 +150,7 @@ export function Conversation({ chat, own, narrowView }: { chat: OpenChat; own: C
   }
 
   return (
-    <section className="chat-conversation" aria-label={texts.conversation.label} data-narrow-view={narrowView}>
+    <section className="chat-conversation" aria-label={texts.conversation.label}>
       <div className="chat-conversation-head" data-kind={chat.kind}>
         <ChatBackLink />
         <Avatar id={direct?.id} presence>{direct ? direct.initials : <RoomIcon />}</Avatar>

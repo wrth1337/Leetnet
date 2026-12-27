@@ -36,6 +36,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 - Excerpts in the bell and in toasts are plain one-line text: an `@name` in them is not marked as a `Mention`.
 - Groups always as a coloured chip with their name, people always as `PersonLink`, states as a dot plus text.
 - Administration lists: the whole row is clickable, the selection is in the address, detail panel on the right (its own view when narrow). Tables only for comparable columns. Row actions in the row menu (shown on row hover or focus, always on touch; `ListRow` `actions`), “Delete” last in `--danger`.
+- Chat: `/chat` next to the list never shows a conversation of its own. Above `--breakpoint-narrow` it leads on to the room opened last, otherwise to the system room (`router.replace`, `Skeleton` in the conversation column until then). Below it stays the list, with no row marked current.
 - Forms: label above the field, “(optional)” instead of asterisks, one primary action, cancel as a ghost button.
 - An administration tab with a list and its settings shows the list first and then “Settings”, each an `.admin-section` with an h2. The form is an `.admin-form`, the success message a `Notice` below the h2, and a refusal about one field stands at that field (`FormField error`).
 - A way aside below the submit of a form card (such as help with the certificate below the sign-in) is a ghost `ButtonLink` of full width, apart by `--space-2` and centred also when it wraps.

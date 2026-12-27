@@ -24,7 +24,7 @@ test('A rejected message states the reason.', async (t) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
   await openSession(page, origin, 'Tina', 'Passwort-Chat-1');
   await Promise.all([
-    page.waitForURL(`${origin}/chat`),
+    page.waitForURL(`${origin}/chat/rooms/*`),
     page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
   ]);
   await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();

@@ -9,7 +9,7 @@ import { AppLink } from '@/ui/components/app-link';
 import { useLanguage } from '@/ui/i18n/language-provider';
 
 // One chat in the list. Switching chats keeps the page and its live connection.
-export function ChatEntry({ address, name, avatar, avatarId, preview, removed, time, now, isDefault, unread, star }: {
+export function ChatEntry({ address, name, avatar, avatarId, preview, removed, time, now, unread, star }: {
   address: string;
   name: string;
   avatar: ReactNode;
@@ -20,7 +20,6 @@ export function ChatEntry({ address, name, avatar, avatarId, preview, removed, t
   // Of the last message; a chat without one shows no time.
   time: string | undefined;
   now: Date;
-  isDefault?: boolean;
   // The number of unread messages.
   unread: number;
   // Its own button next to the link; the home page has none.
@@ -28,8 +27,7 @@ export function ChatEntry({ address, name, avatar, avatarId, preview, removed, t
 }) {
   const language = useLanguage();
   const pathname = usePathname();
-  // /chat shows the default room without redirecting.
-  const current = pathname === address || (isDefault === true && pathname === '/chat');
+  const current = pathname === address;
   return (
     <li className="chat-list-item">
       <AppLink

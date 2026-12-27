@@ -86,7 +86,7 @@ test('The file storage is reachable through the navigation and shows its empty f
     .evaluate((heading) => getComputedStyle(heading).fontSize);
   const categoriesSize = await titleSize('Kategorien');
   await pixel.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
-  await pixel.waitForURL(`${origin}/chat`);
+  await pixel.waitForURL(`${origin}/chat/rooms/*`);
   assert.equal(categoriesSize, await titleSize('Chats'));
 });
 

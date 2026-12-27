@@ -30,10 +30,10 @@ test('Every chat view carries the room or partner name in the page title.', asyn
   const annaHeaders = await cookieOf('Anna');
   const benHeaders = await cookieOf('Ben');
 
-  // The system room is named after its room, not after the chat section.
-  const general = await request('/chat', { headers: annaHeaders });
-  assert.equal(general.status, 200);
-  assert.match(await general.text(), /<title>Allgemein – Leetnet<\/title>/);
+  // /chat only leads to a room, so it is named after the section.
+  const overview = await request('/chat', { headers: annaHeaders });
+  assert.equal(overview.status, 200);
+  assert.match(await overview.text(), /<title>Chat – Leetnet<\/title>/);
 
   const room = await request(`/chat/rooms/${roomId}`, { headers: annaHeaders });
   assert.equal(room.status, 200);

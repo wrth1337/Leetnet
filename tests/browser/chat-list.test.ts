@@ -31,7 +31,7 @@ test('A new message moves its chat to the top of the list, and the search finds 
     const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
     await openSession(page, origin, nickname, 'Passwort-Chat-1');
     await Promise.all([
-      page.waitForURL(`${origin}/chat`),
+      page.waitForURL(`${origin}/chat/rooms/*`),
       page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
     ]);
     await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
@@ -89,7 +89,7 @@ test('A favorite set by keyboard stays on top, applies to all windows of the acc
     const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
     await openSession(page, origin, nickname, 'Passwort-Chat-1');
     await Promise.all([
-      page.waitForURL(`${origin}/chat`),
+      page.waitForURL(`${origin}/chat/rooms/*`),
       page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
     ]);
     await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
@@ -185,10 +185,17 @@ test('After a password reset the open chat shows the sign-out and signing in aga
   const tina = await (await browser.newContext()).newPage();
   await openSession(tina, origin, 'Tina', 'Passwort-Chat-1');
   const navigation = tina.getByRole('navigation', { name: 'Hauptnavigation' });
-  await Promise.all([tina.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
+  await Promise.all([tina.waitForURL(`${origin}/chat/rooms/*`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
   const conversation = tina.getByRole('region', { name: 'Gespräch' });
   await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
   await tina.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).fill('Bin noch da');
+
+  // A second tab on a narrow screen, where /chat shows only the list.
+  const phone = await tina.context().newPage();
+  await phone.setViewportSize({ width: 390, height: 800 });
+  await phone.goto(`${origin}/chat`);
+  const list = phone.getByRole('region', { name: 'Chats' });
+  await list.waitFor();
 
   const admin = await (await browser.newContext()).newPage();
   await openSession(admin, origin, 'Admin', 'Admin-Test-123');
@@ -209,17 +216,15 @@ test('After a password reset the open chat shows the sign-out and signing in aga
   assert.ok(await tina.getByRole('button', { name: 'Senden' }).isDisabled());
   assert.equal(await tina.getByRole('textbox', { name: 'Nachricht an #Allgemein' }).inputValue(), 'Bin noch da');
 
-  // Narrow screens show only the list after "Back"; it says so too.
-  await tina.setViewportSize({ width: 390, height: 800 });
-  const list = tina.getByRole('region', { name: 'Chats' });
+  // The list on the narrow screen says so too.
   await list.getByRole('status').filter({ hasText: 'Abgemeldet – bitte neu anmelden' }).waitFor();
-  await Promise.all([tina.waitForURL('**/?login=required&next=%2Fchat#login'), list.getByRole('link', { name: 'Anmelden' }).press('Enter')]);
-  await tina.setViewportSize({ width: 1280, height: 800 });
-  await tina.getByText('Melde dich an, um fortzufahren.').waitFor();
-  await tina.getByLabel('Nickname').fill('Tina');
-  await tina.getByLabel('Passwort').fill(newPassword);
-  await Promise.all([tina.waitForURL(`${origin}/chat`), tina.getByLabel('Passwort').press('Enter')]);
-  await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  await Promise.all([phone.waitForURL('**/?login=required&next=%2Fchat#login'), list.getByRole('link', { name: 'Anmelden' }).press('Enter')]);
+  await phone.setViewportSize({ width: 1280, height: 800 });
+  await phone.getByText('Melde dich an, um fortzufahren.').waitFor();
+  await phone.getByLabel('Nickname').fill('Tina');
+  await phone.getByLabel('Passwort').fill(newPassword);
+  await Promise.all([phone.waitForURL(`${origin}/chat/rooms/*`), phone.getByLabel('Passwort').press('Enter')]);
+  await phone.getByRole('region', { name: 'Gespräch' }).getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
 });
 
 test('A name in RTL script is isolated, and only admin accounts carry the "Admin" mark.', async (t) => {

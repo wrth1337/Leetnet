@@ -201,7 +201,7 @@ One full run of the parts of `npm run check:full` on 2026-12-27:
 
 ### Checks on GitHub
 
-Every push and pull request to `main` starts [`ci.yml`](../.github/workflows/ci.yml): `npm ci`, `npm audit --omit=dev --audit-level=high` (fails on known high or critical vulnerabilities in production dependencies), `npm run check`, `npm run test:integration` and `npm run test:browser`, with read permissions only. The system tests do not run there but at release time. If a gallery image differs, the capture is attached to the run as the artifact `screenshot-failures`.
+Every push and pull request to `main` starts [`ci.yml`](../.github/workflows/ci.yml): `npm ci`, `npm audit --omit=dev --audit-level=high` (fails on known high or critical vulnerabilities in production dependencies), `npm run check`, `npm run test:integration` and `npm run test:browser`, with read permissions only. The system tests do not run there but weekly (Mondays 03:23 UTC, or by hand) through [`system.yml`](../.github/workflows/system.yml) and at release time. If a gallery image differs, the capture is attached to the run as the artifact `screenshot-failures`.
 
 All actions are pinned to a commit SHA, with the version as a comment next to it. The harness checks this. For updating, `git ls-remote --tags https://github.com/actions/<name>` returns the SHA of the new version.
 

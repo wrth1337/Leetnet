@@ -44,7 +44,7 @@ test('Bell, chat list and conversation appear in English.', async (t) => {
   // The chat through the navigation: list, search, favorites and the unread divider.
   await openSidebar(page);
   await Promise.all([
-    page.waitForURL('**/chat'),
+    page.waitForURL('**/chat/rooms/*'),
     page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Chat/ }).first().press('Enter'),
   ]);
   const list = page.locator('.chat-sidebar');

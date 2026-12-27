@@ -36,7 +36,7 @@ test('The chat is reachable through the navigation and opens "General", in both 
   await openSession(page, origin, 'Tina', 'Passwort-Chat-1');
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' });
   assert.deepEqual(await navigation.getByRole('link').allInnerTexts(), mainNavigation);
-  await Promise.all([page.waitForURL(`${origin}/chat`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/*`), navigation.getByRole('link', { name: 'Chat', exact: true }).click()]);
 
   assert.equal(await navigation.getByRole('link', { name: 'Chat', exact: true }).getAttribute('aria-current'), 'page');
   await page.waitForFunction(() => document.title === 'Allgemein – Leetnet');
@@ -79,7 +79,7 @@ test('The chat is reachable through the navigation and opens "General", in both 
   const pixel = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await openSession(pixel, origin, 'Pixel', 'Passwort-Chat-1');
   await Promise.all([
-    pixel.waitForURL(`${origin}/chat`),
+    pixel.waitForURL(`${origin}/chat/rooms/*`),
     pixel.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
   ]);
   assert.equal(await pixel.locator('html').getAttribute('data-skin'), 'cs16');
@@ -102,7 +102,7 @@ test('Two windows write in "General" and see each other\'s messages without relo
     const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
     await openSession(page, origin, nickname, 'Passwort-Chat-1');
     await Promise.all([
-      page.waitForURL(`${origin}/chat`),
+      page.waitForURL(`${origin}/chat/rooms/*`),
       page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
     ]);
     await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
@@ -248,7 +248,7 @@ test('"New chat" starts a conversation by keyboard that appears for the partner 
     const page = await browser.newPage({ viewport: { width: 1280, height: 700 } });
     await openSession(page, origin, nickname, 'Passwort-Chat-1');
     await Promise.all([
-      page.waitForURL(`${origin}/chat`),
+      page.waitForURL(`${origin}/chat/rooms/*`),
       page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click(),
     ]);
     await page.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
@@ -317,4 +317,42 @@ test('"New chat" starts a conversation by keyboard that appears for the partner 
   await tina.keyboard.type('pix');
   await Promise.all([tina.waitForURL(`${origin}/chat/direct/*`), tina.keyboard.press('Enter')]);
   await tina.getByRole('log', { name: 'Nachrichten in Pixel' }).getByText('Hallo Paul').waitFor();
+});
+
+test('/chat leads to the room opened last, and choosing the shown room keeps the view.', async (t) => {
+  const { installation: { sql }, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
+  await sql(`INSERT INTO accounts (nickname, first_name, last_name, password_hash)
+    VALUES ('Tina', 'Tina', 'Teilnehmer', '${await hashPassword('Passwort-Chat-1')}');
+    INSERT INTO chat_rooms (name) VALUES ('Orga-Infos');
+    INSERT INTO groups (name) VALUES ('Leser');
+    INSERT INTO group_memberships (account_id, group_id)
+      SELECT a.id, g.id FROM accounts a, groups g WHERE a.nickname = 'Tina' AND g.name = 'Leser';
+    INSERT INTO chat_room_grants (room_id, group_id, access)
+      SELECT r.id, g.id, 'write' FROM chat_rooms r, groups g WHERE r.name = 'Orga-Infos' AND g.name = 'Leser'`);
+  const general = await sql('SELECT id FROM chat_rooms WHERE is_system');
+  const orga = await sql("SELECT id FROM chat_rooms WHERE name = 'Orga-Infos'");
+
+  const browser = await launchChromium({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await openSession(page, origin, 'Tina', 'Passwort-Chat-1');
+  const chat = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Chat/ });
+  const list = page.getByRole('region', { name: 'Chats' });
+  const conversation = page.getByRole('region', { name: 'Gespräch' });
+
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/${general}`), chat.click()]);
+  const heading = await conversation.getByRole('heading', { level: 2, name: 'Allgemein' }).elementHandle();
+  await list.getByRole('link', { name: /^Allgemein/ }).click();
+  await conversation.getByRole('status').filter({ hasText: /^Verbunden$/ }).waitFor();
+  assert.equal(await heading!.evaluate((element) => element.isConnected), true);
+
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/${orga}`), list.getByRole('link', { name: /^Orga-Infos/ }).click()]);
+  await conversation.getByRole('heading', { level: 2, name: 'Orga-Infos' }).waitFor();
+  await page.goto(`${origin}/`);
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/${orga}`), chat.click()]);
+
+  // A remembered room that is gone leads to "Allgemein".
+  await page.goto(`${origin}/`);
+  await sql(`DELETE FROM chat_rooms WHERE id = ${orga}`);
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/${general}`), chat.click()]);
 });

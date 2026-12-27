@@ -28,7 +28,7 @@ test('The sender of a room message leads to the profile, from where a direct cha
 
   const page = await signedIn('Tina', 'Passwort-Test-1');
   const sidebar = page.locator('.app-sidebar');
-  await Promise.all([page.waitForURL(`${origin}/chat`), sidebar.getByRole('link', { name: /^Chat/ }).click()]);
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/*`), sidebar.getByRole('link', { name: /^Chat/ }).click()]);
   const conversation = page.getByRole('region', { name: 'Gespräch' });
   const sender = conversation.getByRole('log').getByRole('link', { name: 'Max' });
   await (await interactive(sender)).press('Enter');

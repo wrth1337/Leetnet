@@ -1,5 +1,5 @@
 # Checks every push and pull request on main: lint, types, unit, integration and browser tests.
-# The system tests run only before a release (release.yml).
+# The system tests run weekly (system.yml) and before a release (release.yml).
 name: CI
 
 on:

@@ -110,7 +110,7 @@ test('Switching chat and tournaments off removes them for a participant at once;
   await participant.getByRole('button', { name: 'Benachrichtigungen, 1 neu' }).waitFor();
   const sections = await participant.getByRole('main').getByRole('heading', { level: 2 }).allInnerTexts();
   await entry('Chat').click();
-  await participant.waitForURL('**/chat');
+  await participant.waitForURL('**/chat/rooms/*');
   const oldAddress = `${origin}/chat/direct/${await installation.sql("SELECT id FROM accounts WHERE nickname = 'Admin'")}`;
 
   const switchOff = async (name: string) => {

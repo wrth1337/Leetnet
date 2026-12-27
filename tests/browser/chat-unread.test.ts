@@ -86,9 +86,9 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   // The sum sits at "Chat" on every page; the chat is entered from there.
   await titleCount(first, 1);
   await chatLink(first, 30).waitFor();
-  await Promise.all([first.waitForURL(`${origin}/chat`), chatLink(first, 30).click()]);
+  await Promise.all([first.waitForURL(`${origin}/chat/rooms/*`), chatLink(first, 30).click()]);
   await entry(first, 'Marktplatz', 30).waitFor();
-  await Promise.all([second.waitForURL(`${origin}/chat`), chatLink(second, 30).click()]);
+  await Promise.all([second.waitForURL(`${origin}/chat/rooms/*`), chatLink(second, 30).click()]);
 
   // A room message raises the counter at its room and leaves the bell alone.
   await send({ kind: 'room', id: turniere }, 'Finale um acht');
@@ -165,7 +165,8 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await chatLink(second, 32).waitFor();
 
   // Reading it in one window lowers the counter in the other.
-  await second.goto(`${origin}/chat`);
+  // "General" by its address: /chat would lead to the room the other window opened last.
+  await second.goto(`${origin}/chat/rooms/${await sql('SELECT id FROM chat_rooms WHERE is_system')}`);
   await entry(second, 'Küche', 2).waitFor();
   await entry(first, 'Küche', 2).click();
   await chatLink(second, 30).waitFor();
@@ -255,7 +256,10 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
   await entry(first, 'Allgemein', 1).waitFor();
   await first.waitForTimeout(300);
   await entry(first, 'Allgemein', 1).waitFor();
+  // Wide, /chat leads on to a room; opening "General" there reads it.
   await first.setViewportSize({ width: 1280, height: 700 });
+  await first.waitForURL(`${origin}/chat/rooms/*`);
+  await entry(first, 'Allgemein', 1).click();
   await entry(first, 'Allgemein', 0).waitFor();
 
   // A revoked room disappears together with its counter.

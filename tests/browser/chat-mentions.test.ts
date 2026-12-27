@@ -35,14 +35,13 @@ test('A mention shows as a highlighted name with a link to the profile, the own 
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 700 } })).newPage();
   await openSession(page, origin, 'Anna', password);
 
-  await Promise.all([page.waitForURL(`${origin}/chat`), page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Chat/ }).click()]);
-  // The click opens the room under its own address and builds the view anew, although it showed the room before.
-  await Promise.all([
-    page.waitForURL(`${origin}/chat/rooms/${general}`),
-    page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).click(),
-  ]);
+  await Promise.all([page.waitForURL(`${origin}/chat/rooms/*`), page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Chat/ }).click()]);
   const body = page.getByRole('region', { name: 'Gespräch' }).locator('.chat-message-body', { hasText: 'Hallo' });
   await body.waitFor();
+  const shownMessage = await body.elementHandle();
+  await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).click();
+  await eventually(async () => assert.equal(await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).getAttribute('aria-current'), 'page'));
+  assert.equal(await shownMessage!.evaluate((element) => element.isConnected), true);
 
   // The own mention carries the strong look and a hint for screen readers, the other one has the soft look.
   const own = body.locator('.mention[data-own]');
