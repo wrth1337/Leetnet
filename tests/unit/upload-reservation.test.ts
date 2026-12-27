@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decideUploadReservation, type UploadReservation } from '../../src/domain/upload-reservation';
+import { decideUploadReservation, parseUploadMaxFileMb, type UploadReservation } from '../../src/domain/upload-reservation';
 
 // 1100 free, 100 reserved: 1000 for uploads; a quarter of it is 250.
 const request = (changes: Partial<UploadReservation> = {}): UploadReservation => ({
-  size: 100, freeBytes: 1100, keepFreeBytes: 100, ownOpen: 0, ownPending: 0, othersPending: 0, maxOpen: 3, sharePercent: 25,
+  size: 100, maxFileBytes: 0, freeBytes: 1100, keepFreeBytes: 100, ownOpen: 0, ownPending: 0, othersPending: 0, maxOpen: 3, sharePercent: 25,
   ...changes,
 });
 
@@ -30,4 +30,12 @@ test('After the highest number of open uploads none is added, not even an empty 
   assert.deepEqual(decideUploadReservation(request({ ownOpen: 2, size: 0 })), { allowed: true });
   assert.deepEqual(decideUploadReservation(request({ ownOpen: 3, size: 0 })),
     { allowed: false, reason: 'too-many-uploads', maxOpen: 3 });
+});
+
+test('A file above the limit of the admins is refused, whatever the free space and open uploads.', () => {
+  assert.deepEqual(decideUploadReservation(request({ size: 101, maxFileBytes: 100, ownOpen: 3 })),
+    { allowed: false, reason: 'file-too-large', maxBytes: 100 });
+  assert.deepEqual(decideUploadReservation(request({ size: 100, maxFileBytes: 100 })), { allowed: true });
+  assert.equal(parseUploadMaxFileMb(' 20000 '), 20000);
+  for (const input of ['', '-1', '1.5', '10000001', null]) assert.equal(parseUploadMaxFileMb(input), null);
 });

@@ -128,6 +128,11 @@ test('Every action on accounts, groups and settings writes one entry; repeating 
   await logged(() => admin.post('/admin/api/download-settings', limits), 'setting.download-limits-changed', setting,
     'Set the download limits to 70 MB/s, 3 per account, free below 40 MB');
   await silent(() => admin.post('/admin/api/download-settings', limits));
+  await logged(() => admin.post('/admin/api/upload-settings', { maxFileMb: '500' }), 'setting.upload-limit-changed', setting,
+    'Limited uploads to 500 MB per file');
+  await silent(() => admin.post('/admin/api/upload-settings', { maxFileMb: '500' }));
+  await logged(() => admin.post('/admin/api/upload-settings', { maxFileMb: '0' }), 'setting.upload-limit-changed', setting,
+    'Removed the size limit of uploads');
 });
 
 test('Moderating chat, files and content writes one entry each, without any text of the message.', async (t) => {

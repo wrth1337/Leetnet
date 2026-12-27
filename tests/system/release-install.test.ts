@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -32,7 +32,7 @@ test('The offline release installs, backs up, restores and updates on a fresh co
 
   t.after(async () => {
     await docker(['rm', '--force', '--volumes', computer]).catch(() => undefined);
-    await docker(['image', 'rm', ...images('9.9.0'), ...images('9.9.1')]).catch(() => undefined);
+    await docker(['image', 'rm', ...images('9.9.0'), ...images('9.9.1'), ...images('9.9.2')]).catch(() => undefined);
     await rm(dist, { recursive: true, force: true });
   });
 
@@ -42,6 +42,26 @@ test('The offline release installs, backs up, restores and updates on a fresh co
       env: { ...process.env, LEETNET_IMAGE_PREFIX: prefix, LEETNET_DIST_DIR: dist },
     });
     return `${media}/leetnet-${version}-offline-amd64.tar.gz`;
+  };
+  // The release 9.9.2 is 9.9.1 with two more migrations: one that changes data, then one that fails.
+  const brokenRelease = async () => {
+    const work = join(dist, 'broken');
+    await run('mkdir', ['-p', work]);
+    await run('tar', ['-xzf', join(dist, 'leetnet-9.9.1-offline-amd64.tar.gz'), '-C', work]);
+    const folder = join(work, 'leetnet');
+    const [web, migrate, proxy] = images('9.9.2');
+    await docker(['tag', images('9.9.1')[0]!, web!]);
+    await docker(['tag', images('9.9.1')[2]!, proxy!]);
+    await writeFile(join(work, 'V998__change.sql'),
+      "ALTER TABLE installation ADD COLUMN broken_marker text;\nUPDATE installation SET party_name = 'Migriert';\n");
+    await writeFile(join(work, 'V999__broken.sql'), 'SELECT 1 / 0;\n');
+    await writeFile(join(work, 'Dockerfile'), `FROM ${images('9.9.1')[1]}\nCOPY V998__change.sql V999__broken.sql /flyway/sql/\n`);
+    await docker(['build', '--tag', migrate!, work]);
+    await run('sed', ['-i', 's/9\\.9\\.1/9.9.2/g', join(folder, 'compose.yaml'), join(folder, 'VERSION')]);
+    const database = (await run('sed', ['-n', 's/^ *image: *\\(postgres:.*\\)$/\\1/p', join(folder, 'compose.yaml')])).stdout.split('\n')[0]!;
+    await docker(['save', '--output', join(folder, 'images.tar'), web!, migrate!, proxy!, database]);
+    await run('tar', ['-C', work, '-czf', join(dist, 'leetnet-9.9.2-offline-amd64.tar.gz'), 'leetnet']);
+    return `${media}/leetnet-9.9.2-offline-amd64.tar.gz`;
   };
   // A command on the fresh computer, as an organizer with a German system would type it.
   const exec = (args: string[], variables: Record<string, string> = {}) => run('docker', [
@@ -161,6 +181,26 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   assert.equal(await inWeb('cat /var/lib/leetnet/files/marker'), 'original');
   assert.equal((await backups()).filter((name) => name.includes('before-update')).length, 1);
   await assert.rejects(leetnet(['update', first, '--yes']), /ist älter als die installierte 9\.9\.1/);
+
+  // A new version whose migration fails: the web app stays stopped, and one command returns to 9.9.1.
+  const third = await brokenRelease();
+  await inWeb('echo before-update > /var/lib/leetnet/files/marker');
+  await assert.rejects(leetnet(['update', third, '--yes']), /leetnet rollback/);
+  await assert.rejects(page());
+  assert.equal(await sql('SELECT party_name FROM installation'), 'Migriert');
+  // Trying the same version again changes nothing about the way back.
+  assert.match(await leetnet(['update', third, '--yes']), /bereits installiert/);
+  const rolledBack = await leetnet(['rollback', '--yes']);
+  assert.match(rolledBack, /Version 9\.9\.1 läuft wieder/);
+  assert.match(await leetnet(['status']), /Version: 9\.9\.1/);
+  assert.equal(await title(), 'ColdOak LAN');
+  await login();
+  assert.equal(await inWeb('cat /var/lib/leetnet/files/marker'), 'before-update');
+  assert.equal(await sql("SELECT count(*) FROM information_schema.columns WHERE column_name = 'broken_marker'"), '0');
+  assert.equal(await sql('SELECT count(*) FROM flyway_schema_history WHERE NOT success'), '0');
+  assert.match(await compose(['ps', '--status', 'running', '--services']), /^backup$/m);
+  assert.equal((await backups()).filter((name) => name.includes('before-rollback')).length, 1);
+  await assert.rejects(leetnet(['rollback', '--yes']), /keinen Stand vor einem Update/);
 
   await leetnet(['stop']);
   await assert.rejects(page());

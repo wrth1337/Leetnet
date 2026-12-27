@@ -3,12 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { formatFileSize } from '@/domain/file-size';
+import type { FormFailureCode } from '@/domain/form-failure';
+import { uploadMaxFileMbRange } from '@/domain/upload-reservation';
 import { Button } from '@/ui/components/button';
 import { Dialog } from '@/ui/components/dialog';
 import { Actions, intentForm, useAction } from '@/ui/components/dialog-action';
 import { EmptyState } from '@/ui/components/empty-state';
+import { FormField } from '@/ui/components/form';
+import { FormFailureNotice } from '@/ui/components/form-failure-notice';
 import { Notice } from '@/ui/components/notice';
 import { RowMenu } from '@/ui/components/row-menu';
+import { useFeatures } from '@/ui/features';
 import { CloseIcon } from '@/ui/icons';
 import { AdminHeader } from './admin-header';
 import { FilesTabs } from './files-tabs';
@@ -19,7 +24,9 @@ type UploadRow = {
   lastActivityAt: string; lastActivity: string;
 };
 
-export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | null }) {
+type LimitProps = { maxFileMb: number | null; status?: 'saved' | 'invalid'; failure?: FormFailureCode };
+
+export function OpenUploadsView({ uploads, ...limit }: { uploads: readonly UploadRow[] | null } & LimitProps) {
   const language = useLanguage();
   const allTexts = useTexts();
   const texts = allTexts.adminContent.uploads;
@@ -33,7 +40,8 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
         <AdminHeader view="files" />
         <FilesTabs current="uploads" />
       </div>
-      <section className="admin-section" aria-label={texts.title}>
+      <section className="admin-section" aria-labelledby="open-uploads-title">
+        <h2 id="open-uploads-title">{texts.title}</h2>
         {uploads === null ? (
           <Notice kind="error">{texts.loadFailed}</Notice>
         ) : uploads.length === 0 ? (
@@ -86,6 +94,7 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
           </div>
         )}
       </section>
+      <LimitForm {...limit} />
       <Dialog open={cancelling !== null} title={texts.cancelTitle(cancelling?.name ?? '')} size="sm"
         // Also after a failure: the upload may have ended meanwhile.
         onClose={() => { setCancelling(null); router.refresh(); }}>
@@ -93,6 +102,28 @@ export function OpenUploadsView({ uploads }: { uploads: readonly UploadRow[] | n
           onChanged={() => router.refresh()} />}
       </Dialog>
     </>
+  );
+}
+
+function LimitForm({ maxFileMb, status, failure }: LimitProps) {
+  const texts = useTexts().adminContent.uploads;
+  const locked = !useFeatures().has('files');
+  return (
+    <section className="admin-section admin-form" id="upload-limit" aria-labelledby="upload-limit-title">
+      <h2 id="upload-limit-title">{texts.settings}</h2>
+      {status === 'saved' && <Notice kind="success">{texts.saved}</Notice>}
+      <FormFailureNotice code={failure} />
+      {maxFileMb === null ? (
+        <Notice kind="error">{texts.settingsLoadFailed}</Notice>
+      ) : (
+        <form action="/admin/api/upload-settings" method="post">
+          <FormField id="upload-max-file" name="maxFileMb" label={texts.maxFile.label} help={texts.maxFile.help} type="number" step={1}
+            min={uploadMaxFileMbRange.min} max={uploadMaxFileMbRange.max} defaultValue={maxFileMb} required
+            error={status === 'invalid' ? texts.invalid : undefined} />
+          <div className="admin-form-actions"><Button variant="primary" type="submit" disabled={locked}>{texts.save}</Button></div>
+        </form>
+      )}
+    </section>
   );
 }
 

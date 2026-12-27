@@ -16,6 +16,7 @@ export function uploadRejected(language: Language, texts: Texts, rejection: Uplo
     case 'category-gone': return failure(404, messages.categoryGone, rejected);
     case 'no-upload-right': return failure(403, messages.noUploadRight(rejection.categoryName), rejected);
     case 'storage-full': return failure(507, messages.storageFull(size(rejection.neededBytes), size(rejection.freeBytes)), rejected);
+    case 'file-too-large': return failure(413, messages.fileTooLarge(size(rejection.neededBytes), size(rejection.maxBytes)), rejected);
     case 'too-many-uploads':
       return failure(409, rejection.maxOpen === 1 ? messages.tooManyUploads.one : messages.tooManyUploads.other(rejection.maxOpen), rejected);
     case 'upload-share':

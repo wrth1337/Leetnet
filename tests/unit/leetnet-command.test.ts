@@ -31,6 +31,11 @@ case "$*" in
   'compose version --short') echo 2.30.0 ;;
   info*--format*) echo / ;;
   volume\\ ls*) printf '%s' "\${STUB_VOLUMES:-}" ;;
+  *pg_dump*) echo dump ;;
+  *'--entrypoint tar web'*)
+    content=$(mktemp -d) && mkdir "$content/files" && echo dump > "$content/database.dump" &&
+      echo 1.0.0 > "$content/VERSION" && echo 2026-01-01 > "$content/CREATED" &&
+      tar -C "$content" -cf - VERSION CREATED database.dump files && rm -rf "$content" ;;
   *' up -d '*)
     # Once: only the start of the whole stack, not that of the database alone.
     if [[ -n \${STUB_UP_FAILS_ONCE:-} && $* == *'--pull never' && ! -e \${STUB_UP_FAILS_ONCE} ]]; then : > "\${STUB_UP_FAILS_ONCE}"; exit 1; fi
@@ -210,6 +215,36 @@ test('update accepts only a newer version and verifies a download.', (t) => {
   assert.match(tampered.out, /checksum of the download is wrong/);
   assert.equal(readFileSync(join(folder, 'VERSION'), 'utf8'), '1.10.0\n');
   assert.equal(existsSync(join(folder, `.update`)), false);
+});
+
+test('rollback returns to the version before the last update that ran, and nowhere without one.', (t) => {
+  const { run, base, folder, env } = releaseFolder(t);
+  writeFileSync(env, 'LEETNET_DB_PASSWORD=x\n');
+  const read = (name: string) => readFileSync(join(folder, name), 'utf8');
+  const script = read('leetnet');
+  const nothing = run(['rollback', '--yes']);
+  assert.equal(nothing.status, 1);
+  assert.match(nothing.out, /no state from before an update/);
+
+  const failed = run(['update', archive(base, '1.1.0'), '--yes'], { STUB_UP_FAILS_ONCE: join(base, 'first') });
+  assert.equal(failed.status, 1);
+  assert.match(failed.out, /leetnet rollback/);
+  assert.equal(read('VERSION'), '1.1.0\n');
+  // The script of the new release has taken the place of this one; a real release brings the command.
+  writeFileSync(join(folder, 'leetnet'), script);
+  // A second update before any version ran keeps the point from before the first one.
+  assert.equal(run(['update', archive(base, '1.2.0'), '--yes'], { STUB_UP_FAILS_ONCE: join(base, 'second') }).status, 1);
+  writeFileSync(join(folder, 'leetnet'), script);
+  assert.equal(read('.rollback/VERSION'), '1.0.0\n');
+
+  const unconfirmed = run(['rollback']);
+  assert.equal(unconfirmed.status, 1);
+  assert.equal(read('VERSION'), '1.2.0\n');
+  const back = run(['rollback', '--yes']);
+  assert.equal(back.status, 0, back.out);
+  assert.equal(read('VERSION'), '1.0.0\n');
+  assert.match(read('compose.yaml'), /leetnet-web:1\.0\.0/);
+  assert.equal(existsSync(join(folder, '.rollback')), false);
 });
 
 test('restore rejects what is not a backup or is newer than the installation.', (t) => {

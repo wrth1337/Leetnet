@@ -114,3 +114,30 @@ test("Admins cancel an account's open upload and free its storage.", async (t) =
   assert.equal((await refusal(next)).error, 'Diesen Upload gibt es nicht mehr. Er wurde abgebrochen oder ist abgelaufen.');
   await idOf(await olga.create('Zweites.zip', 1));
 });
+
+test('Admins limit the size of one file; open uploads go on and the storage in use counts them.', async (t) => {
+  const { sql, filesDir, request, origin, cookieOf, as, client } = await setUpFiles(t);
+  const olga = await as('Olga');
+  const admin = client({ Cookie: await cookieOf('Admin', 'Admin-Test-123'), Origin: origin });
+  const limit = (user: typeof admin, maxFileMb: string) => {
+    const body = new FormData();
+    body.set('maxFileMb', maxFileMb);
+    return user.send('/admin/api/upload-settings', { method: 'POST', body });
+  };
+  const running = await idOf(await olga.create('Laeuft.zip', 2_000_000));
+
+  assert.equal((await limit(olga, '1')).status, 403);
+  assert.equal((await request('/admin/api/upload-settings', { method: 'POST', headers: { Origin: origin } })).status, 401);
+  assert.match((await limit(admin, '-1')).headers.get('location')!, /limit=invalid/);
+  assert.equal(await sql('SELECT upload_max_file_mb FROM installation'), '0');
+  assert.match((await limit(admin, '1')).headers.get('location')!, /limit=saved/);
+
+  const refused = await olga.create('Gross.zip', 1_000_001);
+  assert.equal(refused.status, 413);
+  const { error, reason } = await refusal(refused);
+  assert.equal(reason, 'file-too-large');
+  assert.match(error, /^Die Datei ist zu groß: .+, erlaubt sind höchstens .+ je Datei\.$/);
+  assert.equal((await readdir(join(filesDir, 'partial'))).length, 1);
+  await idOf(await olga.create('Passt.zip', 1_000_000));
+  assert.equal((await olga.chunk(running, 0, randomBytes(4))).status, 200);
+});

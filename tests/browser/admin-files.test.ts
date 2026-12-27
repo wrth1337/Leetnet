@@ -176,7 +176,7 @@ test('Admins cancel an open upload under Administration → Files.', async (t) =
   await openAdminArea(admin);
   await admin.getByRole('navigation', { name: 'Verwaltung' }).getByRole('link', { name: 'Dateiablage' }).press('Enter');
   await admin.waitForURL('**/admin/files');
-  await admin.getByRole('navigation', { name: 'Dateiablage' }).getByRole('link', { name: 'Offene Uploads' }).press('Enter');
+  await admin.getByRole('navigation', { name: 'Dateiablage' }).getByRole('link', { name: 'Uploads', exact: true }).press('Enter');
   await admin.waitForURL('**/admin/files/uploads');
   const row = admin.getByRole('table', { name: 'Offene Uploads' }).getByRole('row', { name: /Spiel\.zip/ });
   await row.getByText('1,0 MB von 4,0 MB').waitFor();
@@ -190,6 +190,13 @@ test('Admins cancel an open upload under Administration → Files.', async (t) =
   await dialog.getByRole('button', { name: 'Schließen' }).press('Enter');
   await admin.getByText('Keine offenen Uploads.').waitFor();
   assert.equal(await installation.sql('SELECT count(*) FROM upload_sessions'), '0');
+
+  // The maximum size per file, on the same view.
+  await admin.getByLabel('Höchstgröße je Datei in MB').fill('20000');
+  await admin.getByRole('button', { name: 'Speichern' }).press('Enter');
+  await admin.getByText('Die Höchstgröße wurde gespeichert und gilt für neue Uploads.').waitFor();
+  assert.equal(await admin.getByLabel('Höchstgröße je Datei in MB').inputValue(), '20000');
+  assert.equal(await installation.sql('SELECT upload_max_file_mb FROM installation'), '20000');
 });
 
 test('Admins see running downloads under Administration → Files, cancel one and change the limits.', async (t) => {

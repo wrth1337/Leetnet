@@ -60,7 +60,7 @@ test("The administration's chat rooms, files, pages and announcements appear in 
   await grants.getByRole('option', { name: 'Download', exact: true }).click();
   await grants.getByText('The grant for “Crew” was saved.').waitFor();
   await grants.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('link', { name: 'Open uploads' }).click();
+  await page.getByRole('link', { name: 'Uploads', exact: true }).click();
   await page.waitForURL('**/admin/files/uploads');
   await page.getByText('No open uploads.').waitFor();
   await page.getByRole('link', { name: 'Downloads' }).click();

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Management command of a Leetnet installation: install, update, backup, restore, status, logs, start, stop.
+# Management command of a Leetnet installation: install, update, rollback, backup, restore, status, logs, start, stop.
 # It works in the folder it lies in (also when called through a symlink), next to compose.yaml and VERSION.
 # Every message is written in German and English; passwords never appear in arguments or output.
 set -euo pipefail
@@ -12,6 +12,8 @@ link_choice=''
 follow=0
 # Set while `install` runs, before the settings are confirmed.
 env_file="$dir/.env"
+# `rollback` looks at the file of the previous version before it takes its place.
+compose_file="$dir/compose.yaml"
 
 # --- Messages ---------------------------------------------------------------
 
@@ -37,6 +39,7 @@ Aufruf: leetnet <Befehl> [Optionen]
   install              Leetnet in diesem Ordner installieren
   https on|off         HTTPS mit lokal erzeugtem Zertifikat ein- oder ausschalten
   update [Archiv]      auf die neueste Version bzw. die des Archivs aktualisieren
+  rollback             nach einem Update zur vorherigen Version und deren Daten zurück
   backup               Datenbank und Dateien sichern (nach backups/)
   restore <Sicherung>  den Stand einer Sicherung wiederherstellen
   status               Version, Dienste, Adressen, Speicherplatz, letzte Sicherung
@@ -57,6 +60,7 @@ Usage: leetnet <command> [options]
   install              install Leetnet in this folder
   https on|off         switch HTTPS with a locally created certificate on or off
   update [archive]     update to the newest version or the one of the archive
+  rollback             after an update, return to the previous version and its data
   backup               back up database and files (into backups/)
   restore <backup>     restore the state of a backup
   status               version, services, addresses, disk space, last backup
@@ -103,7 +107,7 @@ compose() {
   local profile=()
   # Named here too, because not every version of Compose reads COMPOSE_PROFILES from --env-file.
   if https_enabled; then profile=(--profile https); fi
-  docker compose --project-directory "$dir" -f "$dir/compose.yaml" --env-file "$env_file" "${profile[@]}" "$@"
+  docker compose --project-directory "$dir" -f "$compose_file" --env-file "$env_file" "${profile[@]}" "$@"
 }
 
 env_value() {
@@ -798,8 +802,9 @@ cmd_update() {
     die 'Die Sicherung ist fehlgeschlagen. Nichts wurde geändert.' 'The backup failed. Nothing was changed.'
   }
 
-  warn_on_interrupt "Abgebrochen während des Updates. Sicherung des alten Stands: $backup. Versuche „leetnet start“; der Rückweg steht in der Anleitung." \
-    "Cancelled during the update. Backup of the old state: $backup. Try \"leetnet start\"; the guide describes the way back."
+  save_rollback_point "$backup"
+  warn_on_interrupt "Abgebrochen während des Updates. Sicherung des alten Stands: $backup. Versuche „leetnet start“; zurück geht es mit „leetnet rollback“." \
+    "Cancelled during the update. Backup of the old state: $backup. Try \"leetnet start\"; \"leetnet rollback\" goes back."
   # Each file is replaced in one step; bash keeps reading the old script.
   local file
   for file in compose.yaml VERSION leetnet; do
@@ -815,10 +820,99 @@ cmd_update() {
   if ! start_stack; then
     show_logs
     compose stop web backup >/dev/null 2>&1 || true
-    die "Die neue Version ist nicht gestartet, die Webapp ist gestoppt. Zurück: leetnet, compose.yaml und VERSION aus dem Archiv der Version $current in $dir ersetzen, dann ./leetnet restore $backup" \
-      "The new version did not start and the web app is stopped. To go back, replace leetnet, compose.yaml and VERSION in $dir with those from the archive of version $current, then run ./leetnet restore $backup"
+    die "Die neue Version ist nicht gestartet, die Webapp ist gestoppt. Zurück zum Stand vor dem Update: $dir/leetnet rollback (Sicherung: $backup)" \
+      "The new version did not start and the web app is stopped. To return to the state before the update: $dir/leetnet rollback (backup: $backup)"
   fi
+  update_has_run
   say "Aktualisiert auf $new. Sicherung des alten Stands: $backup" "Updated to $new. Backup of the old state: $backup"
+}
+
+# --- rollback ----------------------------------------------------------------
+
+# The release files and the backup that `rollback` returns to. The point from before an update that never started
+# is kept, so that a second attempt does not replace the last state that ran.
+save_rollback_point() {
+  local point="$dir/.rollback"
+  [[ ! -f $point/unfinished ]] || return 0
+  rm -rf -- "$point" "$point.new"
+  mkdir -- "$point.new"
+  cp -p -- "$dir/compose.yaml" "$dir/VERSION" "$dir/leetnet" "$point.new/"
+  printf '%s\n' "${1##*/}" > "$point.new/backup"
+  : > "$point.new/unfinished"
+  mv -- "$point.new" "$point"
+}
+
+update_has_run() { rm -f -- "$dir/.rollback/unfinished"; }
+
+# replace_file <source> <name in the installation folder> <mode>: in one step.
+replace_file() {
+  cp -- "$1" "$dir/.$2.new"
+  chmod "$3" "$dir/.$2.new"
+  mv -- "$dir/.$2.new" "$dir/$2"
+}
+
+# Without internet, an image that was removed cannot be brought back.
+require_images() {
+  local images image
+  compose_file=$1
+  images=$(compose config --images)
+  compose_file="$dir/compose.yaml"
+  for image in $images; do
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image" >/dev/null 2>&1 ||
+      die "Das Image $image der vorherigen Version fehlt und ließ sich nicht laden. Lade es aus deren Offline-Archiv (docker load -i images.tar). Nichts wurde geändert." \
+        "The image $image of the previous version is missing and could not be downloaded. Load it from its offline archive (docker load -i images.tar). Nothing was changed."
+  done
+}
+
+cmd_rollback() {
+  require_installation
+  local point="$dir/.rollback" source previous current created safety=''
+  [[ -d $point ]] ||
+    die 'Es gibt keinen Stand vor einem Update, zu dem Leetnet zurückkehren kann.' 'There is no state from before an update to return to.'
+  source="$dir/backups/$(cat "$point/backup")"
+  [[ -f $source ]] || die "Die Sicherung $source fehlt. Nichts wurde geändert." "The backup $source is missing. Nothing was changed."
+  previous=$(cat "$point/VERSION")
+  current=$(installed_version)
+  created=$(tar -xOf "$source" CREATED 2>/dev/null) || created='?'
+  require_images "$point/compose.yaml"
+
+  say "Zurück von Version $current auf $previous mit den Daten vom $created." \
+    "Back from version $current to $previous with the data of $created."
+  require_confirmation 'Alles, was seitdem entstanden ist, verschwindet. Vorher wird gesichert. Fortfahren?' \
+    'Everything created since then disappears. A backup is made first. Continue?'
+
+  compose up -d --wait --pull never db >/dev/null
+  compose stop web backup >/dev/null
+  # A second attempt finds the previous version in place; the newer state was saved by the first one.
+  if [[ $current != "$previous" ]]; then
+    safety=$(backup_name -before-rollback)
+    say 'Sichere zuerst den aktuellen Stand …' 'Backing up the current state first …'
+    create_backup "$safety" || {
+      resume_web >/dev/null 2>&1 || true
+      die 'Der aktuelle Stand ließ sich nicht sichern. Nichts wurde geändert.' 'Could not back up the current state. Nothing was changed.'
+    }
+  fi
+
+  warn_on_interrupt 'Abgebrochen. Der Stand kann unvollständig sein. Führe „leetnet rollback“ erneut aus.' \
+    'Cancelled. The state may be incomplete. Run "leetnet rollback" again.'
+  say 'Stelle die vorherige Version wieder her …' 'Restoring the previous version …'
+  # Removes the containers, also of services the previous version does not have. The volumes stay.
+  compose down >/dev/null
+  replace_file "$point/compose.yaml" compose.yaml 644
+  replace_file "$point/VERSION" VERSION 644
+  compose up -d --wait --pull never db >/dev/null
+  if ! apply_backup "$source"; then
+    show_logs
+    compose stop web backup >/dev/null 2>&1 || true
+    die "Der Rückweg ist gescheitert, die Webapp ist gestoppt. Behebe die Ursache und führe $dir/leetnet rollback erneut aus. Die Sicherungen liegen in $dir/backups." \
+      "Going back failed and the web app is stopped. Fix the cause and run $dir/leetnet rollback again. The backups are in $dir/backups."
+  fi
+  # Last, so that this command is still here for another attempt.
+  replace_file "$point/leetnet" leetnet 755
+  rm -rf -- "$point"
+  record_event backup.restored 'Restored the backup' "${source##*/}" '{}'
+  say "Version $previous läuft wieder mit dem Stand vor dem Update." "Version $previous is running again with the state from before the update."
+  [[ -z $safety ]] || say "Der Stand von Version $current liegt in $safety." "The state of version $current is in $safety."
 }
 
 # --- status, logs, start, stop ----------------------------------------------
@@ -865,6 +959,7 @@ cmd_start() {
   require_installation
   refresh_https_names
   start_stack || { show_logs; die 'Leetnet ist nicht gestartet.' 'Leetnet did not start.'; }
+  update_has_run
   say 'Leetnet läuft.' 'Leetnet is running.'
   print_address
 }
@@ -991,6 +1086,7 @@ main() {
   case $command in
     install) cmd_install ;;
     update) cmd_update "${rest[0]:-}" ;;
+    rollback) cmd_rollback ;;
     backup) cmd_backup ;;
     restore) cmd_restore "${rest[0]:-}" ;;
     status) cmd_status ;;

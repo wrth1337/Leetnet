@@ -100,6 +100,7 @@ Apps and scripts that call Leetnet over HTTP have to follow the redirect. The ce
 | --- | --- |
 | `leetnet status` | Version, state of the services, address, free disk space, last backup |
 | `leetnet logs` | The last messages of the services. `--follow` keeps reading |
+| `leetnet rollback` | After a [failed update](#go-back-after-an-update), returns to the previous version and its data |
 | `leetnet https on` / `off` | Switches [HTTPS](#https) on or off |
 | `leetnet stop` | Stops Leetnet, for example after the party. All data stays |
 | `leetnet start` | Starts it again |
@@ -144,7 +145,21 @@ Without internet, bring the offline archive of the new version and run:
 leetnet update /path/to/leetnet-<version>-offline-amd64.tar.gz
 ```
 
-Older versions are refused. To go back, unpack the archive of the old version, copy its `leetnet`, `compose.yaml` and `VERSION` into your installation folder, and run `./leetnet restore` with a backup made by that version.
+Older versions are refused.
+
+### Go back after an update
+
+If the new version does not start, the web app stays stopped. Return to the version and the data from before the update with:
+
+```sh
+leetnet rollback
+```
+
+It shows both versions and the date of the backup, asks before it does anything, saves the current state as `...-before-rollback.tar` and then restores the previous version with the backup made by the update. It also works after an update that started, but **everything created since then disappears**.
+
+Keep the Docker images of the previous version until you are sure about the new one, so do not run `docker image prune -a` right after an update. If an image is missing and there is no internet, load it from the offline archive of that version (`docker load -i images.tar`).
+
+Only the last update can be undone. To go further back, unpack the archive of the old version, copy its `leetnet`, `compose.yaml` and `VERSION` into your installation folder, and run `./leetnet restore` with a backup made by that version.
 
 ## Unattended installation
 

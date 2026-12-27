@@ -36,6 +36,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 - Groups always as a coloured chip with their name, people always as `PersonLink`, states as a dot plus text.
 - Administration lists: the whole row is clickable, the selection is in the address, detail panel on the right (its own view when narrow). Tables only for comparable columns. Row actions in the row menu (shown on row hover or focus, always on touch; `ListRow` `actions`), “Delete” last in `--danger`.
 - Forms: label above the field, “(optional)” instead of asterisks, one primary action, cancel as a ghost button.
+- An administration tab with a list and its settings shows the list first and then “Settings”, each an `.admin-section` with an h2. The form is an `.admin-form`, the success message a `Notice` below the h2, and a refusal about one field stands at that field (`FormField error`).
 - A way aside below the submit of a form card (such as help with the certificate below the sign-in) is a ghost `ButtonLink` of full width, apart by `--space-2` and centred also when it wraps.
 - A guide with independent alternatives (one per device) gives each its own `Card` with a numbered list, in the reading width.
 - Dialogs only for confirmations and short input. Safe action first, danger action on the right, the object named in the text, “Delete for good” for permanent deletion.

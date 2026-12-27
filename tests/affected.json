@@ -163,7 +163,7 @@
       "browser": ["admin-rooms", "language-admin-content"]
     },
     "admin-files": {
-      "sources": ["src/app/admin/files/**", "src/app/admin/api/file-categories/**", "src/app/admin/api/downloads/**", "src/app/admin/api/download-settings/**", "src/app/admin/api/uploads/**", "src/ui/skins/base/admin.css"],
+      "sources": ["src/app/admin/files/**", "src/app/admin/api/file-categories/**", "src/app/admin/api/downloads/**", "src/app/admin/api/download-settings/**", "src/app/admin/api/uploads/**", "src/app/admin/api/upload-settings/**", "src/ui/skins/base/admin.css"],
       "integration": ["files-categories", "files-download-control", "files-upload-limits"],
       "browser": ["admin-files", "language-admin-content"]
     },

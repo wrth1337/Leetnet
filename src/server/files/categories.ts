@@ -41,11 +41,12 @@ export async function listCategories({ counts = true } = {}): Promise<ManagedCat
   return rows.map((row) => ({ ...row, totalBytes: Number(row.totalBytes) }));
 }
 
-// What the file storage occupies, partial uploads included, and what is free on its file system.
+// What the file storage occupies, partial uploads and images of pages included, and what is free on its file system.
 export async function readStorageUsage() {
   const { rows: [row] } = await getDatabasePool().query<{ used: string }>(
     `SELECT ((SELECT COALESCE(sum(size_bytes), 0) FROM files)
-           + (SELECT COALESCE(sum(received_bytes), 0) FROM upload_sessions))::text AS used`,
+           + (SELECT COALESCE(sum(received_bytes), 0) FROM upload_sessions)
+           + (SELECT COALESCE(sum(size_bytes), 0) FROM page_images))::text AS used`,
   );
   return { usedBytes: Number(row!.used), freeBytes: await freeBytes() };
 }

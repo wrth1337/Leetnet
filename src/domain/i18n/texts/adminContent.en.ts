@@ -99,7 +99,7 @@ export const adminContent: typeof source = {
     },
   },
 
-  filesTabs: { label: 'File storage', categories: 'Categories', uploads: 'Open uploads', downloads: 'Downloads' },
+  filesTabs: { label: 'File storage', categories: 'Categories', uploads: 'Uploads', downloads: 'Downloads' },
 
   uploads: {
     title: 'Open uploads',
@@ -123,7 +123,16 @@ export const adminContent: typeof source = {
     cancelRest: 'The storage reserved for the file is freed. A new attempt starts from the beginning.',
     back: 'Back',
     cancelConfirm: 'Cancel upload',
-    server: { notFound: 'This upload no longer exists.' },
+    settings: 'Settings',
+    saved: 'The maximum size was saved and counts for new uploads.',
+    invalid: 'Enter a whole number in the allowed range.',
+    settingsLoadFailed: "The settings couldn't be loaded. Reload the page.",
+    save: 'Save',
+    maxFile: {
+      label: 'Maximum size per file in MB',
+      help: '0 sets no limit of its own. The storage reserve always stays free regardless.',
+    },
+    server: { notFound: 'This upload no longer exists.', saveFailed: "The setting couldn't be saved. Try again." },
   },
 
   downloads: {

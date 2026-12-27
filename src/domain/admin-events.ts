@@ -48,6 +48,8 @@ const sentences = {
   'setting.screen-changed': (
     _target: string, { hidden, seconds, pages }: { hidden: string[]; seconds: number; pages: number },
   ) => `Set the projector view to ${seconds} s per slide, ${pages} pages, hidden: ${hidden.join(', ') || 'nothing'}`,
+  'setting.upload-limit-changed': (_target: string, { maxFileMb }: { maxFileMb: number }) =>
+    maxFileMb === 0 ? 'Removed the size limit of uploads' : `Limited uploads to ${maxFileMb} MB per file`,
   'setting.download-limits-changed': (
     _target: string, { bandwidthMb, maxPerAccount, freeBelowMb }: { bandwidthMb: number; maxPerAccount: number; freeBelowMb: number },
   ) => `Set the download limits to ${bandwidthMb} MB/s, ${maxPerAccount} per account, free below ${freeBelowMb} MB`,

@@ -16,6 +16,7 @@ export const files = {
     categoryGone: 'Die Kategorie gibt es nicht mehr.',
     noUploadRight: (category: string) => `Kein Uploadrecht für „${category}“.`,
     storageFull: (needed: string, free: string) => `Nicht genug Speicher: ${needed} nötig, ${free} frei.`,
+    fileTooLarge: (size: string, limit: string) => `Die Datei ist zu groß: ${size}, erlaubt sind höchstens ${limit} je Datei.`,
     tooManyUploads: {
       one: 'Du hast schon einen offenen Upload. Setze ihn fort oder brich ihn ab, bevor du einen weiteren beginnst.',
       other: (count: number) => `Du hast schon ${count} offene Uploads. Setze einen fort oder brich ihn ab, bevor du einen weiteren beginnst.`,

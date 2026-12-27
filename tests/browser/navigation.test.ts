@@ -59,7 +59,7 @@ test('A running upload survives page changes through sidebar, brand, user menu a
   const heading = (name: string) => page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
 
   await follow(page, admin.getByRole('link', { name: 'Dateiablage' }), '/admin/files');
-  await follow(page, page.getByRole('link', { name: 'Offene Uploads' }), '/admin/files/uploads');
+  await follow(page, page.getByRole('link', { name: 'Uploads', exact: true }), '/admin/files/uploads');
   await follow(page, admin.getByRole('link', { name: 'Einstellungen' }), '/admin/settings');
   await follow(page, page.getByRole('link', { name: /zur Startseite$/ }), '/');
   // The overview of the administration on the start page.

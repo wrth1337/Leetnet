@@ -15,6 +15,7 @@ export const files: typeof source = {
     categoryGone: 'The category no longer exists.',
     noUploadRight: (category) => `You may not upload to “${category}”.`,
     storageFull: (needed, free) => `Not enough storage: ${needed} needed, ${free} free.`,
+    fileTooLarge: (size, limit) => `The file is too large: ${size}, at most ${limit} per file are allowed.`,
     tooManyUploads: {
       one: 'You already have one open upload. Resume it or cancel it before you start another.',
       other: (count) => `You already have ${count} open uploads. Resume one or cancel one before you start another.`,

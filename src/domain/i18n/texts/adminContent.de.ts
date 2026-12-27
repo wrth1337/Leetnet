@@ -100,7 +100,7 @@ export const adminContent = {
     },
   },
 
-  filesTabs: { label: 'Dateiablage', categories: 'Kategorien', uploads: 'Offene Uploads', downloads: 'Downloads' },
+  filesTabs: { label: 'Dateiablage', categories: 'Kategorien', uploads: 'Uploads', downloads: 'Downloads' },
 
   uploads: {
     title: 'Offene Uploads',
@@ -124,7 +124,16 @@ export const adminContent = {
     cancelRest: 'Der für die Datei reservierte Speicher wird frei. Ein neuer Versuch beginnt von vorn.',
     back: 'Zurück',
     cancelConfirm: 'Upload abbrechen',
-    server: { notFound: 'Diesen Upload gibt es nicht mehr.' },
+    settings: 'Einstellungen',
+    saved: 'Die Höchstgröße wurde gespeichert und gilt für neue Uploads.',
+    invalid: 'Gib eine ganze Zahl im erlaubten Bereich ein.',
+    settingsLoadFailed: 'Die Einstellungen konnten nicht geladen werden. Lade die Seite erneut.',
+    save: 'Speichern',
+    maxFile: {
+      label: 'Höchstgröße je Datei in MB',
+      help: '0 setzt keine eigene Grenze. Unabhängig davon bleibt immer die Speicherreserve frei.',
+    },
+    server: { notFound: 'Diesen Upload gibt es nicht mehr.', saveFailed: 'Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.' },
   },
 
   downloads: {

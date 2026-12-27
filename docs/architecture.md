@@ -80,7 +80,7 @@ Uploads run as Next.js route handlers under `/files/uploads`, with the same chec
 
 | Request | Effect |
 | --- | --- |
-| `POST /files/uploads` with JSON `{ categoryId, name, size, type, lastModified }` | Checks upload permission and free storage before data is accepted. Response `{ id, size, receivedBytes, chunkBytes }`. Unknown or invisible category 404, download permission only 403, storage full 507. Too many open uploads of the account or its storage share exceeded: 409 (`too-many-uploads`, `upload-share`). |
+| `POST /files/uploads` with JSON `{ categoryId, name, size, type, lastModified }` | Checks upload permission and free storage before data is accepted. Response `{ id, size, receivedBytes, chunkBytes }`. Unknown or invisible category 404, download permission only 403, storage full 507. Larger than the maximum size set by admins: 413 (`file-too-large`). Too many open uploads of the account or its storage share exceeded: 409 (`too-many-uploads`, `upload-share`). |
 | `PATCH /files/uploads/<id>` with `Content-Type: application/octet-stream` and `Upload-Offset` | Stores a chunk from this offset. It only counts if it arrived completely, otherwise the same offset is sent again. Wrong offset: 409 with `receivedBytes`. |
 | `GET /files/uploads/<id>` | State for resuming. If the upload is already completed, the response contains `fileId`. |
 | `POST /files/uploads/<id>/complete` | Creates the file and deletes the upload session in one transaction. Response `{ file: { id, url } }`. Completing again, for example after a lost response, names the same file (`files.upload_id`). If saving the metadata fails, the content returns to the partial file and the upload stays open. |
@@ -201,6 +201,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V049__tournament_and_screen_versions.sql` | `version` and `round_times_version` of `tournaments` and `screen_version` of the installation row, each with who saved last and when (`edited_by`, `edited_at` and their counterparts). Closing the registration is a new version of the tournament. |
 | `V050__admin_events.sql` | `admin_events`, the [log of administrative actions](#log-of-administrative-actions): time, actor, action, target as kind, ID and name, an English summary and small JSON details. Starts empty. |
 | `V051__admin_event_indexes.sql` | Indexes for the log view: actor, kind of target and time, and the column `search_text` for its text search. Replaces the index on the actor alone. |
+| `V052__upload_size_limit.sql` | `installation.upload_max_file_mb`, the largest file one upload may bring in decimal megabytes, default 0 (no limit of its own). |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 

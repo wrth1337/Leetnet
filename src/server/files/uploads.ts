@@ -10,6 +10,7 @@ import type pg from 'pg';
 import { canAccessCategory } from '@/domain/file-permissions';
 import { isFileName, normalizeMimeType } from '@/domain/file-names';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
+import { bytesPerMegabyte } from '@/domain/download-control';
 import { decideUploadReservation } from '@/domain/upload-reservation';
 import { readAccountGroups } from '../accounts/sessions';
 import { getDatabasePool, inTransaction } from '../database';
@@ -19,6 +20,7 @@ import {
   contentPath, freeBytes, partialDirectory, partialPath, reservedBytes, uploadAccountSharePercent, uploadChunkBytes,
   uploadExpiryHours, uploadMaxOpen, uploadUnstartedMinutes,
 } from './storage';
+import { readUploadMaxFileMb } from './upload-admin';
 
 type Actor = Parameters<typeof fileActor>[0];
 
@@ -26,6 +28,7 @@ export type UploadRejection =
   | { rejected: 'not-found' | 'invalid' | 'busy' | 'incomplete' | 'interrupted' | 'category-gone' }
   | { rejected: 'no-upload-right'; categoryName: string }
   | { rejected: 'storage-full'; neededBytes: number; freeBytes: number }
+  | { rejected: 'file-too-large'; neededBytes: number; maxBytes: number }
   | { rejected: 'too-many-uploads'; maxOpen: number }
   | { rejected: 'upload-share'; pendingBytes: number; limitBytes: number }
   | { rejected: 'wrong-offset'; receivedBytes: number };
@@ -182,6 +185,7 @@ export async function createUpload(actor: Actor, input: NewUpload): Promise<Uplo
       );
       const decision = decideUploadReservation({
         size,
+        maxFileBytes: await readUploadMaxFileMb(client) * bytesPerMegabyte,
         freeBytes: await freeBytes(),
         keepFreeBytes: reservedBytes(),
         ownOpen: open!.ownOpen,
@@ -191,6 +195,7 @@ export async function createUpload(actor: Actor, input: NewUpload): Promise<Uplo
         sharePercent: uploadAccountSharePercent(),
       });
       if (!decision.allowed) {
+        if (decision.reason === 'file-too-large') return { rejected: decision.reason, neededBytes: size, maxBytes: decision.maxBytes };
         if (decision.reason === 'storage-full') {
           return { rejected: decision.reason, neededBytes: decision.neededBytes, freeBytes: decision.availableBytes };
         }
