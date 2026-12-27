@@ -60,7 +60,7 @@ async function signIn(page: Page, origin: string) {
   await page.goto(origin);
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill(password);
-  await Promise.all([page.waitForURL(`${origin}/account`), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
 }
 
 test('HTTPS with its own certificate: sign-in, chat and upload, the redirect from HTTP, and back to HTTP.', async (t) => {
@@ -101,7 +101,7 @@ test('HTTPS with its own certificate: sign-in, chat and upload, the redirect fro
     }, body);
   };
   const signedIn = await login('Admin', password);
-  assert.equal(signedIn.headers.location, '/account');
+  assert.equal(signedIn.headers.location, '/');
   assert.match(signedIn.headers['set-cookie']![0]!, /^__Host-leetnet_session=.*; Secure/i);
 
   await installation.sql("INSERT INTO file_categories (name) VALUES ('Patches')");

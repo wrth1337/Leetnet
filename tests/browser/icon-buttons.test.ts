@@ -47,10 +47,10 @@ test('Every icon button in participants, permissions, pages and announcements ha
   await page.keyboard.type('Küche');
   await page.keyboard.press('Enter');
   await groupDialog.getByRole('button', { name: 'Gruppe öffnen' }).press('Enter');
-  await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
   await expectNamedTooltips(page, 'Rechte (Küche)', 2);
   await page.getByRole('list', { name: 'Gruppen' }).getByRole('link', { name: /^Teilnehmer/ }).click();
-  await page.getByRole('heading', { level: 3, name: 'Teilnehmer' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Teilnehmer' }).waitFor();
   await expectNamedTooltips(page, 'Rechte (Teilnehmer)', 1);
 
   await Promise.all([page.waitForURL('**/admin/pages'), navigation.getByRole('link', { name: 'Seiten' }).press('Enter')]);

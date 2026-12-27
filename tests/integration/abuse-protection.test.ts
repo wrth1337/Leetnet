@@ -60,21 +60,21 @@ test('After five failed attempts sign-in from that address is locked and is rele
   });
   assert.equal(spoofed.headers.get('location'), throttled);
   // The account stays usable from elsewhere, and other names stay usable here.
-  assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
+  assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/');
   assert.equal(await attempt('Niemand', 'falsch'), invalid);
 
   // Refused attempts have not extended the block.
   await advance(minutes(4));
   assert.equal(await attempt('Admin', password), throttled);
   await advance(minutes(1));
-  assert.equal(await attempt('Admin', password), '/account');
+  assert.equal(await attempt('Admin', password), '/');
 });
 
 test('A sign-in resets the count, and simultaneous attempts do not bypass the lock.', async (t) => {
   const { attempt } = await start(t);
   for (let round = 0; round < 2; round++) {
     for (let count = 0; count < 4; count++) assert.equal(await attempt('Admin', 'falsch'), invalid);
-    assert.equal(await attempt('Admin', password), '/account');
+    assert.equal(await attempt('Admin', password), '/');
   }
 
   // Unknown names are limited like existing ones.
@@ -89,7 +89,7 @@ test('A password with more than 128 characters is rejected at the login.', async
     await sql(`UPDATE accounts SET password_hash = '${await hashPassword(secret)}' WHERE nickname = 'Admin'`);
     return attempt('Admin', secret);
   };
-  assert.equal(await use('a'.repeat(128)), '/account');
+  assert.equal(await use('a'.repeat(128)), '/');
   // Refused although it is the stored one: it is not even compared.
   assert.equal(await use('a'.repeat(129)), invalid);
 });
@@ -130,20 +130,20 @@ test('The chat accepts only a limited number of messages per account.', async (t
 test('Many nicknames from one address are locked after 20 failed attempts per minute, sign-ins do not count.', async (t) => {
   const { origin, attempt, advance } = await start(t);
   for (let count = 0; count < 19; count++) assert.equal(await attempt(`Geist-${count}`, 'falsch'), invalid);
-  for (let count = 0; count < 3; count++) assert.equal(await attempt('Admin', password), '/account');
+  for (let count = 0; count < 3; count++) assert.equal(await attempt('Admin', password), '/');
   assert.equal(await attempt('Geist-19', 'falsch'), invalid);
 
   assert.equal(await attempt('Geist-20', 'falsch'), throttled);
   assert.equal(await attempt('Admin', password), throttled);
-  assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
+  assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/');
 
   await advance(minutes(1));
-  assert.equal(await attempt('Admin', password), '/account');
+  assert.equal(await attempt('Admin', password), '/');
 });
 
 test('During many parallel failed attempts a valid sign-in does not wait behind all of them.', async (t) => {
   const { origin, attempt } = await start(t);
-  const login = async () => assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
+  const login = async () => assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/');
   // Compiling and first connections do not count.
   await login();
 

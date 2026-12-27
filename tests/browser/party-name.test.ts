@@ -20,7 +20,7 @@ test('After renaming, the LAN name appears in a second browser too.', async (t) 
 
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
   await Promise.all([page.waitForURL('**/admin/settings'), openAdminArea(page)]);
 
   const input = page.getByLabel('LAN-Name');

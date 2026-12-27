@@ -22,7 +22,7 @@ test('The admin dashboard checks the signed-in account on direct HTTP requests',
   const sessionHeaders = async (nickname: string, password: string) => {
     const response = await login(nickname, password);
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/account');
+    assert.equal(response.headers.get('location'), '/');
     const cookie = response.headers.get('set-cookie');
     assert.ok(cookie);
     return { Cookie: cookie.split(';', 1)[0]! };

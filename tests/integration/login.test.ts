@@ -13,7 +13,7 @@ test('Login, account page and logout work over HTTP with PostgreSQL.', async (t)
   const issueSession = async () => {
     const response = await login('organisator', initialPassword);
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/account');
+    assert.equal(response.headers.get('location'), '/');
     const cookie = response.headers.get('set-cookie');
     assert.ok(cookie);
     assert.match(cookie, /^leetnet_session=[A-Za-z0-9_-]{43};/);
@@ -94,8 +94,8 @@ test('Sign-in leads back to the original target but never to another site.', asy
   assert.match(loginPage, /<input type="hidden" name="next" value="\/chat\?x=1"\/>/);
 
   assert.equal((await signIn(password, '/chat')).headers.get('location'), '/chat');
-  assert.equal((await signIn(password, '//evil.example')).headers.get('location'), '/account');
-  assert.equal((await signIn(password, 'https://evil.example/')).headers.get('location'), '/account');
+  assert.equal((await signIn(password, '//evil.example')).headers.get('location'), '/');
+  assert.equal((await signIn(password, 'https://evil.example/')).headers.get('location'), '/');
   assert.equal((await signIn('falsch', '/chat')).headers.get('location'), '/?login=invalid-credentials&next=%2Fchat#login');
 });
 

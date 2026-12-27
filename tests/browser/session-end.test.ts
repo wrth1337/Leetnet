@@ -11,7 +11,7 @@ test('If the session ends while a page is open, a persistent message leads to th
   await page.goto(origin);
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Startseite' }).click();
   await page.waitForURL(`${origin}/`);
   // The bell has loaded, so the live connection stands.

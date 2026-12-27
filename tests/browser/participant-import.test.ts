@@ -13,7 +13,7 @@ test('An admin imports three accounts through participant management and one sig
   const signIn = async (nickname: string, password: string) => {
     await page.getByLabel('Nickname').fill(nickname);
     await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
   };
   await page.goto(origin);
   await signIn('Admin', 'Admin-Test-123');

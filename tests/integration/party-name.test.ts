@@ -15,7 +15,7 @@ test('Only admins can change the LAN party name over HTTP.', async (t) => {
   const cookieFor = async (nickname: string, password: string) => {
     const response = await login(nickname, password);
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/account');
+    assert.equal(response.headers.get('location'), '/');
     const cookie = response.headers.get('set-cookie');
     assert.ok(cookie);
     return cookie.split(';', 1)[0]!;

@@ -18,7 +18,7 @@ test('Code in an announcement and a comment is copied over plain http.', async (
   assert.equal(await page.evaluate(() => window.isSecureContext || Boolean(navigator.clipboard)), false);
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
   await page.goto(address);
   await Promise.all([
     page.waitForURL('**/announcements/*'),

@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (result === 'throttled') return redirectAfterPost(loginLocation('throttled', next));
     if (result === 'busy') return redirectAfterPost(loginLocation('unavailable', next));
 
-    const response = redirectAfterPost(next ?? '/account');
+    const response = redirectAfterPost(next ?? '/');
     setSessionCookie(response, request, result.token);
     // The session exists already; a language that cannot be taken over must not make the sign-in fail.
     const language = await adoptLanguageAtSignIn(result.accountId, chosenLanguageCookie((name) => request.cookies.get(name)?.value))

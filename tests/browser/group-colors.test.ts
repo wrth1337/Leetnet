@@ -40,7 +40,7 @@ test('An admin colours "Orga" by keyboard; participant list and profile show the
   await dialog.getByText('Die Gruppe wurde angelegt').waitFor();
   await dialog.getByRole('button', { name: 'Gruppe öffnen' }).press('Enter');
   await dialog.waitFor({ state: 'hidden' });
-  await page.getByRole('heading', { level: 3, name: 'Orga' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Orga' }).waitFor();
   const colorOfOrga = () => installation.sql(`SELECT color FROM groups WHERE name = 'Orga'`);
   assert.equal(await colorOfOrga(), 'red');
 

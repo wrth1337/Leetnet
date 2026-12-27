@@ -22,11 +22,13 @@ test('"My account" shows the profile card with the account ID and changes the ni
     await page.goto(origin);
     await page.getByLabel('Nickname').fill(nickname);
     await page.getByLabel('Passwort').fill(password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
   }
 
   // An ordinary participant: reached through the navigation, no admin marker or link.
   await signIn('Zweiter', 'Passwort-Zwei-1');
+  // Without an earlier destination the sign-in leads to the home page.
+  assert.equal(page.url(), `${origin}/`);
   await Promise.all([
     page.waitForURL('**/account'),
     openUserMenuEntry(page, 'Mein Konto'),
@@ -83,7 +85,8 @@ test('The built-in admin sees the admin mark, the link to the administration and
   await page.goto(origin);
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForURL('**/account'), openUserMenuEntry(page, 'Mein Konto')]);
 
   const profile = page.getByRole('region', { name: 'Admin', exact: true }).first();
   assert.equal(await profile.locator('.badge').innerText(), 'Admin');

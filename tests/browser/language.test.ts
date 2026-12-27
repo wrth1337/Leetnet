@@ -16,7 +16,9 @@ async function signIn(page: Page, origin: string, labels: { password: string }) 
   await page.goto(origin);
   await page.getByLabel('Nickname').fill('Zweiter');
   await page.getByLabel(labels.password).fill(password);
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel(labels.password).press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel(labels.password).press('Enter')]);
+  // The tests go on from "My account".
+  await page.goto(new URL('/account', origin).href);
 }
 
 test('The language can be switched by keyboard and still applies after reloading and on a second device.', async (t) => {

@@ -106,7 +106,7 @@ test('Notifications in the offline stack: bell, toast, sound, room counter and r
     await page.goto(origin);
     await page.getByLabel('Nickname').fill(rita.nickname);
     await page.getByLabel('Passwort').fill(rita.password);
-    await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+    await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
     await ready(page);
   };
   const signInAgain = async (page: Page) => {
@@ -194,6 +194,9 @@ test('Notifications in the offline stack: bell, toast, sound, room counter and r
   await signInAgain(page);
   const second = await newDevice();
   for (const device of [page, second]) {
+    await openUserMenuEntry(device, 'Mein Konto');
+    await device.waitForURL('**/account');
+    await ready(device);
     assert.equal(await soundSwitch(device).getAttribute('aria-checked'), 'false');
     await tones(device);
   }

@@ -39,7 +39,7 @@ test('The prepared Compose image delivers sign-in and skin without external brow
   await firstPage.goto(origin, { waitUntil: 'networkidle' });
   await firstPage.getByLabel('Nickname').fill('Admin');
   await firstPage.getByLabel('Passwort').fill('Startpasswort-123');
-  await Promise.all([firstPage.waitForURL('**/account'), firstPage.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([firstPage.waitForNavigation(), firstPage.getByLabel('Passwort').press('Enter')]);
   assert.match(await firstPage.locator('main').innerText(), /Teilnehmer/);
   await Promise.all([firstPage.waitForURL('**/admin/settings'), openAdminArea(firstPage)]);
   await firstPage.getByLabel('LAN-Name').fill('ColdOak LAN');
@@ -67,7 +67,7 @@ test('The prepared Compose image delivers sign-in and skin without external brow
 
   await secondPage.getByLabel('Nickname').fill('Admin');
   await secondPage.getByLabel('Passwort').fill('Startpasswort-123');
-  await Promise.all([secondPage.waitForURL('**/account'), secondPage.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([secondPage.waitForNavigation(), secondPage.getByLabel('Passwort').press('Enter')]);
   assert.match(await secondPage.locator('main').innerText(), /Teilnehmer/);
   assert.deepEqual(externalRequests, []);
 });

@@ -274,8 +274,8 @@
   margin-top: 0;
 }
 
-.group-detail h3,
-.group-detail h4 {
+.group-detail h2,
+.group-detail h3 {
   margin: 0;
   font-family: var(--font-heading);
   color: var(--heading-color);
@@ -285,11 +285,11 @@
   overflow-wrap: anywhere;
 }
 
-.group-detail h3 {
+.group-detail h2 {
   font-size: var(--font-size-column-title);
 }
 
-.group-detail h4 {
+.group-detail h3 {
   font-size: var(--font-size-section-title);
 }
 

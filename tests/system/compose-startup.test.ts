@@ -61,7 +61,7 @@ test('Prepared images start isolated and keep account, membership and LAN name a
       body: new URLSearchParams({ nickname: 'Admin', password: 'Startpasswort-123' }), redirect: 'manual',
     });
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get('location'), '/account');
+    assert.equal(response.headers.get('location'), '/');
     const cookie = response.headers.get('set-cookie');
     assert.ok(cookie);
     return cookie.split(';', 1)[0]!;

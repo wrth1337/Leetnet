@@ -36,7 +36,7 @@ test('The language is saved on the account; signed out, cookie and browser langu
   // Signed out: the browser decides, German without a language the app speaks, the cookie before the browser.
   assert.equal(await langOf(), 'de');
   assert.equal(await langOf({ 'Accept-Language': 'en-US,en;q=0.9' }), 'en');
-  assert.equal(await langOf({ 'Accept-Language': 'fr-FR' }), 'de');
+  assert.equal(await langOf({ 'Accept-Language': 'fr-FR' }), 'en');
   assert.equal(await langOf({ 'Accept-Language': 'en-US', Cookie: 'leetnet-language=de' }), 'de');
   assert.match(await html({ 'Accept-Language': 'en-US' }), />Sign in</);
   assert.match(await html({ 'Accept-Language': 'en-US' }, '/?login=invalid-credentials'), /Wrong nickname or password\./);

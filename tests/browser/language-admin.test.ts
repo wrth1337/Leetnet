@@ -107,8 +107,8 @@ test('Settings, participants, groups and permissions appear in English; the part
   await dialog.getByRole('button', { name: 'Create' }).click();
   await dialog.getByText('The group was created. It has no members and no grants yet.').waitFor();
   await dialog.getByRole('button', { name: 'Open group' }).click();
-  await page.getByRole('heading', { level: 3, name: 'Crew' }).waitFor();
-  await page.getByRole('heading', { level: 4, name: 'Members (0)' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Crew' }).waitFor();
+  await page.getByRole('heading', { level: 3, name: 'Members (0)' }).waitFor();
   await page.getByText('This group has no members.').waitFor();
   await page.getByRole('button', { name: 'Add members' }).click();
   const members = page.getByRole('dialog', { name: 'Manage members' });
@@ -116,7 +116,7 @@ test('Settings, participants, groups and permissions appear in English; the part
   await members.getByText('Olga now belongs to “Crew”.').waitFor();
   await members.getByRole('button', { name: 'Remove: Olga' }).waitFor();
   await members.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('heading', { level: 4, name: 'Members (1)' }).waitFor();
+  await page.getByRole('heading', { level: 3, name: 'Members (1)' }).waitFor();
   const color = page.getByRole('group', { name: 'Colour' });
   await color.getByText('Teal').waitFor();
 });

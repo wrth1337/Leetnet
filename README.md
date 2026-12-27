@@ -102,6 +102,7 @@ The installer asks for the admin password, the name of your party, the port and 
 - **Ports:** guests reach Leetnet on one TCP port, `3000` by default (chosen during installation). Open it in the server's firewall. Nothing else needs to be reachable.
 - **HTTPS (optional):** the installer can switch it on, later `leetnet https on`. The certificate is created on your server, without internet. Guests confirm the browser warning once, or install the root certificate from the help page ([HTTPS guide](docs/installation.md#https)). Without it, Leetnet speaks plain HTTP. A reverse proxy of your own works too ([proxy notes](docs/operations.md#reverse-proxy)).
 - **Guests:** a current browser on a PC, laptop or phone. They need no installation and no internet.
+- **Passwords:** a party network is shared with people you may not know. Tell your guests not to reuse an important password for their Leetnet account.
 
 ## Update, backup and restore
 
@@ -122,7 +123,7 @@ writes the database and all uploaded files into one archive under `backups/`. `l
 | [Languages](docs/i18n.md) | Developers, translators | Text modules and glossary |
 | [Development](docs/development.md) | Developers | Local setup, tests, harness, releases |
 
-Apart from the installation guide, the technical documents are written in German.
+The documentation is written in English.
 
 ## Development
 

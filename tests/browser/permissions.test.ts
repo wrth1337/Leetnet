@@ -46,7 +46,7 @@ test('An admin creates "Küche" and assigns it a permission and a member by keyb
   await dialog.getByText('Die Gruppe wurde angelegt').waitFor();
   await dialog.getByRole('button', { name: 'Gruppe öffnen' }).press('Enter');
   await dialog.waitFor({ state: 'hidden' });
-  await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
   const groupId = await installation.sql(`SELECT id FROM groups WHERE name = 'Küche'`);
   assert.equal(new URL(page.url()).searchParams.get('group'), groupId);
 
@@ -63,7 +63,7 @@ test('An admin creates "Küche" and assigns it a permission and a member by keyb
   // Add the member through the search field: typing and Enter are enough.
   await Promise.all([page.waitForURL('**/admin/permissions/groups'), tabs.getByRole('link', { name: 'Gruppen' }).press('Enter')]);
   await page.getByRole('link', { name: /^Küche/ }).press('Enter');
-  await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
   await page.getByRole('button', { name: 'Mitglieder hinzufügen' }).press('Enter');
   const members = page.getByRole('dialog', { name: 'Mitglieder verwalten' });
   await members.waitFor();
@@ -77,11 +77,11 @@ test('An admin creates "Küche" and assigns it a permission and a member by keyb
   await page.keyboard.press('Escape');
   await members.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Mitglieder hinzufügen' }).waitFor();
-  await page.getByRole('heading', { level: 4, name: 'Mitglieder (1)' }).waitFor();
+  await page.getByRole('heading', { level: 3, name: 'Mitglieder (1)' }).waitFor();
 
   // The state and the chosen group survive a reload.
   await page.reload();
-  await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
   assert.equal(await page.getByRole('link', { name: /^Küche/ }).getAttribute('aria-current'), 'true');
   assert.match(await page.getByRole('list', { name: 'Gruppen' }).innerText(), /Küche\s+1 Mitglied/);
   await Promise.all([page.waitForURL('**/admin/permissions'), tabs.getByRole('link', { name: 'Übersicht' }).press('Enter')]);
@@ -126,7 +126,7 @@ test('Switching between groups moves neither page height nor scroll position; me
   const groupList = page.getByRole('list', { name: 'Gruppen' });
   for (const name of ['Einzeln', 'Viele', 'Einzeln', 'Viele']) {
     await groupList.getByRole('link', { name: new RegExp(`^${name}`) }).click();
-    await page.getByRole('heading', { level: 3, name }).waitFor();
+    await page.getByRole('heading', { level: 2, name }).waitFor();
     assert.deepEqual(await measure(), baseline, `${name}: page height or scroll position changed`);
   }
 
@@ -134,7 +134,7 @@ test('Switching between groups moves neither page height nor scroll position; me
   const viele = await installation.sql(`SELECT id FROM groups WHERE name = 'Viele'`);
   assert.equal(new URL(page.url()).searchParams.get('group'), viele);
   await page.reload();
-  await page.getByRole('heading', { level: 3, name: 'Viele' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Viele' }).waitFor();
   assert.equal(await page.getByRole('link', { name: /^Viele/ }).getAttribute('aria-current'), 'true');
 
   // The member list scrolls inside its area and is reachable with the keyboard.
@@ -150,7 +150,7 @@ test('Switching between groups moves neither page height nor scroll position; me
 
   // The one-member group fits without scrolling and keeps the same area.
   await groupList.getByRole('link', { name: /^Einzeln/ }).click();
-  await page.getByRole('heading', { level: 3, name: 'Einzeln' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Einzeln' }).waitFor();
   assert.equal((await measure()).panel, before.panel);
 });
 
@@ -172,7 +172,7 @@ test('The "Manage members" dialog lists all accounts, sortable and searchable; m
   await page.goto(`${origin}/admin/permissions/groups`);
   await page.waitForLoadState('networkidle');
   await page.getByRole('list', { name: 'Gruppen' }).getByRole('link', { name: /^Viele/ }).click();
-  await page.getByRole('heading', { level: 4, name: 'Mitglieder (30)' }).waitFor();
+  await page.getByRole('heading', { level: 3, name: 'Mitglieder (30)' }).waitFor();
 
   // The member list uses the pane: far more than one member is visible without scrolling.
   const visibleMembers = await page.getByRole('list', { name: 'Mitglieder von Viele' }).evaluate((list) => {
@@ -218,7 +218,7 @@ test('The "Manage members" dialog lists all accounts, sortable and searchable; m
 
   await dialog.getByRole('button', { name: 'Schließen' }).click();
   await dialog.waitFor({ state: 'hidden' });
-  await page.getByRole('heading', { level: 4, name: 'Mitglieder (30)' }).waitFor();
+  await page.getByRole('heading', { level: 3, name: 'Mitglieder (30)' }).waitFor();
 });
 
 test('In the narrow view the group opens as its own view with "Back".', async (t) => {
@@ -236,17 +236,17 @@ test('In the narrow view the group opens as its own view with "Back".', async (t
   // Without a chosen group only the list shows.
   const groupList = page.getByRole('list', { name: 'Gruppen' });
   await groupList.waitFor();
-  assert.equal(await page.locator('h3#group-detail-title').isVisible(), false);
+  assert.equal(await page.locator('h2#group-detail-title').isVisible(), false);
 
   await groupList.getByRole('link', { name: /^Küche/ }).click();
-  await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+  await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
   assert.equal(await groupList.isVisible(), false);
-  assert.equal(await page.getByRole('heading', { level: 3, name: 'Küche' }).evaluate((element) => element === document.activeElement), true);
+  assert.equal(await page.getByRole('heading', { level: 2, name: 'Küche' }).evaluate((element) => element === document.activeElement), true);
 
   await page.getByRole('link', { name: 'Zurück' }).click();
   await groupList.waitFor();
   assert.equal(new URL(page.url()).search, '');
-  assert.equal(await page.locator('h3#group-detail-title').isVisible(), false);
+  assert.equal(await page.locator('h2#group-detail-title').isVisible(), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 

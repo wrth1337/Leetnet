@@ -146,7 +146,7 @@
     "admin-overview": {
       "sources": ["src/app/admin/page.tsx", "src/app/admin/admin-frame.tsx", "src/app/admin/require-admin.ts", "src/ui/skins/base/admin.css"],
       "integration": ["admin-dashboard"],
-      "browser": ["admin-navigation", "admin-narrow", "touch-targets"]
+      "browser": ["admin-navigation", "admin-narrow", "touch-targets", "heading-order"]
     },
     "admin-events": {
       "sources": ["src/server/admin-events.ts", "src/domain/admin-events.ts"],

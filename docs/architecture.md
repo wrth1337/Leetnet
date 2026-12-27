@@ -211,7 +211,7 @@ At sign-in the call goes from the [form](../src/ui/login-form.tsx) via the [HTTP
 
 A session expires 24 hours after its last use. Every page or request, establishing a connection and every action in the chat count as use. The extension is saved at most once per hour. Updating open connections after a permission change does not count. The cookie carries only the token and lasts 400 days, PostgreSQL decides on expiry. Over HTTP it is called `leetnet_session`, over HTTPS `__Host-leetnet_session` with `Secure` ([rule](../src/server/accounts/sessions.ts)): browsers do not let HTTP replace a `Secure` cookie, so with one name nobody could sign in again after HTTPS is switched off. A request is read by either name, the one of HTTPS first. Signing out removes both, and signing in over HTTPS removes the HTTP cookie. `leetnet https on` also ends all sessions, because a cookie from before would keep travelling over HTTP. The language cookie never carries `Secure`, for the same reason.
 
-Whoever opens a protected page without a session returns there after signing in. The [proxy](../src/proxy.ts) passes the requested address to `requireAccount` for this. Only paths of the own application count as targets ([rule](../src/domain/return-path.ts)), otherwise sign-in leads to “My account”.
+Whoever opens a protected page without a session returns there after signing in. The [proxy](../src/proxy.ts) passes the requested address to `requireAccount` for this. Only paths of the own application count as targets ([rule](../src/domain/return-path.ts)), otherwise sign-in leads to the home page.
 
 ### Log of administrative actions
 

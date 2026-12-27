@@ -152,7 +152,7 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
       <a className="detail-back" {...back}>{texts.back}</a>
       <div className="group-detail-head">
         <div>
-          <h3 id="group-detail-title" ref={headingRef} tabIndex={-1}>{group.name}</h3>
+          <h2 id="group-detail-title" ref={headingRef} tabIndex={-1}>{group.name}</h2>
           {group.role !== 'custom' && <p>{texts.defaultGroup}</p>}
         </div>
         <div className="dialog-actions">
@@ -162,7 +162,7 @@ function GroupDetail({ group, headingRef, back, onRename, onDelete, onManageMemb
       </div>
       <GroupColorChoice group={group} />
       <div className="member-head">
-        <h4>{texts.membersHeading(group.members.length)}</h4>
+        <h3>{texts.membersHeading(group.members.length)}</h3>
         <Button type="button" onClick={onManageMembers}>{texts.addMembers}</Button>
       </div>
       {group.members.length === 0 ? <EmptyState className="member-empty">{texts.noMembers}</EmptyState> : (

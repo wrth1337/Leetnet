@@ -100,7 +100,7 @@ test('Administration and header fit both skins at 390 px; participant actions ar
 
   await page.getByLabel('Nickname').fill('Admin');
   await page.getByLabel('Passwort').fill('Admin-Test-123');
-  await Promise.all([page.waitForURL('**/account'), page.getByLabel('Passwort').press('Enter')]);
+  await Promise.all([page.waitForNavigation(), page.getByLabel('Passwort').press('Enter')]);
 
   for (const skin of ['catppuccin-mocha', 'cs16']) {
     await installation.sql(`UPDATE accounts SET skin = '${skin}' WHERE nickname = 'Admin'`);
@@ -149,7 +149,7 @@ test('Administration and header fit both skins at 390 px; participant actions ar
       page.getByRole('navigation', { name: 'Rechte' }).getByRole('link', { name: 'Gruppen' }).press('Enter'),
     ]);
     await page.getByRole('list', { name: 'Gruppen' }).getByRole('link', { name: /^Küche/ }).click();
-    await page.getByRole('heading', { level: 3, name: 'Küche' }).waitFor();
+    await page.getByRole('heading', { level: 2, name: 'Küche' }).waitFor();
     await expectFits(page, `group Küche, ${skin}`);
     await page.getByRole('button', { name: 'Mitglieder hinzufügen' }).press('Enter');
     const members = page.getByRole('dialog', { name: 'Mitglieder verwalten' });

@@ -37,10 +37,11 @@ test('The first supported language from Accept-Language applies, by weight.', ()
   assert.equal(languageFromAcceptLanguage(null), null);
 });
 
-test('The choice on the account overrides the cookie, the cookie the browser, otherwise German.', () => {
+test('The choice on the account overrides the cookie, the cookie the browser, otherwise the fallback.', () => {
   assert.equal(resolveLanguage({ account: 'de', cookie: 'en', acceptLanguage: 'en' }), 'de');
   assert.equal(resolveLanguage({ account: null, cookie: 'en', acceptLanguage: 'de' }), 'en');
   assert.equal(resolveLanguage({ cookie: 'xx', acceptLanguage: 'en-US' }), 'en');
-  assert.equal(resolveLanguage({ acceptLanguage: 'fr' }), 'de');
+  assert.equal(resolveLanguage({ acceptLanguage: 'fr-FR, es;q=0.8' }), 'en');
+  assert.equal(resolveLanguage({ acceptLanguage: '*' }), 'de');
   assert.equal(resolveLanguage({}), 'de');
 });

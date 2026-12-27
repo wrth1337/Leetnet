@@ -18,6 +18,9 @@ export function isLanguage(value: unknown): value is Language {
   return (languages as readonly unknown[]).includes(value);
 }
 
+// A wildcard alone names no language.
+const namesALanguage = (header: string | null | undefined) => /[a-z]{2}/i.test((header ?? '').replace(/;[^,]*/g, ''));
+
 // The first language the browser asks for that the app speaks, by weight: "fr, en-GB;q=0.8" is English.
 export function languageFromAcceptLanguage(header: string | null | undefined): Language | null {
   const wanted = (header ?? '').split(',').map((part) => {
@@ -28,11 +31,12 @@ export function languageFromAcceptLanguage(header: string | null | undefined): L
   return wanted.map(({ primary }) => primary).find(isLanguage) ?? null;
 }
 
-// The choice of the account counts first, then the cookie, then the browser.
+// The choice of the account counts first, then the cookie, then the browser. A browser that asks only for languages
+// the app does not speak gets English; a request that names none gets the default.
 export function resolveLanguage({ account, cookie, acceptLanguage }: {
   account?: Language | null; cookie?: string | null; acceptLanguage?: string | null;
 }): Language {
   if (account) return account;
   if (isLanguage(cookie)) return cookie;
-  return languageFromAcceptLanguage(acceptLanguage) ?? defaultLanguage;
+  return languageFromAcceptLanguage(acceptLanguage) ?? (namesALanguage(acceptLanguage) ? 'en' : defaultLanguage);
 }

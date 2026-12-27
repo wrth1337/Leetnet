@@ -15,7 +15,7 @@ How the individual areas behave and where their code lives. The visual design is
 
 ## My account
 
-After a failed sign-in the form keeps the typed nickname. It is held in the `sessionStorage` of the tab, not in the address.
+After a failed sign-in the form keeps the typed nickname. It is held in the `sessionStorage` of the tab, not in the address. A successful sign-in leads to the page that asked for it, otherwise to the home page.
 
 The protected page `/account` (“My account”) shows a profile card at the top with an initials avatar, nickname, name, account ID (with a copy button) and groups as chips. Admins also see an admin badge and a link to the admin area. Below are the cards “Profile”, “Appearance”, “Notifications”, “Security” and “Session” (two columns on wide screens). Feedback appears in the respective card. Sessions expire 24 hours after their last use (see [data model and login](architecture.md#data-model-and-sign-in)). On sign-out, Leetnet revokes the current session in PostgreSQL. In the “Profile” card participants change their nickname (1 to 32 characters, a name that is taken, confusable or not allowed is rejected with a hint and the previous login keeps working, see [name rule](architecture.md#name-rule)) and in the “Security” card their password (8 to 128 characters, the current password is required, other sessions end, the current one stays). A new nickname applies from the next sign-in. Account ID, groups and sessions stay unchanged ([nickname](../src/app/account/nickname/route.ts), [password](../src/app/account/password/route.ts), [use case](../src/server/accounts/settings.ts)).
 

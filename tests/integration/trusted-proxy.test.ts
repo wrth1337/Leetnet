@@ -41,7 +41,7 @@ test('Behind a trusted proxy, failed attempts of one client do not lock the othe
   assert.equal(await attempt('192.168.1.20'), throttled);
   // A made up address in front of the one the proxy appended does not lift the block.
   assert.equal(await attempt('192.168.1.99, 192.168.1.20'), throttled);
-  assert.equal(await attempt('192.168.1.21'), '/account');
+  assert.equal(await attempt('192.168.1.21'), '/');
 
   // From anywhere else the header is ignored: every made up client counts as the same address.
   for (let count = 0; count < 5; count++) {
@@ -56,7 +56,7 @@ test('The protocol of the proxy decides about the origin, the cookie and the liv
   const claimed = { Origin: secureOrigin, 'X-Forwarded-Proto': 'https' };
 
   const signedIn = await loginVia(proxy, claimed);
-  assert.equal(signedIn.headers.location, '/account');
+  assert.equal(signedIn.headers.location, '/');
   const cookie = signedIn.headers['set-cookie']![0]!;
   assert.match(cookie, /; Secure/i);
   // The same headers from a client are not believed.
