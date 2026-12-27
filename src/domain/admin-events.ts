@@ -6,7 +6,8 @@ type Named = { id: string | number; name: string };
 
 // Quoted and escaped, so a name can neither break the line nor pass for a part of the sentence.
 const quoted = (name: string) => JSON.stringify(name);
-const labelled = ({ id, name }: EventTarget) => (name === undefined ? `#${id}` : `${quoted(name)} (#${id})`);
+// How a target reads in a summary; the log view links that part of it.
+export const labelled = ({ id, name }: EventTarget) => (name === undefined ? `#${id}` : `${quoted(name)} (#${id})`);
 
 type Rename = { from: string; to: string };
 const renamed = (target: string, { from, to }: Rename) => `Renamed ${target} from ${quoted(from)} to ${quoted(to)}`;
@@ -87,6 +88,10 @@ const sentences = {
 };
 
 type AdminAction = keyof typeof sentences;
+
+// The kinds the log can be filtered by. Backups and restores are written by their scripts and have no sentence here.
+export const adminEventKinds: readonly string[] =
+  [...new Set([...Object.keys(sentences).map((action) => action.slice(0, action.indexOf('.'))), 'backup'])];
 
 type DetailsOf<Action extends AdminAction> = Parameters<(typeof sentences)[Action]> extends [string, infer Details]
   ? { details: Details } : { details?: undefined };

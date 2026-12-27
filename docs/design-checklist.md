@@ -43,6 +43,8 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 - Cards only for separate forms or details, never inside each other, never around a whole reading or editor view.
 - Cards with a date head, “Now/Up next” strip, one highlighted card in `--accent-subtle`, time column instead of an icon per programme row, unread dot and group chips only when restricted: see “Home page”.
 - No `style` attribute in markup that the server renders: the Content-Security-Policy drops it. A size or position from data is an SVG attribute (`ResultBars`) or a `data-` attribute with rules in the stylesheet (`Bracket`). Client code may set `element.style` after mounting, as menus and tooltips do when they open. `check:styles` reports `style={` outside `Select` and `Tooltip`, and the browser tests fail on every violation.
+- A technical log (who did what, when) is always a `LogList`: one monospaced line per entry with time (`formatLogTime`), actor, action key and sentence, newest first, without lines between rows, never a table or cards. Time and key are muted, a target that still exists is a link inside the sentence, the sentences stay English (`lang="en"`). When narrow, action and sentence take their own lines. The hover only helps reading across a line, a line is not clickable. A missing value is a dash with a text for screen readers. Older lines load when the end comes into view, with a button as the way by keyboard and after a failure.
+- In a filter bar with labelled fields (such as a period as “From” and “To”) all controls align at the bottom, and when narrow each field takes a full line.
 - Native checkboxes and radios. On/off with immediate effect as a `Switch`.
 
 ## States (→ States, Button hover)

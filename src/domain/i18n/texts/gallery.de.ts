@@ -90,6 +90,7 @@ export const gallery = {
     next: 'Grillen', place: 'Hof', announcement: 'Pizzabestellung bis 18 Uhr', excerpt: 'Zettel liegen an der Theke.',
     published: 'vor 25 Min.', group: 'Nur Orga',
   },
+  log: { title: 'Technisches Log', list: 'Beispiel-Log' },
   empty: {
     title: 'Leere Zustände und Ladeplatzhalter',
     upload: 'Hochladen', noFiles: 'Noch keine Dateien in „Patches“.', forbidden: 'Dafür fehlt dir das Recht.',

@@ -238,7 +238,16 @@ JOIN LATERAL (SELECT id, row_number() OVER (ORDER BY id) AS n FROM accounts WHER
 WHERE t.title LIKE 'Offenes Turnier %';
 `;
 
-export const seedStatements = [accounts, chat, content, files, tournaments];
+// A busy weekend in the log of administrative actions.
+const log = `
+INSERT INTO admin_events (created_at, actor_id, actor_name, action, target_kind, target_id, target_name, summary)
+SELECT CURRENT_TIMESTAMP - make_interval(secs => 20000 - n), a.id, a.nickname, 'account.disabled', 'account', a.id, a.nickname,
+       'Disabled account "' || a.nickname || '" (#' || a.id || ')'
+FROM generate_series(1, 20000) n
+JOIN LATERAL (SELECT id, nickname FROM accounts ORDER BY id OFFSET n % 20 LIMIT 1) a ON true;
+`;
+
+export const seedStatements = [accounts, chat, content, files, tournaments, log];
 
 // The content of every file entry, so a download finds its bytes.
 export async function writeFileContents(filesDir: string, keys: string[]) {

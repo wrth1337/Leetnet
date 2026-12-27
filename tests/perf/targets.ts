@@ -63,10 +63,12 @@ export function targets(ids: Ids): Target[] {
     page('/tournaments/[id] (offen)', tournament(ids.open)),
     page('/admin', '/admin', 'admin', [200, 307, 308]),
     ...['settings', 'participants', 'participants/import', 'permissions', 'permissions/groups', 'chat-rooms', 'files', 'files/downloads',
-      'files/uploads', 'pages', 'pages/new', 'announcements', 'announcements/new', 'screen'].map((path) => page(`/admin/${path}`, `/admin/${path}`, 'admin')),
+      'files/uploads', 'pages', 'pages/new', 'announcements', 'announcements/new', 'screen', 'log'].map((path) => page(`/admin/${path}`, `/admin/${path}`, 'admin')),
     page('/admin/pages/[id]/edit', `/admin/pages/${ids.page}/edit`, 'admin'),
     page('/admin/announcements/[id]/edit', `/admin/announcements/${ids.announcement}/edit`, 'admin'),
 
+    read('GET /admin/log/entries', '/admin/log/entries', 'admin'),
+    read('GET /admin/log/entries (Suche)', '/admin/log/entries?kind=account&search=disabled', 'admin'),
     read('GET /chat/list', '/chat/list'),
     read('GET /chat/people', '/chat/people'),
     read('GET /chat/unread', '/chat/unread'),

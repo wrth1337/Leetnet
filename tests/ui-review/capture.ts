@@ -365,6 +365,16 @@ test('screenshots for the UI review', async (t) => {
       (2, 'Der Sitzplan: ${origin}/files/3'),
       (3, '${origin}/files/999')
     ) AS v(position, body) ORDER BY v.position;
+    INSERT INTO admin_events (created_at, actor_id, actor_name, action, target_kind, target_id, target_name, summary)
+    SELECT CURRENT_TIMESTAMP - make_interval(mins => v.ago), v.actor, a.nickname, v.action, v.kind, v.target, v.name, v.summary
+    FROM (VALUES
+      (60, 1, 'group.created', 'group', 1, 'Teilnehmer', 'Created group "Teilnehmer" (#1)'),
+      (45, NULL::int, 'backup.created', 'backup', NULL::int, 'leetnet-auto.tar', 'Created the backup "leetnet-2026-12-27-1300-auto.tar"'),
+      (30, 1, 'account.password-reset', 'account', 2, 'Tina', 'Reset the password of account "Tina" (#2)'),
+      (20, 1, 'room.deleted', 'room', 999, 'Alt', 'Deleted room "Turniere vom letzten Jahr mit sehr langem Namen" (#999) with 1240 messages'),
+      (10, 1, 'setting.party-name-changed', 'setting', NULL, NULL, 'Changed the party name from "Leetnet" to "ColdOak LAN"')
+    ) AS v(ago, actor, action, kind, target, name, summary)
+    LEFT JOIN accounts a ON a.id = v.actor ORDER BY v.ago DESC;
   `);
   // The picture needs content for its preview; downloads check that the size matches the catalog.
   const picture = Buffer.alloc(482_000);

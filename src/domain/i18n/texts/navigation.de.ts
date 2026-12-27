@@ -27,6 +27,7 @@ export const navigation = {
     pages: 'Seiten',
     announcements: 'Ankündigungen',
     screen: 'Beamer-Ansicht',
+    log: 'Protokoll',
     components: 'Komponenten',
   },
 };

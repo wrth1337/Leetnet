@@ -785,3 +785,71 @@
   gap: var(--space-2);
   min-height: var(--space-11);
 }
+
+/* The log of administrative actions: columns that line up, one below the other when narrow. */
+.log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  font-size: var(--text-sm);
+}
+
+.log-line {
+  display: grid;
+  grid-template-columns: 19ch minmax(0, 14ch) minmax(0, 30ch) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.log-line:hover {
+  background: var(--state-hover);
+}
+
+.log-line time,
+.log-action {
+  color: var(--text-muted);
+}
+
+.log-text a {
+  color: var(--link);
+}
+
+/* A wide list: the whole view stays within --width-wide and centred. */
+.admin-main:has(> .log-filters) {
+  grid-template-columns: minmax(0, var(--width-wide));
+  justify-content: center;
+}
+
+/* The labelled date fields are taller than the rest; all controls stand on one line. */
+.log-filters {
+  align-items: flex-end;
+}
+
+/* Narrow, the search takes the whole line like the date fields. */
+@media (max-width: 800px) {
+  .log-filters .search-field {
+    flex-basis: 100%;
+  }
+}
+
+/* Beside the search and the filters a date field is only as wide as it needs; narrow, it takes a line of its own. */
+@media (min-width: 801px) {
+  .log-filters .form-field:has(input[type='datetime-local']) {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 800px) {
+  .log-line {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: var(--space-2);
+  }
+
+  .log-action,
+  .log-text {
+    grid-column: 1 / -1;
+  }
+}

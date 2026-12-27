@@ -19,6 +19,7 @@ import { ColorSwatches } from '@/ui/components/color-swatches';
 import { GroupChip } from '@/ui/components/group-chip';
 import { DetailPanel } from '@/ui/components/detail-panel';
 import { Dialog } from '@/ui/components/dialog';
+import { LogList } from '@/ui/components/log-list';
 import { DisclosureMenu } from '@/ui/components/disclosure-menu';
 import { EmptyState } from '@/ui/components/empty-state';
 import { FileTypeTile } from '@/ui/components/file-type-tile';
@@ -366,6 +367,13 @@ function SkinSection({ skin, label }: { skin: SkinId; label: string }) {
           publishedAt: '2026-05-03T12:00:00Z', publishedExact: texts.home.published, publishedAge: texts.home.published,
           audience: [{ id: '1', name: texts.home.group, color: 'orange' }],
         }]} />
+      </Block>
+
+      <Block title={texts.log.title}>
+        <LogList label={texts.log.list} lines={[
+          { id: '2', at: '2026-12-27T17:30:05Z', time: '2026-12-27 18:30:05', actor: texts.samples.tina, action: 'room.deleted', text: 'Deleted room "Turniere" (#3) with 12 messages' },
+          { id: '1', at: '2026-12-27T12:00:00Z', time: '2026-12-27 13:00:00', actor: '–', action: 'backup.created', text: 'Created the backup "leetnet-2026-12-27-1300-auto.tar"' },
+        ]} />
       </Block>
 
       <Block title={texts.empty.title}>

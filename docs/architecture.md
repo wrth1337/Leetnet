@@ -200,6 +200,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V048__schedule_and_announcement_versions.sql` | `version` and `updated_by` for `announcements` and `schedule_items`, as for pages. Closing a poll is a new version of its announcement, withdrawing and restoring are not. |
 | `V049__tournament_and_screen_versions.sql` | `version` and `round_times_version` of `tournaments` and `screen_version` of the installation row, each with who saved last and when (`edited_by`, `edited_at` and their counterparts). Closing the registration is a new version of the tournament. |
 | `V050__admin_events.sql` | `admin_events`, the [log of administrative actions](#log-of-administrative-actions): time, actor, action, target as kind, ID and name, an English summary and small JSON details. Starts empty. |
+| `V051__admin_event_indexes.sql` | Indexes for the log view: actor, kind of target and time, and the column `search_text` for its text search. Replaces the index on the actor alone. |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 
@@ -218,6 +219,8 @@ Whoever opens a protected page without a session returns there after signing in.
 - **Never in it:** passwords, message texts, page contents and first or last names.
 - **Deleted accounts:** the actor and an account as the target stay under their last nickname. Summaries keep the nickname of their time, together with the ID. The target has no foreign key, because it can be in any table and often no longer exists.
 - **Backups and restores** run outside the web process. Their scripts write the entry once they succeeded, without an actor ([operation](operations.md#backup-and-restore)).
+- **Reading:** [`readAdminLog`](../src/server/admin-log.ts) answers only members of the group “Admin”, so no grant opens the log. The page and `GET /admin/log/entries` answer 404 to everybody else. It returns 50 entries, newest first, and `next` as the `before` of the older part. Filters are `person` (`id:<account>`, `name:<nickname of a deleted account>` or `none`), `kind`, `from`, `to` (wall clock of the event) and `search` ([rules](../src/domain/admin-log.ts)). Which targets still exist is looked up per page.
+- **Live:** the view asks for the newest part every two seconds while its tab is visible. There is no live signal, because backups and restores are written past the web process.
 
 ### Saving edits
 

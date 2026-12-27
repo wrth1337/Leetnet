@@ -151,6 +151,11 @@
       "sources": ["src/server/admin-events.ts", "src/domain/admin-events.ts"],
       "integration": ["admin-events"]
     },
+    "admin-log": {
+      "sources": ["src/app/admin/log/**", "src/server/admin-log.ts", "src/domain/admin-log.ts", "src/ui/skins/base/admin.css"],
+      "integration": ["admin-log"],
+      "browser": ["admin-log", "admin-navigation"]
+    },
     "admin-rooms": {
       "sources": ["src/app/admin/chat-rooms/**", "src/app/admin/api/rooms/**", "src/ui/skins/base/admin.css"],
       "integration": ["admin-rooms", "room-names"],

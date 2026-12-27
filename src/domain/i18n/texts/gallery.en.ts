@@ -91,6 +91,7 @@ export const gallery: typeof source = {
     next: 'Barbecue', place: 'Yard', announcement: 'Pizza orders until 6 pm', excerpt: 'Order slips are at the counter.',
     published: '25 min ago', group: 'Only staff',
   },
+  log: { title: 'Technical log', list: 'Sample log' },
   empty: {
     title: 'Empty states and loading placeholders',
     upload: 'Upload', noFiles: 'No files in “Patches” yet.', forbidden: "You don't have permission for this.",

@@ -14,6 +14,7 @@ const views = [
   { label: 'Seiten', path: '/admin/pages' },
   { label: 'Ankündigungen', path: '/admin/announcements' },
   { label: 'Beamer-Ansicht', path: '/admin/screen' },
+  { label: 'Protokoll', path: '/admin/log' },
 ];
 
 test('The administration switches between all views by keyboard and keeps the view after reloading.', async (t) => {
@@ -48,8 +49,8 @@ test('The administration switches between all views by keyboard and keeps the vi
 
   // Reload keeps the last view and its marker.
   await page.reload();
-  assert.ok(page.url().endsWith('/admin/screen'));
-  assert.equal(await navigation.getByRole('link', { name: 'Beamer-Ansicht' }).getAttribute('aria-current'), 'page');
+  assert.ok(page.url().endsWith('/admin/log'));
+  assert.equal(await navigation.getByRole('link', { name: 'Protokoll' }).getAttribute('aria-current'), 'page');
 
   // /admin leads to the settings.
   await page.goto(`${origin}/admin`);

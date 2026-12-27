@@ -29,6 +29,7 @@ export const navigation: typeof source = {
     pages: 'Pages',
     announcements: 'Announcements',
     screen: 'Projector view',
+    log: 'Log',
     components: 'Components',
   },
 };
