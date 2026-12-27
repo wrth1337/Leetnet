@@ -96,6 +96,6 @@ test('Voting in a poll: one answer, several answers, a changed vote, live counts
   await tina.getByLabel('Age').check();
   await tina.getByRole('button', { name: 'Stimme ändern' }).press('Enter');
   await tina.getByText('Die Umfrage ist beendet.').first().waitFor();
-  assert.equal(await tina.getByRole('button', { name: 'Stimme ändern' }).count(), 0);
+  await tina.getByRole('button', { name: 'Stimme ändern' }).waitFor({ state: 'detached' });
   if (process.env.SCREENSHOT) await tina.screenshot({ path: process.env.SCREENSHOT, fullPage: true });
 });

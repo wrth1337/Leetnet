@@ -109,7 +109,7 @@ test('On a touch screen a long press on a message opens its actions.', async (t)
   const touch = await context.newCDPSession(page);
   const points = [{ x: box.x + 5, y: box.y + box.height / 2 }];
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
-  await page.waitForTimeout(700);
+  await page.waitForFunction((element) => getComputedStyle(element!.closest('.chat-actions')!).opacity === '1', await button.elementHandle());
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.equal(await opacity(), '1');
   assert.ok(await log.getByText('Löschen', { exact: true }).isVisible());

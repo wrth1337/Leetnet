@@ -143,10 +143,11 @@ function hashBuildInputs(root) {
 }
 
 // A production build in its own directory. The project's .next and the Docker image stay untouched.
-async function buildApp(root) {
+async function buildApp(root, timing) {
   const cache = join(root, '.cache/leetnet-test-build');
   const target = join(cache, hashBuildInputs(root));
-  if (existsSync(target)) {
+  timing.build = { ms: 0, cached: existsSync(target) };
+  if (timing.build.cached) {
     utimesSync(target, new Date(), new Date());
     return target;
   }
@@ -161,10 +162,13 @@ async function buildApp(root) {
     cpSync(join(root, 'tests/fixtures/app'), staging, { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(staging, 'node_modules'), 'dir');
     process.stdout.write('Building the app for this test run...\n');
+    const started = Date.now();
     await run(process.execPath, ['node_modules/next/dist/bin/next', 'build'], {
-      cwd: staging, env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' }, capture: true,
+      cwd: staging, capture: true,
+      env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', ...(process.env.CI ? {} : { LEETNET_TEST_BUILD: '1' }) },
     });
     await run(process.execPath, ['scripts/build-server.mjs'], { cwd: staging, capture: true });
+    timing.build.ms = Date.now() - started;
     try {
       renameSync(staging, target);
     } catch (error) {
@@ -189,9 +193,11 @@ function pruneBuilds(cache) {
 }
 
 // Returns the variables the fixtures in tests/fixtures/ read.
-export async function prepareTestEnvironment(root, runId) {
-  const buildDir = await buildApp(root);
+export async function prepareTestEnvironment(root, runId, timing) {
+  const buildDir = await buildApp(root, timing);
+  const started = Date.now();
   const database = await startTemplateDatabase(root, runId);
+  timing.databaseMs = Date.now() - started;
   return {
     LEETNET_TEST_BUILD_DIR: buildDir,
     LEETNET_TEST_DB_PORT: database.port,

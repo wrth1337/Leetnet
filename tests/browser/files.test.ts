@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Page, Route } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { mainNavigation } from '../fixtures/navigation';
 import { interactive, openSidebar } from '../fixtures/user-menu';
@@ -418,14 +418,7 @@ test('A file is searched, renamed and deleted by keyboard; the admin moves one.'
   const list = page.getByRole('region', { name: 'Dateiliste' });
   const rowNames = () => list.getByRole('rowheader').allInnerTexts();
   // The list is loaded from the server after every sort and search, so the rows follow a moment later.
-  const rowsAre = async (expected: string[]) => {
-    const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline) {
-      if (JSON.stringify(await rowNames()) === JSON.stringify(expected)) return;
-      await page.waitForTimeout(100);
-    }
-    assert.deepEqual(await rowNames(), expected);
-  };
+  const rowsAre = (expected: string[]) => eventually(async () => assert.deepEqual(await rowNames(), expected));
   const chooser = page.waitForEvent('filechooser');
   await (await interactive(list.getByRole('button', { name: 'Hochladen' }).first())).press('Enter');
   await (await chooser).setFiles([

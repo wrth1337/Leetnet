@@ -24,6 +24,7 @@ test('A tab over the limit says why it is not connected, and connects on returni
   const page = await context.newPage();
   let handshakes = 0;
   page.on('websocket', () => { handshakes += 1; });
+  await page.clock.install();
   await page.goto(origin);
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Chat', exact: true }).click();
   await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: 'Allgemein' }).click();
@@ -32,8 +33,10 @@ test('A tab over the limit says why it is not connected, and connects on returni
   await conversation.getByText('Zu viele Leetnet-Tabs sind offen.', { exact: false }).waitFor();
   assert.equal(await conversation.getByRole('button', { name: 'Senden' }).isDisabled(), true);
 
-  // No retries on a timer; the pause is longer than the one after a lost connection.
-  await page.waitForTimeout(6_000);
+  // No retries on a timer, not even far longer than the pause after a lost connection. A retry would open its
+  // socket while the clock runs; the event of it needs a moment of real time.
+  await page.clock.runFor(60_000);
+  await page.waitForTimeout(200);
   assert.equal(handshakes, 1);
 
   others[0]!.disconnect();

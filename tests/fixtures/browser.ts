@@ -1,5 +1,19 @@
 import { chromium, type Browser, type LaunchOptions } from 'playwright';
 
+// Retries an assertion about something the page does not show, such as a database row, until it holds.
+export async function eventually(assertion: () => Promise<unknown>, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      await assertion();
+      return;
+    } catch (error) {
+      if (Date.now() >= deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}
+
 // Every page speaks German unless it asks otherwise, whatever the language of the machine running the tests.
 // What the Content-Security-Policy blocks on any page fails the test when it closes the browser.
 export async function launchChromium(options: LaunchOptions = {}): Promise<Browser> {

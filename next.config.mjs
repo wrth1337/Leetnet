@@ -20,6 +20,9 @@ const nextConfig = {
   // Enables forbidden() and app/forbidden.tsx, the "no access" page with status 403.
   experimental: { authInterrupts: true },
   poweredByHeader: false,
+  // Only the test runner sets this: `npm run check` has checked the types already. Route types are still checked by
+  // every other build and, without the variable, in CI.
+  typescript: { ignoreBuildErrors: process.env.LEETNET_TEST_BUILD === '1' },
   // Shown below the user menu. A release build passes its own version (scripts/release.sh).
   env: { NEXT_PUBLIC_APP_VERSION: process.env.LEETNET_VERSION || packageJson.version },
   headers: async () => [

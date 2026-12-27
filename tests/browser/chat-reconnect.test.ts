@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
 import type { Route, WebSocketRoute } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -95,10 +95,7 @@ test('If reloading after connecting fails, it is retried and nothing is marked a
     SELECT m.body FROM chat_read_states s JOIN accounts a ON a.id = s.account_id
     JOIN chat_messages m ON m.id = s.last_read_message_id WHERE a.nickname = 'Tina'
   `);
-  const until = async (expected: string) => {
-    for (let attempt = 0; attempt < 100 && await readUpTo() !== expected; attempt++) await page.waitForTimeout(100);
-    assert.equal(await readUpTo(), expected);
-  };
+  const until = (expected: string) => eventually(async () => assert.equal(await readUpTo(), expected));
   await until('Bleibt stehen');
 
   let failures = 0;

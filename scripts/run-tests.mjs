@@ -1,11 +1,12 @@
 import { error, log } from 'node:console';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, globSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, globSync, mkdirSync, rmSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 import { createRunId, handleInterrupts, prepareTestEnvironment, removeAbandonedRuns, removeRun, run } from './test-environment.mjs';
+import { readFileTimes, report, saveSummary, slowestFirst, summarize } from './test-timing.mjs';
 
 const suites = ['unit', 'integration', 'browser', 'system'];
 const [suite, ...requested] = process.argv.slice(2);
@@ -41,7 +42,7 @@ if (!capture && !documentation && !measure && (files.length === 0 || unknown.len
 }
 
 // LEETNET_TEST_REPORTER=dot keeps agent output short; failures are still reported in full.
-const reporter = process.env.LEETNET_TEST_REPORTER ? [`--test-reporter=${process.env.LEETNET_TEST_REPORTER}`] : [];
+const reporter = process.env.LEETNET_TEST_REPORTER;
 const conditions = suite === 'unit' ? [] : ['--conditions=react-server'];
 
 // Number of test files running at once. System tests each start a whole installation.
@@ -51,8 +52,9 @@ function concurrency() {
     if (!/^[1-9]\d*$/.test(configured)) throw new Error('LEETNET_TEST_CONCURRENCY must be a positive number.');
     return Number(configured);
   }
-  const limit = suite === 'system' ? 2 : 6;
-  return Math.max(1, Math.min(limit, Math.floor(availableParallelism() / 2)));
+  // Integration and browser tests leave room for the database and, in browser tests, Chromium (docs/development.md).
+  const [limit, share] = suite === 'system' ? [2, 1 / 2] : [8, 2 / 3];
+  return Math.max(1, Math.min(limit, Math.floor(availableParallelism() * share)));
 }
 
 // Measures and compares with the budgets (tests/perf/check.ts). A time or memory value above its budget is measured
@@ -71,30 +73,60 @@ async function checkPerformance(measureOnce) {
   if (status !== 0) process.exitCode = 1;
 }
 
+// A problem with the times never fails a run.
+function recordTimes() {
+  try {
+    if (!interrupted()) {
+      const files = existsSync(fileTimes) ? readFileTimes(fileTimes) : [];
+      const summary = summarize({ ...timing, suite, startedAt, files, totalMs: Date.now() - startedAt.getTime() });
+      const path = saveSummary(timingDir, summary);
+      log(`${report(summary)}\nAll files: ${relative(root, path)}`);
+    }
+    rmSync(fileTimes, { force: true });
+  } catch (failure) {
+    error(`The times of this run could not be recorded: ${failure.message}`);
+  }
+}
+
 const usesDocker = suite !== 'unit';
 const interrupted = handleInterrupts();
 const runId = createRunId();
+// The test suites record how long everything took, see scripts/test-timing.mjs.
+const timed = suites.includes(suite);
+const startedAt = new Date();
+const timing = {};
+const timingDir = join(root, '.cache/test-timing');
+const fileTimes = join(timingDir, `${runId}.jsonl`);
+if (timed) mkdirSync(timingDir, { recursive: true });
 try {
-  const parallel = usesDocker ? [`--test-concurrency=${measure ? 1 : concurrency()}`] : [];
+  if (usesDocker) timing.concurrency = measure ? 1 : concurrency();
+  const parallel = usesDocker ? [`--test-concurrency=${timing.concurrency}`] : [];
   let env = process.env;
   if (usesDocker) {
     await removeAbandonedRuns();
     env = { ...env, LEETNET_TEST_RUN: runId };
-    if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId) };
+    if (suite !== 'system') env = { ...env, ...await prepareTestEnvironment(root, runId, timing) };
   }
   if (capture) env = { ...env, LEETNET_UI_VIEWS: JSON.stringify(requested) };
   const targets = capture ? ['tests/ui-review/capture.ts'] : documentation ? ['tests/docs-screenshots/capture.ts'] : measure ? [suite === 'perf-load' ? 'tests/perf/load.ts' : 'tests/perf/measure.ts'] : files;
-  const test = () => run(process.execPath, [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporter, ...targets], { cwd: root, env });
+  const reporters = reporter ? [`--test-reporter=${reporter}`] : [];
+  // The suites start their slowest files first; screenshots and measurements are a single file.
+  const command = timed
+    ? ['scripts/run-test-files.mjs', ...(usesDocker ? [`--concurrency=${timing.concurrency}`, '--conditions=react-server'] : []),
+      `--reporter=${reporter ?? 'spec'}`, `--times=${fileTimes}`, ...slowestFirst(timingDir, suite, files)]
+    : [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporters, ...targets];
+  const test = () => run(process.execPath, command, { cwd: root, env });
   if (suite === 'check-perf') await checkPerformance(test);
   else await test();
   if (capture) log('Screenshots and their list: .cache/ui-review/index.md');
   if (documentation) log('Screenshots of the documentation: docs/screenshots/');
 } catch (failure) {
   // The test runner has already printed its own report.
-  if (!interrupted() && !failure.message.includes(' --test ')) error(failure.message);
+  if (!interrupted() && !/ (--test|scripts\/run-test-files\.mjs) /.test(failure.message)) error(failure.message);
   process.exitCode = 1;
 } finally {
   if (usesDocker) await removeRun(runId);
+  if (timed) recordTimes();
   if (interrupted()) {
     error(`Interrupted by ${interrupted()}; test containers and databases were removed.`);
     process.exitCode = 130;

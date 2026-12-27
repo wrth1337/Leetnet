@@ -183,9 +183,10 @@ test('Unread in chat: counter, divider and reading on scrolling to it, in two wi
 
   // A read report that fails does not leave the counter lowered; the next one that works catches up.
   await first.route('**/notifications/read', (route) => route.fulfill({ status: 500 }));
+  const refused = first.waitForResponse('**/notifications/read');
   await send({ kind: 'room', id: turniere }, 'Nicht gespeichert');
   await conversation(first).getByText('Nicht gespeichert').waitFor();
-  await first.waitForTimeout(800);
+  await refused;
   await entry(first, 'Turniere', 1).waitFor();
   await first.unroute('**/notifications/read');
   await send({ kind: 'room', id: turniere }, 'Wieder gespeichert');

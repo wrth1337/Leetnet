@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { execPath } from 'node:process';
+import process, { execPath } from 'node:process';
 import test from 'node:test';
 import { ESLint } from 'eslint';
 
@@ -274,4 +274,15 @@ test('The dead-code rule allows used code and reports unused CSS, tokens, text k
   for (const finding of ['.dead-box', '--dead-token', 'orphan', 'unusedExport']) {
     assert.ok(invalid.output.includes(finding), `Missing ${finding}\n${invalid.output}`);
   }
+});
+
+test('Only the test build skips the type check of Next.js.', () => {
+  const config = `const { default: config } = await import('./next.config.mjs'); process.stdout.write(String(config.typescript.ignoreBuildErrors));`;
+  const ignores = (value) => {
+    const env = { ...process.env, LEETNET_TEST_BUILD: value };
+    if (value === undefined) delete env.LEETNET_TEST_BUILD;
+    return spawnSync(execPath, ['--input-type=module', '--eval', config], { cwd: root, env, encoding: 'utf8' }).stdout;
+  };
+  assert.equal(ignores(undefined), 'false');
+  assert.equal(ignores('1'), 'true');
 });

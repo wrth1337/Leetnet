@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSidebar } from '../fixtures/user-menu';
 
@@ -125,9 +125,7 @@ test('The home page shows administration, announcements, unread chats and import
   const unread = chats.getByRole('link', { name: /Wer spielt mit\?/ });
   await Promise.all([page.waitForURL('**/chat/rooms/*'), unread.press('Enter')]);
   await page.getByRole('main').getByText('Wer spielt mit?').last().waitFor();
-  for (let attempt = 0; attempt < 50 && await installation.sql('SELECT count(*) FROM chat_read_states') === '0'; attempt += 1) {
-    await page.waitForTimeout(100);
-  }
+  await eventually(async () => assert.notEqual(await installation.sql('SELECT count(*) FROM chat_read_states'), '0'));
   await goHome();
   await chats.getByText('Alles gelesen').waitFor();
 });

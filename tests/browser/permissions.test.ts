@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import type { Route } from 'playwright';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -312,7 +312,7 @@ test('If two quick clicks on the same permission fail, the checkbox shows the sa
   await grant.click();
   await grant.click();
   for (let saved = 0; saved < 2; saved++) {
-    for (let attempt = 0; attempt < 50 && held.length <= saved; attempt++) await page.waitForTimeout(100);
+    await eventually(async () => assert.ok(held.length > saved, `save ${saved + 1} was not sent`), 5_000);
     await held[saved]!.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Nicht gespeichert."}' });
   }
   await page.getByText('Nicht gespeichert.').waitFor();

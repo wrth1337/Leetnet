@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import type { Locator, Page } from 'playwright';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive } from '../fixtures/user-menu';
@@ -87,8 +87,15 @@ test('Toasts: direct message and announcement, reachable by keyboard, in one tab
   // Tab reaches it after the content; the focus holds the time.
   for (let step = 0; step < 40 && !await focusWithin(region(first)); step++) await first.keyboard.press('Tab');
   assert.ok(await focusWithin(front(first)), 'Tab does not reach the toast');
-  await first.waitForTimeout(7_000);
-  assert.equal(await toasts(first).count(), 1, 'the toast ran out although it has the focus');
+  // The bar is the clock of the toast: it stands still while the focus is there.
+  const countdown = () => front(first).evaluate((element) => element.getAnimations({ subtree: true })
+    .filter((animation) => animation.effect?.getTiming().duration === 6000)
+    .map((animation) => `${animation.playState} ${animation.currentTime}`));
+  await eventually(async () => assert.match((await countdown()).join(), /^paused /));
+  const held = await countdown();
+  await first.waitForTimeout(300);
+  assert.deepEqual(await countdown(), held, 'the toast runs although it has the focus');
+  assert.equal(await toasts(first).count(), 1);
 
   // "Later" hides it; the entry stays new, and the focus does not get lost.
   await front(first).getByRole('button', { name: 'Später' }).press('Enter');

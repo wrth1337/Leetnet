@@ -79,7 +79,11 @@ Instead of single files the test runner also accepts patterns, for example `npm 
 
 Integration and browser tests start through the [test runner](../scripts/run-tests.mjs), because a direct call with `node --test` has no test environment. Each run creates a PostgreSQL container with a migrated and initialized template database, from which every test gets its own copy, and a production build that every test starts with the [server entry point](../src/server/main.ts) against its database ([test environment](../scripts/test-environment.mjs)). The build lives under `.cache/leetnet-test-build/` and is reused as long as `src/`, `public/`, `tests/fixtures/app/`, `scripts/build-server.mjs`, dependencies and configuration do not change. Pages that only tests need live under `tests/fixtures/app/` and end up neither in `npm run build` nor in the Docker image. The development server and `.next/` stay untouched. After an abort the run cleans up its containers and databases. If it was killed hard (`kill -9`), the next run does that.
 
-Test files run in parallel: by default half as many as there are processor cores, at most 6 (system tests at most 2). `LEETNET_TEST_CONCURRENCY` sets a different value.
+Test files run in parallel: by default two thirds as many as there are processor cores, at most 8 (system tests half the cores, at most 2). `LEETNET_TEST_CONCURRENCY` sets a different value, for example a lower one on a machine that is busy with other things. Unit, integration and browser test files are started by [`scripts/run-test-files.mjs`](../scripts/run-test-files.mjs): those that took longest in earlier runs first, so that no slow file starts last, and unmeasured ones before them.
+
+Every run of a suite writes the times of the production build, of the template database and of every test file to `.cache/test-timing/` ([`scripts/test-timing.mjs`](../scripts/test-timing.mjs)), prints the 15 slowest files and keeps the last 20 summaries per suite.
+
+The test build skips the type check of Next.js, because `npm run check` has checked the types already (`LEETNET_TEST_BUILD`, set by the test environment). `npm run build`, the Docker images and test builds in CI (`CI` set) still check them, including the route types that only a Next.js build generates.
 
 ### Screenshot comparison of the gallery
 
@@ -107,13 +111,28 @@ The Claude Code agent [`ui-review`](../.claude/agents/ui-review.md) compares the
 
 ### Run times
 
-Measured on 2026-12-03 on a machine with 12 cores and existing Docker images:
+Measured on 2026-12-27 on an Intel Core i7-1365U (12 threads) with 31 GB RAM and existing Docker images.
 
-| Suite | Before | After, new build | After, build from cache |
+| Suite | Before, new build (6 files at once) | After, new build (8 at once) | After, build from cache |
 | --- | --- | --- | --- |
-| `test:integration` | 136 s | 58 s | 52–55 s |
-| `test:browser` | 176 s (one test ran into a timeout) | 36 s | 29 s |
-| `test:system` | contained in the two suites above | 102 s | – |
+| `test:integration` | 153 s | 119 s | 106 s |
+| `test:browser` | 295 s | 153 s | 150–151 s |
+| Both together | 448 s | 272 s (39 % faster) | 256–257 s |
+
+The values come from runs without a failed test. Under this load a few tests with tight time limits fail now and then and pass on their own: the sign-in under 500 ms in `abuse-protection.test.ts` and `chat-mentions.test.ts` (both also with 6 files at once), and once the loading note in `files.test.ts`.
+
+Where the time went (measured with the build from cache, except for the first values of 153 s and 295 s):
+
+| Change | Effect |
+| --- | --- |
+| Slowest files first, fewer fixed waits and a test build without type check, still 6 files at once | integration suite from 153 s to 127 s, browser suite from 295 s to 181 s |
+| of that, the projector test moving the page's clock instead of waiting for slides | that file from 154 s to about 25 s |
+| of that, the test build without the type check of Next.js | build from 8 s to 4 s |
+| 8 instead of 6 files at once | integration suite from 127 s to 106 s, browser suite from 181 s to 152 s |
+
+10 files at once were slightly faster (100 s and 141 s) but made a browser test fail. Turbopack, the default of `next build`, builds twice as fast as `--webpack` (8 s against 16 s). The database wrote too little to matter (0–1 % iowait), so it keeps its settings.
+
+On 2026-12-03 `test:system` took 102 s.
 
 ### Checks on GitHub
 

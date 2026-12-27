@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Locator } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
+
+// The duration of a slide in a new installation.
+const slideMs = 15_000;
 
 test('The projector view from the user menu: slides that follow changes and turn, no sidebar, toasts or pointer.', async (t) => {
   const { installation, origin } = await startInstalledWebApp(t, 'Admin-Test-123');
@@ -25,6 +29,16 @@ test('The projector view from the user menu: slides that follow changes and turn
     return page;
   };
   const screen = await open('Bea', 'Passwort-Test-1');
+  // The slides turn by the page's clock, which the test moves forward instead of waiting.
+  await screen.clock.install();
+  const turnTo = async (slide: Locator) => {
+    for (let turns = 0; turns < 20; turns++) {
+      // The next slide's timer is only set once this one has been rendered.
+      if (await slide.waitFor({ timeout: 500 }).then(() => true, () => false)) return;
+      await screen.clock.runFor(slideMs);
+    }
+    await slide.waitFor();
+  };
   const admin = await open('Admin', 'Admin-Test-123');
   const post = async (path: string, form: Record<string, string>) =>
     assert.ok((await admin.request.post(`${origin}${path}`, { headers: { Origin: origin }, form })).ok(), path);
@@ -50,7 +64,7 @@ test('The projector view from the user menu: slides that follow changes and turn
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }).format(soon);
   await post('/schedule/items', { title: 'Grillabend', startsAt: local.replace(' ', 'T'), endsAt: '', location: 'Hof', description: '' });
   await screen.getByRole('heading', { name: 'Grillabend' }).waitFor();
-  await screen.getByRole('heading', { name: 'Pizza ist da' }).waitFor({ timeout: 25_000 });
+  await turnTo(screen.getByRole('heading', { name: 'Pizza ist da' }));
 
   // Without input pointer and controls disappear, and both come back.
   const main = screen.getByRole('main');
@@ -75,7 +89,7 @@ test('The projector view from the user menu: slides that follow changes and turn
     SELECT p.announcement_id, v.position, v.label FROM announcement_polls p, (VALUES (0, 'Salami'), (1, 'Käse')) AS v(position, label);
   `);
   await post('/schedule/items', { title: 'Siegerehrung', startsAt: local.replace(' ', 'T'), endsAt: '', location: '', description: '' });
-  await screen.getByRole('heading', { name: 'Welche Pizza?' }).waitFor({ timeout: 60_000 });
+  await turnTo(screen.getByRole('heading', { name: 'Welche Pizza?' }));
   const pollSlide = screen.getByRole('region', { name: 'Offene Umfrage' });
   assert.match(await pollSlide.innerText(), /Salami[\s\S]*Käse[\s\S]*Noch keine Stimmen[\s\S]*unter Ankündigungen/);
   assert.doesNotMatch(await pollSlide.innerText(), /%/);
@@ -99,7 +113,7 @@ test('The projector view from the user menu: slides that follow changes and turn
   await post('/schedule/items', { title: 'Pause', startsAt: local.replace(' ', 'T'), endsAt: '', location: '', description: '' });
   // The programme names the tournament too, so the slide is found by its own label.
   const tournamentSlide = screen.getByRole('region', { name: 'Turnier · Finale' });
-  await tournamentSlide.waitFor({ timeout: 90_000 });
+  await turnTo(tournamentSlide);
   assert.match(await tournamentSlide.innerText(), /Bea[\s\S]*Carl/);
   const [id, matchId] = (await installation.sql(`SELECT tournament_id || ' ' || id FROM tournament_matches`)).split(' ');
   await post(`/tournaments/${id}/actions`, { intent: 'result', matchId: matchId!, homeScore: '3', awayScore: '1' });
@@ -108,7 +122,7 @@ test('The projector view from the user menu: slides that follow changes and turn
   await tournamentSlide.waitFor({ state: 'detached' });
   // The result stays on the slide of the latest ones.
   const resultSlide = screen.getByRole('region', { name: 'Letzte Ergebnisse' });
-  await resultSlide.waitFor({ timeout: 90_000 });
+  await turnTo(resultSlide);
   assert.match(await resultSlide.innerText(), /Bea[\s\S]*3:1[\s\S]*Carl[\s\S]*Kicker-Cup/);
 
   // Taking the right away ends the view with the next change.
@@ -145,6 +159,7 @@ test('Setting up the projector view in the administration: slides switched off, 
   assert.equal(await section.getByRole('checkbox', { name: 'Folie „LAN in Zahlen“' }).isChecked(), false);
   assert.equal(await section.getByLabel('Anzeigedauer je Folie in Sekunden').inputValue(), '42');
 
+  await page.clock.install();
   await page.getByRole('button', { name: 'Benutzermenü: Admin' }).click();
   await page.locator('a[href="/screen"]').click();
   const slide = page.getByRole('region', { name: 'Info' });
@@ -153,5 +168,9 @@ test('Setting up the projector view in the administration: slides switched off, 
   assert.equal(await slide.getByRole('link').count(), 0);
   assert.equal(await page.getByRole('list', { name: 'LAN-Zahlen' }).count(), 0);
   // The second page follows after the time of one slide.
-  await slide.getByRole('heading', { name: 'Zeltplatz' }).waitFor({ timeout: 60_000 });
+  // The clock also runs on its own meanwhile, so the check stays well before the 42 seconds.
+  await page.clock.runFor(30_000);
+  assert.equal(await slide.getByRole('heading', { name: 'Zeltplatz' }).count(), 0);
+  await page.clock.runFor(12_000);
+  await slide.getByRole('heading', { name: 'Zeltplatz' }).waitFor();
 });

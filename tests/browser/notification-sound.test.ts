@@ -58,6 +58,8 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   // tsx keeps function names with a helper that the browser does not know.
   await context.addInitScript('globalThis.__name = (value) => value;');
   await context.addInitScript(recordTones);
+  // The pause between two sounds goes by the page's clock, which the test moves forward instead of waiting.
+  await context.clock.install();
 
   const ready = async (page: Page) => {
     await interactive(page.getByRole('button', { name: 'Benachrichtigungen', exact: false }));
@@ -76,9 +78,10 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   const card = (page: Page) => page.getByRole('region', { name: 'Benachrichtigungen' });
   const toggle = (page: Page) => card(page).getByRole('switch', { name: 'Ton' });
   const bell = (page: Page, count: number) => page.getByRole('button', { name: `Benachrichtigungen, ${count} neu`, exact: true });
-  // Time for the tabs to agree and, where nothing is expected, for a sound that must not come.
+  // Time for the tabs to agree and, where nothing is expected, for a sound that must not come: real time.
   const settle = (page: Page) => page.waitForTimeout(800);
-  const pause = (page: Page) => page.waitForTimeout(3_000);
+  // Longer than the pause after a sound.
+  const pause = () => context.clock.runFor(3_000);
   const softDirect = ['sine:659', 'sine:880'];
 
   // On for a new account; "Play sound" plays the sound of a direct message, by keyboard.
@@ -104,7 +107,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   assert.deepEqual([...await tones(first), ...await tones(second)], []);
 
   // Without any visible tab the one used last still plays; an announcement has three rising tones.
-  await pause(first);
+  await pause();
   for (const page of [first, second]) await setVisibility(page, 'hidden');
   await publish('Pizza ist da');
   await bell(first, 3).waitFor();
@@ -114,7 +117,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   for (const page of [first, second]) await setVisibility(page, 'visible');
 
   // CS 1.6 beeps differently.
-  await pause(first);
+  await pause();
   await first.keyboard.press('Tab');
   await first.evaluate(() => { document.documentElement.dataset.skin = 'cs16'; });
   await send('Noch da?');
@@ -132,7 +135,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   // Switched off, nothing plays, in the other tab neither, although it was open before.
   await toggle(first).press('Space');
   await card(first).getByText('Der Ton ist ausgeschaltet.', { exact: false }).waitFor();
-  await pause(first);
+  await pause();
   await send('Hörst du das?');
   await publish('Stille');
   await settle(first);
@@ -154,7 +157,7 @@ test('Notification sound: per kind and skin, in one tab, throttled and switchabl
   await first.reload();
   await ready(first);
   await tones(first);
-  await pause(first);
+  await pause();
   await publish('Ungehört');
   await settle(first);
   await settle(first);

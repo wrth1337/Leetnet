@@ -54,6 +54,7 @@ test('The green dot follows a sign-in and a closed tab after the wait and never 
   assert.equal(await installation.sql("SELECT show_online_status FROM accounts WHERE nickname = 'Anna'"), 'f');
   await dot.waitFor({ state: 'detached', timeout: 20_000 });
   await again.reload();
+  // Nothing to wait for: longer than the dot takes to appear, as measured above.
   await sleep(8_000);
   assert.equal(await dot.count(), 0);
 });
