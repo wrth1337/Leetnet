@@ -45,6 +45,7 @@
     ".dependency-cruiser.cjs",
     "scripts/check-*.mjs",
     "scripts/test-affected.mjs",
+    "scripts/test-flaky.mjs",
     "scripts/affected-selection.mjs",
     "scripts/build-cs16-font.py",
     "tests/affected.json",

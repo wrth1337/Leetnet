@@ -59,8 +59,11 @@ test('The gallery is reachable through the administration, shows all skins with 
     await expectReadableText(section, label);
   }
 
-  // Pictures first: nothing is focused or open, and the loading placeholders have appeared.
-  await page.waitForTimeout(500);
+  // Pictures first: nothing is focused or open, the loading placeholders have appeared and the images are there,
+  // including the broken one whose note replaces it.
+  await page.waitForFunction(() => [...document.querySelectorAll('.skeleton')]
+    .every((element) => element.getAnimations().every((animation) => animation.playState === 'finished'))
+    && [...document.images].every((image) => image.complete && image.naturalWidth > 0));
   for (const { label, skin } of sections) {
     await assertSameLook(browser, page.getByRole('region', { name: label }), `gallery-${skin}`);
   }

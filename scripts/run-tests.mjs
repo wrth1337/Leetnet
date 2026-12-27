@@ -1,6 +1,6 @@
 import { error, log } from 'node:console';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, globSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
@@ -88,6 +88,12 @@ function recordTimes() {
   }
 }
 
+// Chromium breaks off its connections when a network interface of the machine changes, as it does whenever another
+// system test creates or removes a Docker network. System tests with a browser therefore run one at a time.
+const alone = suite === 'system'
+  ? files.filter((file) => readFileSync(join(root, file), 'utf8').includes('launchChromium')).map((file) => `--alone=${file}`)
+  : [];
+
 const usesDocker = suite !== 'unit';
 const interrupted = handleInterrupts();
 const runId = createRunId();
@@ -113,7 +119,7 @@ try {
   // The suites start their slowest files first; screenshots and measurements are a single file.
   const command = timed
     ? ['scripts/run-test-files.mjs', ...(usesDocker ? [`--concurrency=${timing.concurrency}`, '--conditions=react-server'] : []),
-      `--reporter=${reporter ?? 'spec'}`, `--times=${fileTimes}`, ...slowestFirst(timingDir, suite, files)]
+      `--reporter=${reporter ?? 'spec'}`, `--times=${fileTimes}`, ...alone, ...slowestFirst(timingDir, suite, files)]
     : [...conditions, '--import', 'tsx', '--test', ...parallel, ...reporters, ...targets];
   const test = () => run(process.execPath, command, { cwd: root, env });
   if (suite === 'check-perf') await checkPerformance(test);

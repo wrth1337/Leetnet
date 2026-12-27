@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
@@ -85,9 +86,23 @@ export async function copiedDatabase(initialPassword: string) {
   return { installation: { sql }, database, drop };
 }
 
+// A free port below the range the system takes outgoing ports from. A port Docker chose lies inside it, and another
+// test may hold it by the time the database container is recreated with it.
+async function lastingPort(): Promise<number> {
+  for (;;) {
+    const port = randomInt(20_000, 32_000);
+    const probe = createServer();
+    const free = await new Promise<boolean>((resolve) => {
+      probe.once('error', () => resolve(false));
+      probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+    });
+    if (free) return port;
+  }
+}
+
 // A PostgreSQL container of its own, for tests that stop or recreate the database server.
 async function ownContainerDatabase(t: TestContext, initialPassword: string) {
-  const installation = isolatedInstallation(t, { localDatabase: true, initialPassword });
+  const installation = isolatedInstallation(t, { localDatabase: true, initialPassword, databasePort: await lastingPort() });
   await installation.migrate();
   await installation.compose(['run', '--no-deps', '--rm', 'initialize']);
   const { stdout: address } = await installation.compose(['port', 'db', '5432']);

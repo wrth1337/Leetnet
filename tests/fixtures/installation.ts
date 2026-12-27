@@ -16,6 +16,8 @@ export function isolatedInstallation(
   {
     initialPassword = 'Startpasswort-123',
     localDatabase = false,
+    // The port of the local database on this host; 0 lets Docker choose one.
+    databasePort = 0,
     isolatedNetwork = false,
     migrationsDirectory = `${root}db/migrations`,
     webBindAddress = '127.0.0.1',
@@ -44,7 +46,7 @@ export function isolatedInstallation(
   const environment = {
     ...process.env,
     ...database,
-    LEETNET_DB_PORT: '0',
+    LEETNET_DB_PORT: String(databasePort),
     LEETNET_ADMIN_PASSWORD: initialPassword,
     LEETNET_MIGRATIONS_DIR: migrationsDirectory,
     LEETNET_WEB_IMAGE: webImage,

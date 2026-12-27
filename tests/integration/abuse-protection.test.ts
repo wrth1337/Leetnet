@@ -141,27 +141,34 @@ test('Many nicknames from one address are locked after 20 failed attempts per mi
   assert.equal(await attempt('Admin', password), '/account');
 });
 
-test('During many parallel failed attempts a valid sign-in stays under 500 ms.', async (t) => {
+test('During many parallel failed attempts a valid sign-in does not wait behind all of them.', async (t) => {
   const { origin, attempt } = await start(t);
-  const login = async () => {
-    const started = performance.now();
-    assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
-    return performance.now() - started;
-  };
+  const login = async () => assert.equal(await loginFrom(origin, '127.0.0.2', 'Admin', password), '/account');
   // Compiling and first connections do not count.
   await login();
-  const alone = await login();
-  // 500 ms on a free machine. Other test files running at the same time slow every scrypt run down; without
-  // the turns the login would stand behind the flood and take about six times as long as alone.
-  const limit = Math.max(500, 3 * alone);
 
-  const flood = Array.from({ length: 48 }, (_, index) => attempt(`Flut-${index}`, 'falsch'));
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const elapsed = await login();
+  // Counted in answers instead of milliseconds, which depend on what else the machine is doing.
+  let checked = 0;
+  let refused = 0;
+  let resolve = () => {};
+  const allRefused = new Promise<void>((done) => { resolve = done; });
+  const flood = Array.from({ length: 48 }, async (_, index) => {
+    const location = await attempt(`Flut-${index}`, 'falsch');
+    if (location === invalid) checked++;
+    else if (++refused === 28) resolve();
+    return location;
+  });
+  // The limit answers these at once, so by now the other 20 are waiting for their password check.
+  await allRefused;
+  const before = checked;
+  await login();
+  const overtaken = checked - before;
   const results = await Promise.all(flood);
-  const measured = `alone ${Math.round(alone)} ms, during 48 parallel failed logins ${Math.round(elapsed)} ms`;
-  t.diagnostic(`valid login ${measured}`);
-  assert.ok(elapsed < limit, measured);
+  const measured = `${before} of 20 failed logins were checked before the valid one was sent, ${overtaken} more until it was answered`;
+  t.diagnostic(measured);
+  assert.ok(before <= 8, `The flood was over too soon to say anything: ${measured}`);
+  // With turns by address about three checks come first, without them all that are still waiting.
+  assert.ok(overtaken <= 8, measured);
   assert.equal(results.filter((location) => location === invalid).length, 20);
   assert.equal(results.filter((location) => location === throttled).length, 28);
 });

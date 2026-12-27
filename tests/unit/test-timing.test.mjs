@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
-import { readFileTimes, report, saveSummary, slowestFirst, summarize } from '../../scripts/test-timing.mjs';
+import { flakyReport, readFileTimes, report, saveSummary, slowestFirst, summarize } from '../../scripts/test-timing.mjs';
 
 const directory = (t) => {
   const path = mkdtempSync(join(tmpdir(), 'leetnet-timing-'));
@@ -64,6 +64,7 @@ test('The reporter records every test file once, a failing one too.', (t) => {
   const files = readFileTimes(times).sort((a, b) => a.file.localeCompare(b.file));
   assert.deepEqual(files.map(({ file, passed }) => [file, passed]), [['broken.test.mjs', false], ['ok.test.mjs', true]]);
   assert.ok(files.every((file) => file.ms > 0));
+  assert.deepEqual(files.map((file) => file.failures), [[{ test: 'broken', message: 'no' }], undefined]);
 });
 
 test('The runner fails like node --test and not because of the times.', (t) => {
@@ -96,4 +97,50 @@ test('Files start in the order of their last measured time, unmeasured ones firs
   writeFileSync(join(path, '2026-01-03T00-00-00-000Z-browser.json'), 'not json');
   assert.deepEqual(slowestFirst(path, 'browser', files), ['d', 'b', 'a', 'c']);
   assert.deepEqual(slowestFirst(path, 'integration', files), files);
+});
+
+test('The reporter names failed subtests once, not their parent, and a file that cannot be loaded as a whole.', (t) => {
+  const path = directory(t);
+  writeFileSync(join(path, 'nested.test.mjs'), "import test from 'node:test';\ntest('parent', async (t) => { await t.test('child', () => { throw new Error('first\\nsecond'); }); });\ntest('later', { todo: true }, () => { throw new Error('no'); });\n");
+  writeFileSync(join(path, 'unloadable.test.mjs'), "import './missing.mjs';\n");
+  const times = join(path, 'times.jsonl');
+  const reporter = fileURLToPath(new URL('../../scripts/test-timing.mjs', import.meta.url));
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  spawnSync(process.execPath, ['--test', `--test-reporter=${reporter}`, `--test-reporter-destination=${times}`, 'nested.test.mjs', 'unloadable.test.mjs'], { cwd: path, env });
+  const [nested, unloadable] = readFileTimes(times).sort((a, b) => a.file.localeCompare(b.file));
+  assert.deepEqual(nested.failures, [{ test: 'child', message: 'first' }]);
+  assert.deepEqual(unloadable.failures.map((failure) => failure.test), ['(whole file)']);
+});
+
+test('The flaky report counts the failures of a test over the runs of its file, the most frequent first.', () => {
+  const failing = (test, message) => ({ file: 'a.test.ts', ms: 1, passed: false, failures: [{ test, message }] });
+  const passing = (file) => ({ file, ms: 1, passed: true });
+  const summaries = [
+    run([failing('slow', 'old message'), passing('b.test.ts')]),
+    run([failing('slow', 'new message')]),
+    run([passing('a.test.ts'), { file: 'b.test.ts', ms: 1, passed: false }]),
+  ];
+  assert.equal(flakyReport(summaries), [
+    'Failures in 3 recorded runs (failed/runs of the file):',
+    '  2/3  a.test.ts › slow', '        new message',
+    '  1/2  b.test.ts › (not recorded)',
+  ].join('\n'));
+  assert.equal(flakyReport([run([passing('a.test.ts')])]), 'No failures in 1 recorded runs.');
+});
+
+test('A file that runs alone starts after all others have finished.', (t) => {
+  const path = directory(t);
+  const marker = join(path, 'finished');
+  writeFileSync(join(path, 'slow.test.mjs'), `import { writeFileSync } from 'node:fs';\nimport test from 'node:test';\ntest('slow', async () => { await new Promise((done) => setTimeout(done, 1000)); writeFileSync(${JSON.stringify(marker)}, ''); });\n`);
+  writeFileSync(join(path, 'alone.test.mjs'), `import assert from 'node:assert/strict';\nimport { existsSync } from 'node:fs';\nimport test from 'node:test';\ntest('alone', () => assert.ok(existsSync(${JSON.stringify(marker)})));\n`);
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const runner = fileURLToPath(new URL('../../scripts/run-test-files.mjs', import.meta.url));
+  const times = join(path, 'times.jsonl');
+  const { status, stdout } = spawnSync(process.execPath,
+    [runner, '--reporter=dot', '--concurrency=2', `--times=${times}`, `--alone=${join(path, 'alone.test.mjs')}`, join(path, 'alone.test.mjs'), join(path, 'slow.test.mjs')],
+    { cwd: fileURLToPath(new URL('../../', import.meta.url)), env, encoding: 'utf8' });
+  assert.equal(status, 0, stdout);
+  assert.equal(readFileTimes(times).length, 2);
 });

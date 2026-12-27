@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { io } from 'socket.io-client';
 import { hashPassword } from '../../src/server/accounts/password';
-import { launchChromium } from '../fixtures/browser';
+import { eventually, launchChromium } from '../fixtures/browser';
 import { startInstalledWebApp } from '../fixtures/web-app';
 import { openSession } from '../fixtures/session';
 
@@ -36,13 +36,17 @@ test('A mention shows as a highlighted name with a link to the profile, the own 
   await openSession(page, origin, 'Anna', password);
 
   await Promise.all([page.waitForURL(`${origin}/chat`), page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: /^Chat/ }).click()]);
-  await page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).click();
+  // The click opens the room under its own address and builds the view anew, although it showed the room before.
+  await Promise.all([
+    page.waitForURL(`${origin}/chat/rooms/${general}`),
+    page.getByRole('region', { name: 'Chats' }).getByRole('link', { name: /^Allgemein/ }).click(),
+  ]);
   const body = page.getByRole('region', { name: 'Gespräch' }).locator('.chat-message-body', { hasText: 'Hallo' });
   await body.waitFor();
 
   // The own mention carries the strong look and a hint for screen readers, the other one has the soft look.
   const own = body.locator('.mention[data-own]');
-  assert.equal(await own.count(), 1);
+  await eventually(async () => assert.equal(await own.count(), 1));
   assert.equal((await own.textContent())!.trim(), '@Anna (erwähnt dich)');
   const other = body.locator('.mention:not([data-own])');
   assert.equal((await other.textContent())!.trim(), '@Kleo');
@@ -55,13 +59,13 @@ test('A mention shows as a highlighted name with a link to the profile, the own 
   const field = page.getByRole('textbox', { name: /Nachricht/ });
   await field.pressSequentially('Danke @');
   const options = page.getByRole('listbox', { name: 'Personen erwähnen' }).getByRole('option');
-  await options.first().waitFor();
-  assert.ok(await options.count() >= 3);
+  await eventually(async () => assert.ok(await options.count() >= 3));
   await field.pressSequentially('B');
+  // Ben is among the options before the list is filtered too, so wait for the list itself.
+  await eventually(async () => assert.equal(await options.count(), 1));
   await page.getByRole('option', { name: /Ben/ }).waitFor();
-  assert.equal(await options.count(), 1);
   await field.press('Escape');
-  assert.equal(await options.count(), 0);
+  await eventually(async () => assert.equal(await options.count(), 0));
   await field.press('Backspace');
   await field.press('Backspace');
   await field.pressSequentially('@Be');

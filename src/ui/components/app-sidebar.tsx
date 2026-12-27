@@ -123,8 +123,12 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
     setOpen(false);
   }
 
+  // What the opening layer focuses instead of its first link; set together with `open`.
+  const wanted = useRef<() => HTMLElement | null | undefined>(undefined);
   useEffect(() => {
-    if (open) body.current?.querySelector<HTMLElement>('a[href]')?.focus();
+    if (!open) return;
+    (wanted.current?.() ?? body.current?.querySelector<HTMLElement>('a[href]'))?.focus();
+    wanted.current = undefined;
   }, [open]);
 
   function close() {
@@ -229,7 +233,7 @@ export function AppSidebar({ partyName, user, entries, current, currentPageId, a
         </div>
         <div className="sidebar-user">
           {user ? (
-            <UserMenu user={user} current={current === 'account'} reveal={() => setOpen(true)} />
+            <UserMenu user={user} current={current === 'account'} reveal={(focus) => { wanted.current = focus; setOpen(true); }} />
           ) : <a className="sidebar-sign-in" href="/#login">{texts.signIn}</a>}
         </div>
         <AppVersion />

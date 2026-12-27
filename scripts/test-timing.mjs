@@ -1,6 +1,7 @@
 // Times of a test run: how long the production build, the template database and every test file took.
-// The default export is a `node --test` reporter that writes one JSON line per finished test file;
-// scripts/run-tests.mjs turns them into one summary per run under .cache/test-timing/.
+// The default export is a `node --test` reporter that writes one JSON line per finished test file, with the name
+// and first error line of every failed test; scripts/run-tests.mjs turns them into one summary per run under
+// .cache/test-timing/.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -12,11 +13,25 @@ const SLOWEST = 15;
 // The event of a test file itself, unlike its tests, is named after the file. Its duration includes starting
 // the process and loading the modules.
 export default async function* timingReporter(source) {
+  // The tests of a file finish before the file itself.
+  const failed = new Map();
   for await (const { type, data } of source) {
-    if (type !== 'test:complete' || data.nesting !== 0 || resolve(data.name) !== data.file) continue;
-    yield `${JSON.stringify({ file: relative(process.cwd(), data.file), ms: data.details.duration_ms, passed: data.details.passed })}\n`;
+    if (type !== 'test:complete') continue;
+    const whole = data.nesting === 0 && resolve(data.name) === data.file;
+    const { passed, error } = data.details;
+    // A parent that only failed because of a subtest is not listed; a todo test does not fail the run.
+    const counts = !passed && (data.todo === undefined || data.todo === false) && error?.failureType !== 'subtestsFailed';
+    const failures = failed.get(data.file) ?? [];
+    // A file that broke without a failing test of its own is listed as a whole.
+    if (counts && (!whole || !failures.length)) failures.push({ test: whole ? '(whole file)' : data.name, message: firstLine(error) });
+    failed.set(data.file, failures);
+    if (!whole) continue;
+    failed.delete(data.file);
+    yield `${JSON.stringify({ file: relative(process.cwd(), data.file), ms: data.details.duration_ms, passed, ...(failures.length && { failures }) })}\n`;
   }
 }
+
+const firstLine = (error) => String(error?.cause?.message ?? error?.cause ?? error?.message ?? error).split('\n').find((line) => line.trim())?.trim().slice(0, 300) ?? '';
 
 // The files of a suite, those that took longest in earlier runs first and unmeasured ones before them.
 export function slowestFirst(directory, suite, files) {
@@ -49,7 +64,7 @@ export function summarize({ suite, startedAt, totalMs, concurrency, build, datab
     build: build ? { seconds: seconds(build.ms), cached: build.cached } : null,
     databaseSeconds: databaseMs === undefined ? null : seconds(databaseMs),
     filesSeconds: seconds(sorted.reduce((sum, file) => sum + file.ms, 0)),
-    files: sorted.map((file) => ({ file: file.file, seconds: seconds(file.ms), passed: file.passed })),
+    files: sorted.map((file) => ({ file: file.file, seconds: seconds(file.ms), passed: file.passed, ...(file.failures && { failures: file.failures }) })),
   };
 }
 
@@ -64,6 +79,38 @@ export function report(summary) {
   ];
   const slowest = files.slice(0, SLOWEST).map((file) => `  ${String(file.seconds).padStart(6)} s  ${file.file}${file.passed ? '' : '  (failed)'}`);
   return [`\nTimes of ${parts.filter(Boolean).join(', ')}.`, ...(files.length > 1 ? [`Slowest test files:`, ...slowest] : [])].join('\n');
+}
+
+export function readSummaries(directory) {
+  const names = existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith('.json')).sort() : [];
+  return names.flatMap((name) => {
+    try {
+      return [{ name, ...JSON.parse(readFileSync(join(directory, name), 'utf8')) }];
+    } catch {
+      return [];
+    }
+  });
+}
+
+// Every test that failed in one of the runs, the most frequent failure first. `summaries` are sorted by age.
+// The runs of a test are those that ran its file.
+export function flakyReport(summaries) {
+  const runs = new Map();
+  const failures = new Map();
+  for (const summary of summaries) {
+    for (const { file, passed, failures: failed } of summary.files) {
+      runs.set(file, (runs.get(file) ?? 0) + 1);
+      // Summaries written before the failures were recorded only know that the file failed.
+      for (const { test, message } of failed ?? (passed ? [] : [{ test: '(not recorded)', message: '' }])) {
+        const key = `${file} › ${test}`;
+        failures.set(key, { file, count: (failures.get(key)?.count ?? 0) + 1, message });
+      }
+    }
+  }
+  if (!failures.size) return `No failures in ${summaries.length} recorded runs.`;
+  const rows = [...failures].sort(([a, x], [b, y]) => y.count - x.count || a.localeCompare(b));
+  return [`Failures in ${summaries.length} recorded runs (failed/runs of the file):`,
+    ...rows.map(([key, { file, count, message }]) => `  ${count}/${runs.get(file)}  ${key}${message ? `\n        ${message}` : ''}`)].join('\n');
 }
 
 // Writes the summary and drops all but the newest ones of its suite, so that runs of one suite never push out the

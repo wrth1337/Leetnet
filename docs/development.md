@@ -103,9 +103,26 @@ Integration and browser tests start through the [test runner](../scripts/run-tes
 
 Test files run in parallel: by default two thirds as many as there are processor cores, at most 8 (system tests half the cores, at most 2). `LEETNET_TEST_CONCURRENCY` sets a different value, for example a lower one on a machine that is busy with other things. Unit, integration and browser test files are started by [`scripts/run-test-files.mjs`](../scripts/run-test-files.mjs): those that took longest in earlier runs first, so that no slow file starts last, and unmeasured ones before them.
 
-Every run of a suite writes the times of the production build, of the template database and of every test file to `.cache/test-timing/` ([`scripts/test-timing.mjs`](../scripts/test-timing.mjs)), prints the 15 slowest files and keeps the last 20 summaries per suite.
+Every run of a suite writes the times of the production build, of the template database and of every test file to `.cache/test-timing/` ([`scripts/test-timing.mjs`](../scripts/test-timing.mjs)), with the name and the first error line of every failed test, prints the 15 slowest files and keeps the last 20 summaries per suite.
 
 The test build skips the type check of Next.js, because `npm run check` has checked the types already (`LEETNET_TEST_BUILD`, set by the test environment). `npm run build`, the Docker images and test builds in CI (`CI` set) still check them, including the route types that only a Next.js build generates.
+
+### Flaky tests
+
+```sh
+npm run test:flaky -- integration 5
+```
+
+[`scripts/test-flaky.mjs`](../scripts/test-flaky.mjs) runs a suite several times (5 without a number) with its normal concurrency and then lists every failed test with how often it failed, how often its file ran and the last message. `npm run test:flaky -- report` lists the same for all runs recorded under `.cache/test-timing/`, including those of single files.
+
+A test that fails only now and then is fixed at its cause. Automatic retries are not allowed. The causes found so far:
+
+- A time limit measures the machine too. Count or order what the limit was meant to show, such as how many failed logins a valid one had to wait for.
+- A count or text read right after `waitFor()` can belong to the view before a change. Wait for the new address first and repeat the assertion with `eventually()`.
+- A counter for database queries counts only the queries of the call under test (`AsyncLocalStorage`), because connections and timers query on their own.
+- A port that Docker chose can be taken by the time a container is recreated with it. Tests that recreate the database use a port outside the range of outgoing connections.
+- A connection closed while the client is still sending can lose the answer. The server closes only its side first.
+- Chromium breaks off connections when a network interface of the machine changes (`ERR_NETWORK_CHANGED`), for example when another test creates a Docker network. System tests with a browser run one at a time after the others.
 
 ### Writing browser tests
 
@@ -117,7 +134,7 @@ The test build skips the type check of Next.js, because `npm run check` has chec
 
 ### Screenshot comparison of the gallery
 
-`tests/browser/component-gallery.test.ts` compares the gallery per skin with the reference images under `tests/browser/screenshots/` (at most 0.1 % differing pixels) and checks the text contrast. If an image differs, the current capture is under `.cache/screenshot-failures/`. After an intended change the references are rewritten and looked at before committing:
+`tests/browser/component-gallery.test.ts` compares the gallery per skin with the reference images under `tests/browser/screenshots/` (at most 0.1 % differing pixels) and checks the text contrast. If an image differs, the current capture is under `.cache/screenshot-failures/` until the next comparison of this image. After an intended change the references are rewritten and looked at before committing:
 
 ```sh
 LEETNET_UPDATE_SCREENSHOTS=1 npm run test:browser -- tests/browser/component-gallery.test.ts

@@ -27,8 +27,10 @@ export type HeaderUser = {
 };
 
 // Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
-// `reveal` makes the menu visible again where it sits behind the sidebar's menu button.
-export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?: boolean; reveal?: () => void }) {
+// `reveal` makes the menu visible again where it sits behind the sidebar's menu button and focuses what it is given.
+export function UserMenu({ user, current, reveal }: {
+  user: HeaderUser; current?: boolean; reveal?: (focus: () => HTMLElement | null | undefined) => void;
+}) {
   const texts = useTexts().navigation;
   const screenTitle = useTexts().screen.title;
   const features = useFeatures();
@@ -42,8 +44,7 @@ export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?
     const button = () => container.current?.querySelector<HTMLElement>('.disclosure-button');
     // Hidden elements cannot take the focus.
     if (button()?.checkVisibility()) return button()?.focus();
-    reveal?.();
-    requestAnimationFrame(() => button()?.focus());
+    reveal?.(button);
   });
 
   return (

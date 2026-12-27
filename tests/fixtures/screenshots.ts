@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Locator } from 'playwright';
 import type { TestBrowser } from './browser';
 
@@ -11,6 +11,9 @@ const folder = new URL('../browser/screenshots/', import.meta.url);
 export async function assertSameLook(browser: TestBrowser, target: Locator, name: string) {
   const actual = await target.screenshot({ animations: 'disabled', caret: 'hide' });
   const file = new URL(`${name}.png`, folder);
+  const failed = new URL(`../../.cache/screenshot-failures/${name}.png`, import.meta.url);
+  // A picture left over from an earlier run would look like a failure of this one.
+  rmSync(failed, { force: true });
   const update = process.env.LEETNET_UPDATE_SCREENSHOTS === '1';
   if (update || !existsSync(file)) {
     mkdirSync(folder, { recursive: true });
@@ -43,7 +46,6 @@ export async function assertSameLook(browser: TestBrowser, target: Locator, name
       return { size: `${a.width}x${a.height}`, share: different / (a.width * a.height) };
     }, [readFileSync(file).toString('base64'), actual.toString('base64')]);
     if (result.share > 0.001) {
-      const failed = new URL(`../../.cache/screenshot-failures/${name}.png`, import.meta.url);
       mkdirSync(new URL('./', failed), { recursive: true });
       writeFileSync(failed, actual);
       assert.fail(`${name} differs from its reference (${result.size}, ${(result.share * 100).toFixed(2)} % of the pixels); see .cache/screenshot-failures/${name}.png`);

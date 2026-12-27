@@ -1,5 +1,6 @@
 // Runs the Socket.IO server inside the test process, so the queries of a channel refresh can be counted.
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -71,16 +72,18 @@ test('Recomputing the room fan-out needs no more queries for many connections.',
     .map((socket) => [general, internal].filter((channel) => socket.rooms.has(channel)).join(','));
   const distinct = (id: string) => [...new Set(channelsOf(id))];
 
-  // Counts what the refresh sends to PostgreSQL; every query of the server goes through pool.query.
+  // Counts what the refresh sends to PostgreSQL; every query of the server goes through pool.query. Only those of
+  // the refresh: a connection that just opened and the presence batches query on their own, at any time.
+  const counted = new AsyncLocalStorage<true>();
   let queries = 0;
   const query = pool.query.bind(pool) as (...args: unknown[]) => unknown;
   pool.query = ((...args: unknown[]) => {
-    queries++;
+    if (counted.getStore()) queries++;
     return query(...args);
   }) as typeof pool.query;
   const queriesOf = async (accounts: Parameters<typeof refreshRoomChannels>[0]) => {
     queries = 0;
-    await refreshRoomChannels(accounts);
+    await counted.run(true, () => refreshRoomChannels(accounts));
     return queries;
   };
 
