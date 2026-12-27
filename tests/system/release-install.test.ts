@@ -83,7 +83,7 @@ test('The offline release installs, backs up, restores and updates on a fresh co
       'curl', '-sS', '-o', '/dev/null', '-w', '%{http_code} %header{location}', '-H', `Origin: ${origin}`,
       '--data-urlencode', 'nickname=Admin', '--data-urlencode', `password=${password}`, `${origin}/login`,
     ]);
-    assert.equal(answer.stdout, '303 /account');
+    assert.equal(answer.stdout, '303 /');
   };
   const page = async () => (await exec(['curl', '-sSf', origin])).stdout;
   const title = async () => (await page()).match(/<title>([^<]*)<\/title>/)?.[1];

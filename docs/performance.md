@@ -359,3 +359,16 @@ Every request without a body now gets a nonce and a policy from the proxy. Pages
 | HTML of all pages together (nonce attributes) | 3.79 MB | 3.83 MB (+1.1 %) |
 | LCP, highest of the 12 views | 192 ms | 208 ms |
 | Memory: peak while pages render / after the chat load | 461 / 201 MB | 482 / 205 MB |
+
+## State at the end of v0.12
+
+Measured on 2026-12-27 with `npm run check:perf` on the same machine. All budgets were met in the first run and there is no known deviation.
+
+| Measurement | Value | Budget |
+| --- | --- | --- |
+| JavaScript per route, gzip (highest: knockout tournament) | 234.8 KB | 250 KB |
+| CSS per route, gzip | 24.6 KB | 40 KB |
+| LCP, highest of the 12 views | 188 ms | 1000 ms |
+| Chat burst with 60 clients, p95 / highest maximum | 7.5 / 21.2 ms | 150 / 500 ms |
+| 150 browser tabs with the room visible, p95 | 167 ms | 200 ms |
+| Memory: peak during the HTTP measurements / after the chat load | 452 / 206 MB | 600 / 300 MB |

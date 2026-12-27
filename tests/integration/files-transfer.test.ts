@@ -235,17 +235,10 @@ test('Chunks count only when complete, in the right order and with current uploa
   assert.deepEqual(await readOnly.json(), { error: 'Kein Uploadrecht für „Patches“.', reason: 'no-upload-right' });
   assert.equal((await (await as('Nora')).create('Nein.zip', 1)).status, 404);
 
-  // Losing the right ends running, interrupted and idle uploads alike and frees their partial content: the next
-  // chunk, an attempt to continue and the periodic sweep each refuse.
-  const paused = await (await olga.create('Pause.zip', 20)).json() as { id: string };
-  assert.equal((await olga.chunk(paused.id, 0, content.subarray(0, 10))).status, 200);
+  // Losing the right also frees idle uploads and their partial content without any request.
   await olga.create('Liegt.zip', 30);
   await sql(`UPDATE file_category_grants SET access = 'download' WHERE category_id = ${categoryId}`);
-  const refusedChunk = await olga.chunk(other.id, 0, content.subarray(0, 10));
-  assert.equal(refusedChunk.status, 403);
-  assert.deepEqual(await refusedChunk.json(), { error: 'Kein Uploadrecht für „Patches“.', reason: 'no-upload-right' });
-  assert.equal((await olga.send(`/files/uploads/${paused.id}`)).status, 403);
-  await waitFor(async () => await sql('SELECT count(*) FROM upload_sessions') === '0', 'the sweep frees the idle upload');
+  await waitFor(async () => await sql('SELECT count(*) FROM upload_sessions') === '0', 'the sweep frees the idle uploads');
   assert.deepEqual(await readdir(join(filesDir, 'partial')), []);
 
   // Cancelling frees the partial content too.
@@ -254,6 +247,24 @@ test('Chunks count only when complete, in the right order and with current uploa
   assert.equal((await olga.send(`/files/uploads/${cancelled.id}`, { method: 'DELETE' })).status, 200);
   assert.deepEqual(await readdir(join(filesDir, 'partial')), []);
   assert.equal((await olga.complete(cancelled.id)).status, 404);
+});
+
+test('Losing the upload right refuses the next chunk and an attempt to continue.', async (t) => {
+  // No periodic sweep during this test: it could free the upload first, and the request would then find nothing.
+  const { sql, filesDir, as, categoryId } = await setUpFiles(t, { LEETNET_SESSION_SWEEP_SECONDS: '3600' });
+  const olga = await as('Olga');
+  const content = randomBytes(10);
+  const running = await (await olga.create('Lauf.zip', 20)).json() as { id: string };
+  const paused = await (await olga.create('Pause.zip', 20)).json() as { id: string };
+  assert.equal((await olga.chunk(paused.id, 0, content)).status, 200);
+  await sql(`UPDATE file_category_grants SET access = 'download' WHERE category_id = ${categoryId}`);
+
+  const refusedChunk = await olga.chunk(running.id, 0, content);
+  assert.equal(refusedChunk.status, 403);
+  assert.deepEqual(await refusedChunk.json(), { error: 'Kein Uploadrecht für „Patches“.', reason: 'no-upload-right' });
+  assert.equal((await olga.send(`/files/uploads/${paused.id}`)).status, 403);
+  assert.equal(await sql('SELECT count(*) FROM upload_sessions'), '0');
+  assert.deepEqual(await readdir(join(filesDir, 'partial')), []);
 });
 
 test('Upload entry points reject a foreign origin, a missing session and deactivated accounts.', async (t) => {

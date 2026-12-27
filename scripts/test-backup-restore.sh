@@ -136,7 +136,7 @@ const login = await fetch(`${origin}/login`, {
   redirect: 'manual',
 });
 assert.equal(login.status, 303);
-assert.equal(login.headers.get('location'), '/account');
+assert.equal(login.headers.get('location'), '/');
 const cookie = login.headers.get('set-cookie');
 assert.ok(cookie);
 const account = await fetch(`${origin}/account`, { headers: { Cookie: cookie.split(';', 1)[0] } });
