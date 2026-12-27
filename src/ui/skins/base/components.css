@@ -1790,8 +1790,9 @@ body:has(.toast-session) .app-content {
     min-height: var(--space-11);
   }
 
-  /* As with the switch: the cross keeps its size, what can be hit grows. */
-  .color-swatch-options label {
+  /* Checkboxes and radios are hit through their label; a box without visible text gets an empty one. */
+  label:has(input:is([type='checkbox'], [type='radio'])) {
+    min-width: var(--space-11);
     min-height: var(--space-11);
   }
 

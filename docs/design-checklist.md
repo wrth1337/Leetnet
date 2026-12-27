@@ -62,7 +62,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 
 - No horizontal scrolling, nothing cut off or overlapping.
 - Sidebar behind a menu button in a narrow top bar. Tables as cards, detail panel as its own view with “Back”, dialogs at almost full width.
-- Touch targets at least `--space-11`.
+- Touch targets at least `--space-11`. Switches keep their size and grow what can be hit. A checkbox or radio is hit through its `<label>`, so one without visible text is still wrapped in an empty label and sits in its middle (`tests/browser/touch-targets.test.ts`).
 
 ## Readability (→ Contrast)
 

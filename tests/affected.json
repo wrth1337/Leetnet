@@ -86,7 +86,7 @@
     "account": {
       "sources": ["src/app/account/**", "src/server/accounts/**"],
       "integration": ["abuse-protection", "account-settings", "seat"],
-      "browser": ["account-page", "seat", "notification-sound"]
+      "browser": ["account-page", "seat", "notification-sound", "touch-targets"]
     },
     "people": {
       "sources": ["src/app/people/**"],
@@ -146,7 +146,7 @@
     "admin-overview": {
       "sources": ["src/app/admin/page.tsx", "src/app/admin/admin-frame.tsx", "src/app/admin/require-admin.ts", "src/ui/skins/base/admin.css"],
       "integration": ["admin-dashboard"],
-      "browser": ["admin-navigation", "admin-narrow"]
+      "browser": ["admin-navigation", "admin-narrow", "touch-targets"]
     },
     "admin-events": {
       "sources": ["src/server/admin-events.ts", "src/domain/admin-events.ts"],

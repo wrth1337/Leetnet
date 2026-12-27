@@ -532,8 +532,10 @@
   }
 
   /* A long action name wraps instead of squeezing its switch. */
-  .permission-matrix td[data-label] input {
+  .permission-matrix td[data-label] label {
     flex: none;
+    justify-content: center;
+    margin-inline-end: calc(-1 * var(--space-3));
   }
 
   /* The member table keeps its headings as sort buttons above the cards. */

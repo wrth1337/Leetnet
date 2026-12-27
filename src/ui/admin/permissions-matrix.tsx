@@ -109,10 +109,12 @@ function MatrixContent({ groups }: { groups: readonly Group[] }) {
                   {hasSwitchableGrants(group.role)
                     ? grantableActions.map((action) => (
                       <td key={action.key} data-label={enabled.has(action.feature) ? texts.permissions.actions[action.key].label : texts.permissions.withFeatureOff(texts.permissions.actions[action.key].label)}>
-                        <input type="checkbox" aria-label={texts.permissions.grantLabel(group.name, texts.permissions.actions[action.key].label)} disabled={!enabled.has(action.feature)}
-                          aria-describedby={`action-description-${action.key}`}
-                          checked={group.grantedActions.includes(action.key)}
-                          onChange={(event) => toggleGrant(group, action.key, event.currentTarget.checked)} />
+                        <label>
+                          <input type="checkbox" aria-label={texts.permissions.grantLabel(group.name, texts.permissions.actions[action.key].label)} disabled={!enabled.has(action.feature)}
+                            aria-describedby={`action-description-${action.key}`}
+                            checked={group.grantedActions.includes(action.key)}
+                            onChange={(event) => toggleGrant(group, action.key, event.currentTarget.checked)} />
+                        </label>
                       </td>
                     ))
                     : <td colSpan={grantableActions.length}>{texts.permissions.allRights}</td>}

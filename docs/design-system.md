@@ -380,6 +380,7 @@ On hover the surface changes, never the size, and no button gets an additional f
 - Catppuccin Mocha shows the browser's elements in `--control-accent`.
 - CS 1.6 draws both alike, modelled on the radios in the game: a small round, dark sunken knob (`--control-background`, edge `--edge-sunken`), checked with a golden yellow dot (`--accent`) in the middle and a golden rim (`--control-checked-edge`), so a set right stands out on the olive surface. This is the one exception to the square shapes of the skin.
 - A visible label wraps its element (`label`) and is shown in `--control-label-checked` when checked. If the element stands directly in the `label`, both are centred with `--space-1` between them.
+- Below `--breakpoint-narrow` the `label` of a checkbox or radio is at least `--space-11` wide and high, and the drawn element keeps its size. One without visible text is wrapped in an empty `label` for this.
 - Focus ring as everywhere. Disabled: without the dark surface, border and dot in `--text-disabled`.
 - MMO and RTS draw them from the same tokens: checkboxes square with a golden square, radios round with a golden dot.
 - For on/off settings that take effect immediately, the switch (`Switch`) remains the component.
