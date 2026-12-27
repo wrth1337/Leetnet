@@ -18,7 +18,8 @@ function releaseFolder(t: TestContext, { version = '1.0.0' } = {}) {
   mkdirSync(folder);
   mkdirSync(bin);
   copyFileSync(join(root, 'release/leetnet'), join(folder, 'leetnet'));
-  writeFileSync(join(folder, 'compose.yaml'), 'services:\n  web:\n    image: ghcr.io/wrth1337/leetnet-web:1.0.0\n');
+  writeFileSync(join(folder, 'compose.yaml'),
+    'services:\n  web:\n    image: ghcr.io/wrth1337/leetnet-web:1.0.0\n  proxy:\n    image: ghcr.io/wrth1337/leetnet-proxy:1.0.0\n');
   writeFileSync(join(folder, 'VERSION'), `${version}\n`);
   const log = join(base, 'docker.log');
   const stub = (name: string, body: string) => {
@@ -30,10 +31,18 @@ case "$*" in
   'compose version --short') echo 2.30.0 ;;
   info*--format*) echo / ;;
   volume\\ ls*) printf '%s' "\${STUB_VOLUMES:-}" ;;
-  *' up -d '*) [[ -z \${STUB_UP_FAILS:-} ]] ;;
+  *' up -d '*)
+    # Once: only the start of the whole stack, not that of the database alone.
+    if [[ -n \${STUB_UP_FAILS_ONCE:-} && $* == *'--pull never' && ! -e \${STUB_UP_FAILS_ONCE} ]]; then : > "\${STUB_UP_FAILS_ONCE}"; exit 1; fi
+    [[ -z \${STUB_UP_FAILS:-} ]] ;;
 esac`);
   stub('uname', 'if [[ $1 == -m ]]; then echo "${STUB_ARCH:-x86_64}"; else echo Linux; fi');
   stub('ss', 'printf \'%s\' "${STUB_PORTS:-}"');
+  stub('hostname', 'echo LanBox');
+  // The server has one network card and the bridge of Docker.
+  stub('ip', `[[ $* == *'scope global'* ]] || exit 0
+printf '2: eth0    inet %s/24 scope global eth0\\n' "\${STUB_ADDRESS:-192.168.1.10}"
+echo '3: docker0    inet 172.17.0.1/16 scope global docker0'`);
 
   const run = (args: string[], env: Record<string, string> = {}) => {
     const result = spawnSync('bash', [join(folder, 'leetnet'), ...args], {
@@ -134,7 +143,7 @@ test('At a terminal, install asks again after a wrong answer and offers defaults
   const link = join(base, 'link');
   const result = atTerminal('install', [
     'kurz', password, 'anders-Passwort', password, password,
-    'ColdOak LAN', 'abc', '', '', 'n',
+    'ColdOak LAN', 'abc', '', '', '', 'n',
   ], { LEETNET_LINK_PATH: link });
   assert.equal(result.status, 0, result.out);
   assert.match(result.out, /must have 8 to 128 characters/);
@@ -218,4 +227,85 @@ test('restore rejects what is not a backup or is newer than the installation.', 
   writeFileSync(join(base, 'text.tar'), 'kein Archiv');
   assert.match(run(['restore', join(base, 'text.tar'), '--yes']).out, /not a readable archive/);
   assert.doesNotMatch(existsSync(log) ? readFileSync(log, 'utf8') : '', /dropdb|compose .* stop/);
+});
+
+const setting = (file: string, name: string) => readFileSync(file, 'utf8').match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1];
+const httpsSettings = ['COMPOSE_PROFILES', 'LEETNET_HTTPS', 'LEETNET_HTTPS_PORT', 'LEETNET_HTTPS_BIND_ADDRESS', 'LEETNET_HTTPS_NAMES'];
+
+test('install switches HTTPS on when asked to: the proxy takes the port, the web app stays local.', (t) => {
+  const { run, env, log } = releaseFolder(t);
+  const result = run(['install', '--no-link'], {
+    LEETNET_ADMIN_PASSWORD: password, LEETNET_WEB_PORT: '8080', LEETNET_HTTPS: 'on', LEETNET_HTTPS_EXTRA_NAMES: 'party.lan 10.0.0.9',
+  });
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /https:\/\/[^ ]+:8080\/https/);
+  assert.equal(setting(env, 'COMPOSE_PROFILES'), 'https');
+  assert.equal(setting(env, 'LEETNET_HTTPS'), 'on');
+  assert.equal(setting(env, 'LEETNET_HTTPS_PORT'), '8080');
+  assert.equal(setting(env, 'LEETNET_WEB_PORT'), '0');
+  assert.equal(setting(env, 'LEETNET_WEB_BIND_ADDRESS'), '127.0.0.1');
+  assert.equal(setting(env, 'LEETNET_HTTPS_NAMES'), 'lanbox,lanbox.local,192.168.1.10,party.lan,10.0.0.9');
+  assert.equal(statSync(env).mode & 0o777, 0o600);
+  assert.match(readFileSync(log, 'utf8'), /--profile https up -d/);
+
+  const asked = releaseFolder(t);
+  const answered = asked.atTerminal('install --no-link', [password, password, '', '', 'j', '']);
+  assert.equal(answered.status, 0, answered.out);
+  assert.match(answered.out, /Switch on HTTPS\?/);
+  assert.equal(setting(asked.env, 'LEETNET_HTTPS'), 'on');
+
+  const invalid = releaseFolder(t);
+  assert.match(invalid.run(['install'], { LEETNET_ADMIN_PASSWORD: password, LEETNET_HTTPS: 'yes' }).out, /only on and off/);
+  assert.equal(existsSync(invalid.env), false);
+});
+
+test('https on and off switch over on the same port, and start takes up a new address.', (t) => {
+  const { run, env, log } = releaseFolder(t);
+  writeFileSync(env, 'LEETNET_DB_PASSWORD=x\nLEETNET_WEB_PORT=8080\nLEETNET_WEB_BIND_ADDRESS=192.168.1.10\n');
+  const on = run(['https', 'on']);
+  assert.equal(on.status, 0, on.out);
+  // Sessions from before would travel over plain HTTP.
+  assert.match(readFileSync(log, 'utf8'), /stop web[\s\S]*DELETE FROM sessions[\s\S]* up -d/);
+  assert.match(on.out, /signs in once more/);
+  assert.equal(setting(env, 'LEETNET_HTTPS_PORT'), '8080');
+  assert.equal(setting(env, 'LEETNET_HTTPS_BIND_ADDRESS'), '192.168.1.10');
+  assert.equal(setting(env, 'LEETNET_WEB_BIND_ADDRESS'), '127.0.0.1');
+  assert.match(run(['https', 'on']).out, /already on/);
+
+  assert.equal(run(['start'], { STUB_ADDRESS: '10.0.0.7' }).status, 0);
+  assert.equal(setting(env, 'LEETNET_HTTPS_NAMES'), 'lanbox,lanbox.local,10.0.0.7');
+
+  writeFileSync(log, '');
+  const off = run(['https', 'off']);
+  assert.equal(off.status, 0, off.out);
+  assert.match(off.out, /http:\/\/[^ ]+:8080/);
+  assert.equal(setting(env, 'LEETNET_WEB_PORT'), '8080');
+  assert.equal(setting(env, 'LEETNET_WEB_BIND_ADDRESS'), '192.168.1.10');
+  assert.equal(setting(env, 'LEETNET_DB_PASSWORD'), 'x');
+  for (const name of httpsSettings) assert.equal(setting(env, name), undefined, name);
+  // The proxy goes first, so that the port is free.
+  assert.match(readFileSync(log, 'utf8'), /rm -sf proxy[\s\S]* up -d/);
+  assert.match(run(['https', 'off']).out, /already off/);
+  assert.match(run(['https']).out, /leetnet https on or leetnet https off/);
+});
+
+test('A switch that does not start puts the previous settings back.', (t) => {
+  const { run, env, base } = releaseFolder(t);
+  const before = 'LEETNET_DB_PASSWORD=x\nLEETNET_WEB_PORT=8080\n';
+  writeFileSync(env, before);
+  const result = run(['https', 'on'], { STUB_UP_FAILS_ONCE: join(base, 'failed') });
+  assert.equal(result.status, 1, result.out);
+  assert.match(result.out, /previous settings are running again/);
+  assert.equal(readFileSync(env, 'utf8'), before);
+  assert.equal(existsSync(`${env}.previous`), false);
+  assert.equal(existsSync(`${env}.next`), false);
+});
+
+test('https on keeps port and address set under the names from before the rename.', (t) => {
+  const { run, env } = releaseFolder(t);
+  writeFileSync(env, 'LEETNET_DB_PASSWORD=x\nLANTERN_WEB_PORT=8080\nLANTERN_WEB_BIND_ADDRESS=192.168.1.10\n');
+  const result = run(['https', 'on']);
+  assert.equal(result.status, 0, result.out);
+  assert.equal(setting(env, 'LEETNET_HTTPS_PORT'), '8080');
+  assert.equal(setting(env, 'LEETNET_HTTPS_BIND_ADDRESS'), '192.168.1.10');
 });

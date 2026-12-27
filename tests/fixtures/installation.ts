@@ -16,13 +16,16 @@ export function isolatedInstallation(
     isolatedNetwork = false,
     migrationsDirectory = `${root}db/migrations`,
     webBindAddress = '127.0.0.1',
+    // With the TLS proxy on this port of the host; the certificate is made for these names.
+    https = undefined as { port: number; names: string } | undefined,
   } = {},
 ) {
   // The run prefix lets the test runner remove whatever an aborted test left behind.
   const runId = process.env.LEETNET_TEST_RUN ?? `leetnet-test-run-${process.pid}-adhoc`;
   const project = `${runId}-${randomBytes(8).toString('hex')}`;
   const webImage = `${project}-web:test`;
-  let webImageBuilt = false;
+  const proxyImage = `${project}-proxy:test`;
+  const builtImages: string[] = [];
   const database = {
     LEETNET_DB_NAME: 'leetnet_init_test',
     LEETNET_DB_USER: 'leetnet_init_test',
@@ -37,9 +40,15 @@ export function isolatedInstallation(
     LEETNET_WEB_IMAGE: webImage,
     LEETNET_WEB_BIND_ADDRESS: webBindAddress,
     LEETNET_WEB_PORT: '0',
+    LEETNET_PROXY_IMAGE: proxyImage,
+    ...(https && {
+      LEETNET_HTTPS: 'on', LEETNET_HTTPS_PORT: String(https.port), LEETNET_HTTPS_NAMES: https.names,
+      LEETNET_HTTPS_BIND_ADDRESS: '127.0.0.1',
+    }),
   };
   const base = ['compose', '--env-file', '/dev/null', '-p', project, '-f', `${root}compose.yaml`, '-f', `${root}compose.build.yaml`];
   if (localDatabase) base.push('-f', `${root}compose.local.yaml`);
+  if (https) base.push('--profile', 'https');
   if (isolatedNetwork) base.push('-f', `${root}tests/fixtures/compose.offline.yaml`);
   const compose = async (args: string[], overrides: Record<string, string> = {}) => {
     return run('docker', [...base, ...args], {
@@ -75,12 +84,12 @@ export function isolatedInstallation(
   };
   t.after(async () => {
     await compose(['down', '--volumes', '--remove-orphans']);
-    if (webImageBuilt) await run('docker', ['image', 'rm', webImage]);
+    if (builtImages.length) await run('docker', ['image', 'rm', ...builtImages]);
   });
   // One image serves the initialization and the webapp.
   const build = async () => {
-    await compose(['build', 'web']);
-    webImageBuilt = true;
+    await compose(['build', 'web', ...(https ? ['proxy'] : [])]);
+    if (!builtImages.length) builtImages.push(webImage, ...(https ? [proxyImage] : []));
   };
   const sql = async (statement: string) => {
     const { stdout } = await compose([

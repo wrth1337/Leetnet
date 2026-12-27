@@ -32,6 +32,7 @@ export function targets(ids: Ids): Target[] {
   return [
     page('/', '/'),
     page('/account', '/account'),
+    page('/https', '/https'),
     page('/announcements', '/announcements'),
     page('/announcements/[id]', `/announcements/${ids.announcement}`),
     page('/announcements/withdrawn', '/announcements/withdrawn', 'admin'),

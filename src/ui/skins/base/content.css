@@ -24,6 +24,12 @@
   width: 100%;
 }
 
+/* The way aside below the sign-in: apart from the main action, and centred also when it wraps. */
+.login-card a.button {
+  margin-top: var(--space-2);
+  text-align: center;
+}
+
 /* The language choice sits in the top right corner of the sign-in page. */
 .page-content.sign-in {
   position: relative;

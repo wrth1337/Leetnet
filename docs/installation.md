@@ -47,7 +47,8 @@ The command checks your system and then asks for:
 1. **Admin password** (8 to 128 characters, entered twice). You sign in with the nickname `Admin`.
 2. **Name of the LAN party** (default: `Leetnet`). You can change it later in the administration.
 3. **Port** of the web app (default: `3000`).
-4. **Folder for uploaded files.** Leave it empty to use a Docker volume, or give an absolute path to a folder of its own, for example `/mnt/nas/leetnet-files` on a mounted NAS share. The folder must be empty: it belongs to Leetnet alone, and `restore` replaces everything in it. Leetnet creates the folder and hands it to the user with ID 1000. On a NAS share that does not allow this, set the permissions for user 1000 on the NAS.
+4. **HTTPS?** (default: no). See [HTTPS](#https).
+5. **Folder for uploaded files.** Leave it empty to use a Docker volume, or give an absolute path to a folder of its own, for example `/mnt/nas/leetnet-files` on a mounted NAS share. The folder must be empty: it belongs to Leetnet alone, and `restore` replaces everything in it. Leetnet creates the folder and hands it to the user with ID 1000. On a NAS share that does not allow this, set the permissions for user 1000 on the NAS.
 
 The database password is generated for you. The settings go into `.env`, readable only by you. Passwords are never printed.
 
@@ -65,12 +66,41 @@ If you move the installation folder, the link points nowhere. Set it again:
 sudo ln -sfn "$PWD/leetnet" /usr/local/bin/leetnet
 ```
 
+## HTTPS
+
+Without HTTPS, passwords and sessions cross the LAN readable for anyone who listens. With it, Leetnet encrypts them. No internet and no domain are needed: your server creates its own certificate for its host name and IP addresses.
+
+```sh
+leetnet https on
+```
+
+```sh
+leetnet https off
+```
+
+The port stays the same, and addresses with `http://` lead on to `https://`. After switching on or off, everyone signs in once more.
+
+**What your guests see.** The browser warns once on the first visit, because no official authority signed the certificate:
+
+| Browser | Confirm with |
+| --- | --- |
+| Chrome, Edge | "Advanced", then "Proceed to …" |
+| Firefox | "Advanced", then "Accept the Risk and Continue" |
+| Safari | "Show Details", then "visit this website" |
+
+Whoever wants no warning installs the root certificate. The page `https://<server>:3000/https` (linked below the sign-in form and in the user menu) offers the file and the steps for Windows, macOS, Android, iPhone, Linux and Firefox. This is voluntary. `leetnet status` shows the fingerprint of the root certificate, so that guests can compare it. The certificate only counts for local addresses and names and for this server.
+
+**When the server moves to another network** (at home, then at the party), its address changes. Run `leetnet start` there: it creates a certificate for the new address. Installed root certificates stay valid, others confirm the warning again. Further names or addresses guests use, such as a DNS name of your router, go into `LEETNET_HTTPS_EXTRA_NAMES` in `.env` (separated by commas), then `leetnet start`.
+
+Apps and scripts that call Leetnet over HTTP have to follow the redirect. The certificate lies in a Docker volume and is not part of backups: after a new installation, guests confirm it again.
+
 ## Daily use
 
 | Command | What it does |
 | --- | --- |
 | `leetnet status` | Version, state of the services, address, free disk space, last backup |
 | `leetnet logs` | The last messages of the services. `--follow` keeps reading |
+| `leetnet https on` / `off` | Switches [HTTPS](#https) on or off |
 | `leetnet stop` | Stops Leetnet, for example after the party. All data stays |
 | `leetnet start` | Starts it again |
 
@@ -124,6 +154,8 @@ Every command also runs without questions. Values come from environment variable
 | `LEETNET_PARTY_NAME` | Name of the LAN party |
 | `LEETNET_WEB_PORT` | Port of the web app |
 | `LEETNET_FILES_SOURCE` | Absolute path of the folder for uploaded files |
+| `LEETNET_HTTPS` | `on` or `off` (default) |
+| `LEETNET_HTTPS_EXTRA_NAMES` | Further names or IP addresses for the certificate, separated by spaces or commas |
 | `LEETNET_LANG` | `de` or `en` |
 
 `--link` or `--no-link` decides about the `leetnet` command. With `--yes` the link is created.
@@ -145,6 +177,7 @@ After the installation, the settings in `.env` count, and these variables no lon
 | "No access to Docker" | Is Docker running? Add your user to the group `docker` and log in again, or use `sudo`. |
 | "Port … is already in use" | Choose another port. |
 | "There is already data of a Leetnet installation" | Run the command in the folder of that installation. |
+| With HTTPS, the warning names a wrong address, or comes back | The server has a new address: `leetnet start`. Or add the name guests use to `LEETNET_HTTPS_EXTRA_NAMES`. |
 | Guests cannot open the page | Use the address with the server's LAN IP (not `localhost`) and check the firewall. |
 | Leetnet does not start | `leetnet logs` shows why. `flyway` and `initialize` run once before the web app. |
 | Signing in fails behind your own reverse proxy, or one address locks everyone out | Enter the proxy as `LEETNET_TRUSTED_PROXIES` in `.env` (see [reverse proxy](operations.md#reverse-proxy)), then `leetnet start`. |

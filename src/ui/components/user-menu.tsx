@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { certificateHelpPath } from '@/domain/https';
 import { screenPath } from '@/domain/screen';
 import { useFeatures } from '@/ui/features';
 import { useAfterLanguageSwitch } from '@/ui/i18n/switch-language';
@@ -21,6 +22,8 @@ export type HeaderUser = {
   componentGallery: boolean;
   // Holds the right for the projector view.
   screen: boolean;
+  // Leetnet speaks HTTPS with its own certificate, which has a help page.
+  certificateHelp: boolean;
 };
 
 // Sits at the bottom of the sidebar, so its list opens upwards (see skins/base/shell.css).
@@ -62,6 +65,7 @@ export function UserMenu({ user, current, reveal }: { user: HeaderUser; current?
       >
         <li><AppLink href="/account" aria-current={current ? 'page' : undefined}>{texts.myAccount}</AppLink></li>
         {user.screen && features.has('screen') && <li><AppLink href={screenPath}>{screenTitle}</AppLink></li>}
+        {user.certificateHelp && <li><AppLink href={certificateHelpPath}>{texts.certificate}</AppLink></li>}
         <SkinMenuEntry open={shown === 'skin'} onToggle={() => toggle('skin')} />
         <LanguageMenuEntry open={shown === 'language'} onToggle={() => toggle('language')} />
         <li>

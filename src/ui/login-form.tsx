@@ -1,6 +1,7 @@
 'use client';
 
-import { Button } from '@/ui/components/button';
+import { certificateHelpPath } from '@/domain/https';
+import { Button, ButtonLink } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { FormField } from '@/ui/components/form';
 import { LanguageMenu } from '@/ui/components/language-menu';
@@ -11,12 +12,14 @@ import { useEffect, useRef } from 'react';
 // Keeps the typed nickname across a failed sign-in: in this tab only, not in the address.
 const nicknameKey = 'leetnet-login-nickname';
 
-export function LoginForm({ message, messageKind = 'error', returnPath }: {
+export function LoginForm({ message, messageKind = 'error', returnPath, certificateHelp }: {
   message?: string;
   messageKind?: 'error' | 'info';
   returnPath?: string | null;
+  certificateHelp?: boolean;
 }) {
   const texts = useTexts().login;
+  const httpsTexts = useTexts().https;
   const form = useRef<HTMLFormElement>(null);
   const failed = messageKind === 'error' && Boolean(message);
   useEffect(() => {
@@ -38,6 +41,7 @@ export function LoginForm({ message, messageKind = 'error', returnPath }: {
           {messageKind === 'error' && notice}
           <Button type="submit" variant="primary">{texts.submit}</Button>
         </form>
+        {certificateHelp && <ButtonLink variant="ghost" href={certificateHelpPath}>{httpsTexts.signInLink}</ButtonLink>}
       </Card>
     </>
   );

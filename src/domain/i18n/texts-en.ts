@@ -10,6 +10,7 @@ import { features as featuresEn } from './texts/features.en';
 import { content as contentEn } from './texts/content.en';
 import { gallery as galleryEn } from './texts/gallery.en';
 import { home as homeEn } from './texts/home.en';
+import { https as httpsEn } from './texts/https.en';
 import { language as languageEn } from './texts/language.en';
 import { login as loginEn } from './texts/login.en';
 import { navigation as navigationEn } from './texts/navigation.en';
@@ -27,7 +28,7 @@ import { time as timeEn } from './texts/time.en';
 
 export const en: Texts = {
   account: accountEn, admin: adminEn, adminContent: adminContentEn, chat: chatEn, common: commonEn,
-  content: contentEn, features: featuresEn, files: filesEn, gallery: galleryEn, home: homeEn,
+  content: contentEn, features: featuresEn, files: filesEn, gallery: galleryEn, home: homeEn, https: httpsEn,
   language: languageEn, login: loginEn, navigation: navigationEn, notifications: notificationsEn, schedule: scheduleEn,
   screen: screenEn, status: statusEn, time: timeEn, tournaments: tournamentsEn, tournamentsBracket: tournamentsBracketEn, tournamentsPlay: tournamentsPlayEn,
   tournamentsServer: tournamentsServerEn, tournamentsTeams: tournamentsTeamsEn, tournamentsView: tournamentsViewEn,

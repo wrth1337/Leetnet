@@ -15,10 +15,12 @@ prefix=${LEETNET_IMAGE_PREFIX:-ghcr.io/wrth1337}
 dist=${LEETNET_DIST_DIR:-$root/dist}
 web="$prefix/leetnet-web:$version"
 migrate="$prefix/leetnet-migrate:$version"
+proxy="$prefix/leetnet-proxy:$version"
 database=$(sed -n 's/^ *image: *\(postgres:.*\)$/\1/p' "$root/compose.yaml")
 
 docker build --platform linux/amd64 --build-arg "LEETNET_VERSION=$version" -t "$web" -f "$root/Dockerfile" "$root"
 docker build --platform linux/amd64 -t "$migrate" -f "$root/Dockerfile.migrate" "$root"
+docker build --platform linux/amd64 -t "$proxy" -f "$root/Dockerfile.proxy" "$root"
 docker image inspect "$database" >/dev/null 2>&1 || docker pull --platform linux/amd64 "$database"
 
 staging=$(mktemp -d)
@@ -28,7 +30,8 @@ mkdir -p "$folder" "$dist"
 chmod 755 "$folder"
 # The release names its images; nothing in the environment can point it elsewhere.
 sed -e "s|image: \${LEETNET_MIGRATE_IMAGE:-.*}\$|image: $migrate|" \
-  -e "s|image: \${LEETNET_WEB_IMAGE:-.*}\$|image: $web|" "$root/compose.yaml" > "$folder/compose.yaml"
+  -e "s|image: \${LEETNET_WEB_IMAGE:-.*}\$|image: $web|" \
+  -e "s|image: \${LEETNET_PROXY_IMAGE:-.*}\$|image: $proxy|" "$root/compose.yaml" > "$folder/compose.yaml"
 if grep -q '_IMAGE' "$folder/compose.yaml"; then
   echo 'compose.yaml still refers to an image variable.' >&2
   exit 1
@@ -41,7 +44,7 @@ chmod 644 "$folder/VERSION"
 online="leetnet-$version.tar.gz"
 offline="leetnet-$version-offline-amd64.tar.gz"
 tar -C "$staging" --owner=0 --group=0 -czf "$dist/$online" leetnet
-docker save -o "$folder/images.tar" "$web" "$migrate" "$database"
+docker save -o "$folder/images.tar" "$web" "$migrate" "$proxy" "$database"
 chmod 644 "$folder/images.tar"
 tar -C "$staging" --owner=0 --group=0 -czf "$dist/$offline" leetnet
 for file in "$online" "$offline"; do
@@ -51,5 +54,6 @@ done
 if [[ $push == --push ]]; then
   docker push "$web"
   docker push "$migrate"
+  docker push "$proxy"
 fi
 echo "Release $version is in $dist."

@@ -10,6 +10,9 @@ import { endSession } from './connections';
 import { checkPassword } from './password-check';
 
 export const sessionCookieName = 'leetnet_session';
+// Over HTTPS the cookie has a name of its own: browsers do not let plain HTTP replace a Secure cookie, so with one
+// name nobody could sign in again after HTTPS is switched off. "__Host-" binds it to this host and to HTTPS.
+export const secureSessionCookieName = `__Host-${sessionCookieName}`;
 // Sliding expiry: a session ends this long after its last use. Uses renew it at most once per interval.
 const sessionMaxAge = 24 * 60 * 60;
 const sessionRenewInterval = 60 * 60;
@@ -31,10 +34,15 @@ export type SessionAccount = {
   groups: (GroupWithGrants & { joinedAt: string })[];
 };
 
+// The session token of a request. Browsers send the HTTPS cookie over HTTPS only, where it comes first.
+export function sessionToken(read: (name: string) => string | undefined): string | undefined {
+  return read(secureSessionCookieName) ?? read(sessionCookieName);
+}
+
 // The session token from a raw Cookie header, for entries that run before Next.js.
 export function readSessionCookie(header: string | undefined): string | undefined {
-  const prefix = `${sessionCookieName}=`;
-  return header?.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))?.slice(prefix.length);
+  const parts = header?.split(';').map((part) => part.trim()) ?? [];
+  return sessionToken((name) => parts.find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1));
 }
 
 function hashToken(token: string): Buffer {

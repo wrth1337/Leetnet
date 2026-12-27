@@ -3,6 +3,7 @@
 // No 'server-only': the server entry and the unit tests run this outside of Next.js.
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { BlockList, isIP } from 'node:net';
+import { networkInterfaces } from 'node:os';
 
 // The server entry writes the client address into this request header and replaces whatever the client sent
 // under the same name. Route handlers have no other access to it.
@@ -28,6 +29,13 @@ export function parseTrustedProxies(value: string | undefined): BlockList {
     else trusted.addSubnet(address, Number(prefix), family(address));
   }
   return trusted;
+}
+
+// The networks this process is attached to. In the Compose stack with the profile "https" the proxy lives in one of
+// them, under an address that is not known beforehand.
+export function ownNetworks(interfaces = networkInterfaces()): string[] {
+  return Object.values(interfaces).flatMap((addresses) => addresses ?? [])
+    .flatMap(({ internal, cidr }) => internal || !cidr ? [] : [cidr]);
 }
 
 // Some proxies add the port: "10.0.0.1:5000" or "[fd00::1]:5000".

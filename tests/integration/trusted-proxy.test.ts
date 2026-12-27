@@ -78,6 +78,43 @@ test('The protocol of the proxy decides about the origin, the cookie and the liv
   assert.equal(await connect('127.0.0.1'), 'refused');
 });
 
+// Over HTTPS the session has a cookie of its own, which plain HTTP could not replace once HTTPS is switched off.
+test('Over HTTPS the session cookie is bound to HTTPS, and signing out removes it.', async (t) => {
+  const { origin, host, login, loginVia } = await start(t);
+  const claimed = { Origin: `https://${host}`, 'X-Forwarded-Proto': 'https' };
+  const [secure] = (await loginVia(proxy, claimed)).headers['set-cookie']!;
+  assert.match(secure!, /^__Host-leetnet_session=[^;]+;.*Path=\/;.*; Secure/i);
+  const [plain] = (await login('Admin', password)).headers.getSetCookie();
+  assert.match(plain!, /^leetnet_session=/);
+  // Signing in over HTTPS removes the cookie from before.
+  const again = await loginVia(proxy, { ...claimed, Cookie: plain!.split(';')[0]! });
+  assert.ok(again.headers['set-cookie']!.some((cookie) => /^leetnet_session=;.*Max-Age=0/i.test(cookie)));
+
+  const signedOut = (cookie: string) => new Promise<{ status?: number; cookies: string[] }>((resolve, reject) => {
+    const request = httpRequest(new URL('/logout', origin), {
+      method: 'POST', localAddress: proxy, headers: { ...claimed, Cookie: cookie },
+    }, (response) => {
+      response.resume();
+      resolve({ status: response.statusCode, cookies: response.headers['set-cookie'] ?? [] });
+    });
+    request.once('error', reject);
+    request.end();
+  });
+  const account = async (cookie: string) => (await fetch(new URL('/account', origin), {
+    headers: { Cookie: cookie }, redirect: 'manual',
+  })).status;
+  const [secureValue, plainValue] = [secure!.split(';')[0]!, plain!.split(';')[0]!];
+  // A session from before HTTPS was switched on keeps working under its old name.
+  assert.equal(await account(plainValue), 200);
+  assert.equal(await account(secureValue), 200);
+
+  const answer = await signedOut(`${plainValue}; ${secureValue}`);
+  assert.equal(answer.status, 303);
+  assert.equal(answer.cookies.filter((cookie) => /^(__Host-)?leetnet_session=;.*Max-Age=0/i.test(cookie)).length, 2);
+  // The HTTPS cookie comes first, so its session is the one that ended.
+  assert.notEqual(await account(secureValue), 200);
+});
+
 test('An invalid list of proxies stops the start.', async (t) => {
   const { code, output } = await webAppStartFailure(t, { LEETNET_TRUSTED_PROXIES: 'proxy.lan' });
   assert.notEqual(code, 0);

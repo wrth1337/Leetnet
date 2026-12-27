@@ -7,6 +7,11 @@ services:
       context: .
       dockerfile: Dockerfile
 
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+
   # Runs the image that `web` builds, so it must never be pulled.
   initialize:
     pull_policy: never

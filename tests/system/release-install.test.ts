@@ -27,7 +27,7 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   const prefix = `${project}-release`;
   const computer = `${project}-host`;
   const dist = await mkdtemp(join(tmpdir(), 'leetnet-release-'));
-  const images = (version: string) => [`${prefix}/leetnet-web:${version}`, `${prefix}/leetnet-migrate:${version}`];
+  const images = (version: string) => ['web', 'migrate', 'proxy'].map((name) => `${prefix}/leetnet-${name}:${version}`);
   const docker = async (args: string[]) => (await run('docker', args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim();
 
   t.after(async () => {
@@ -150,4 +150,24 @@ test('The offline release installs, backs up, restores and updates on a fresh co
   await assert.rejects(page());
   await leetnet(['start']);
   assert.equal(await title(), 'ColdOak LAN');
+
+  // The image of the proxy came with the offline archive, so HTTPS can be switched on without internet.
+  assert.notEqual(await sql('SELECT count(*) FROM sessions'), '0');
+  const switched = await leetnet(['https', 'on']);
+  assert.match(switched, /HTTPS ist eingeschaltet/);
+  assert.equal(await sql('SELECT count(*) FROM sessions'), '0');
+  const secure = 'https://localhost:8080';
+  const curl = async (args: string[]) => (await exec(['curl', '-sS', ...args])).stdout;
+  const certificate = await curl(['--insecure', `${secure}/leetnet-root.crt`]);
+  await shell(`cat > /tmp/root.crt <<'EOF'\n${certificate}\nEOF`);
+  assert.match(await curl(['--fail', '--cacert', '/tmp/root.crt', secure]), /<title>ColdOak LAN<\/title>/);
+  assert.equal(await curl(['-o', '/dev/null', '-w', '%{http_code} %header{location}', origin]), '307 https://127.0.0.1:8080/');
+  assert.match(await leetnet(['status']), /HTTPS: an, Fingerabdruck des Stammzertifikats \(SHA-256\): ([0-9A-F]{2}:){31}[0-9A-F]{2}/);
+  // A backup still works with the proxy running.
+  assert.match(await leetnet(['backup']), /Sicherung:/);
+
+  assert.match(await leetnet(['https', 'off']), /HTTPS ist ausgeschaltet/);
+  assert.equal(await title(), 'ColdOak LAN');
+  assert.doesNotMatch(await shell(`cat ${folder}/.env`), /HTTPS|COMPOSE_PROFILES/);
+  await login();
 });

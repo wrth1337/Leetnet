@@ -12,3 +12,5 @@
 !db/
 !db/migrations/
 !db/migrations/**
+!proxy/
+!proxy/**

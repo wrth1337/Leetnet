@@ -66,6 +66,8 @@ services:
       LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:-}}
       # Addresses or networks of reverse proxies whose X-Forwarded-* headers count (docs/operations.md).
       LEETNET_TRUSTED_PROXIES: ${LEETNET_TRUSTED_PROXIES:-}
+      # "on" together with the profile "https": the web app then also trusts the proxy of this stack.
+      LEETNET_HTTPS: ${LEETNET_HTTPS:-off}
       LEETNET_FILES_DIR: /var/lib/leetnet/files
       LEETNET_FILES_RESERVE_MB: ${LEETNET_FILES_RESERVE_MB:-${LANTERN_FILES_RESERVE_MB:-1024}}
       LEETNET_UPLOAD_CHUNK_MB: ${LEETNET_UPLOAD_CHUNK_MB:-${LANTERN_UPLOAD_CHUNK_MB:-16}}
@@ -86,6 +88,24 @@ services:
       initialize:
         condition: service_completed_successfully
 
+  # HTTPS in front of the web app, off unless the profile is active (`leetnet https on`, docs/operations.md).
+  # The web app must then not be published to the LAN: LEETNET_WEB_BIND_ADDRESS=127.0.0.1.
+  proxy:
+    image: ${LEETNET_PROXY_IMAGE:-leetnet-proxy:dev}
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      # Host names and addresses of this server, for the certificate.
+      LEETNET_HTTPS_NAMES: ${LEETNET_HTTPS_NAMES:-}
+    volumes:
+      - https_data:/etc/leetnet/https
+    ports:
+      - "${LEETNET_HTTPS_BIND_ADDRESS:-0.0.0.0}:${LEETNET_HTTPS_PORT:-3000}:8443"
+    depends_on:
+      web:
+        condition: service_started
+
 volumes:
   postgres_data:
   files_data:
+  https_data:

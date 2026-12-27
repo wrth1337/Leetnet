@@ -18,6 +18,7 @@ export const navigation: typeof source = {
   administration: 'Admin',
   userMenu: (nickname) => `User menu: ${nickname}`,
   myAccount: 'My account',
+  certificate: 'HTTPS certificate',
   signOut: 'Sign out',
   admin: {
     settings: 'Settings',

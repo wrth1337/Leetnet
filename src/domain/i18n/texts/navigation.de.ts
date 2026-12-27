@@ -16,6 +16,7 @@ export const navigation = {
   administration: 'Verwaltung',
   userMenu: (nickname: string) => `Benutzermenü: ${nickname}`,
   myAccount: 'Mein Konto',
+  certificate: 'HTTPS-Zertifikat',
   signOut: 'Abmelden',
   admin: {
     settings: 'Einstellungen',

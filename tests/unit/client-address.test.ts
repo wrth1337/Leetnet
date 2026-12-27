@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clientAddressHeader, createClientReader, parseTrustedProxies, stampClient } from '../../src/server/client-address';
+import { clientAddressHeader, createClientReader, ownNetworks, parseTrustedProxies, stampClient } from '../../src/server/client-address';
 
 const request = (remoteAddress: string | undefined, headers: Record<string, string> = {}) =>
   ({ headers: { ...headers }, socket: { remoteAddress } });
@@ -61,4 +61,16 @@ test('The request carries only the decided values onwards.', () => {
   assert.deepEqual(sent.headers, {
     [clientAddressHeader]: '192.168.1.20', 'x-forwarded-for': '192.168.1.20', 'x-forwarded-proto': 'http', host: 'leetnet.lan',
   });
+});
+
+test('The own networks are those of the interfaces without loopback, and a list built from them is accepted.', () => {
+  const card = (cidr: string | null, internal = false) =>
+    ({ address: '', netmask: '', family: 'IPv4' as const, mac: '', internal, cidr });
+  const networks = ownNetworks({
+    lo: [card('127.0.0.1/8', true)], eth0: [card('172.18.0.3/16'), card('fe80::42/64'), card(null)], down: undefined,
+  });
+  assert.deepEqual(networks, ['172.18.0.3/16', 'fe80::42/64']);
+  const read = createClientReader(networks.join(' '));
+  assert.equal(read(request('172.18.0.2', forwarded('192.168.1.20', 'https'))).protocol, 'https');
+  assert.equal(read(request('192.168.1.20', forwarded('10.9.9.9', 'https'))).protocol, 'http');
 });

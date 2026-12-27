@@ -11,6 +11,8 @@ export const password = 'Admin-Test-123';
 export async function prepare(t: TestContext) {
   const app = await startInstalledWebApp(t, password, { env: {
     LEETNET_SESSION_SWEEP_SECONDS: '3600',
+    // So that the help page on the certificate exists; the app itself still speaks HTTP.
+    LEETNET_HTTPS: 'on',
     // The inspector (loopback, any free port) lets the measurement collect garbage, see memory.ts.
     NODE_OPTIONS: '--inspect=127.0.0.1:0',
   } });

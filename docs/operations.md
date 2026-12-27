@@ -7,6 +7,7 @@ Running from source, configuration, storage (including NAS), proxy, update, back
 - [PostgreSQL and migrations](#postgresql-and-migrations)
 - [File storage directory](#file-storage-directory)
 - [Reverse proxy](#reverse-proxy)
+- [HTTPS profile](#https-profile)
 - [Backup and restore](#backup-and-restore)
 
 ## Compose in the LAN
@@ -104,6 +105,10 @@ Operating variables are named `LEETNET_*`. Installations from before the rename 
 | --- | --- |
 | `LEETNET_WEB_MEMORY_LIMIT` | Compose only: memory limit of the `web` service, `1g` by default. Under load the process stays below 600 MB according to the performance budget ([performance.md](performance.md)). If it exceeds the limit, Docker ends it, and `restart: unless-stopped` starts it again. |
 | `LEETNET_TRUSTED_PROXIES` | Addresses or networks of [reverse proxies](#reverse-proxy), empty by default. |
+| `LEETNET_HTTPS` | `on` with the [HTTPS profile](#https-profile), `off` by default. |
+| `LEETNET_HTTPS_PORT`, `LEETNET_HTTPS_BIND_ADDRESS` | Compose only: port and address of the proxy, `3000` and `0.0.0.0` by default. |
+| `LEETNET_HTTPS_NAMES` | Compose only: host names and IP addresses in the certificate, separated by commas. The `leetnet` command writes them. |
+| `LEETNET_HTTPS_EXTRA_NAMES` | Read by the `leetnet` command: names added to those it finds. |
 | `LEETNET_FILES_DIR` | Storage directory, required. Fixed to `/var/lib/leetnet/files` in Compose. |
 | `LEETNET_FILES_SOURCE` | Compose only: volume name or path for the storage directory, `files_data` by default. |
 | `LEETNET_FILES_RESERVE_MB` | Space that uploads must leave free, in MiB, `1024` by default. |
@@ -131,6 +136,26 @@ A reverse proxy in front of Leetnet must pass through WebSockets and the `Host` 
 Leetnet limits the size of requests itself ([abuse protection](architecture.md#abuse-protection-and-security-headers)). A proxy only needs a request limit above the chunk size (with nginx for example `client_max_body_size 20m`) and no long timeout. It should not cache responses.
 
 Leetnet sends a `Content-Security-Policy` with every response. The proxy must pass it through unchanged and must not insert scripts or styles into pages, because the browser would block them.
+
+## HTTPS profile
+
+The Compose profile `https` adds the service `proxy` ([`Dockerfile.proxy`](../Dockerfile.proxy): nginx with [`certificate.sh`](../proxy/certificate.sh) and [`nginx.conf`](../proxy/nginx.conf)) in front of `web`. Organisers use `leetnet https on` and `off` ([guide](installation.md#https)), which write these settings into `.env`:
+
+```sh
+COMPOSE_PROFILES=https
+LEETNET_HTTPS=on
+LEETNET_HTTPS_PORT=3000
+LEETNET_HTTPS_NAMES=lanbox,lanbox.local,192.168.1.10
+LEETNET_WEB_BIND_ADDRESS=127.0.0.1
+LEETNET_WEB_PORT=0
+```
+
+`web` must not be reachable from the LAN then, hence the loopback address and a free port. With `LEETNET_HTTPS=on` it trusts the networks of its own container interfaces, so no entry in `LEETNET_TRUSTED_PROXIES` is needed. The proxy overwrites `X-Forwarded-For` with the address of the participant.
+
+- One port serves HTTPS and HTTP. HTTP is answered with a `307` that is not cached. There is no `Strict-Transport-Security`, because browsers would keep demanding HTTPS after the profile is switched off.
+- The volume `https_data` holds the root certificate (10 years) with its key and the server certificate (820 days). The proxy keeps both as long as they fit: a new server certificate only when a name is missing or fewer than 30 days remain, a new root only when the root ends or the new certificate does not pass its name constraints. A check happens at every start of the container.
+- The root is constrained to private address ranges, the endings `local`, `lan`, `home.arpa`, `internal` and `localhost` and the names of the server. A stolen key cannot pose as a site on the internet.
+- The proxy sets no limit on request sizes and writes neither uploads nor downloads to disk, because Leetnet limits them itself.
 
 ## Backup and restore
 

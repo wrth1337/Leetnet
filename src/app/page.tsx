@@ -11,6 +11,7 @@ import { failedLoginLimit } from '@/domain/rate-limit';
 import { safeReturnPath } from '@/domain/return-path';
 import { formatProgrammeDay } from '@/domain/time-format';
 import { loadAdminOverview } from '@/server/admin-overview';
+import { httpsEnabled } from '@/server/environment';
 import { listActiveAnnouncements } from '@/server/announcements';
 import { chatActor } from '@/server/chat/access';
 import { readEnabledFeatures } from '@/server/features';
@@ -85,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
 
   return (
     <SiteShell page="home" user={headerUserOf(account)} partyName={partyName} navigation={overview?.pages ?? []}>
-      <HomePage language={language} overview={overview} loginMessage={loginMessage} loginMessageKind={loginMessageKind} returnPath={safeReturnPath(next)} partyName={partyName} />
+      <HomePage language={language} overview={overview} loginMessage={loginMessage} loginMessageKind={loginMessageKind} returnPath={safeReturnPath(next)} partyName={partyName} certificateHelp={httpsEnabled()} />
     </SiteShell>
   );
 }

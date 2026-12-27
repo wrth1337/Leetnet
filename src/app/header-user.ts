@@ -3,6 +3,7 @@ import { initialsOf } from '@/domain/initials';
 import { adminDashboardAction, canPerformGlobalAction } from '@/domain/permissions';
 import { canViewScreen } from '@/domain/screen';
 import type { readSession } from '@/server/accounts/sessions';
+import { httpsEnabled } from '@/server/environment';
 import type { HeaderUser } from '@/ui/components/user-menu';
 
 type SessionAccount = Awaited<ReturnType<typeof readSession>>;
@@ -18,5 +19,6 @@ export function headerUserOf(account: SessionAccount | undefined): HeaderUser | 
     isAdmin,
     componentGallery: isAdmin && componentGalleryEnabled(),
     screen: canViewScreen(account),
+    certificateHelp: httpsEnabled(),
   };
 }

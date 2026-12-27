@@ -5,9 +5,9 @@ import { parseArgs } from 'node:util';
 import next from 'next';
 import { requestBodyLimit } from '../domain/request-size';
 import { sweepExpiredSessions } from './accounts/sessions';
-import { createClientReader, stampClient } from './client-address';
+import { createClientReader, ownNetworks, stampClient } from './client-address';
 import { serveDownload } from './files/download';
-import { operatingSetting } from './environment';
+import { httpsEnabled, operatingSetting } from './environment';
 import { prepareFileStorage, uploadChunkBytes } from './files/storage';
 import { sweepUploads } from './files/uploads';
 import { sweepPageImages } from './page-images';
@@ -26,7 +26,7 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invali
 
 const chunkBytes = uploadChunkBytes();
 // An invalid list stops the start.
-const readClient = createClientReader(operatingSetting('TRUSTED_PROXIES'));
+const readClient = createClientReader([operatingSetting('TRUSTED_PROXIES'), ...(httpsEnabled() ? ownNetworks() : [])].join(' '));
 // Requests arrive only after listen() below, when `handle` is set.
 const server = createServer((request, response) => {
   stampClient(request, readClient(request));

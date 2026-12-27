@@ -47,7 +47,8 @@ export const currentTexts = async () => textsFor(await currentLanguage());
 export function setLanguageCookie(response: NextResponse, request: NextRequest, language: Language) {
   response.cookies.set(languageCookieName, language, {
     sameSite: 'lax',
-    secure: request.nextUrl.protocol === 'https:',
+    // No Secure, unlike the session: the choice is no secret, and HTTP could not replace the cookie after HTTPS
+    // is switched off.
     path: '/',
     maxAge: languageCookieMaxAge,
   });

@@ -35,6 +35,7 @@ usage() {
 Aufruf: leetnet <Befehl> [Optionen]
 
   install              Leetnet in diesem Ordner installieren
+  https on|off         HTTPS mit lokal erzeugtem Zertifikat ein- oder ausschalten
   update [Archiv]      auf die neueste Version bzw. die des Archivs aktualisieren
   backup               Datenbank und Dateien sichern (nach backups/)
   restore <Sicherung>  den Stand einer Sicherung wiederherstellen
@@ -54,6 +55,7 @@ EOF
 Usage: leetnet <command> [options]
 
   install              install Leetnet in this folder
+  https on|off         switch HTTPS with a locally created certificate on or off
   update [archive]     update to the newest version or the one of the archive
   backup               back up database and files (into backups/)
   restore <backup>     restore the state of a backup
@@ -95,13 +97,24 @@ require_confirmation() {
   confirm "$1" "$2" n || die 'Abgebrochen. Nichts wurde geändert.' 'Cancelled. Nothing was changed.'
 }
 
+https_enabled() { [[ $(env_value LEETNET_HTTPS) == on ]]; }
+
 compose() {
-  docker compose --project-directory "$dir" -f "$dir/compose.yaml" --env-file "$env_file" "$@"
+  local profile=()
+  # Named here too, because not every version of Compose reads COMPOSE_PROFILES from --env-file.
+  if https_enabled; then profile=(--profile https); fi
+  docker compose --project-directory "$dir" -f "$dir/compose.yaml" --env-file "$env_file" "${profile[@]}" "$@"
 }
 
 env_value() {
   [[ -f $env_file ]] || return 0
   sed -n "s/^$1=//p" "$env_file" | tail -n 1 | sed "s/^'\(.*\)'$/\1/"
+}
+
+# set_env <name> <value>: replaces one setting in one step; an empty value removes it.
+set_env() {
+  { grep -v "^$1=" "$env_file" || true; [[ -z $2 ]] || printf '%s=%s\n' "$1" "$2"; } > "$env_file.new"
+  mv -- "$env_file.new" "$env_file"
 }
 
 installed_version() { cat "$dir/VERSION"; }
@@ -121,10 +134,71 @@ lan_address() {
 }
 
 print_address() {
-  local port
+  local port scheme=http name=LEETNET_WEB_PORT
+  if https_enabled; then scheme=https name=LEETNET_HTTPS_PORT; fi
+  port=$(env_value "$name")
+  port=${port:-3000}
+  say "Adresse: $scheme://$(lan_address):$port  (auf diesem Rechner: $scheme://localhost:$port)" \
+    "Address: $scheme://$(lan_address):$port  (on this computer: $scheme://localhost:$port)"
+  if https_enabled; then
+    say "Beim ersten Aufruf warnt der Browser einmal („Erweitert“ → „Weiter“). Anleitung für Teilnehmer: $scheme://$(lan_address):$port/https" \
+      "The browser warns once on the first visit (\"Advanced\", then continue). Guide for guests: $scheme://$(lan_address):$port/https"
+  fi
+}
+
+# --- https ------------------------------------------------------------------
+
+# The names and addresses the certificate is made for, one per line.
+certificate_names() {
+  local host address
+  host=$(hostname 2>/dev/null | tr 'A-Z' 'a-z') || true
+  if [[ $host =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$ && $host != localhost ]]; then
+    printf '%s\n' "$host"
+    [[ $host == *.* ]] || printf '%s.local\n' "$host"
+  fi
+  # Without bridges of containers and virtual machines and without tunnels.
+  ip -4 -o addr show scope global 2>/dev/null |
+    awk '$2 !~ /^(docker|br-|veth|virbr|tun|tap|wg|zt|tailscale)/ { sub(/\/.*/, "", $4); print $4 }' || true
+}
+
+# Writes the current names into the settings. A server that was carried to another network has other addresses.
+refresh_https_names() {
+  https_enabled || return 0
+  local found extra names
+  found=$(certificate_names)
+  # Without any address, those found earlier stay.
+  grep -Eq '^[0-9]+(\.[0-9]+){3}$' <<< "$found" || found+=$'\n'$(env_value LEETNET_HTTPS_NAMES | tr ',' '\n')
+  extra=$(env_value LEETNET_HTTPS_EXTRA_NAMES | tr ', ' '\n\n')
+  names=$(printf '%s\n%s\n' "$found" "$extra" | awk 'NF && !seen[$0]++' | paste -sd, -)
+  set_env LEETNET_HTTPS_NAMES "$names"
+}
+
+# The proxy takes over the port, the web app stays reachable from this computer only.
+https_settings_on() {
+  local port bind
   port=$(env_value LEETNET_WEB_PORT)
-  say "Adresse: http://$(lan_address):${port:-3000}  (auf diesem Rechner: http://localhost:${port:-3000})" \
-    "Address: http://$(lan_address):${port:-3000}  (on this computer: http://localhost:${port:-3000})"
+  [[ -n $port ]] || port=$(env_value LANTERN_WEB_PORT)
+  bind=$(env_value LEETNET_WEB_BIND_ADDRESS)
+  [[ -n $bind ]] || bind=$(env_value LANTERN_WEB_BIND_ADDRESS)
+  set_env COMPOSE_PROFILES https
+  set_env LEETNET_HTTPS on
+  set_env LEETNET_HTTPS_PORT "${port:-3000}"
+  set_env LEETNET_HTTPS_BIND_ADDRESS "$bind"
+  set_env LEETNET_WEB_BIND_ADDRESS 127.0.0.1
+  set_env LEETNET_WEB_PORT 0
+  refresh_https_names
+}
+
+https_settings_off() {
+  local port bind
+  port=$(env_value LEETNET_HTTPS_PORT)
+  bind=$(env_value LEETNET_HTTPS_BIND_ADDRESS)
+  set_env LEETNET_WEB_PORT "${port:-3000}"
+  set_env LEETNET_WEB_BIND_ADDRESS "$bind"
+  local name
+  for name in COMPOSE_PROFILES LEETNET_HTTPS LEETNET_HTTPS_PORT LEETNET_HTTPS_BIND_ADDRESS LEETNET_HTTPS_NAMES; do
+    set_env "$name" ''
+  done
 }
 
 require_docker() {
@@ -164,20 +238,33 @@ free_megabytes() {
 
 web_image() { sed -n 's/^ *image: *\([^ $]*leetnet-web:[^ ]*\)$/\1/p' "$dir/compose.yaml" | head -n 1; }
 
+proxy_image() { sed -n 's/^ *image: *\([^ $]*leetnet-proxy:[^ ]*\)$/\1/p' "$dir/compose.yaml" | head -n 1; }
+
 load_images() {
   if [[ -f $1/images.tar ]]; then
     say 'Lade die Images aus images.tar …' 'Loading the images from images.tar …'
     docker load -i "$1/images.tar" >/dev/null
   else
     say 'Lade die Images aus dem Internet …' 'Downloading the images …'
-    docker compose --project-directory "$dir" -f "$1/compose.yaml" --env-file "$env_file" pull db flyway web
+    # The proxy too, so that HTTPS can be switched on later without internet.
+    docker compose --project-directory "$dir" -f "$1/compose.yaml" --env-file "$env_file" pull db flyway web proxy
   fi
+}
+
+web_answers() {
+  compose exec -T web node -e \
+    "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1
+}
+
+# Through TLS to the web app and back.
+proxy_answers() {
+  https_enabled || return 0
+  compose exec -T proxy wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8443/ >/dev/null 2>&1
 }
 
 wait_ready() {
   local deadline=$((SECONDS + 120))
-  until compose exec -T web node -e \
-    "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; do
+  until web_answers && proxy_answers; do
     (( SECONDS < deadline )) || return 1
     sleep 2
   done
@@ -188,7 +275,11 @@ start_stack() { compose up -d --pull never && wait_ready; }
 # Not `compose start`: the finished initialization container was removed, and `start` would miss it.
 resume_web() { compose up -d --pull never web; }
 
-show_logs() { compose logs --no-color --tail=30 flyway initialize web >&2 || true; }
+show_logs() {
+  local services=(flyway initialize web)
+  if https_enabled; then services+=(proxy); fi
+  compose logs --no-color --tail=30 "${services[@]}" >&2 || true
+}
 
 # --- install ----------------------------------------------------------------
 
@@ -313,6 +404,17 @@ ask_port() {
   done
 }
 
+ask_https() {
+  https_choice=off
+  if [[ -n $given_https ]]; then
+    [[ $given_https == on || $given_https == off ]] || die 'LEETNET_HTTPS kennt nur on und off.' 'LEETNET_HTTPS accepts only on and off.'
+    https_choice=$given_https
+  elif interactive &&
+    confirm 'HTTPS einschalten? Verschlüsselt, der Browser warnt jeden Gast einmal.' 'Switch on HTTPS? Encrypted, the browser warns every guest once.' n; then
+    https_choice=on
+  fi
+}
+
 ask_files_path() {
   if [[ -n $given_files ]] || ! interactive; then
     files_path=$given_files
@@ -404,10 +506,11 @@ cmd_install() {
       "There is already data of a Leetnet installation (Docker volumes of \"$project\"), but no .env here. Use the folder of that installation."
   fi
 
-  local password party_name port files_path
+  local password party_name port files_path https_choice
   ask_password
   ask_party_name
   ask_port
+  ask_https
   ask_files_path
   if [[ -n $files_path ]]; then
     mkdir -p -- "$files_path" ||
@@ -423,7 +526,9 @@ cmd_install() {
     printf 'LEETNET_DB_PASSWORD=%s\n' "$database_password"
     printf 'LEETNET_WEB_PORT=%s\n' "$((10#$port))"
     [[ -z $files_path ]] || printf "LEETNET_FILES_SOURCE='%s'\n" "$files_path"
+    [[ -z $given_extra_names ]] || printf 'LEETNET_HTTPS_EXTRA_NAMES=%s\n' "$(tr ' ' ',' <<< "$given_extra_names")"
   } > "$env_file"
+  [[ $https_choice != on ]] || https_settings_on
 
   load_images "$dir" || { rm -f -- "$env_file"; die 'Die Images ließen sich nicht laden.' 'Could not load the images.'; }
   if [[ -n $files_path ]]; then
@@ -687,6 +792,7 @@ cmd_update() {
   # The archive of the first offline installation belongs to the old version.
   rm -f -- "$dir/images.tar"
 
+  refresh_https_names
   say 'Starte die neue Version …' 'Starting the new version …'
   if ! start_stack; then
     show_logs
@@ -715,6 +821,15 @@ cmd_status() {
   fi
   free=$(free_megabytes "$path")
   say "Freier Speicherplatz dort: $((free / 1024)) GiB" "Free disk space there: $((free / 1024)) GiB"
+  if https_enabled; then
+    local fingerprint
+    fingerprint=$(compose exec -T proxy openssl x509 -noout -fingerprint -sha256 -in /etc/leetnet/https/public/root.crt 2>/dev/null) ||
+      fingerprint='?'
+    say "HTTPS: an, Fingerabdruck des Stammzertifikats (SHA-256): ${fingerprint#*=}" \
+      "HTTPS: on, fingerprint of the root certificate (SHA-256): ${fingerprint#*=}"
+  else
+    say 'HTTPS: aus' 'HTTPS: off'
+  fi
   latest=$(ls -t "$dir"/backups/*.tar 2>/dev/null | head -n 1) || true
   if [[ -n $latest ]]; then
     say "Letzte Sicherung: $latest" "Last backup: $latest"
@@ -730,6 +845,7 @@ cmd_logs() {
 
 cmd_start() {
   require_installation
+  refresh_https_names
   start_stack || { show_logs; die 'Leetnet ist nicht gestartet.' 'Leetnet did not start.'; }
   say 'Leetnet läuft.' 'Leetnet is running.'
   print_address
@@ -740,6 +856,72 @@ cmd_stop() {
   compose stop
   say 'Leetnet ist beendet. Daten bleiben erhalten; „leetnet start“ startet es wieder.' \
     'Leetnet is stopped. The data stays; "leetnet start" starts it again.'
+}
+
+# Sessions from before HTTPS would keep their cookie without "Secure", which browsers also send over plain HTTP.
+# The web app is stopped, so that none is created meanwhile.
+end_sessions() {
+  compose up -d --wait --pull never db >/dev/null && compose stop web >/dev/null || return 1
+  compose exec -T db sh -c 'exec psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM sessions"' ||
+    { resume_web >/dev/null 2>&1 || true; return 1; }
+}
+
+# Switches between HTTP and HTTPS on the same port. If the start fails, the previous settings run again.
+cmd_https() {
+  require_installation
+  local wanted=${1:-}
+  [[ $wanted == on || $wanted == off ]] || die 'Aufruf: leetnet https on oder leetnet https off' 'Usage: leetnet https on or leetnet https off'
+  if [[ $wanted == on ]] && https_enabled; then
+    say 'HTTPS ist schon eingeschaltet.' 'HTTPS is already on.'
+    return
+  fi
+  if [[ $wanted == off ]] && ! https_enabled; then
+    say 'HTTPS ist schon ausgeschaltet.' 'HTTPS is already off.'
+    return
+  fi
+  grep -q 'leetnet-proxy' "$dir/compose.yaml" ||
+    die 'Diese Version bringt noch kein HTTPS mit. Aktualisiere zuerst.' 'This version does not include HTTPS yet. Update first.'
+  if [[ $wanted == on ]]; then
+    local image
+    image=$(proxy_image)
+    docker image inspect "$image" >/dev/null 2>&1 || compose pull proxy ||
+      die 'Das Image des Proxys fehlt und ließ sich nicht laden. Nichts wurde geändert.' \
+        'The image of the proxy is missing and could not be downloaded. Nothing was changed.'
+  fi
+
+  cp -p -- "$dir/.env" "$dir/.env.previous"
+  # The new settings are put together in a copy and take effect in one step.
+  cp -p -- "$dir/.env" "$dir/.env.next"
+  env_file="$dir/.env.next"
+  "https_settings_$wanted"
+  env_file="$dir/.env"
+  warn_on_interrupt "Abgebrochen während der Umstellung. „leetnet start“ startet Leetnet; die vorherigen Einstellungen liegen in $dir/.env.previous." \
+    "Cancelled while switching. \"leetnet start\" starts Leetnet; the previous settings are in $dir/.env.previous."
+  if [[ $wanted == on ]]; then
+    end_sessions || die 'Die Anmeldungen ließen sich nicht beenden. HTTPS bleibt aus.' 'Could not end the sign-ins. HTTPS stays off.'
+  else
+    # Removed first, so that the port is free for the web app.
+    compose rm -sf proxy >/dev/null
+  fi
+  mv -- "$dir/.env.next" "$dir/.env"
+  say 'Starte Leetnet neu …' 'Restarting Leetnet …'
+  if ! start_stack; then
+    show_logs
+    [[ $wanted != on ]] || compose rm -sf proxy >/dev/null 2>&1 || true
+    mv -- "$dir/.env.previous" "$dir/.env"
+    start_stack || die 'Leetnet ist nicht gestartet, auch nicht mit den vorherigen Einstellungen. Siehe „leetnet logs“.' \
+      'Leetnet did not start, not even with the previous settings. See "leetnet logs".'
+    die 'Die Umstellung ist fehlgeschlagen; die vorherigen Einstellungen laufen wieder.' \
+      'Switching failed; the previous settings are running again.'
+  fi
+  rm -f -- "$dir/.env.previous"
+  if [[ $wanted == on ]]; then
+    say 'HTTPS ist eingeschaltet. Adressen mit http:// leiten weiter. Alle melden sich einmal neu an.' \
+      'HTTPS is on. Addresses with http:// are redirected. Everyone signs in once more.'
+  else
+    say 'HTTPS ist ausgeschaltet. Alle melden sich einmal neu an.' 'HTTPS is off. Everyone signs in once more.'
+  fi
+  print_address
 }
 
 # --- main -------------------------------------------------------------------
@@ -772,10 +954,13 @@ main() {
   given_party_name=${LEETNET_PARTY_NAME:-}
   given_port=${LEETNET_WEB_PORT:-}
   given_files=${LEETNET_FILES_SOURCE:-}
+  given_https=${LEETNET_HTTPS:-}
+  given_extra_names=${LEETNET_HTTPS_EXTRA_NAMES:-}
   given_project=${COMPOSE_PROJECT_NAME:-}
-  unset COMPOSE_PROJECT_NAME
+  unset COMPOSE_PROJECT_NAME COMPOSE_PROFILES
   local name
-  for name in ADMIN_PASSWORD PARTY_NAME WEB_PORT FILES_SOURCE DB_PASSWORD DB_NAME DB_USER WEB_IMAGE MIGRATE_IMAGE; do
+  for name in ADMIN_PASSWORD PARTY_NAME WEB_PORT WEB_BIND_ADDRESS FILES_SOURCE DB_PASSWORD DB_NAME DB_USER WEB_IMAGE MIGRATE_IMAGE \
+    PROXY_IMAGE HTTPS HTTPS_PORT HTTPS_BIND_ADDRESS HTTPS_NAMES HTTPS_EXTRA_NAMES; do
     unset "LEETNET_$name" "LANTERN_$name"
   done
 
@@ -794,6 +979,7 @@ main() {
     logs) cmd_logs ;;
     start) cmd_start ;;
     stop) cmd_stop ;;
+    https) cmd_https "${rest[0]:-}" ;;
     *) die "Unbekannter Befehl: $command (siehe leetnet --help)" "Unknown command: $command (see leetnet --help)" ;;
   esac
 }
