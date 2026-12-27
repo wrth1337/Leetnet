@@ -45,7 +45,13 @@ export function Dialog({ open, title, size = 'md', onClose, children }: {
       // The close event of a dialog the page already closed can arrive late; it must not close the next one,
       // which may already be open again.
       onClose={(event) => { if (open && !event.currentTarget.open) onClose(); }}
-      onCancel={(event) => { if (busy.current) event.preventDefault(); }}>
+      // Escape closes through the state at once: the close event comes later, and until then the page would take
+      // the dialog for open and could not open it again. A file field inside reports its own cancel here too.
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        if (!busy.current) onClose();
+      }}>
       {open && (
         <BusyContext.Provider value={busy}>
           <h2 id={titleId} className="dialog-title">{title}</h2>

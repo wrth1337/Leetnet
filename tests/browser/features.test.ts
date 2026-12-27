@@ -44,7 +44,14 @@ test('An admin switches the programme off and on again with the keyboard; a seco
   assert.match(await dialog.innerText(), /Die Daten bleiben erhalten/);
   assert.match(await dialog.innerText(), /Turnierzeiten im Programm/);
 
-  // Escape changes nothing and returns to the switch.
+  // Escape changes nothing and returns to the switch. The browser reports a closed dialog only later, so the report is
+  // held back here: asking again must not depend on it.
+  // As a string: the test loader wraps a named function in a helper that the page does not have.
+  await page.evaluate(`
+    const hold = (event) => event.stopImmediatePropagation();
+    window.addEventListener('close', hold, true);
+    window.releaseCloseEvents = () => window.removeEventListener('close', hold, true);
+  `);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await programme.getAttribute('aria-checked'), 'true');
@@ -52,6 +59,7 @@ test('An admin switches the programme off and on again with the keyboard; a seco
 
   await page.keyboard.press('Space');
   await dialog.waitFor();
+  await page.evaluate('window.releaseCloseEvents()');
   await tabTo(page, dialog.getByRole('button', { name: 'Ausschalten' }));
   await page.keyboard.press('Enter');
   await dialog.waitFor({ state: 'hidden' });
