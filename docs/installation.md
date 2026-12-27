@@ -46,9 +46,10 @@ The command checks your system and then asks for:
 
 1. **Admin password** (8 to 128 characters, entered twice). You sign in with the nickname `Admin`.
 2. **Name of the LAN party** (default: `Leetnet`). You can change it later in the administration.
-3. **Port** of the web app (default: `3000`).
-4. **HTTPS?** (default: no). See [HTTPS](#https).
-5. **Folder for uploaded files.** Leave it empty to use a Docker volume, or give an absolute path to a folder of its own, for example `/mnt/nas/leetnet-files` on a mounted NAS share. The folder must be empty: it belongs to Leetnet alone, and `restore` replaces everything in it. Leetnet creates the folder and hands it to the user with ID 1000. On a NAS share that does not allow this, set the permissions for user 1000 on the NAS.
+3. **Time zone** of the party (default: `Europe/Berlin`). All times are shown in it. You can change it later in the administration.
+4. **Port** of the web app (default: `3000`).
+5. **HTTPS?** (default: no). See [HTTPS](#https).
+6. **Folder for uploaded files.** Leave it empty to use a Docker volume, or give an absolute path to a folder of its own, for example `/mnt/nas/leetnet-files` on a mounted NAS share. The folder must be empty: it belongs to Leetnet alone, and `restore` replaces everything in it. Leetnet creates the folder and hands it to the user with ID 1000. On a NAS share that does not allow this, set the permissions for user 1000 on the NAS.
 
 The database password is generated for you. The settings go into `.env`, readable only by you. Passwords are never printed.
 
@@ -169,6 +170,7 @@ Every command also runs without questions. Values come from environment variable
 | --- | --- |
 | `LEETNET_ADMIN_PASSWORD` | Admin password (required without a terminal) |
 | `LEETNET_PARTY_NAME` | Name of the LAN party |
+| `LEETNET_TIME_ZONE` | Time zone of the party, such as `Europe/Vienna` (default `Europe/Berlin`), later under Admin → Settings |
 | `LEETNET_WEB_PORT` | Port of the web app |
 | `LEETNET_FILES_SOURCE` | Absolute path of the folder for uploaded files |
 | `LEETNET_HTTPS` | `on` or `off` (default) |

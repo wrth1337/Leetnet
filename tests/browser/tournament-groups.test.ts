@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -56,7 +56,7 @@ test('A group stage is created, played and leads into the bracket.', async (t) =
   await admin.getByRole('option', { name: 'Der Erste' }).click();
   await admin.getByLabel('Titel').fill('Tischtennis');
   await admin.getByLabel('Höchstzahl der Teilnehmer').fill('6');
-  await admin.getByLabel('Beginn').fill(toBerlinLocalInput(new Date(Date.now() + 7_200_000)));
+  await admin.getByLabel('Beginn').fill(toLocalInput(new Date(Date.now() + 7_200_000)));
   await Promise.all([admin.waitForURL(/\/tournaments\/\d+$/), admin.getByRole('button', { name: 'Anlegen' }).click()]);
   await installation.sql(`
     INSERT INTO tournament_entries (tournament_id, entry_kind, account_id)

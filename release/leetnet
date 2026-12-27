@@ -317,6 +317,11 @@ valid_party_name() {
   (( ${#1} >= 1 && ${#1} <= 120 ))
 }
 
+# The initialization checks the name once more; without the zone files of the host only its form is checked here.
+valid_time_zone() {
+  [[ $1 =~ ^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$ ]] && { [[ ! -d /usr/share/zoneinfo ]] || [[ -f /usr/share/zoneinfo/$1 ]]; }
+}
+
 port_in_use() {
   command -v ss >/dev/null 2>&1 || return 1
   grep -q ":$1\$" <<< "$(ss -ltnH 2>/dev/null | awk '{print $4}')"
@@ -389,6 +394,24 @@ ask_party_name() {
     party_name=$(trimmed "$party_name")
     if [[ -z $party_name ]] || valid_party_name "$party_name"; then return; fi
     warn 'Der Name darf höchstens 120 Zeichen haben.' 'The name may have at most 120 characters.'
+  done
+}
+
+ask_time_zone() {
+  time_zone=$(trimmed "$given_time_zone")
+  if [[ -n $given_time_zone ]]; then
+    valid_time_zone "$time_zone" ||
+      die "LEETNET_TIME_ZONE ist keine Zeitzone: $time_zone (Beispiel: Europe/Berlin)." \
+        "LEETNET_TIME_ZONE is not a time zone: $time_zone (example: Europe/Berlin)."
+    return
+  fi
+  interactive || return 0
+  while :; do
+    IFS= read -r -p "$(t 'Zeitzone [Europe/Berlin]: ' 'Time zone [Europe/Berlin]: ')" time_zone
+    time_zone=$(trimmed "$time_zone")
+    if [[ -z $time_zone ]] || valid_time_zone "$time_zone"; then return; fi
+    warn 'Unbekannte Zeitzone. Beispiele: Europe/Berlin, Europe/Vienna, Europe/Zurich.' \
+      'Unknown time zone. Examples: Europe/Berlin, Europe/Vienna, Europe/Zurich.'
   done
 }
 
@@ -513,9 +536,10 @@ cmd_install() {
       "There is already data of a Leetnet installation (Docker volumes of \"$project\"), but no .env here. Use the folder of that installation."
   fi
 
-  local password party_name port files_path https_choice
+  local password party_name time_zone port files_path https_choice
   ask_password
   ask_party_name
+  ask_time_zone
   ask_port
   ask_https
   ask_files_path
@@ -559,6 +583,7 @@ cmd_install() {
   if ! (
     export LEETNET_ADMIN_PASSWORD="$password"
     [[ -z $party_name ]] || export LEETNET_PARTY_NAME="$party_name"
+    [[ -z $time_zone ]] || export LEETNET_TIME_ZONE="$time_zone"
     start_stack
   ); then
     show_logs
@@ -1065,6 +1090,7 @@ main() {
   # What `install` takes from the environment is read before.
   given_password=${LEETNET_ADMIN_PASSWORD:-}
   given_party_name=${LEETNET_PARTY_NAME:-}
+  given_time_zone=${LEETNET_TIME_ZONE:-}
   given_port=${LEETNET_WEB_PORT:-}
   given_files=${LEETNET_FILES_SOURCE:-}
   given_https=${LEETNET_HTTPS:-}
@@ -1072,7 +1098,7 @@ main() {
   given_project=${COMPOSE_PROJECT_NAME:-}
   unset COMPOSE_PROJECT_NAME COMPOSE_PROFILES
   local name
-  for name in ADMIN_PASSWORD PARTY_NAME WEB_PORT WEB_BIND_ADDRESS FILES_SOURCE DB_PASSWORD DB_NAME DB_USER WEB_IMAGE MIGRATE_IMAGE \
+  for name in ADMIN_PASSWORD PARTY_NAME TIME_ZONE WEB_PORT WEB_BIND_ADDRESS FILES_SOURCE DB_PASSWORD DB_NAME DB_USER WEB_IMAGE MIGRATE_IMAGE \
     PROXY_IMAGE HTTPS HTTPS_PORT HTTPS_BIND_ADDRESS HTTPS_NAMES HTTPS_EXTRA_NAMES; do
     unset "LEETNET_$name" "LANTERN_$name"
   done

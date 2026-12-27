@@ -188,9 +188,9 @@
       "browser": ["permissions", "group-colors", "language-admin"]
     },
     "settings": {
-      "sources": ["src/app/admin/settings/**", "src/app/admin/api/party-name/**", "src/app/admin/api/party-logo/**", "src/app/admin/api/features/**", "src/app/logo/**", "src/ui/skins/base/admin.css"],
-      "integration": ["party-name", "party-logo", "features", "feature-gates"],
-      "browser": ["party-name", "party-logo", "features", "language-admin"]
+      "sources": ["src/app/admin/settings/**", "src/app/admin/api/party-name/**", "src/app/admin/api/party-logo/**", "src/app/admin/api/time-zone/**", "src/app/admin/api/features/**", "src/app/logo/**", "src/ui/skins/base/admin.css"],
+      "integration": ["party-name", "party-logo", "features", "feature-gates", "time-zone"],
+      "browser": ["party-name", "party-logo", "features", "language-admin", "time-zone"]
     }
   }
 }

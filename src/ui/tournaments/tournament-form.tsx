@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { rebaseFields, versionConflictReason, type VersionConflict } from '@/domain/edit-version';
-import { parseBerlinLocalTime } from '@/domain/schedule';
+import { parseLocalTime } from '@/domain/schedule';
 import { characterCount, normalizeLineBreaks } from '@/domain/text';
 import { formatTableTime } from '@/domain/time-format';
 import { advancingOptions, groupCounts } from '@/domain/tournament-groups';
@@ -140,7 +140,7 @@ export function TournamentForm({ tournament }: { tournament?: TournamentDetail }
     if (key === 'scoring') return labels.scorings[value as keyof typeof labels.scorings].label;
     if (key === 'attemptLimit') return value || texts.unlimited;
     if (key === 'thirdPlace') return value ? '✓' : '–';
-    const time = key === 'startsAt' || key === 'registrationClosesAt' ? parseBerlinLocalTime(value) : null;
+    const time = key === 'startsAt' || key === 'registrationClosesAt' ? parseLocalTime(value) : null;
     return time ? formatTableTime(language, time) : value;
   }
 

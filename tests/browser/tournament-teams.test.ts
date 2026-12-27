@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -45,7 +45,7 @@ test('A team is founded, invites, and the invitation is accepted through the bel
   await admin.getByRole('option', { name: 'Teams' }).click();
   await admin.getByLabel('Spieler je Team').fill('2');
   await admin.getByLabel('Höchstzahl der Teams').fill('8');
-  await admin.getByLabel('Beginn').fill(toBerlinLocalInput(new Date(Date.now() + 24 * 3_600_000)));
+  await admin.getByLabel('Beginn').fill(toLocalInput(new Date(Date.now() + 24 * 3_600_000)));
   await Promise.all([
     admin.waitForURL(/\/tournaments\/\d+$/),
     admin.getByRole('button', { name: 'Anlegen', exact: true }).click(),

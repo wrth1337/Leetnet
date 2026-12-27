@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
 import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Turnier-1';
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 test('The tournament direction draws, starts and enters results; the winner advances.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

@@ -105,6 +105,8 @@ test('Invalid values and an unsupported system are rejected with a message.', (t
   rejects({ STUB_PORTS: 'LISTEN 0 128 0.0.0.0:3000 0.0.0.0:*\n' }, /Port 3000 is already in use/);
   rejects({ LEETNET_PARTY_NAME: 'ä'.repeat(121) }, /1 to 120 characters/);
   rejects({ LEETNET_PARTY_NAME: '   ' }, /1 to 120 characters/);
+  rejects({ LEETNET_TIME_ZONE: 'Mars/Olympus' }, /is not a time zone/);
+  rejects({ LEETNET_TIME_ZONE: '+01:00' }, /is not a time zone/);
   rejects({ LEETNET_FILES_SOURCE: 'relative/path' }, /absolute path/);
   const share = join(base, 'share');
   mkdirSync(join(share, 'photos'), { recursive: true });
@@ -148,11 +150,12 @@ test('At a terminal, install asks again after a wrong answer and offers defaults
   const link = join(base, 'link');
   const result = atTerminal('install', [
     'kurz', password, 'anders-Passwort', password, password,
-    'ColdOak LAN', 'abc', '', '', '', 'n',
+    'ColdOak LAN', 'Mars/Olympus', 'Europe/Vienna', 'abc', '', '', '', 'n',
   ], { LEETNET_LINK_PATH: link });
   assert.equal(result.status, 0, result.out);
   assert.match(result.out, /must have 8 to 128 characters/);
   assert.match(result.out, /do not match/);
+  assert.match(result.out, /Unknown time zone/);
   assert.match(result.out, /number from 1 to 65535/);
   assert.match(result.out, /Leetnet is running/);
   assert.match(readFileSync(env, 'utf8'), /^LEETNET_WEB_PORT=3000$/m);
@@ -284,7 +287,7 @@ test('install switches HTTPS on when asked to: the proxy takes the port, the web
   assert.match(readFileSync(log, 'utf8'), /--profile https up -d/);
 
   const asked = releaseFolder(t);
-  const answered = asked.atTerminal('install --no-link', [password, password, '', '', 'j', '']);
+  const answered = asked.atTerminal('install --no-link', [password, password, '', '', '', 'j', '']);
   assert.equal(answered.status, 0, answered.out);
   assert.match(answered.out, /Switch on HTTPS\?/);
   assert.equal(setting(asked.env, 'LEETNET_HTTPS'), 'on');

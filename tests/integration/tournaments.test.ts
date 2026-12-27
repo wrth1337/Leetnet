@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import type { TournamentData, TournamentList } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
 import { currentVersion } from '../fixtures/tournament-version';
@@ -10,7 +10,7 @@ import { startInstalledWebApp } from '../fixtures/web-app';
 const password = 'Passwort-Turnier-1';
 
 // A wall clock time in Berlin, so many hours from now.
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 test('Only those with the permission run tournaments; sign-up is possible until the end and never above the maximum.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

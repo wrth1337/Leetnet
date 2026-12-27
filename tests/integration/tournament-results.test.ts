@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { chmod, cp, mkdtemp, rm } from 'node:fs/promises';
 import { test } from 'node:test';
 import type { NotificationFeed } from '../../src/domain/notifications';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { hashPassword } from '../../src/server/accounts/password';
 import { isolatedInstallation, root } from '../fixtures/installation';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Ergebnis-1';
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 test("Report, confirm and dispute results, with the entry in the recipient's bell.", async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

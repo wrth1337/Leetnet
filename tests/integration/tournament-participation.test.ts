@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Teilnahme-1';
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 test('Profile and home page load the tournaments of several accounts in one go without mixing their data.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

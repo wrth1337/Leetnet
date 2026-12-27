@@ -6,7 +6,9 @@ import { initializeInstallation } from './initialize.ts';
 async function main(): Promise<void> {
   const pool = createDatabasePool();
   try {
-    const initialized = await initializeInstallation(pool, operatingSetting('ADMIN_PASSWORD'), operatingSetting('PARTY_NAME'));
+    const initialized = await initializeInstallation(
+      pool, operatingSetting('ADMIN_PASSWORD'), operatingSetting('PARTY_NAME'), operatingSetting('TIME_ZONE'),
+    );
     console.log(initialized ? 'Installation initialized.' : 'Installation already initialized.');
   } finally {
     await pool.end();

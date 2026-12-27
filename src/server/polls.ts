@@ -6,7 +6,7 @@ import {
   isPollEnded, normalizePollInput, normalizeVote, pollEndInPast, samePollContent, showsResult,
   type PollFields, type PollForEditor, type PollProblem, type PollView,
 } from '@/domain/polls';
-import { toBerlinLocalInput } from '@/domain/schedule';
+import { toLocalInput } from '@/domain/schedule';
 import type { Language } from '@/domain/i18n/languages';
 import type { ScreenPoll } from '@/domain/screen';
 import { formatExactTime } from '@/domain/time-format';
@@ -95,7 +95,7 @@ async function readPollForEditor(announcementId: string, now = new Date()): Prom
   if (!poll) return null;
   return {
     question: poll.question, options: poll.options, multiple: poll.multiple, locked: poll.locked,
-    endsAt: poll.endsAt ? toBerlinLocalInput(poll.endsAt) : null, ended: isPollEnded(poll.endsAt, now),
+    endsAt: poll.endsAt ? toLocalInput(poll.endsAt) : null, ended: isPollEnded(poll.endsAt, now),
   };
 }
 

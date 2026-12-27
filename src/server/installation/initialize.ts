@@ -1,11 +1,12 @@
 import 'server-only';
 import type { Pool } from 'pg';
 import { normalizePartyName } from '../../domain/party-name.ts';
+import { normalizeTimeZone } from '../../domain/time-zone.ts';
 import { hashPassword } from '../accounts/password.ts';
 
-// The password and the LAN name count only for the first installation; an existing one is left untouched.
+// The password, the LAN name and the time zone count only for the first installation; an existing one is left untouched.
 export async function initializeInstallation(
-  pool: Pool, initialPassword: string | undefined, initialPartyName?: string,
+  pool: Pool, initialPassword: string | undefined, initialPartyName?: string, initialTimeZone?: string,
 ): Promise<boolean> {
   const client = await pool.connect();
   let discardConnection = false;
@@ -24,6 +25,10 @@ export async function initializeInstallation(
     // Without a name the default of the column applies.
     const partyName = initialPartyName === undefined ? undefined : normalizePartyName(initialPartyName);
     if (partyName === null) throw new Error('LEETNET_PARTY_NAME must have 1 to 120 characters.');
+
+    // Empty counts as not given: Compose passes an unset variable as an empty one.
+    const timeZone = initialTimeZone ? normalizeTimeZone(initialTimeZone) : undefined;
+    if (timeZone === null) throw new Error('LEETNET_TIME_ZONE must be the IANA name of a time zone, such as Europe/Berlin.');
 
     const passwordHash = await hashPassword(initialPassword);
     // Existing groups of the same name are taken over, like the migration does.
@@ -61,6 +66,7 @@ export async function initializeInstallation(
       [account.id, group.id, adminGroup.id],
     );
     if (partyName) await client.query('UPDATE installation SET party_name = $1 WHERE singleton = true', [partyName]);
+    if (timeZone) await client.query('UPDATE installation SET time_zone = $1 WHERE singleton = true', [timeZone]);
     await client.query('COMMIT');
     return true;
   } catch (error) {

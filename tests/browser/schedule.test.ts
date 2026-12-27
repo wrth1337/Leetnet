@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { openRowMenu } from '../fixtures/row-menu';
 import { interactive, openSidebar } from '../fixtures/user-menu';
@@ -46,12 +46,12 @@ test('A programme item created through the sidebar appears for others without re
   await dialog.getByLabel('Titel').fill('Pizza');
   // Started half an hour ago, so it is running now.
   const hour = 60 * 60 * 1000;
-  const start = toBerlinLocalInput(new Date(Date.now() - hour / 2));
+  const start = toLocalInput(new Date(Date.now() - hour / 2));
   await dialog.getByLabel('Beginn').fill(start);
-  await dialog.getByLabel('Ende (optional)').fill(toBerlinLocalInput(new Date(Date.now() - hour)));
+  await dialog.getByLabel('Ende (optional)').fill(toLocalInput(new Date(Date.now() - hour)));
   await dialog.getByRole('button', { name: 'Anlegen', exact: true }).click();
   await dialog.getByRole('alert').filter({ hasText: 'Das Ende darf nicht vor dem Beginn liegen.' }).waitFor();
-  await dialog.getByLabel('Ende (optional)').fill(toBerlinLocalInput(new Date(Date.now() + hour)));
+  await dialog.getByLabel('Ende (optional)').fill(toLocalInput(new Date(Date.now() + hour)));
   await dialog.getByLabel('Ort (optional)').fill('Foyer');
   await dialog.getByLabel('Beschreibung (optional)').fill('Mit **Salat**.');
   await dialog.getByRole('button', { name: 'Anlegen', exact: true }).click();
@@ -68,8 +68,8 @@ test('A programme item created through the sidebar appears for others without re
   const editor = admin.getByRole('dialog', { name: 'Programmpunkt bearbeiten' });
   assert.equal(await editor.getByLabel('Beginn').inputValue(), start);
   await editor.getByLabel('Titel').fill('Nudeln');
-  await editor.getByLabel('Beginn').fill(toBerlinLocalInput(new Date(Date.now() - 3 * hour)));
-  await editor.getByLabel('Ende (optional)').fill(toBerlinLocalInput(new Date(Date.now() - 2 * hour)));
+  await editor.getByLabel('Beginn').fill(toLocalInput(new Date(Date.now() - 3 * hour)));
+  await editor.getByLabel('Ende (optional)').fill(toLocalInput(new Date(Date.now() - 2 * hour)));
   await editor.getByRole('button', { name: 'Speichern' }).click();
   await editor.getByRole('button', { name: 'Schließen' }).click();
   await tina.getByRole('heading', { name: 'Nudeln' }).waitFor();

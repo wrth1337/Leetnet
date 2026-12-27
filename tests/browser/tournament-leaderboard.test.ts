@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -49,7 +49,7 @@ test('An attempt is reported, confirmed by the tournament direction and listed o
   await admin.getByRole('combobox', { name: 'Wertung' }).click();
   await admin.getByRole('option', { name: /^Zeit/ }).click();
   await admin.getByLabel('Titel').fill('Riesen-Jenga');
-  await admin.getByLabel('Beginn').fill(toBerlinLocalInput(new Date(Date.now() - 60_000)));
+  await admin.getByLabel('Beginn').fill(toLocalInput(new Date(Date.now() - 60_000)));
   await Promise.all([admin.waitForURL(/\/tournaments\/\d+$/), admin.getByRole('button', { name: 'Anlegen' }).click()]);
   await admin.getByRole('table', { name: 'Rangliste' }).or(admin.getByText('Noch niemand angemeldet.')).first().waitFor();
 

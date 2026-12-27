@@ -55,9 +55,10 @@ services:
       LEETNET_DB_NAME: ${LEETNET_DB_NAME:-${LANTERN_DB_NAME:-lantern}}
       LEETNET_DB_USER: ${LEETNET_DB_USER:-${LANTERN_DB_USER:-lantern}}
       LEETNET_DB_PASSWORD: ${LEETNET_DB_PASSWORD:-${LANTERN_DB_PASSWORD:-}}
-      # Both count only for the first installation.
+      # These count only for the first installation.
       LEETNET_ADMIN_PASSWORD: ${LEETNET_ADMIN_PASSWORD:-${LANTERN_ADMIN_PASSWORD:-}}
       LEETNET_PARTY_NAME: ${LEETNET_PARTY_NAME:-}
+      LEETNET_TIME_ZONE: ${LEETNET_TIME_ZONE:-}
     depends_on:
       flyway:
         condition: service_completed_successfully

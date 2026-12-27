@@ -43,6 +43,8 @@ const sentences = {
     `Switched the feature ${feature} ${enabled ? 'on' : 'off'}`,
   'setting.party-name-changed': (_target: string, { from, to }: Rename) =>
     `Changed the party name from ${quoted(from)} to ${quoted(to)}`,
+  'setting.time-zone-changed': (_target: string, { from, to }: Rename) =>
+    `Changed the time zone from ${quoted(from)} to ${quoted(to)}`,
   'setting.logo-changed': () => 'Uploaded a party logo',
   'setting.logo-removed': () => 'Removed the party logo',
   'setting.screen-changed': (

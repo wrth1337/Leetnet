@@ -32,6 +32,11 @@ export const admin: typeof german = {
   },
 
   settings: {
+    timeZone: 'Time zone',
+    timeZoneLabel: 'Time zone of the party',
+    timeZoneHelp: 'All times apply in this zone, on every device. Times already entered stay the same moment. Open windows show the change after reloading.',
+    timeZoneSaved: 'The time zone was saved.',
+    timeZoneInvalid: 'Choose a time zone from the list.',
     partyName: 'Name of the LAN party',
     partyNameLabel: 'LAN name',
     saved: 'The LAN name was saved.',

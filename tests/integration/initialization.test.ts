@@ -49,7 +49,8 @@ test('Initialization takes over existing default groups and preserves their memb
   const installation = isolatedInstallation(t);
   await installation.migrate();
   await installation.sql("INSERT INTO groups (name) VALUES ('admin'); INSERT INTO groups (name) VALUES ('Teilnehmer'); INSERT INTO accounts (nickname, first_name, last_name, password_hash) VALUES ('Bestehend', 'Vorhanden', 'Konto', 'alter-hash'); INSERT INTO group_memberships (account_id, group_id) SELECT a.id, g.id FROM accounts a CROSS JOIN groups g WHERE a.nickname = 'Bestehend' AND g.name = 'Teilnehmer'");
-  await installation.compose(['run', '--no-deps', '--rm', 'initialize']);
+  await installation.compose(['run', '--no-deps', '--rm', 'initialize'], { LEETNET_TIME_ZONE: 'Europe/Vienna' });
+  assert.equal(await installation.sql('SELECT time_zone FROM installation'), 'Europe/Vienna');
   assert.equal(await installation.sql("SELECT count(*) FROM groups WHERE name = 'Teilnehmer'"), '1');
   assert.equal(await installation.sql("SELECT g.name FROM installation i JOIN groups g ON g.id = i.admin_group_id"), 'admin');
   assert.equal(await installation.sql('SELECT count(*) FROM groups'), '2');

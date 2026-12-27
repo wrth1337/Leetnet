@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { parseVersion, type VersionConflict } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
-import { parseBerlinLocalTime, toBerlinLocalInput } from '@/domain/schedule';
+import { parseLocalTime, toLocalInput } from '@/domain/schedule';
 import {
   currentSeeding, drawProblem, drawSeeding, isDecided, knockoutPlan, moveSeed, parseScore, resultProblem,
   roundOutOfOrder, startProblem, type RoundKey, type RoundTimes, type Side,
@@ -300,7 +300,7 @@ async function outdatedRoundTimes(
   const { rows } = await client.query<{ key: RoundKey; startsAt: Date }>(
     'SELECT round_key AS key, starts_at AS "startsAt" FROM tournament_round_times WHERE tournament_id = $1', [id],
   );
-  const current = Object.fromEntries(rows.map((time) => [time.key, toBerlinLocalInput(time.startsAt)]));
+  const current = Object.fromEntries(rows.map((time) => [time.key, toLocalInput(time.startsAt)]));
   const same = rows.length === Object.keys(times).length
     && rows.every((time) => times[time.key]?.getTime() === time.startsAt.getTime());
   if (same) return 'saved';
@@ -323,7 +323,7 @@ export const setRoundTimes = async (
     for (const key of keys) {
       const value = field(key);
       if (typeof value !== 'string' || !value.trim()) continue;
-      const time = parseBerlinLocalTime(value.trim());
+      const time = parseLocalTime(value.trim());
       if (!time) return 'round-time';
       times[key] = time;
     }

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toBerlinLocalInput, type Schedule } from '../../src/domain/schedule';
+import { toLocalInput, type Schedule } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Programm-1';
 
 // A wall clock time in Berlin, so many hours from now.
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
-const shown = (iso: string) => toBerlinLocalInput(new Date(iso));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
+const shown = (iso: string) => toLocalInput(new Date(iso));
 
 test('Tournaments appear in the programme, follow a moved round and are gone after cancellation.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

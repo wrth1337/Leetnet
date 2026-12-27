@@ -5,7 +5,7 @@ import { fullName } from '@/domain/chat-targets';
 import { rebaseFields, versionConflictReason, type VersionConflict } from '@/domain/edit-version';
 import { initialsOf } from '@/domain/initials';
 import { matchesName } from '@/domain/participant-search';
-import { parseBerlinLocalTime, toBerlinLocalInput } from '@/domain/schedule';
+import { parseLocalTime, toLocalInput } from '@/domain/schedule';
 import { formatTableTime } from '@/domain/time-format';
 import { roundKeyLabel } from '@/domain/tournament-knockout';
 import { isFull, type TournamentDetail, type TournamentPerson } from '@/domain/tournaments';
@@ -73,7 +73,7 @@ function ConfirmBody({ id, confirmation, onClose, onChanged }: Callbacks & { id:
   );
 }
 
-const localInput = (time: string | undefined) => (time ? toBerlinLocalInput(new Date(time)) : '');
+const localInput = (time: string | undefined) => (time ? toLocalInput(new Date(time)) : '');
 
 // The start times of the rounds after the first; an empty field means no time.
 export function RoundTimesDialog({ open, tournament, onClose, onChanged }: Callbacks & { open: boolean; tournament: TournamentDetail }) {
@@ -125,7 +125,7 @@ function RoundTimesForm({ tournament, onClose, onChanged }: Callbacks & { tourna
   function loadNewer({ version, current }: VersionConflict<TournamentDetail['roundTimes']>) {
     // Only what differs from the newer version is worth keeping.
     keep(keys.filter((key) => values[key] !== newer(current)[key]).map((key) => {
-      const time = parseBerlinLocalTime(values[key]);
+      const time = parseLocalTime(values[key]);
       return { label: labelOf(key), value: time ? formatTableTime(language, time) : values[key]! };
     }));
     setValues(newer(current));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -58,7 +58,7 @@ test('From the programme and from "Your game" you get into the tournament; a new
   const body = new FormData();
   body.set('intent', 'round-times');
   body.set('version', '1');
-  body.set('final', toBerlinLocalInput(new Date(Date.now() + 72 * 3_600_000)));
+  body.set('final', toLocalInput(new Date(Date.now() + 72 * 3_600_000)));
   const schach = await installation.sql(`SELECT id FROM tournaments WHERE title = 'Schach'`);
   const saved = await request(`/tournaments/${schach}/actions`, { method: 'POST', headers: { Cookie, Origin: origin }, body });
   assert.equal(saved.status, 200);

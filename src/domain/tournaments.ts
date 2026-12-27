@@ -8,7 +8,7 @@ import {
 import { minimumEntriesForThirdPlace, type MatchResult, type Place, type RoundKey } from './tournament-knockout';
 import { maximumAttemptLimit, scorings, scoringOf, type Attempt, type Scoring } from './tournament-leaderboard';
 import type { MatchReport } from './tournament-results';
-import { parseBerlinLocalTime, toBerlinLocalInput } from './schedule';
+import { parseLocalTime, toLocalInput } from './schedule';
 import { characterCount, cleanText } from './text';
 
 export const manageTournamentsAction = 'tournaments.manage';
@@ -109,11 +109,11 @@ export function normalizeTournamentInput(fields: {
   if (maxParticipants !== null && !within(maxParticipants, participantLimits(format.key, groupCount))) {
     return { problem: format.key === 'groups' ? 'max-groups' : format.key === 'round_robin' ? 'max-round-robin' : 'max' };
   }
-  const startsAt = parseBerlinLocalTime(fields.startsAt);
+  const startsAt = parseLocalTime(fields.startsAt);
   if (!startsAt) return { problem: 'start' };
   // A leaderboard has no deadline: it takes registrations until it is closed.
   const deadlineText = leaderboard ? '' : text(fields.registrationClosesAt);
-  const registrationClosesAt = deadlineText ? parseBerlinLocalTime(deadlineText) : startsAt;
+  const registrationClosesAt = deadlineText ? parseLocalTime(deadlineText) : startsAt;
   if (!registrationClosesAt) return { problem: 'deadline' };
   if (registrationClosesAt > startsAt) return { problem: 'deadline-after-start' };
   const location = text(fields.location);
@@ -216,8 +216,8 @@ export function tournamentDraft(tournament: {
   rules: string; teamSize: number | null; substitutes: number | null; thirdPlace: boolean; groupCount: number | null;
   advancing: number | null; scoring: string | null; attemptLimit: number | null;
 }) {
-  const start = toBerlinLocalInput(new Date(tournament.startsAt));
-  const deadline = toBerlinLocalInput(new Date(tournament.registrationClosesAt));
+  const start = toLocalInput(new Date(tournament.startsAt));
+  const deadline = toLocalInput(new Date(tournament.registrationClosesAt));
   return {
     title: tournament.title,
     format: tournament.format,

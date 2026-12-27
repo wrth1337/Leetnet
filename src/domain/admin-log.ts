@@ -1,6 +1,6 @@
 // What the log view asks for: the filters of docs/features.md, read from the query of a request.
 import { adminEventKinds } from './admin-events';
-import { parseBerlinLocalTime, toBerlinLocalInput } from './schedule';
+import { parseLocalTime, toLocalInput } from './schedule';
 
 export const adminLogPageSize = 50;
 
@@ -30,12 +30,12 @@ export type LogFilter = {
 // An unknown or malformed value filters nothing, like an empty field.
 export function readLogFilter(query: URLSearchParams): LogFilter {
   const value = (name: string) => (query.get(name) ?? '').replaceAll('\0', '');
-  const to = parseBerlinLocalTime(value('to'));
+  const to = parseLocalTime(value('to'));
   const before = value('before');
   return {
     person: readPerson(value('person')),
     kind: adminEventKinds.includes(value('kind')) ? value('kind') : null,
-    from: parseBerlinLocalTime(value('from')),
+    from: parseLocalTime(value('from')),
     until: to && new Date(to.getTime() + 60_000),
     search: value('search').trim().slice(0, 100) || null,
     before: /^\d{1,18}$/.test(before) ? before : null,
@@ -44,7 +44,7 @@ export function readLogFilter(query: URLSearchParams): LogFilter {
 
 // "2026-12-27 18:30:05", the wall clock of the event, the same in every language like the rest of the log.
 export const formatLogTime = (time: Date) =>
-  `${toBerlinLocalInput(time).replace('T', ' ')}:${String(time.getUTCSeconds()).padStart(2, '0')}`;
+  `${toLocalInput(time).replace('T', ' ')}:${String(time.getUTCSeconds()).padStart(2, '0')}`;
 
 export type LogEntry = {
   id: string;

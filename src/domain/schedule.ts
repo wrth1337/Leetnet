@@ -2,6 +2,7 @@ import { canPerformGlobalAction } from './permissions';
 import { characterCount, cleanText } from './text';
 import type { Language } from './i18n/languages';
 import { calendarDayKey, formatClock, formatProgrammeDay, formatShortWeekday } from './time-format';
+import { eventTimeZone } from './time-zone';
 
 export const manageScheduleAction = 'schedule.manage';
 
@@ -44,26 +45,32 @@ export type ScheduleInput = {
 
 export type ScheduleInputProblem = 'title' | 'start' | 'end' | 'end-before-start' | 'location' | 'description';
 
-const berlinParts = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Europe/Berlin', hourCycle: 'h23',
-  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-});
+const wallClocks = new Map<string, Intl.DateTimeFormat>();
+
+function wallClockParts(time: Date): Intl.DateTimeFormatPart[] {
+  const timeZone = eventTimeZone();
+  let formatter = wallClocks.get(timeZone);
+  if (!formatter) wallClocks.set(timeZone, formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }));
+  return formatter.formatToParts(time);
+}
 
 // The wall clock of the event as a datetime-local field spells it: "2026-12-11T18:30".
-export function toBerlinLocalInput(time: Date): string {
-  const part = Object.fromEntries(berlinParts.formatToParts(time).map(({ type, value }) => [type, value]));
+export function toLocalInput(time: Date): string {
+  const part = Object.fromEntries(wallClockParts(time).map(({ type, value }) => [type, value]));
   return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}`;
 }
 
 // A datetime-local value is the wall clock of the event, whatever the time zone of the browser. Null for anything
 // else, including dates that do not exist and the hour skipped by the change to summer time.
-export function parseBerlinLocalTime(value: unknown): Date | null {
+export function parseLocalTime(value: unknown): Date | null {
   if (typeof value !== 'string' || !/^2\d{3}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return null;
   const asUtc = Date.parse(`${value}:00Z`);
   if (Number.isNaN(asUtc)) return null;
-  const offset = (instant: number) => Date.parse(`${toBerlinLocalInput(new Date(instant))}:00Z`) - instant;
+  const offset = (instant: number) => Date.parse(`${toLocalInput(new Date(instant))}:00Z`) - instant;
   const time = new Date(asUtc - offset(asUtc - offset(asUtc)));
-  return toBerlinLocalInput(time) === value ? time : null;
+  return toLocalInput(time) === value ? time : null;
 }
 
 const optionalText = (value: unknown) => (typeof value === 'string' ? cleanText(value) : '');
@@ -74,10 +81,10 @@ export function normalizeScheduleInput(fields: {
 }): ScheduleInput | { problem: ScheduleInputProblem } {
   const title = optionalText(fields.title);
   if (!title || !fits(title, maximumScheduleTitleLength)) return { problem: 'title' };
-  const startsAt = parseBerlinLocalTime(fields.startsAt);
+  const startsAt = parseLocalTime(fields.startsAt);
   if (!startsAt) return { problem: 'start' };
   const endText = optionalText(fields.endsAt);
-  const endsAt = endText ? parseBerlinLocalTime(endText) : null;
+  const endsAt = endText ? parseLocalTime(endText) : null;
   if (endText && !endsAt) return { problem: 'end' };
   if (endsAt && endsAt < startsAt) return { problem: 'end-before-start' };
   const location = optionalText(fields.location);

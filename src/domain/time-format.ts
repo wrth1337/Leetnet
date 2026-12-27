@@ -1,14 +1,15 @@
 // Every time the app shows is formatted here, one function per purpose: in the language of the reader, but always
-// in the time zone of the event.
+// in the time zone of the event (domain/time-zone).
 import { localeOf, type Language } from './i18n/languages';
 import { plural } from './i18n/plural';
 import { textsFor } from './i18n/texts';
+import { eventTimeZone } from './time-zone';
 
-const timeZone = 'Europe/Berlin';
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function format(language: Language, options: Intl.DateTimeFormatOptions, time: Date): string {
-  const key = `${language}${JSON.stringify(options)}`;
+  const timeZone = eventTimeZone();
+  const key = `${language}${timeZone}${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
   if (!formatter) formatters.set(key, formatter = new Intl.DateTimeFormat(localeOf(language), { ...options, timeZone }));
   // Newer ICU data puts a narrow space before "PM"; browsers and Node must spell the same.
@@ -57,11 +58,14 @@ const formatDayAndMonth = (language: Language, time: Date) => {
 export const formatServerTime = (language: Language, time: Date) =>
   `${formatShortWeekday(language, time)}, ${formatDayAndMonth(language, time)} ${formatClock(language, time)}`;
 
-const dayParts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayParts = new Map<string, Intl.DateTimeFormat>();
 
 // The day in the time zone of the event as "2026-12-11": for comparing and grouping, never shown.
 export function calendarDayKey(time: Date): string {
-  const part = Object.fromEntries(dayParts.formatToParts(time).map(({ type, value }) => [type, value]));
+  const timeZone = eventTimeZone();
+  let formatter = dayParts.get(timeZone);
+  if (!formatter) dayParts.set(timeZone, formatter = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }));
+  const part = Object.fromEntries(formatter.formatToParts(time).map(({ type, value }) => [type, value]));
   return `${part.year}-${part.month}-${part.day}`;
 }
 

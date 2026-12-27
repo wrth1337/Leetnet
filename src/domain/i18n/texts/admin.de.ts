@@ -32,6 +32,11 @@ export const admin = {
   },
 
   settings: {
+    timeZone: 'Zeitzone',
+    timeZoneLabel: 'Zeitzone der Party',
+    timeZoneHelp: 'Alle Uhrzeiten gelten in dieser Zone, auf jedem Gerät. Schon eingetragene Termine bleiben derselbe Zeitpunkt. Offene Fenster zeigen die Änderung nach dem Neuladen.',
+    timeZoneSaved: 'Die Zeitzone wurde gespeichert.',
+    timeZoneInvalid: 'Wähle eine Zeitzone aus der Liste.',
     partyName: 'Name der LAN-Party',
     partyNameLabel: 'LAN-Name',
     saved: 'Der LAN-Name wurde gespeichert.',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { launchChromium } from '../fixtures/browser';
 import { interactive } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -28,8 +28,8 @@ test('Tournament and programme appear in English, from creation to sign-up.', as
   const hour = 60 * 60 * 1000;
   await page.getByLabel('Title').fill('Mario Kart');
   await page.getByLabel('Maximum number of participants').fill('8');
-  await page.getByLabel('Start', { exact: true }).fill(toBerlinLocalInput(new Date(Date.now() + 24 * hour)));
-  await page.getByLabel('Registration deadline (optional)').fill(toBerlinLocalInput(new Date(Date.now() + 48 * hour)));
+  await page.getByLabel('Start', { exact: true }).fill(toLocalInput(new Date(Date.now() + 24 * hour)));
+  await page.getByLabel('Registration deadline (optional)').fill(toLocalInput(new Date(Date.now() + 48 * hour)));
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'The registration deadline must not be after the start.' }).waitFor();
   await page.getByLabel('Registration deadline (optional)').fill('');
@@ -68,7 +68,7 @@ test('Tournament and programme appear in English, from creation to sign-up.', as
   await page.getByRole('button', { name: 'Add schedule item' }).click();
   const create = page.getByRole('dialog', { name: 'Add schedule item' });
   await create.getByLabel('Title').fill('Pizza');
-  await create.getByLabel('Start', { exact: true }).fill(toBerlinLocalInput(new Date(Date.now() + 2 * hour)));
+  await create.getByLabel('Start', { exact: true }).fill(toLocalInput(new Date(Date.now() + 2 * hour)));
   await create.getByRole('button', { name: 'Add', exact: true }).click();
   await create.getByText('The schedule item was added.').waitFor();
   await create.getByRole('button', { name: 'Close' }).click();

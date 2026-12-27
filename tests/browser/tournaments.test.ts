@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
 import { launchChromium } from '../fixtures/browser';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { hashPassword } from '../../src/server/accounts/password';
 import { interactive, openSidebar } from '../fixtures/user-menu';
 import { startInstalledWebApp } from '../fixtures/web-app';
@@ -43,9 +43,9 @@ test('A tournament created through the sidebar accepts a sign-up that appears wi
   await (await interactive(admin.getByRole('button', { name: 'Anlegen', exact: true }))).waitFor();
   await admin.getByLabel('Titel').fill('Mario Kart');
   await admin.getByLabel('Höchstzahl der Teilnehmer').fill('8');
-  await admin.getByLabel('Beginn').fill(toBerlinLocalInput(new Date(Date.now() + 24 * hour)));
+  await admin.getByLabel('Beginn').fill(toLocalInput(new Date(Date.now() + 24 * hour)));
   // A deadline after the start is refused at its field.
-  await admin.getByLabel('Anmeldeschluss (optional)').fill(toBerlinLocalInput(new Date(Date.now() + 48 * hour)));
+  await admin.getByLabel('Anmeldeschluss (optional)').fill(toLocalInput(new Date(Date.now() + 48 * hour)));
   await admin.getByRole('button', { name: 'Anlegen', exact: true }).click();
   await admin.getByRole('alert').filter({ hasText: 'Der Anmeldeschluss darf nicht nach dem Beginn liegen.' }).waitFor();
   assert.equal(await admin.getByLabel('Anmeldeschluss (optional)').getAttribute('aria-invalid'), 'true');

@@ -202,6 +202,7 @@ The chat (`V014__chat.sql`) stores rooms (`chat_rooms`), room grants per group w
 | `V050__admin_events.sql` | `admin_events`, the [log of administrative actions](#log-of-administrative-actions): time, actor, action, target as kind, ID and name, an English summary and small JSON details. Starts empty. |
 | `V051__admin_event_indexes.sql` | Indexes for the log view: actor, kind of target and time, and the column `search_text` for its text search. Replaces the index on the actor alone. |
 | `V052__upload_size_limit.sql` | `installation.upload_max_file_mb`, the largest file one upload may bring in decimal megabytes, default 0 (no limit of its own). |
+| `V053__installation_time_zone.sql` | The time zone of the installation, `Europe/Berlin` for existing ones. |
 
 Memberships and grants reference account, group and action keys. Group permissions add up, the installation references stay when an account is deactivated. Pages and announcements are kept even with a deactivated author. An account with its own pages, announcements, comments, chat messages, one-to-one conversations or uploaded files cannot be deleted.
 

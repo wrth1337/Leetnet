@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { readPartyName } from '@/server/party-name';
+import { readTimeZone } from '@/server/time-zone';
 import { readLogoVersion } from '@/server/party-logo';
 import { readEnabledFeatures } from '@/server/features';
 import { currentAccount } from '@/app/auth-http';
@@ -48,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Signed-out visitors and an unavailable session get the default skin.
   const account = await currentAccount();
-  const [partyName, logoVersion] = await Promise.all([readPartyName(), readLogoVersion()]);
+  const [partyName, logoVersion, timeZone] = await Promise.all([readPartyName(), readLogoVersion(), readTimeZone()]);
   const language = await currentLanguage();
   // Only decides what is offered. Pages and routes check for themselves and fail when this cannot be read.
   const enabled = account ? await readEnabledFeatures().catch((error: unknown) => {
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return enabledFeatures([]);
   }) : enabledFeatures([]);
   return (
-    <html lang={language} data-skin={account?.skin ?? defaultSkin} data-party-name={partyName ?? undefined}>
+    <html lang={language} data-skin={account?.skin ?? defaultSkin} data-party-name={partyName ?? undefined} data-time-zone={timeZone}>
       {/* One live connection per tab that stays while navigating; signing in and out load the page anew.
           Signed out there is nothing to receive. */}
       <body>

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { databaseClient } from '../fixtures/web-app';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import type { TournamentData } from '../../src/domain/tournaments';
 import { solidPng } from '../fixtures/images';
 import { setUpFiles } from '../fixtures/files-app';
 
 type Fields = Record<string, string | Blob>;
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 async function setUp(t: Parameters<typeof setUpFiles>[0]) {
   const app = await setUpFiles(t);
@@ -118,6 +118,10 @@ test('Every action on accounts, groups and settings writes one entry; repeating 
   await logged(() => admin.post('/admin/api/party-name', { partyName: 'ColdOak' }), 'setting.party-name-changed', setting,
     `Changed the party name from "${partyName}" to "ColdOak"`);
   await silent(() => admin.post('/admin/api/party-name', { partyName: 'ColdOak' }));
+  await logged(() => admin.post('/admin/api/time-zone', { timeZone: 'Europe/London' }), 'setting.time-zone-changed', setting,
+    'Changed the time zone from "Europe/Berlin" to "Europe/London"');
+  await silent(() => admin.post('/admin/api/time-zone', { timeZone: 'Europe/London' }));
+  await admin.post('/admin/api/time-zone', { timeZone: 'Europe/Berlin' });
   await logged(() => admin.post('/admin/api/party-logo', { logo: new Blob([new Uint8Array(solidPng(1, 2, 3))]) }), 'setting.logo-changed', setting, 'Uploaded a party logo');
   await logged(() => admin.post('/admin/api/party-logo/remove'), 'setting.logo-removed', setting, 'Removed the party logo');
   await silent(() => admin.post('/admin/api/party-logo/remove'));

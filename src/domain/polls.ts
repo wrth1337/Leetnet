@@ -1,5 +1,5 @@
 import { characterCount, cleanText } from './text';
-import { parseBerlinLocalTime, toBerlinLocalInput } from './schedule';
+import { parseLocalTime, toLocalInput } from './schedule';
 
 export const minimumPollOptions = 2;
 export const maximumPollOptions = 8;
@@ -27,7 +27,7 @@ export function normalizePollInput(fields: PollFields): PollInput | PollProblem 
   if (new Set(options.map((option) => option.toLocaleLowerCase('en-US'))).size !== options.length) return 'poll-duplicate';
   let endsAt: Date | null = null;
   if (typeof fields.endsAt === 'string' && fields.endsAt !== '') {
-    endsAt = parseBerlinLocalTime(fields.endsAt);
+    endsAt = parseLocalTime(fields.endsAt);
     if (!endsAt) return 'poll-invalid';
   }
   return { question, options, multiple: fields.multiple === 'on', endsAt };
@@ -39,7 +39,7 @@ export const isPollEnded = (endsAt: Date | null, now: Date) => endsAt !== null &
 // minute (for example one set by "Close", to the second) is not a change.
 export function pollEndInPast(endsAt: Date | null, stored: Date | null, now: Date): boolean {
   if (!endsAt) return false;
-  if (stored && toBerlinLocalInput(stored) === toBerlinLocalInput(endsAt)) return false;
+  if (stored && toLocalInput(stored) === toLocalInput(endsAt)) return false;
   return endsAt.getTime() <= now.getTime();
 }
 

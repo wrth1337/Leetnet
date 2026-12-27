@@ -1,7 +1,7 @@
 // Loads the section of the home page inside the test process, so the test decides what time it is.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseBerlinLocalTime } from '../../src/domain/schedule';
+import { parseLocalTime } from '../../src/domain/schedule';
 import { getDatabasePool } from '../../src/server/database';
 import { loadHomeSchedule } from '../../src/server/schedule';
 import { copiedDatabase } from '../fixtures/web-app';
@@ -14,7 +14,7 @@ test('From the programme the home page shows what is running, what comes next an
     await pool.end();
     await drop();
   });
-  const at = (local: string) => parseBerlinLocalTime(local)!;
+  const at = (local: string) => parseLocalTime(local)!;
   const load = async (local: string) => {
     const { total, today } = await loadHomeSchedule('de', at(local));
     return { total, shown: today.map((entry) => [entry.title, entry.time, entry.until, entry.running]) };

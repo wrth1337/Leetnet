@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  canManageSchedule, formatScheduleTime, groupScheduleByDay, normalizeScheduleInput, parseBerlinLocalTime,
-  toBerlinLocalInput, type ScheduleItem,
+  canManageSchedule, formatScheduleTime, groupScheduleByDay, normalizeScheduleInput, parseLocalTime,
+  toLocalInput, type ScheduleItem,
 } from '../../src/domain/schedule';
 
 // Times are written as the wall clock in Berlin, which is what the programme shows.
-const at = (local: string) => parseBerlinLocalTime(local)!;
+const at = (local: string) => parseLocalTime(local)!;
 const item = (id: string, start: string, end: string | null = null): ScheduleItem => ({
   id, title: `Punkt ${id}`, startsAt: at(start).toISOString(),
   endsAt: end ? at(end).toISOString() : null, location: null, description: '',
@@ -63,13 +63,13 @@ test('the time of an item names the day of an end after midnight', () => {
 test('entered times are the wall clock in Berlin, in winter and in summer', () => {
   assert.equal(at('2026-12-11T18:30').toISOString(), '2026-12-11T17:30:00.000Z');
   assert.equal(at('2026-07-11T18:30').toISOString(), '2026-07-11T16:30:00.000Z');
-  assert.equal(toBerlinLocalInput(new Date('2026-12-11T23:30:00Z')), '2026-12-12T00:30');
+  assert.equal(toLocalInput(new Date('2026-12-11T23:30:00Z')), '2026-12-12T00:30');
 });
 
 test('a date or time that does not exist is rejected', () => {
   // The last one falls into the hour that the change to summer time skips.
   for (const value of ['2026-02-30T10:00', '2026-12-11T24:00', '11.12.2026 18:00', '', null, '2026-03-29T02:30']) {
-    assert.equal(parseBerlinLocalTime(value), null, String(value));
+    assert.equal(parseLocalTime(value), null, String(value));
   }
 });
 

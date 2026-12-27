@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toBerlinLocalInput } from '../../src/domain/schedule';
+import { toLocalInput } from '../../src/domain/schedule';
 import { groupTables } from '../../src/domain/tournament-groups';
 import { notificationAddress, type NotificationFeed } from '../../src/domain/notifications';
 import type { TournamentData, TournamentDetail, TournamentMatch } from '../../src/domain/tournaments';
@@ -9,7 +9,7 @@ import { currentVersion } from '../fixtures/tournament-version';
 import { startInstalledWebApp } from '../fixtures/web-app';
 
 const password = 'Passwort-Gruppen-1';
-const inHours = (hours: number) => toBerlinLocalInput(new Date(Date.now() + hours * 3_600_000));
+const inHours = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 
 test('Round robin and a group stage are played through into the knockout bracket.', async (t) => {
   const { installation: { sql }, request, login, origin } = await startInstalledWebApp(t, 'Admin-Test-123');

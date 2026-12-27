@@ -4,14 +4,14 @@ import { textsFor } from '../../src/domain/i18n/texts';
 
 const de = textsFor('de').tournaments;
 
-import { parseBerlinLocalTime } from '../../src/domain/schedule';
+import { parseLocalTime } from '../../src/domain/schedule';
 import {
   admissionProblem, canCancel, canCloseRegistration, canDelete, canManageTournaments, canRemoveEntries, groupTournaments,
   maximumIsBelowEntries, normalizeTournamentInput, registrationProblem, stateLabel, tournamentState,
   withdrawalProblem, type TournamentSummary,
 } from '../../src/domain/tournaments';
 
-const at = (local: string) => parseBerlinLocalTime(local)!;
+const at = (local: string) => parseLocalTime(local)!;
 const fields = {
   title: ' Mario Kart ', format: 'knockout', maxParticipants: '8', startsAt: '2026-12-11T20:00',
   registrationClosesAt: '', location: ' ', gameMode: 'Best of 3', rules: '',

@@ -10,11 +10,12 @@ import { logoAddress } from '@/domain/party-logo';
 import { AdminHeader } from './admin-header';
 import { FeatureSettings } from './feature-settings';
 import { LogoUpload } from './logo-upload';
+import { TimeZoneField } from './time-zone-field';
 
 // Further general settings join as additional <section className="admin-section"> blocks.
 export type LogoStatus = 'saved' | 'removed' | 'invalid' | 'too-large';
 
-export function SettingsView({ texts, partyName, partyStatus, logoVersion, logoStatus, failure, enabledFeatures }: {
+export function SettingsView({ texts, partyName, partyStatus, logoVersion, logoStatus, failure, enabledFeatures, timeZone, timeZones, zoneStatus }: {
   texts: Texts['admin']['settings'];
   partyName: string | null;
   // null: could not be loaded.
@@ -24,6 +25,9 @@ export function SettingsView({ texts, partyName, partyStatus, logoVersion, logoS
   logoVersion: number | null;
   logoStatus?: LogoStatus;
   failure?: FormFailureCode;
+  timeZone: string;
+  timeZones: readonly string[];
+  zoneStatus?: 'saved' | 'invalid';
 }) {
   return (
     <>
@@ -58,6 +62,15 @@ export function SettingsView({ texts, partyName, partyStatus, logoVersion, logoS
             <div className="admin-form-actions"><Button type="submit">{texts.logoRemove}</Button></div>
           </form>
         )}
+      </section>
+      <section className="admin-section admin-form" id="time-zone" aria-labelledby="time-zone-title">
+        <h2 id="time-zone-title">{texts.timeZone}</h2>
+        {zoneStatus === 'saved' && <Notice kind="success">{texts.timeZoneSaved}</Notice>}
+        {zoneStatus === 'invalid' && <Notice kind="error">{texts.timeZoneInvalid}</Notice>}
+        <form action="/admin/api/time-zone" method="post">
+          <TimeZoneField label={texts.timeZoneLabel} help={texts.timeZoneHelp} current={timeZone} choices={timeZones} />
+          <div className="admin-form-actions"><Button variant="primary" type="submit">{texts.save}</Button></div>
+        </form>
       </section>
       {enabledFeatures === null ? (
         <Notice kind="error">{texts.featuresLoadFailed}</Notice>

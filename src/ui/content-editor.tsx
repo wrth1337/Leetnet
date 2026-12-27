@@ -25,7 +25,7 @@ import { GroupAudienceField } from '@/ui/group-audience-field';
 import { usePageImages } from '@/ui/page-image-upload';
 import type { PageImageInfo } from '@/domain/page-images';
 import { draftOfPoll, PollEditor, pollKey, type PollDraft } from '@/ui/announcements/poll-editor';
-import { parseBerlinLocalTime } from '@/domain/schedule';
+import { parseLocalTime } from '@/domain/schedule';
 import { isPollEnded, type PollForEditor } from '@/domain/polls';
 import type { GroupColor } from '@/domain/group-colors';
 
@@ -173,7 +173,7 @@ export function ContentEditor({ content, kind, crumbs, cancelHref, hierarchy, re
         if (!contentId) showSavedAddress(data.id);
         setVersion(data.version ?? null);
         setSaved(sent);
-        setPollEnded(isPollEnded(parseBerlinLocalTime(draft?.endsAt), new Date()));
+        setPollEnded(isPollEnded(parseLocalTime(draft?.endsAt), new Date()));
         if (sent.parentId !== '') setInNavigation(false);
         setMessage({ kind: 'ok', text: kindTexts.saved });
       } else if (data.reason === versionConflictReason && data.current) {

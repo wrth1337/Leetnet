@@ -8,7 +8,7 @@ import { normalizeContentInput } from '@/domain/content-input';
 import type { ContentEditorState } from '@/domain/content-conflict';
 import { parseVersion } from '@/domain/edit-version';
 import { isEntityId } from '@/domain/entity-id';
-import { toBerlinLocalInput } from '@/domain/schedule';
+import { toLocalInput } from '@/domain/schedule';
 import { formatDay, formatExactTime, formatRelativeTime } from '@/domain/time-format';
 import { announcementAudienceSql, notifyingAnnouncementSql, publicAnnouncementSql, visibleAnnouncementSql } from './announcement-access';
 import { withExcerpts, type ContentDetail, type ContentForEditor } from './content';
@@ -381,6 +381,6 @@ export async function closePoll(
       'SELECT ends_at AS "endsAt" FROM announcement_polls WHERE announcement_id = $1', [announcementId],
     );
     // The end as the editor shows it, to the minute.
-    return poll ? { endsAt: toBerlinLocalInput(poll.endsAt), version: changed?.version } : 'not-found';
+    return poll ? { endsAt: toLocalInput(poll.endsAt), version: changed?.version } : 'not-found';
   });
 }

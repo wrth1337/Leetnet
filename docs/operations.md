@@ -60,7 +60,9 @@ export LEETNET_DB_PORT=55432
 docker compose -f compose.yaml -f compose.build.yaml -f compose.local.yaml run --rm initialize
 ```
 
-`up -d` also starts the first-time setup after a successful migration. It runs in the web image (`leetnet-web:dev`), and its code is [`cli.ts`](../src/server/installation/cli.ts), which `scripts/dev.sh` also runs directly with Node. On the first setup it also takes over the LAN name from `LEETNET_PARTY_NAME` (1 to 120 characters), otherwise the database default applies.
+`up -d` also starts the first-time setup after a successful migration. It runs in the web image (`leetnet-web:dev`), and its code is [`cli.ts`](../src/server/installation/cli.ts), which `scripts/dev.sh` also runs directly with Node. On the first setup it also takes over the LAN name from `LEETNET_PARTY_NAME` (1 to 120 characters) and the time zone from `LEETNET_TIME_ZONE` (an IANA name), otherwise the database defaults apply.
+
+The web process reads the time zone at its start and after a change in the settings. A value changed by hand in the database applies after a restart or with the next page view.
 
 To migrate and check the current schema:
 
@@ -72,7 +74,7 @@ docker compose -f compose.yaml -f compose.build.yaml run --rm flyway validate
 | Setting | Meaning |
 | --- | --- |
 | `LEETNET_DB_PASSWORD` | Required PostgreSQL password. With an existing volume it must match the stored password. |
-| `LEETNET_ADMIN_PASSWORD`, `LEETNET_PARTY_NAME` | Initial password and LAN name for the first setup. Later changes are kept. |
+| `LEETNET_ADMIN_PASSWORD`, `LEETNET_PARTY_NAME`, `LEETNET_TIME_ZONE` | Initial password, LAN name and time zone for the first setup. Later changes are kept. |
 | `LEETNET_DB_NAME`, `LEETNET_DB_USER` | Database and user, each `lantern` if not set. |
 | `LEETNET_WEB_PORT`, `LEETNET_WEB_BIND_ADDRESS` | Host port `3000` and binding `0.0.0.0` if not set. |
 | `LEETNET_WEB_IMAGE`, `LEETNET_MIGRATE_IMAGE` | Image names. From source `leetnet-web:dev`, and `compose.build.yaml` replaces the Flyway image. Releases pin their images. |

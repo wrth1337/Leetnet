@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { rebaseFields, versionConflictReason, type VersionConflict } from '@/domain/edit-version';
 import {
-  maximumScheduleDescriptionLength, maximumScheduleLocationLength, maximumScheduleTitleLength, parseBerlinLocalTime, toBerlinLocalInput,
+  maximumScheduleDescriptionLength, maximumScheduleLocationLength, maximumScheduleTitleLength, parseLocalTime, toLocalInput,
   type ScheduleItem,
 } from '@/domain/schedule';
 import { characterCount, normalizeLineBreaks } from '@/domain/text';
@@ -19,7 +19,7 @@ import { useLanguage, useTexts } from '@/ui/i18n/language-provider';
 type Callbacks = { onClose: () => void; onChanged: () => void };
 
 const itemUrl = (id: string) => `/schedule/items/${id}`;
-const localInput = (time: string | null | undefined) => (time ? toBerlinLocalInput(new Date(time)) : '');
+const localInput = (time: string | null | undefined) => (time ? toLocalInput(new Date(time)) : '');
 
 // Without `item` the dialog creates one.
 export function ScheduleItemDialog({ open, item, onClose, onChanged }: Callbacks & { open: boolean; item?: ScheduleItem }) {
@@ -63,7 +63,7 @@ function ItemForm({ item, onClose, onChanged }: Callbacks & { item?: ScheduleIte
 
   // Times as the rest of the interface spells them.
   const shown = (value: string, field: keyof Draft) => {
-    const time = field === 'startsAt' || field === 'endsAt' ? parseBerlinLocalTime(value) : null;
+    const time = field === 'startsAt' || field === 'endsAt' ? parseLocalTime(value) : null;
     return time ? formatTableTime(language, time) : value;
   };
 

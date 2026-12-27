@@ -13,6 +13,7 @@ import { sweepUploads } from './files/uploads';
 import { sweepPageImages } from './page-images';
 import { attachRealtime } from './realtime/socket-server';
 import { limitRequestBody } from './request-size';
+import { loadTimeZone } from './time-zone';
 
 const { values } = parseArgs({
   options: {
@@ -43,6 +44,7 @@ await prepareFileStorage().catch((error: unknown) => {
   console.error(`File storage is not usable (LEETNET_FILES_DIR): ${error instanceof Error ? error.message : error}`);
   process.exit(1);
 });
+await loadTimeZone();
 // Next.js attaches its own upgrade handler (hot reloading) to the same server.
 // Only NODE_ENV=development starts the development mode. Without NODE_ENV the server runs in production mode.
 const app = next({ dev: process.env.NODE_ENV === 'development', hostname, port, httpServer: server });

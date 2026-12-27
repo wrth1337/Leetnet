@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { homeProgramme, groupScheduleByDay, inScheduleOrder, parseBerlinLocalTime, type ScheduleItem } from '../../src/domain/schedule';
+import { homeProgramme, groupScheduleByDay, inScheduleOrder, parseLocalTime, type ScheduleItem } from '../../src/domain/schedule';
 import { ownGames, profileTournaments, type Participation } from '../../src/domain/tournament-participation';
 import { tournamentScheduleItems, tournamentsOfDay, type ProgrammeTournament } from '../../src/domain/tournament-programme';
 import type { Competitor, TournamentMatch } from '../../src/domain/tournaments';
@@ -10,7 +10,7 @@ import { textsFor } from '../../src/domain/i18n/texts';
 const texts = textsFor('de').tournaments;
 
 // Times are written as the wall clock in Berlin.
-const at = (local: string) => parseBerlinLocalTime(local)!.toISOString();
+const at = (local: string) => parseLocalTime(local)!.toISOString();
 const time = (local: string) => Date.parse(at(local));
 
 const programmed = (changes: Partial<ProgrammeTournament> = {}): ProgrammeTournament => ({
