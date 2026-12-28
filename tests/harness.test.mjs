@@ -178,6 +178,35 @@ test('The stylesheet rule also guards frames, durations, file icons and row acti
   }
 });
 
+test('The stylesheet rule keeps headings and meta lines on their type roles.', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'leetnet-type-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const check = () => {
+    const result = spawnSync(execPath, [join(root, 'scripts/check-styles.mjs')], { cwd: dir, encoding: 'utf8' });
+    return { status: result.status, output: result.stdout + result.stderr };
+  };
+  source(dir, 'ui/skins/base/tokens.css', ':root { --text-xs: 12px; }');
+  source(dir, 'ui/skins/base/view.css', [
+    '.card h2 { font-size: var(--font-size-section-title); }',
+    '.detail h3, .side-title { font-size: var(--text-xs); }',
+    '.row-meta { font-size: var(--font-size-meta); }',
+    '.chat-message-gutter-time { font-size: var(--text-xs); }',
+    '.form-help { font-size: var(--text-sm); }',
+  ].join('\n'));
+  const valid = check();
+  assert.equal(valid.status, 0, valid.output);
+
+  source(dir, 'ui/skins/base/view.css', [
+    '.card h2 { font-size: var(--text-lg); }',
+    '.card-title { font-size: var(--text-xl); }',
+    '.row-meta { font-size: var(--text-xs); }',
+    '.comment time { font-size: var(--text-sm); }',
+  ].join('\n'));
+  const invalid = check();
+  assert.ok(invalid.status > 0, invalid.output);
+  for (const line of [1, 2, 3, 4]) assert.ok(invalid.output.includes(`view.css:${line}  type-role`), invalid.output);
+});
+
 const untranslatedRule = 'leetnet/no-untranslated-text';
 const untranslatedList = JSON.parse(readFileSync(join(root, 'eslint-rules/untranslated-files.json'), 'utf8'));
 

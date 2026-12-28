@@ -15,7 +15,7 @@ Skins: Catppuccin Mocha (default, soft and flat), CS 1.6 (square, 3D edges, pixe
 
 ## Tokens (→ Scales, Skin tokens)
 
-- Spacing and small sizes only from `--space-*` (4 px grid). Font sizes only `--text-*` or the `--font-size-*` roles. Radii `--radius-*`, widths `--width-*`.
+- Spacing and small sizes only from `--space-*` (4 px grid). Font sizes only `--text-*` or the `--font-size-*` roles. Headings, titles and meta lines always take a role: section title `--font-size-section-title`, main line of a row or card `--font-size-row-title` (in the heading font `--font-size-entry-heading`), meta `--font-size-meta` with `--text-muted`. Only small uppercase labels stay `--text-xs`. Dense navigation columns (chat list, file categories, sidebar) and the compact match blocks of the bracket stay `--text-md`. A time that is the content of a card (schedule of a tournament) takes the meta size in the text colour, only additions such as the place are muted. On a profile the nickname is the page title. Radii `--radius-*`, widths `--width-*`.
 - Surfaces instead of frames: cards, lists and panels without lines. Edges only on fields and controls, overlays (`--edge-overlay`) and at focus. `--line-subtle` only between columns and below the head of a list, never between rows.
 - Anything filled that may sit on a card or a dialog uses `--fill-subtle`, not `--surface-raised`.
 - Accent only for the one main action, the current navigation entry, selection and counters, text colours otherwise.

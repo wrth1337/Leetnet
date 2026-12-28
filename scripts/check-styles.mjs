@@ -35,6 +35,12 @@ const namedValueProperties = /^(?:font-family|font|grid-template-areas|grid-area
 // token, a state colour or a group edge. Surface and fill tokens never draw a frame. Widths are not colours.
 const frameColour = /^--(?:edge-[a-z-]+|line-[a-z-]+|[a-z-]+-edge|danger|success|warning|accent|focus|text-disabled|surface-ground|print-ink)$/;
 const frameWidth = /^--(?:border-width|hairline|focus-ring-width|space-[a-z0-9-]+)$/;
+// Type roles (docs/design-system.md, "Typography"): headings, titles and meta lines take a --font-size-* role,
+// not a step of the --text-* scale. Small uppercase labels stay --text-xs. The projector view has its own tokens,
+// the time in the narrow chat gutter has to fit beside the avatar column.
+const headingSelector = /(?:^|[\s>+~,(])h[1-6]\b|-(?:title|heading)\b/;
+const metaSelector = /-(?:meta|time)\b|(?:^|[\s>+~,(])time\b/;
+const gutterSelector = /-gutter-time\b/;
 const borderProperty = /^border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?$/i;
 // Motion (docs/design-system.md, "Fonts, icons, motion"): times come from --duration-* tokens. 0 and 1ms stay allowed.
 const motionProperty = /^(?:transition|transition-duration|transition-delay|animation|animation-duration|animation-delay)$/i;
@@ -126,6 +132,12 @@ export function checkStyles(root, files) {
         const isToken = property.startsWith('--');
         const tokenPlace = path === tokenFile || (tokenBlock !== null && statement.context === tokenBlock);
         if (isToken && tokenPlace) continue;
+        const step = property === 'font-size' ? value.match(/var\(\s*(--text-[\w-]+)/)?.[1] : undefined;
+        const selector = statement.context ?? '';
+        if (step && !path.endsWith('/screen.css') && !gutterSelector.test(selector)
+          && (metaSelector.test(selector) || (headingSelector.test(selector) && step !== '--text-xs'))) {
+          found.push(['type-role', `${selector}: ${step} instead of a --font-size-* role`]);
+        }
         if (borderProperty.test(property)) {
           for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
             if (!frameWidth.test(name) && !frameColour.test(name)) found.push(['frame-token', `${property}: ${name} is no edge or line token`]);

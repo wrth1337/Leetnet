@@ -65,7 +65,7 @@ test('Home page, announcement with comment and page appear in English.', async (
   // The profile through the author of the announcement.
   await page.goto(`${origin}/`);
   await page.locator('.home-announcement').getByRole('link', { name: 'Admin' }).click();
-  await page.getByRole('heading', { name: 'Profile', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Admin', level: 1 }).waitFor();
   await page.getByText('No seat entered.').waitFor();
   await page.getByRole('link', { name: 'Go to “My account”' }).waitFor();
 });

@@ -26,14 +26,10 @@ export function ProfilePage({ profile, own, canMessage, tournaments }: {
   const texts = useTexts().home.profile;
   return (
     <main className="view" id="start" tabIndex={-1}>
-      <ViewHeader title={texts.title} />
-      <section className="card profile-card" aria-labelledby="profile-card-title">
+      <ViewHeader title={profile.nickname} badge={!profile.active && <StatusDot>{texts.disabled}</StatusDot>} />
+      <section className="card profile-card" aria-label={texts.title}>
         <Avatar id={profile.id} size="lg" presence>{profile.initials}</Avatar>
         <div className="profile-card-body">
-          <div className="profile-title">
-            <h2 id="profile-card-title" className="profile-name">{profile.nickname}</h2>
-            {!profile.active && <StatusDot>{texts.disabled}</StatusDot>}
-          </div>
           <p className="profile-fullname">{profile.fullName}</p>
           {profile.seat === null ? <p className="card-hint">{texts.noSeat}</p> : <p>{texts.seat(String(profile.seat))}</p>}
           {profile.groups.length > 0 ? (

@@ -45,12 +45,11 @@ The index is the multiple of 4 px. The same scale applies to padding and margins
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--text-xs` | `12px` | Meta, times, section headings of the sidebar, badges, table head |
+| `--text-xs` | `12px` | Small uppercase labels (sidebar, panels, home cards), badges, table head |
 | `--text-sm` | `13px` | Preview texts in lists, filters, breadcrumbs, help texts |
 | `--text-md` | `14px` | Body text, controls, list rows (base size) |
-| `--text-title` | `15px` | Section titles of the default skin |
 | `--text-lg` | `16px` | Conversation titles, section titles in panels |
-| `--text-xl` | `18px` | Title in the detail panel and of list columns |
+| `--text-xl` | `18px` | Section titles, title in the detail panel and of list columns |
 | `--text-2xl` | `22px` | Page title of the content surface |
 | `--text-3xl` | `28px` | Sign in, titles of large empty states |
 | `--leading-tight` | `1.25` | Headings, single-line controls |
@@ -59,6 +58,8 @@ The index is the multiple of 4 px. The same scale applies to padding and margins
 | `--weight-medium` | `500` | Counters next to titles, segmented selection |
 | `--weight-semibold` | `600` | Names in lists, current navigation entry, buttons |
 | `--weight-bold` | `700` | Page title, initials, badges |
+
+Five size levels keep a view readable: page title (28 px), section title (18 px), the most important line of a row or card (16 px), body text (14 px) and meta (13 px, `--text-muted`). Headings, titles and meta lines take the role tokens below (`--font-size-page-title`, `--font-size-section-title`, `--font-size-row-title`, `--font-size-entry-heading`, `--font-size-meta`), never a `--text-*` step (`check:styles`, rule `type-role`). Meta is what says when, where, who or how much below or beside a title.
 
 Headings additionally set `--font-heading`, `--weight-heading`, `--heading-color` and `--heading-shadow` (skin). Numbers in tables and counters use `font-variant-numeric: tabular-nums`.
 
@@ -233,7 +234,10 @@ Every group has a colour from the fixed palette in `src/domain/group-colors.ts`.
 | `--font-size-column-title` | `var(--text-xl)` | `var(--text-3xl)` | `var(--text-2xl)` | `var(--text-xl)` | Title of a list column (“Chats”, “New chat”), of a detail panel and of a chosen group, for the same reason |
 | `--font-size-conversation-title` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Conversation title, for the same reason |
 | `--font-size-page-title` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-3xl)` | `var(--text-2xl)` | Page title in the head of a view, for the same reason |
-| `--font-size-section-title` | `var(--text-title)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-lg)` | Section title below the page title, for the same reason |
+| `--font-size-section-title` | `var(--text-xl)` | `var(--text-2xl)` | `var(--text-xl)` | `var(--text-xl)` | Section title below the page title, for the same reason |
+| `--font-size-row-title` | `var(--text-lg)` | `var(--text-lg)` | `var(--text-lg)` | `var(--text-lg)` | Most important line of a row or card, in the body font |
+| `--font-size-entry-heading` | `var(--text-lg)` | `var(--text-2xl)` | `var(--text-lg)` | `var(--text-lg)` | The same line in the heading font (announcement card, round name of the bracket), for the same reason |
+| `--font-size-meta` | `var(--text-sm)` | `var(--text-sm)` | `var(--text-sm)` | `var(--text-sm)` | Meta lines, together with `--text-muted` |
 | `--icon-stroke` | `1.75` | `2.5` | `2` | `2.25` | Stroke width of the Lucide icons |
 | `--duration-fast` | `150ms` | `0ms` | `150ms` | `80ms` | Hover, focus, colour change |
 | `--duration-normal` | `150ms` | `0ms` | `150ms` | `140ms` | Expanding, panel, toast |

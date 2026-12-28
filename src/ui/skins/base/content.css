@@ -1,14 +1,14 @@
 /* Content: home page, pages, announcements, comments, Markdown and the editor. */
 
 .welcome h1 {
-  font-size: var(--text-3xl);
+  font-size: var(--font-size-page-title);
 }
 
 .welcome-copy {
   max-width: calc(7 * var(--space-16));
   margin-bottom: 0;
   color: var(--text-secondary);
-  font-size: var(--text-lg);
+  font-size: var(--font-size-row-title);
 }
 
 /* Signed out: the greeting above the sign-in card, in one centred column. */
@@ -102,7 +102,7 @@
 .content-meta {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
   overflow-wrap: anywhere;
 }
 
@@ -190,7 +190,7 @@
 
 .comment-meta time {
   color: var(--text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-meta);
 }
 
 .comment-body {
@@ -258,11 +258,11 @@
 }
 
 .markdown h3 {
-  font-size: var(--text-lg);
+  font-size: var(--font-size-row-title);
 }
 
 .markdown h4 {
-  font-size: var(--text-md);
+  font-size: 1em;
 }
 
 .markdown h5,
@@ -741,7 +741,7 @@
 
 .schedule-body h3 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--font-size-row-title);
 }
 
 .schedule-body p {
@@ -758,7 +758,7 @@
 .schedule-tournaments > h3 {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .schedule-tournament-list {
@@ -790,7 +790,7 @@
 
 .schedule-tournament h4 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--font-size-row-title);
 }
 
 /* The title link covers the whole tile. */
@@ -839,7 +839,7 @@
 
 .schedule-location {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 /* Start and end share a row of the dialog where there is room. */
@@ -930,7 +930,7 @@
 
 .tournament-row-text h3 {
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--font-size-row-title);
 }
 
 .tournament-row-text h3 a {
@@ -951,7 +951,7 @@
 .tournament-row-text p + p,
 .tournament-row-text h3 + p {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .tournament-row-state {
@@ -960,7 +960,7 @@
   gap: var(--space-1);
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .tournament-facts {
@@ -970,7 +970,7 @@
   gap: var(--space-1) var(--space-4);
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .tournament-registration-action {
@@ -1111,12 +1111,12 @@
 
 .my-match h2 {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .my-match-detail {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .bracket {
@@ -1149,7 +1149,7 @@
   margin: 0;
   color: var(--heading-color);
   font-family: var(--font-heading);
-  font-size: var(--text-md);
+  font-size: var(--font-size-entry-heading);
   font-weight: var(--weight-heading);
   text-shadow: var(--heading-shadow);
 }
@@ -1157,7 +1157,7 @@
 .bracket-round-head p {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .bracket-slots {
@@ -1235,7 +1235,7 @@ a.match[aria-current='true'] {
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .match-side {
@@ -1357,7 +1357,7 @@ a.match[aria-current='true'] {
 
 .attempt-meta {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
 }
 
 .attempt-actions {
@@ -1398,7 +1398,7 @@ a.match[aria-current='true'] {
 .matchday h3 {
   display: flex;
   gap: var(--space-2);
-  font-size: var(--text-md);
+  font-size: var(--font-size-row-title);
 }
 
 .matchday h3 span {
@@ -1455,7 +1455,7 @@ a.match[aria-current='true'] {
 .match-lineup h3,
 .result-form h3 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-md);
+  font-size: var(--font-size-row-title);
 }
 
 .match-lineup .status {
@@ -1548,7 +1548,7 @@ a.match[aria-current='true'] {
   margin: 0;
   color: var(--heading-color);
   font-family: var(--font-heading);
-  font-size: var(--text-lg);
+  font-size: var(--font-size-section-title);
   font-weight: var(--weight-heading);
   text-shadow: var(--heading-shadow);
 }
@@ -1629,7 +1629,7 @@ a.match[aria-current='true'] {
     display: block;
     margin: var(--space-1) 0 0;
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: var(--font-size-meta);
   }
 
   /* The chosen match takes the place of the tree; "Back" leads to it again. */
@@ -1762,7 +1762,7 @@ a.match[aria-current='true'] {
 
 .poll-title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--font-size-row-title);
 }
 
 .poll-ballot,

@@ -99,7 +99,7 @@
 .files-category-count {
   flex: none;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -136,7 +136,7 @@
 .files-head-title p {
   margin: var(--space-1) 0 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -575,7 +575,7 @@
   .files-table .files-uploader,
   .files-table .files-time {
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: var(--font-size-meta);
   }
 
   .files-uploader-content {

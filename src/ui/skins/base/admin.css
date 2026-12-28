@@ -710,7 +710,7 @@
     color: var(--print-ink);
     text-shadow: none;
     font-family: inherit;
-    font-size: var(--text-lg);
+    font-size: var(--font-size-row-title);
     font-weight: var(--weight-bold);
   }
 

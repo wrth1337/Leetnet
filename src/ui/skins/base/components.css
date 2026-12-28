@@ -896,6 +896,7 @@ a.list-row:focus-visible {
 }
 
 .list-row-title {
+  font-size: var(--font-size-row-title);
   font-weight: var(--weight-semibold);
 }
 
@@ -915,7 +916,7 @@ a.list-row:focus-visible {
 
 .list-row-number {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-regular);
   white-space: nowrap;
@@ -927,7 +928,7 @@ a.list-row.list-row-muted {
 
 .list-row-meta {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-meta);
   font-weight: var(--weight-regular);
 }
 
@@ -1386,7 +1387,7 @@ a.list-row.list-row-muted {
 
 .version-comparison h3 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-row-title);
   font-weight: var(--weight-semibold);
 }
 
@@ -1842,7 +1843,7 @@ body:has(.toast-session) .app-content {
 }
 
 .gallery-title {
-  font-size: var(--text-2xl);
+  font-size: var(--font-size-page-title);
 }
 
 .gallery-block {
@@ -1852,7 +1853,7 @@ body:has(.toast-session) .app-content {
 }
 
 .gallery-block > h3 {
-  font-size: var(--text-lg);
+  font-size: var(--font-size-section-title);
 }
 
 .gallery-row {

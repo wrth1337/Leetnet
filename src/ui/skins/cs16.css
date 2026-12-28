@@ -112,6 +112,9 @@
   --font-size-conversation-title: var(--text-2xl);
   --font-size-page-title: var(--text-3xl);
   --font-size-section-title: var(--text-2xl);
+  --font-size-row-title: var(--text-lg);
+  --font-size-entry-heading: var(--text-2xl);
+  --font-size-meta: var(--text-sm);
   --icon-stroke: 2.5;
   --duration-fast: 0ms;
   --duration-normal: 0ms;

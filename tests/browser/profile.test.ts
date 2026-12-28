@@ -34,7 +34,7 @@ test('The sender of a room message leads to the profile, from where a direct cha
   await (await interactive(sender)).press('Enter');
   await page.waitForURL(`${origin}/people/${max}`);
   const profile = page.getByRole('main');
-  await profile.getByRole('heading', { level: 2, name: 'Max' }).waitFor();
+  await profile.getByRole('heading', { level: 1, name: 'Max' }).waitFor();
   await profile.getByText('Max Muster').waitFor();
   await profile.getByText('Platz B12').waitFor();
 

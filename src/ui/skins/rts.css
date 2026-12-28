@@ -115,7 +115,10 @@
   --font-size-column-title: var(--text-xl);
   --font-size-conversation-title: var(--text-lg);
   --font-size-page-title: var(--text-2xl);
-  --font-size-section-title: var(--text-lg);
+  --font-size-section-title: var(--text-xl);
+  --font-size-row-title: var(--text-lg);
+  --font-size-entry-heading: var(--text-lg);
+  --font-size-meta: var(--text-sm);
   --icon-stroke: 2.25;
   --duration-fast: 80ms;
   --duration-normal: 140ms;
