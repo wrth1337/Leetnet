@@ -1,14 +1,14 @@
-FROM node:24.14.0-alpine AS dependencies
+FROM node:26.15.1-alpine AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:24.14.0-alpine AS production-dependencies
+FROM node:26.15.1-alpine AS production-dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:24.14.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -18,7 +18,7 @@ ARG LEETNET_VERSION
 ENV LEETNET_VERSION=$LEETNET_VERSION
 RUN npm run build && rm -rf .next/cache
 
-FROM node:24.14.0-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 # Links the published package to the repository on GitHub.
 LABEL org.opencontainers.image.source=https://github.com/wrth1337/leetnet
 WORKDIR /app
