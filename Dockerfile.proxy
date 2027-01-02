@@ -1,5 +1,5 @@
 # The TLS proxy of the Compose profile "https": nginx with a script that creates the certificates locally.
-FROM nginx:1.30.9-alpine-slim
+FROM nginx:1.31.0-alpine-slim
 # Links the published package to the repository on GitHub.
 LABEL org.opencontainers.image.source=https://github.com/wrth1337/leetnet
 RUN apk add --no-cache openssl
